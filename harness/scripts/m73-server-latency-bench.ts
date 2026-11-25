@@ -332,6 +332,17 @@ async function measureFixture(config: Config, size: FixtureSize) {
           primaryVersion = (r.body as { version: number }).version;
           return { record: r.record, value: primaryVersion };
         });
+        if ((config.warmup + config.samples) % 2 === 1) {
+          const reopened = await httpJson(
+            baseUrl,
+            "POST",
+            `/profiles/default/tasks/${primaryId}/transition`,
+            200,
+            token,
+            { from_version: primaryVersion, action: "reopen" },
+          );
+          primaryVersion = (reopened.body as { version: number }).version;
+        }
 
         const createdForDelete: { id: string }[] = [];
         const create = await runSeries(config.warmup, config.samples, async (i) => {
@@ -489,7 +500,7 @@ async function measureFixture(config: Config, size: FixtureSize) {
         return {
           fixture: size,
           seeded_tasks: count,
-          engine: ready.ready.engine,
+          engine: ready.engine,
           routes,
           sse_patch_commit_to_frame_ms: summarizeNumbers(sseEndToEndMs),
           concurrent_contention: {

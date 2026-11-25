@@ -62,6 +62,43 @@ describe("P3 4768cbde m55-dependencies-seed helper", () => {
               path: dbPath,
               walByteLimit: 4 * 1024 * 1024,
             });
+
+            const opRows = store.readCut((reader) =>
+              reader.all(
+                `SELECT seq, profile, outcome,
+                  json_extract(event, '$.kind') AS kind,
+                  json_extract(event, '$.action') AS action,
+                  json_extract(event, '$.task.id') AS task_id
+                FROM op_log ORDER BY seq`,
+              ),
+            ).value;
+            expect(opRows).toEqual([
+              {
+                seq: 1,
+                profile: null,
+                outcome: "committed",
+                kind: "AuthChanged",
+                action: "setupOwner",
+                task_id: null,
+              },
+              {
+                seq: 2,
+                profile: null,
+                outcome: "committed",
+                kind: "AuthChanged",
+                action: "signIn",
+                task_id: null,
+              },
+              ...M55_SEED_TASKS.map((spec, index) => ({
+                seq: index + 3,
+                profile: spec.profile_id,
+                outcome: "committed",
+                kind: "TaskCreated",
+                action: null,
+                task_id: spec.id,
+              })),
+            ]);
+
             const authority = createAuthority(store);
             const signed = yield* Effect.promise(() =>
               authority.signIn(passphrase),
@@ -127,42 +164,6 @@ describe("P3 4768cbde m55-dependencies-seed helper", () => {
                 expect(graph.value.edges).toEqual([]);
               }
             }
-
-            const opRows = store.readCut((reader) =>
-              reader.all(
-                `SELECT seq, profile, outcome,
-                  json_extract(event, '$.kind') AS kind,
-                  json_extract(event, '$.action') AS action,
-                  json_extract(event, '$.task.id') AS task_id
-                FROM op_log ORDER BY seq`,
-              ),
-            ).value;
-            expect(opRows).toEqual([
-              {
-                seq: 1,
-                profile: null,
-                outcome: "committed",
-                kind: "AuthChanged",
-                action: "setupOwner",
-                task_id: null,
-              },
-              {
-                seq: 2,
-                profile: null,
-                outcome: "committed",
-                kind: "AuthChanged",
-                action: "signIn",
-                task_id: null,
-              },
-              ...M55_SEED_TASKS.map((spec, index) => ({
-                seq: index + 3,
-                profile: spec.profile_id,
-                outcome: "committed",
-                kind: "TaskCreated",
-                action: null,
-                task_id: spec.id,
-              })),
-            ]);
           }),
         ),
       );

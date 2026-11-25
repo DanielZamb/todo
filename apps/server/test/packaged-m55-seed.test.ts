@@ -233,6 +233,49 @@ describe.skipIf(!seedBinary || !serverBinary || !cliBinary)(
           operation_position: { generation: "initial", seq: 13 },
         });
 
+        const cycleCurrent = await http.call(
+          "POST",
+          "/profiles/default/tasks/10000000-0000-4000-8000-000000000001/dependencies",
+          422,
+          {
+            authorization: writer,
+            payload: {
+              blocker_id: "30000000-0000-4000-8000-000000000003",
+              from_version: 1,
+            },
+          },
+        );
+        expect(cycleCurrent.body).toMatchObject({
+          code: "dependency_cycle",
+          exit_code: 2,
+          details: {
+            dependent_id: "10000000-0000-4000-8000-000000000001",
+            blocker_id: "30000000-0000-4000-8000-000000000003",
+            path: [
+              "10000000-0000-4000-8000-000000000001",
+              "30000000-0000-4000-8000-000000000003",
+              "10000000-0000-4000-8000-000000000001",
+            ],
+          },
+        });
+
+        const cycleStale = await http.call(
+          "POST",
+          "/profiles/default/tasks/10000000-0000-4000-8000-000000000001/dependencies",
+          409,
+          {
+            authorization: writer,
+            payload: {
+              blocker_id: "30000000-0000-4000-8000-000000000003",
+              from_version: 2,
+            },
+          },
+        );
+        expect(cycleStale.body).toMatchObject({
+          _tag: "Conflict",
+          latest: { title: "Blocker-late", priority: "P4", energy: 2 },
+        });
+
         const mixedItems = [
           {
             action: "depend",
