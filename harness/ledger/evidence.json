@@ -659,6 +659,12 @@
     "candidate": {
       "scenario": "ledger-c15-discovery",
       "citation": "docs/units/M1-1.md#compiled-candidate-15, served-openapi and pinned document comparison"
+    },
+    "rewrite": {
+      "scenario": "http-openapi-content",
+      "citation": "packages/contract/test/openapi.test.ts + docs/units/M1-3.md, docs/units/M6-8b.md, and docs/units/M7-1-platform-ledger-part1.md (decision:L3-2026-11-24-m71-platform-ledger-q1-q5): port-free validation of served OpenAPI document across all 56 handled operations, bidirectional handler match, self-omission of GET /openapi.json, and absence of /local/*.",
+      "kind": "approved-difference",
+      "result": "green"
     }
   },
   "http.openapi.serving": {
@@ -995,6 +1001,12 @@
     "candidate": {
       "scenario": "candidate-calendar-early-clock",
       "citation": "docs/units/M1-1.md#calendar-edge-probes and #request-clocks-outside-the-calendar, raw Catalog HTTP 500 for both early UTC clocks and both out-of-range local days"
+    },
+    "rewrite": {
+      "scenario": "http-planning-clock-early-years",
+      "citation": "apps/server/test/dropped-local-and-calendar-ledger.test.ts + docs/units/M5-1-scenarios.md and docs/units/M7-1-platform-ledger-part1.md: port-free webHandler asserts 200 zero-padded Catalog day 0009-01-01/0010-01-01 in UTC and 400 invalid_args exit 2 exact message at both out-of-range local planning days.",
+      "kind": "approved-difference",
+      "result": "green"
     }
   },
   "http.reads.catalog.today-overlap": {
@@ -1037,6 +1049,12 @@
     "candidate": {
       "scenario": "candidate-calendar-task-dates",
       "citation": "docs/units/M1-1.md#calendar-edge-probes and #request-clocks-outside-the-calendar, modern Catalog and extreme-clock Today view Overdue membership by bound Task ID"
+    },
+    "rewrite": {
+      "scenario": "http-task-time-calendar-edges",
+      "citation": "apps/server/test/dropped-local-and-calendar-ledger.test.ts + docs/units/M5-1-scenarios.md and docs/units/M7-1-platform-ledger-part1.md: port-free webHandler asserts exact wire TaskTime readback, UTC Overdue membership [before_min, year 9] count 2, and extreme-clock Overdue sets [] and [before_min, year 9, ordinary].",
+      "kind": "approved-difference",
+      "result": "green"
     }
   },
   "http.task-version.reads-catalog.200.tasks.item": {
@@ -1157,6 +1175,12 @@
     "candidate": {
       "scenario": "m1-9-http-task-core",
       "citation": "docs/units/M1-9.md#http-and-stream, delete at Version 6 with entity_version 1 and refreshable row_version"
+    },
+    "rewrite": {
+      "scenario": "http-task-version-tasks-delete-200",
+      "citation": "harness/scenarios/http-m65-delete-cut.json (dc-delete-b1) + docs/units/M6-4-M6-5-scenarios.md, docs/units/M6-3.md, and docs/units/M7-1-platform-ledger-part1.md: Delete reply asserts version: 2 with zero entity_version/row_version, Delete Patch removes Task from synced view, and dedicated authorized History readback verifies deleted state.",
+      "kind": "approved-difference",
+      "result": "green"
     }
   },
   "http.task-version.tasks-delete.409.latest": {
@@ -1432,6 +1456,974 @@
       "scenario": "m7-9-refused-delete",
       "citation": "docs/units/M7-9-scenarios.md#class-2-stock-evidence, delete-stale submits from_version 1 against Version 2, receives HTTP 409 with exit_code 4 and exit_meaning Conflict, and both reopened History reads retain the rejected attempted Version with to_version null",
       "kind": "differential",
+      "result": "green"
+    }
+  },
+  "cli.server.install": {
+    "rewrite": {
+      "scenario": "m6-7-todo-server-install",
+      "citation": "docs/units/M6-7-lifecycle.md + docs/units/M7-5-packaging.md + apps/server/test/packaged-server-lifecycle.test.ts + apps/server/test/packaged-cli-lifecycle.test.ts + docs/units/M7-1-platform-ledger-part1.md (decision:L3-2026-11-24-m71-platform-ledger-q1-q5 Q3 Option A): compiled fake-launchctl E2E in scratch HOME verifies com.todo.server label, PATH launchctl, port 4311/refusal of 4310 & 14310, sidecar check, bootout/bootstrap reinstall, and foreign-plist refusal.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.server.status": {
+    "rewrite": {
+      "scenario": "m6-7-todo-server-status",
+      "citation": "docs/units/M6-7-lifecycle.md + docs/units/M7-5-packaging.md + apps/server/test/packaged-server-lifecycle.test.ts + apps/server/test/packaged-cli-lifecycle.test.ts + docs/units/M7-1-platform-ledger-part1.md (decision:L3-2026-11-24-m71-platform-ledger-q1-q5 Q3 Option A): compiled fake-launchctl E2E verifies installed/loaded independence, configuration null without plist, parsed plist fields, and launchctl error vs missing service.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.server.uninstall": {
+    "rewrite": {
+      "scenario": "m6-7-todo-server-uninstall",
+      "citation": "docs/units/M6-7-lifecycle.md + docs/units/M7-5-packaging.md + apps/server/test/packaged-server-lifecycle.test.ts + apps/server/test/packaged-cli-lifecycle.test.ts + docs/units/M7-1-platform-ledger-part1.md (decision:L3-2026-11-24-m71-platform-ledger-q1-q5 Q3 Option A): compiled fake-launchctl E2E verifies bootout when loaded, plist removal with DB/logs preserved, absent idempotency, and foreign-plist refusal.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.header.contract-major": {
+    "rewrite": {
+      "scenario": "http-contract-major-header",
+      "citation": "packages/contract/test/wire.test.ts + apps/server/test/packaged-http.test.ts + docs/units/M3-4.md, docs/units/P2-early-413.md, and docs/units/M7-1-platform-ledger-part1.md: X-Todo-Contract-Major: 1 emitted on success, errors, 404, SSE handshake, and empty 28 MiB+1 413; M3-4 accepts equal major with changed fingerprint and refuses unequal major naming both values.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.health.contract-major": {
+    "rewrite": {
+      "scenario": "http-health-contract-major",
+      "citation": "apps/server/test/packaged-http.test.ts + packages/contract/test/wire.test.ts + docs/units/M3-4.md and docs/units/M7-1-platform-ledger-part1.md: GET /health emits service: todo-server, contract fingerprint, build, and contract_major: 1; M3-4 equal-major vs unequal-major handling verified.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.openapi.tasks-delete.422.invalid-task": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-delete-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M6-3.md and docs/units/M7-1-platform-ledger-part1.md (decision:L3-2026-11-24-m71-platform-ledger-q1-q5 Q2 Option A): DELETE /profiles/{profile}/tasks/{task} 422 resolves strictly to [has_dependencies, InvalidTaskInput] (stale_generation) with zero Task-bearing fields.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.operation.credentials.issuetoken": {
+    "candidate": {
+      "scenario": "http-credentials-issuetoken",
+      "citation": "docs/units/P3-m66-followups.md#step-3-compiled-c15-vs-rewrite-parity + harness/scripts/m66-auth-pair.ts (Sub-Groups A/B), Candidate 15 d9a9ef9a compiled, matched pair summarySha256 c65659e79adb7c9886e74a083ad03b43b77ff9efd1f031316c24127ca19aa093."
+    },
+    "rewrite": {
+      "scenario": "http-credentials-issuetoken",
+      "citation": "docs/units/P3-m66-followups.md#step-3-compiled-c15-vs-rewrite-parity + harness/scripts/m66-auth-pair.ts (Sub-Groups A/B) and docs/units/M7-1-platform-ledger-part1.md (decision:L3-2026-11-24-m71-platform-ledger-q1-q5 Q1 Option A), compiled rewrite vs d9a9ef9a matched: true across 28 steps, summarySha256 c65659e79adb7c9886e74a083ad03b43b77ff9efd1f031316c24127ca19aa093.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.credentials.signout": {
+    "candidate": {
+      "scenario": "http-credentials-signout",
+      "citation": "docs/units/P3-m66-followups.md#step-3-compiled-c15-vs-rewrite-parity + harness/scripts/m66-auth-pair.ts (Sub-Group C), Candidate 15 d9a9ef9a compiled, matched pair summarySha256 c65659e79adb7c9886e74a083ad03b43b77ff9efd1f031316c24127ca19aa093."
+    },
+    "rewrite": {
+      "scenario": "http-credentials-signout",
+      "citation": "docs/units/P3-m66-followups.md#step-3-compiled-c15-vs-rewrite-parity + harness/scripts/m66-auth-pair.ts (Sub-Group C) and docs/units/M7-1-platform-ledger-part1.md (decision:L3-2026-11-24-m71-platform-ledger-q1-q5 Q1 Option A), 204 sign-out, post-signout 401 refusal, and stopped-DB revoked_at verification matched d9a9ef9a, summarySha256 c65659e79adb7c9886e74a083ad03b43b77ff9efd1f031316c24127ca19aa093.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.diagnostics.snapshot": {
+    "rewrite": {
+      "scenario": "http-diagnostics-snapshot",
+      "citation": "docs/units/M6-8b.md + apps/server/test/packaged-diagnostics.test.ts + docs/units/M7-1-platform-ledger-part1.md (decision:L3-2026-11-24-m71-platform-ledger-q1-q5 Q4a Option A): compiled packaged GET /diagnostics (operationId diagnostics.read) verifies owner-only compact/detail bounds, 10 L3-approved schema differences, and refusal auditing.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.operation.local.databaseproof": {
+    "rewrite": {
+      "scenario": "http-local-databaseproof",
+      "citation": "apps/server/test/dropped-local-and-calendar-ledger.test.ts + packages/contract/test/openapi.test.ts + docs/units/M7-1-platform-ledger-part1.md: POST /local/database-proof returns HTTP 404 over webHandler and GET /openapi.json omits path POST /local/database-proof and operationId local.databaseProof (ADR-0002 one writer).",
+      "kind": "absence",
+      "result": "green"
+    }
+  },
+  "http.operation.local.nudge": {
+    "rewrite": {
+      "scenario": "http-local-nudge",
+      "citation": "apps/server/test/dropped-local-and-calendar-ledger.test.ts + packages/contract/test/openapi.test.ts + docs/units/M7-1-platform-ledger-part1.md: POST /local/nudge returns HTTP 404 over webHandler and GET /openapi.json omits path POST /local/nudge and operationId local.nudge (ADR-0002 one writer).",
+      "kind": "absence",
+      "result": "green"
+    }
+  },
+  "http.operation.local.runcommand": {
+    "rewrite": {
+      "scenario": "http-local-runcommand",
+      "citation": "apps/server/test/dropped-local-and-calendar-ledger.test.ts + packages/contract/test/openapi.test.ts + docs/units/M7-1-platform-ledger-part1.md: POST /local/commands returns HTTP 404 over webHandler and GET /openapi.json omits path POST /local/commands and operationId local.runCommand (ADR-0002 one writer).",
+      "kind": "absence",
+      "result": "green"
+    }
+  },
+  "http.request-body.native-413": {
+    "rewrite": {
+      "scenario": "http-request-body-native-413",
+      "citation": "docs/units/P2-early-413.md + docs/units/M3-4.md + apps/server/test/packaged-http.test.ts + docs/units/M7-1-platform-ledger-part1.md: headerless native 413 with 0 body bytes beyond transport backstop classified as size refusal in M3-4.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-catalog.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-catalog-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-catalog.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-catalog-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-catalog.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-catalog-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-deleteprofile.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-deleteprofile-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-deleteprofile.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-deleteprofile-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-deleteprofile.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-deleteprofile-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-history.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-history-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-history.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-history-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-history.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-history-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-lookup.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-lookup-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-lookup.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-lookup-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-lookup.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-lookup-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-profiles.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-profiles-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-profiles.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-profiles-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-profiles.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-profiles-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-projects.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-projects-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-projects.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-projects-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-projects.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-projects-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-quickadd.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-quickadd-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-quickadd.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-quickadd-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-quickadd.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-quickadd-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-tags.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-tags-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-tags.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-tags-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-tags.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-tags-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-view.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-view-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-view.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-view-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-view.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-reads-view-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.snapshots-create.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-snapshots-create-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.snapshots-create.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-snapshots-create-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.snapshots-create.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-snapshots-create-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.snapshots-list.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-snapshots-list-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.snapshots-list.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-snapshots-list-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.snapshots-list.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-snapshots-list-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.snapshots-prune.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-snapshots-prune-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.snapshots-prune.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-snapshots-prune-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.snapshots-prune.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-snapshots-prune-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.snapshots-restore.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-snapshots-restore-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.snapshots-restore.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-snapshots-restore-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.snapshots-restore.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-snapshots-restore-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.snapshots-show.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-snapshots-show-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.snapshots-show.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-snapshots-show-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.snapshots-show.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-snapshots-show-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-attach.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-attach-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-attach.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-attach-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-attachmany.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-attachmany-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-attachmany.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-attachmany-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-attachmany.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-attachmany-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-attachmentimage.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-attachmentimage-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-attachmentimage.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-attachmentimage-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-attachmentimage.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-attachmentimage-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-batchdepend.200.results.item.error.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-task-version-tasks-batchdepend-200",
+      "citation": "apps/server/test/task-version-wire-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: port-free webHandler request populates live path and asserts concurrency version with zero entity_version or row_version.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-batchdepend.200.results.item.error.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-batchdepend-200",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-batchdepend.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-batchdepend-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-batchdepend.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-batchdepend-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-batchdepend.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-batchdepend-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-batchedit.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-batchedit-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-batchedit.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-batchedit-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-batchedit.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-batchedit-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-copy.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-copy-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-copy.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-copy-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-create.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-create-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-create.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-create-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-create.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-create-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-createseries.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-createseries-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-createseries.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-createseries-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-createseries.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-createseries-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-delete.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-delete-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-delete.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-delete-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-depend.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-task-version-tasks-depend-422",
+      "citation": "apps/server/test/task-version-wire-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: port-free webHandler request populates live path and asserts concurrency version with zero entity_version or row_version.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-depend.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-depend-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-detach.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-detach-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-detach.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-detach-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-edit.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-edit-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-edit.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-edit-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-editseries.409.latest": {
+    "rewrite": {
+      "scenario": "http-task-version-tasks-editseries-409",
+      "citation": "apps/server/test/task-version-wire-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: port-free webHandler request populates live path and asserts concurrency version with zero entity_version or row_version.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-editseries.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-editseries-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-editseries.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-editseries-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-graph.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-graph-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-graph.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-graph-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-graph.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-graph-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-importtasks.200.items.item.error.details.dependency-error.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-task-version-tasks-importtasks-200",
+      "citation": "apps/server/test/task-version-wire-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: port-free webHandler request populates live path and asserts concurrency version with zero entity_version or row_version.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-importtasks.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-importtasks-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-importtasks.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-importtasks-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-importtasks.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-importtasks-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-labelattachment.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-labelattachment-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-labelattachment.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-labelattachment-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-list.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-list-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-list.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-list-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-list.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-list-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-move.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-move-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-move.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-move-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-revert.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-task-version-tasks-revert-422",
+      "citation": "apps/server/test/task-version-wire-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: port-free webHandler request populates live path and asserts concurrency version with zero entity_version or row_version.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-revert.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-task-version-tasks-revert-422",
+      "citation": "apps/server/test/task-version-wire-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: port-free webHandler request populates live path and asserts concurrency version with zero entity_version or row_version.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-show.409.latest": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-show-409",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-show.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-show-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-show.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-show-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-skipoccurrence.409.latest": {
+    "rewrite": {
+      "scenario": "http-task-version-tasks-skipoccurrence-409",
+      "citation": "apps/server/test/task-version-wire-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: port-free webHandler request populates live path and asserts concurrency version with zero entity_version or row_version.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-skipoccurrence.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-skipoccurrence-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-skipoccurrence.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-skipoccurrence-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-transition.409.latest": {
+    "rewrite": {
+      "scenario": "http-task-version-tasks-transition-409",
+      "citation": "apps/server/test/task-version-wire-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: port-free webHandler request populates live path and asserts concurrency version with zero entity_version or row_version.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-transition.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-task-version-tasks-transition-422",
+      "citation": "apps/server/test/task-version-wire-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: port-free webHandler request populates live path and asserts concurrency version with zero entity_version or row_version.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-transition.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-task-version-tasks-transition-422",
+      "citation": "apps/server/test/task-version-wire-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: port-free webHandler request populates live path and asserts concurrency version with zero entity_version or row_version.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-undepend.409.latest": {
+    "rewrite": {
+      "scenario": "http-task-version-tasks-undepend-409",
+      "citation": "apps/server/test/task-version-wire-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: port-free webHandler request populates live path and asserts concurrency version with zero entity_version or row_version.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-undepend.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-undepend-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-undepend.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-undepend-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-uploadattachment.422.details.blockers.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-uploadattachment-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-uploadattachment.422.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "http-openapi-error-tasks-uploadattachment-422",
+      "citation": "packages/contract/test/openapi-task-version-ledger.test.ts + docs/units/M7-1-platform-ledger-part1.md: mechanical OpenAPI schema check confirms declared response/field absent or narrowed to null.",
+      "kind": "approved-difference",
       "result": "green"
     }
   },
