@@ -643,13 +643,42 @@ require("./dist/desktop/main.cjs");
               await waitRole("heading", "All tasks");
 
               // 2. Appearance selection
-              if (opts.appearance === "dark") {
-                await obs.clickPrefix("button", "Settings");
-                await waitRole("heading", "Appearance");
-                await obs.click("radio", "Dark appearance");
-                await obs.clickPrefix("button", "All tasks");
-                await waitRole("heading", "All tasks");
+              await page.command(
+                "Emulation.setEmulatedMedia",
+                {
+                  features: [
+                    {
+                      name: "prefers-color-scheme",
+                      value: opts.appearance,
+                    },
+                  ],
+                },
+                signal,
+              );
+              await obs.clickPrefix("button", "Settings");
+              await waitRole("heading", "Appearance");
+              await obs.click(
+                "radio",
+                opts.appearance === "dark"
+                  ? "Dark appearance"
+                  : "Light appearance",
+              );
+              {
+                const themeLimit = AbortSignal.any([
+                  signal,
+                  AbortSignal.timeout(8_000),
+                ]);
+                while (
+                  (await obs.query(
+                    `document.documentElement.dataset.theme ?? document.documentElement.getAttribute('data-appearance') ?? null`,
+                  )) !== opts.appearance
+                ) {
+                  themeLimit.throwIfAborted();
+                  await delay(30, undefined, { signal: themeLimit });
+                }
               }
+              await obs.clickPrefix("button", "All tasks");
+              await waitRole("heading", "All tasks");
 
               // 3. Layout mode
               if (opts.layout === "compact") {
@@ -726,6 +755,11 @@ require("./dist/desktop/main.cjs");
               assert.ok(
                 overflow.scrollWidth <= overflow.clientWidth,
                 `Horizontal overflow detected: scrollWidth=${overflow.scrollWidth} > clientWidth=${overflow.clientWidth}`,
+              );
+              assert.equal(
+                overflow.theme,
+                opts.appearance,
+                `Rendered theme mismatch: expected "${opts.appearance}", got "${overflow.theme}"`,
               );
 
               // 5. Capture 2x Retina PNG screenshot
