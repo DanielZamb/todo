@@ -138,6 +138,25 @@ it("matches Task groups by closed/blocked state while allowing candidate builds 
       [{ name: "P1", title: "Dep", closed: false, blocked: true }],
     ),
   ).toMatchObject({ matched: false });
+
+  expect(
+    matchTaskGroups(
+      [
+        {
+          name: "P1",
+          rows: [{ title: "Blocker", closed: false, blocked: false }],
+        },
+      ],
+      [{ name: "P1", title: "Blocker", closed: true }],
+    ),
+  ).toMatchObject({ matched: false });
+
+  expect(
+    matchTaskGroups(
+      [{ name: "P2", rows: [{ title: "Dep", closed: false, blocked: false }] }],
+      [{ name: "P2", title: "Dep", closed: false, blocked: true }],
+    ),
+  ).toMatchObject({ matched: false });
 });
 
 it("executes searchFence, alertCheck, groupCheck, and key segments cleanly", async () => {
