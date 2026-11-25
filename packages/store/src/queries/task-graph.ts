@@ -5,10 +5,8 @@ import {
 } from "../projection/dependencies.ts";
 import { materializeTasks, readVisibleTaskRows } from "../projection/tasks.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
-import {
-  readProfileSnapshot,
-  snapshotCacheForLease,
-} from "./profile-snapshot-cache.ts";
+import { snapshotCacheForLease } from "./profile-snapshot-cache.ts";
+import { readProfileSnapshot } from "./profile-snapshot-read.ts";
 
 export function readTaskGraph(reader: ReadLease, profile: ProfileId) {
   return reader.measureRead(

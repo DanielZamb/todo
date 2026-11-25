@@ -54,10 +54,8 @@ import { readFeedPosition } from "../src/feed/position.ts";
 import { createAuthority, openStore, type Store } from "../src/index.ts";
 import { projectDependency } from "../src/projection/dependencies.ts";
 import { readVisibleTask } from "../src/projection/tasks.ts";
-import {
-  readProfileSnapshot,
-  snapshotCacheForStore,
-} from "../src/queries/profile-snapshot-cache.ts";
+import { snapshotCacheForStore } from "../src/queries/profile-snapshot-cache.ts";
+import { readProfileSnapshot } from "../src/queries/profile-snapshot-read.ts";
 import { readManifest, snapshotDirectory } from "../src/snapshots/files.ts";
 import { readPublicPosition } from "../src/sqlite/generation.ts";
 import { createOwnerSnapshot } from "../src/sqlite/owner-snapshot.ts";

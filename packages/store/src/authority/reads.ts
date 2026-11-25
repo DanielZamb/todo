@@ -19,10 +19,8 @@ import {
   readTagSummaries,
 } from "../queries/definition-counts.ts";
 import { readTaskList } from "../queries/list-tasks.ts";
-import {
-  readProfileSnapshot,
-  snapshotCacheForLease,
-} from "../queries/profile-snapshot-cache.ts";
+import { snapshotCacheForLease } from "../queries/profile-snapshot-cache.ts";
+import { readProfileSnapshot } from "../queries/profile-snapshot-read.ts";
 import { readTaskShow } from "../queries/show-task.ts";
 import { readTaskGraph } from "../queries/task-graph.ts";
 import { readTaskHistory } from "../queries/task-history.ts";
