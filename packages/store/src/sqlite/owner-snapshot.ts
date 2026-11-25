@@ -193,11 +193,13 @@ export function createOwnerSnapshot(
   reason: string,
   now: () => number,
   copy = store.copySnapshot,
+  facts?: CopiedFacts,
 ) {
   return publishOwnerSnapshot({
     databasePath: store.databasePath,
     reason,
     now,
     copy,
+    ...(facts !== undefined ? { facts } : {}),
   });
 }

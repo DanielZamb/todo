@@ -1,6 +1,5 @@
 import { unlinkSync } from "node:fs";
 import {
-  type DeleteTaskCommand,
   decideProfileDeletion,
   type Instant,
   type Profile,
@@ -21,14 +20,18 @@ import {
   authorizationSpans,
   resolveAuthority,
 } from "../authority/resolve.ts";
-import { readVisibleTask } from "../projection/tasks.ts";
+import { currentVersion } from "../migrations/migrate.ts";
 import { clearStoreSnapshotCache } from "../queries/profile-snapshot-cache.ts";
-import { generationOf, readPublicPosition } from "../sqlite/generation.ts";
-import { createOwnerSnapshot } from "../sqlite/owner-snapshot.ts";
+import { readTaskCounts } from "../snapshots/live-facts.ts";
+import { readPublicPosition } from "../sqlite/generation.ts";
+import {
+  type CopiedFacts,
+  createOwnerSnapshot,
+} from "../sqlite/owner-snapshot.ts";
 import { type Store, withSnapshotWriter } from "../sqlite/store.ts";
 import type { ReadLease, WriteLease } from "../sqlite/transactions.ts";
-import { applyTaskCommand } from "./append.ts";
 import { type AppendObserver, appendObservations } from "./observations.ts";
+import { deleteProfileTasksAsSet } from "./profile-deletion-batch.ts";
 import { readProfileDeletionFacts } from "./profile-deletion-facts.ts";
 import {
   recordProfileDeleted,
@@ -179,7 +182,7 @@ export async function appendProfileDeletion(
         ({ decision }) =>
           decision.kind === "delete" ? "completed" : "refused",
       );
-      const { decision, target, taskIds } = decided;
+      const { decision, target, visibleTasks, tokenIds } = decided;
       if (decision.kind === "refused" || target === null) {
         const generated_at = instant(time);
         if (decided.facts.live && decision.kind === "refused")
@@ -193,43 +196,33 @@ export async function appendProfileDeletion(
           );
         return refused(decision, generated_at);
       }
+      const [seqRow] = writer.all(
+        "SELECT coalesce(max(seq), 0) AS seq FROM op_log",
+      ) as readonly { readonly seq: number }[];
+      const snapshotFacts: CopiedFacts = {
+        schema_version: currentVersion,
+        seq: seqRow?.seq ?? 0,
+        task_counts: readTaskCounts(writer),
+      };
       snapshot = createOwnerSnapshot(
         store,
         profileDeletionSnapshotReason(target.name),
         now,
         copySnapshot,
+        snapshotFacts,
       );
       return spans.phase(
         "projection",
         () => {
           const occurred_at = instant(now());
-          const generation = generationOf(writer);
-          for (const id of taskIds) {
-            const task = readVisibleTask(writer, profile, id);
-            if (task === null) throw new Error("Profile Task disappeared");
-            const result = applyTaskCommand(writer, {
-              actor,
-              activeProfile: profile,
-              profile,
-              generation,
-              occurredAt: occurred_at,
-              command: {
-                kind: "DeleteTask",
-                id,
-                expectedVersion: task.version,
-                with_dependencies: true,
-              } satisfies DeleteTaskCommand,
-              spans,
-              includePosition: false,
-            });
-            if (result.kind !== "applied")
-              throw new Error("Profile Task Delete was not applied");
-          }
-          const revoked = readProfileDeletionFacts(
-            writer,
+          deleteProfileTasksAsSet(writer, {
+            actor,
             profile,
-            true,
-          ).tokenIds;
+            visibleTasks,
+            occurredAt: occurred_at,
+            spans,
+          });
+          const revoked = tokenIds;
           const seq = recordProfileDeleted(
             writer,
             actor,
@@ -250,7 +243,7 @@ export async function appendProfileDeletion(
               generated_at: occurred_at,
               profile: target,
               dry_run: false,
-              tasks_affected: taskIds.length,
+              tasks_affected: visibleTasks.length,
               sessions_revoked: 0,
               access_tokens_revoked: revoked.length,
               operation_position: readPublicPosition(writer, seq),
