@@ -69,6 +69,7 @@ export interface SeededWave1 {
   readonly graphNeighbor: Task;
   readonly graphChainLength: number;
   anchorAfterSignIn: () => Promise<void>;
+  secondSignIn: () => Promise<void>;
 }
 
 /** Shift an ISO YYYY-MM-DD calendar day in UTC by `deltaDays`. */
@@ -442,6 +443,15 @@ export async function seedWave1(
         cursor: anchor.cursor,
         through: anchor.through,
       });
+    },
+    async secondSignIn() {
+      const reply = await request("/auth/sessions", {
+        method: "POST",
+        body: { passphrase },
+      });
+      const value = (await reply.json()) as { credential?: unknown };
+      assert.match(String(value.credential ?? ""), /^ses_[\da-f]{64}$/u);
+      report({ kind: "control-second-session", status: reply.status });
     },
   };
 }

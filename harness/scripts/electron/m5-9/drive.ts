@@ -75,6 +75,7 @@ try {
   assert.match(passphrase, /^[\da-f-]{36}$/u);
   const fixture = await seedWave1(port, passphrase, name, signal, report);
   if (mode === "--preflight") {
+    await fixture.secondSignIn();
     await fixture.anchorAfterSignIn();
     process.exit(0);
   }
