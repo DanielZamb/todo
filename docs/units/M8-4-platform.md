@@ -55,7 +55,7 @@ None of the four P1 fixes require an OpenAPI contract change. Five P2 findings a
 | `M8-4-PLAT-09` | **P2** | `packages/store/src/migrator/verify-store.ts:264-301` | `verifyMigratedStore` parses baseline snapshot manifest without `lstatSync`/`privateFile`, Schema decode, or `name === `${id}.json`` check (path traversal on crafted `manifest.id`) | None | **`REMEDIATED (Round 2)`** |
 | `M8-4-PLAT-10` | **P3** | `packages/store/src/migrations/0001.ts:31-35` | `store_state` table lacks `domain_write_allowed()` BEFORE INSERT/UPDATE/DELETE triggers present on all other tables | None | **`DEFERRED TO M9 (per L2)`** |
 | `M8-4-PLAT-11` | **P3** | `packages/store/src/snapshots/prune.ts:36-39`, `append/purge.ts:196-197`, `append/profile-deletion.ts:259-260`, `snapshots/files.ts:160-180` | Unlinking `.json` before `.sqlite` lets a crash between unlinks resurrect pruned/rolled-back `.sqlite` copies as `"interrupted Snapshot"` | None | **`REMEDIATED (Round 2)`** |
-| `M8-4-PLAT-12` | **P3** | `packages/store/src/sqlite/store.ts:430` | `managedAttachments` receives raw `options.path` instead of canonical `connection.path`, risking `/var` vs `/private/var` symlink mismatches on macOS | None | **`REMEDIATED (Round 2)`** |
+| `M8-4-PLAT-12` | **P3** | `packages/store/src/sqlite/store.ts:430` | `managedAttachments` receives raw `options.path` instead of canonical `connection.path`, risking `/var` vs `/private/var` symlink mismatches on macOS | None | **`BY DESIGN (reverted after Gate #1 — packaged-attachments.test.ts:268 requires lexical parent; managed-files.ts:86 enforces realpathSync + O_NOFOLLOW)`** |
 | `M8-4-PLAT-13` | **P3** | `packages/store/src/migrator/migrate.ts:234-264` vs `verify.ts:400-410`; `packages/store/src/append/attachments.ts:176-212` | Migrator journal-heal misses witness-only `op_log` refs (fail-closed false failure); image upload writes up to 20 MiB to disk before checking `attachmentsPerTask` limit | None | **`DEFERRED TO M9 (per L2)`** |
 | `M8-4-PLAT-14` | **P3** | `apps/server/src/http/task-writes.ts:77` (and `attachments.ts:71`, `dependency-writes.ts:262`, `purge.ts:47`, `transfer.ts:55`); `packages/domain/src/quick-add.ts:78` | Architectural note: HTTP v1 writes stamp live server `generation` (c15 wire parity omits client `generation`); minor DST fold vs gap error-string mismatch in `quick-add.ts:78` | Note only | **`DEFERRED TO M9 (per L2)`** |
 
@@ -347,7 +347,7 @@ A full line-count scan across all 400 `.ts` files in the six PLATFORM packages c
 
 ## 9. Round 2 Remediation Receipts (`2026-11-25T16:45:01Z`)
 
-### 9.1 Implemented Fixes (`8` Authorized Remediations)
+### 9.1 Implemented Fixes (`7` Authorized Remediations Kept; `PLAT-12` Confirmed By Design)
 
 | Finding | Sev | Files Modified | Summary & Parity-Safe Design Notes |
 |---|---|---|---|
@@ -358,7 +358,7 @@ A full line-count scan across all 400 `.ts` files in the six PLATFORM packages c
 | `M8-4-PLAT-07` | **P2** | `packages/store/src/sqlite/replace-content.ts` | Deletes credentials scoped to deleted/tombstoned profiles (`profile NOT IN (SELECT id FROM profiles WHERE ${liveProfile})`) upon Snapshot restore. |
 | `M8-4-PLAT-09` | **P2** | `packages/store/src/migrator/verify-store.ts` | Validates `targetSnapshotsDir` with `lstatSync` + `privatePath`, requires `manifestName` regex + `privateFile`, decodes via `SnapshotManifest`, asserts `name === `${manifest.id}.json``, and validates `privatePath`/`privateFile` on `${manifest.id}.sqlite` before `verifySnapshot`. |
 | `M8-4-PLAT-11` | **P3** | `packages/store/src/snapshots/prune.ts`, `append/purge.ts`, `append/profile-deletion.ts` | Unlinks `.sqlite` before `.json` at all three deletion/rollback cleanup sites. |
-| `M8-4-PLAT-12` | **P3** | `packages/store/src/sqlite/store.ts` | Passes canonicalized `connection.path` to `managedAttachments(...)` at line 430 while keeping `withWriter`, `writerLeased`, `withPurgeWriter`, and `withRestoreWriter` (`M8-1` anchors) untouched verbatim. |
+| `M8-4-PLAT-12` | **P3 (By Design)** | `packages/store/src/sqlite/store.ts` (reverted to lexical `path`) | Clean-Clone Gate #1 caught `apps/server/test/packaged-attachments.test.ts:268` (*"publishes the configured lexical database parent's Attachment path"*): the published `image.path` contract intentionally preserves the configured lexical DB parent while `managed-files.ts:86` already enforces `realpathSync` + `O_NOFOLLOW` internally. Reverted `store.ts:430` back to `managedAttachments(path, ...)` and updated `m8-4-security-remediation.test.ts` to assert the lexical contract. |
 
 ### 9.2 L3 Parity Rulings & M9 Deferrals
 

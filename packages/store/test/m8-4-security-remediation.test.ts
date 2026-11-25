@@ -7,14 +7,13 @@ import {
   lstatSync,
   mkdirSync,
   readFileSync,
-  realpathSync,
   renameSync,
   rmSync,
   symlinkSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import {
   CalendarDate,
@@ -798,7 +797,7 @@ describe("M8-4 Round 2 PLATFORM security & correctness remediation", () => {
     }
   });
 
-  it("M8-4-PLAT-11 & M8-4-PLAT-12: unlinks .sqlite before .json on prune and canonicalizes managedAttachments root", async () => {
+  it("M8-4-PLAT-11 & M8-4-PLAT-12: unlinks .sqlite before .json on prune and preserves configured lexical attachment root", async () => {
     const scratch = createScratchDirectory("m84-plat-11-12-");
     const savedRoot = process.env.TODO_ATTACHMENT_ROOT;
     try {
@@ -811,7 +810,7 @@ describe("M8-4 Round 2 PLATFORM security & correctness remediation", () => {
 
       await withOpenDb(dbPath, async (store) => {
         expect(attachmentFilesOf(store).root).toBe(
-          join(realpathSync(realParent), "attachments"),
+          resolve(join(linkParent, "attachments")),
         );
         const { authority, session } = await seedOwner(store, ["work"]);
         const snap = authority.createSnapshot(session, "old-prunable");
