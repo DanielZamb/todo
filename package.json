@@ -14,6 +14,7 @@
     "test:port-free": "pnpm --filter @todo/harness test:port-free",
     "build": "pnpm -r build",
     "compile": "pnpm --filter @todo/server --filter @todo/cli build",
+    "package:release": "bun scripts/package-release.ts",
     "format": "biome check --write ."
   },
   "devDependencies": {

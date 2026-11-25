@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { isAbsolute } from "node:path";
-import { controlDatabase } from "../../../apps/server/test/fixtures/authority-provisioning.ts";
+import { controlDatabase } from "../../../apps/server/test/fixtures/control-database.ts";
 
 const db = process.env.TODO_DB;
 assert.ok(db && isAbsolute(db) && db.startsWith(`${process.env.HOME}/`));

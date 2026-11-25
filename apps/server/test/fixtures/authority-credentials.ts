@@ -20,7 +20,8 @@ import {
   response,
   useAuthHttp,
 } from "./authority-http.ts";
-import { controlDatabase, useRuntime } from "./authority-provisioning.ts";
+import { useRuntime } from "./authority-provisioning.ts";
+import { controlDatabase } from "./control-database.ts";
 
 declare const TODO_BUILD_ID: string;
 

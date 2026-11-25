@@ -8,11 +8,11 @@ import { deriveProfile } from "@todo/sync";
 import { Schema } from "effect";
 import { createCursorCodec } from "../../src/feed/cursor.ts";
 import {
-  controlDatabase,
   init,
   privateDirectory,
   useRuntime,
 } from "./authority-provisioning.ts";
+import { controlDatabase } from "./control-database.ts";
 
 export async function generationCases(home: string, passphrase: string) {
   const db = join(privateDirectory(join(home, "g")), "g");

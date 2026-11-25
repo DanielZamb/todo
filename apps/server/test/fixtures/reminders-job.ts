@@ -19,7 +19,7 @@ import {
 import { Effect, Schema } from "effect";
 import type { JobClock } from "../../src/job.ts";
 import { reminders } from "../../src/reminders.ts";
-import { controlDatabase } from "./authority-provisioning.ts";
+import { controlDatabase } from "./control-database.ts";
 
 const directory = process.argv[2];
 if (!directory) throw new Error("Expected a scratch directory");
