@@ -180,7 +180,7 @@ export function SettingsWindowApp({
       document.documentElement.dataset.appearance = next;
       setAppearance(next);
     };
-    const refreshAuth = () => void session.restore();
+    const refreshAuth = () => session.handleExternalSignOut();
     const onFocus = () => {
       if (session.getView().kind === "signedOut") void session.restore();
     };

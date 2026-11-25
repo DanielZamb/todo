@@ -99,6 +99,8 @@ async function main() {
       sandbox: true,
       nodeIntegration: false,
       webSecurity: true,
+      webviewTag: false,
+      allowRunningInsecureContent: false,
       devTools: !scratch,
       spellcheck: !scratch,
       navigateOnDragDrop: false,
@@ -200,17 +202,29 @@ async function main() {
       desktopShell,
       copyText,
       setCompact: () => {},
+      notifications,
       diagnostics: diagnosticsWindow,
       native: nativeRuntime?.native,
       ownsTransport: false,
       observe: observePolicy,
     });
   };
+  const runtimeClipboard = scratch
+    ? {
+        availableFormats: () => [],
+        readBuffer: () => new Uint8Array(0),
+      }
+    : clipboard;
+  const runtimeDialog = scratch
+    ? {
+        showOpenDialog: async () => ({ canceled: true, filePaths: [] }),
+      }
+    : dialog;
   nativeRuntime = createDesktopNativeRuntime({
     app,
     appName: app.name,
-    clipboard,
-    dialog,
+    clipboard: runtimeClipboard,
+    dialog: runtimeDialog,
     menuApi: Menu,
     platform: process.platform,
     entry,

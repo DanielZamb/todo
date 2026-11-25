@@ -93,6 +93,7 @@ export function commandHost(
       );
       return localServer({
         database,
+        home: hostHome,
         options: trace.request(),
         observe: trace.observe,
         startSpan: () => trace.start("server_start"),

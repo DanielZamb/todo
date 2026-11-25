@@ -261,6 +261,16 @@ export async function runCli(
         const finish = trace.start("stdout");
         return new Promise<void>((resolve, reject) => {
           stream.write(terminalSafe(text), (error) => {
+            if (
+              error &&
+              stream === process.stdout &&
+              (error as NodeJS.ErrnoException).code === "EPIPE"
+            ) {
+              finish("completed");
+              if (final) trace.end(result);
+              resolve();
+              return;
+            }
             finish(error ? "failed" : "completed");
             if (error) {
               if (final) trace.end("failed");

@@ -97,8 +97,19 @@ export function createDesktopNativeRuntime<
 }: DesktopNativeRuntimeDeps<W>) {
   const stateStore = createDesktopStateStore({ userData, scratch });
   const clipboardHandler = createClipboardCopyHandler({ writeText });
-  const readImage = () => readClipboardImageFromSource(clipboard);
-  const fileChooser = createFileChooser(dialog, {
+  const effectiveClipboard: ClipboardImageSource = scratch
+    ? {
+        availableFormats: () => [],
+        readBuffer: () => new Uint8Array(0),
+      }
+    : clipboard;
+  const effectiveDialog: FileChooserDialogAdapter = scratch
+    ? {
+        showOpenDialog: async () => ({ canceled: true, filePaths: [] }),
+      }
+    : dialog;
+  const readImage = () => readClipboardImageFromSource(effectiveClipboard);
+  const fileChooser = createFileChooser(effectiveDialog, {
     title: "Attach files",
     buttonLabel: "Attach",
   });

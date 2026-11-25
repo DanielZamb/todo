@@ -16,6 +16,7 @@ import {
   type SnapshotRevealInput,
 } from "./bridge.ts";
 import { type assetPolicy, installBrowserPolicy } from "./browser-policy.ts";
+import { validateClipboardCopyText } from "./clipboard-native.ts";
 import type { Credentials } from "./credentials.ts";
 import {
   MAX_DESKTOP_PATH_BYTES,
@@ -390,18 +391,13 @@ export function installBridge({
   ownsTransport?: boolean | undefined;
 }) {
   const pipe = transport.http;
-  const ownedExchanges = ownsTransport
-    ? undefined
-    : new Map<string, HttpExchange>();
+  const ownedExchanges = new Map<string, HttpExchange>();
   let frame = new AbortController();
   function closeFrame() {
     frame.abort();
-    if (ownsTransport) pipe.close();
-    else if (ownedExchanges) {
-      for (const exchange of ownedExchanges.values()) pipe.cancel(exchange);
-      ownedExchanges.clear();
-    }
-    notifications?.clear();
+    for (const exchange of ownedExchanges.values()) pipe.cancel(exchange);
+    ownedExchanges.clear();
+    if (ownsTransport) notifications?.clear();
   }
 
   let unsubOpened: (() => void) | undefined;
@@ -415,6 +411,7 @@ export function installBridge({
   });
   contents.once("destroyed", () => {
     closeFrame();
+    if (ownsTransport) pipe.close();
     unsubOpened?.();
     unsubStatus?.();
     disposeNative?.();
@@ -453,6 +450,7 @@ export function installBridge({
     if (result.ok) {
       try {
         credentials.clear();
+        native?.stateStore?.clearAll();
         if (diagnostics) diagnostics.notifyAuthCleared(contents.id);
         else {
           native?.settingsWindow?.notifyAuthCleared(contents.id);
@@ -468,6 +466,7 @@ export function installBridge({
   );
   handle(channels.clearCredential, () => {
     credentials.clear();
+    native?.stateStore?.clearAll();
     if (diagnostics) diagnostics.notifyAuthCleared(contents.id);
     else {
       native?.settingsWindow?.notifyAuthCleared(contents.id);
@@ -475,7 +474,7 @@ export function installBridge({
     }
   });
   handle(channels.copyText, (value) =>
-    copyText(textInput(value, 1024 * 1024, true)),
+    copyText(validateClipboardCopyText(textInput(value, 1024 * 1024, true))),
   );
   handle(channels.setCompact, (value) => {
     if (typeof value !== "boolean")
@@ -483,23 +482,46 @@ export function installBridge({
     setCompact(value);
   });
   handle(channels.httpOpen, async (value) => {
-    if (
-      ownedExchanges &&
+    const exchange =
       typeof value === "object" &&
       value !== null &&
       "id" in value &&
       "pin" in value &&
       typeof value.id === "string" &&
       typeof value.pin === "string"
-    ) {
-      ownedExchanges.set(value.id, { id: value.id, pin: value.pin });
+        ? { id: value.id, pin: value.pin }
+        : undefined;
+    if (exchange) ownedExchanges.set(exchange.id, exchange);
+    try {
+      const reply = await pipe.open(value);
+      if (exchange && (reply.kind !== "response" || !reply.streaming)) {
+        ownedExchanges.delete(exchange.id);
+      }
+      return reply;
+    } catch (error) {
+      if (exchange) ownedExchanges.delete(exchange.id);
+      throw error;
     }
-    return pipe.open(value);
   });
-  handle(channels.httpRead, pipe.read);
+  handle(channels.httpRead, async (value) => {
+    const id =
+      typeof value === "object" &&
+      value !== null &&
+      "id" in value &&
+      typeof value.id === "string"
+        ? value.id
+        : undefined;
+    try {
+      const chunk = await pipe.read(value);
+      if (id && chunk === null) ownedExchanges.delete(id);
+      return chunk;
+    } catch (error) {
+      if (id) ownedExchanges.delete(id);
+      throw error;
+    }
+  });
   handle(channels.httpCancel, (value) => {
     if (
-      ownedExchanges &&
       typeof value === "object" &&
       value !== null &&
       "id" in value &&
@@ -555,9 +577,11 @@ export function installBridge({
     );
     handle(channels.notificationFocus, () => notifications.focus());
 
-    unsubOpened = notifications.subscribeOpened((event) => {
-      if (canSend()) contents.send(channels.notificationOpened, event);
-    });
+    if (ownsTransport) {
+      unsubOpened = notifications.subscribeOpened((event) => {
+        if (canSend()) contents.send(channels.notificationOpened, event);
+      });
+    }
     unsubStatus = notifications.subscribeStatusChanged((status) => {
       if (canSend()) contents.send(channels.notificationStatusChanged, status);
     });

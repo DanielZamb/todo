@@ -242,6 +242,7 @@ it("refuses a symlink in the user temp folder too", async () => {
     symlinkSync(real, link);
     try {
       expect(run([link, "todo-rs-"])).toMatchObject({ status: 4 });
+      expect(run([`${link}/`, "todo-rs-"])).toMatchObject({ status: 4 });
       expect(existsSync(join(real, "inner"))).toBe(true);
     } finally {
       run([real, "todo-rs-real-"]);

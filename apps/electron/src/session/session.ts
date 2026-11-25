@@ -358,6 +358,23 @@ export function createDesktopSession(
         begin({ inventory_id: "I01", subtype: "restoreSession" }),
       );
     },
+    handleExternalSignOut() {
+      if (
+        view.kind === "signedOut" &&
+        !session &&
+        !connection &&
+        !active &&
+        profiles.length === 0
+      )
+        return;
+      begin();
+      profiles = [];
+      selection = undefined;
+      session = undefined;
+      receipt = undefined;
+      retireConnection();
+      publish({ kind: "signedOut" });
+    },
     close() {
       begin();
       retireConnection();

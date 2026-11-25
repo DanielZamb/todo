@@ -303,3 +303,22 @@ The overall verdict is **`FIX REQUIRED`** due to **3 confirmed P1 findings**:
    - Fix `P2-1` (CSP), `P2-2` (caller-scoped query cancellation + `useDependencySearch` error/abort handling; **touches `apps/electron/src/` -> `UI REVIEWER`**), `P2-3` (`projectDrawnCandidates` + `MatchText`; **touches `apps/electron/src/` -> `UI REVIEWER`**), `P2-4` (multi-step Form Batch Edit preview/apply reporting; **touches `apps/electron/src/` -> `UI REVIEWER`**), `P2-5` (`ownedExchanges` lifecycle & Main reload isolation), `P2-6` (`validateClipboardCopyText` + `DiscoveryDialog` Task ID copy; **touches `apps/electron/src/` -> `UI REVIEWER`**), `P2-7` (`stateStore.clearAll()` on sign-out/reset), and `P2-8` (CLI `stdout` `EPIPE` handling).
 3. **P3 Hardening (Low-Risk Cleanups):**
    - Batch `P3-1` through `P3-6` (`will-download` dedupe, cross-window broadcast dedupe, atomic bounds persistence, explicit `webviewTag: false` / `allowRunningInsecureContent: false`, CLI `siblingServer` `HOME` propagation, `remove-scratch.sh` trailing-slash guard).
+
+---
+
+## Remediation Applied (Batch 1 — Lease-Free, `surfaces/m8-staging`)
+
+- **Closed in Batch 1 (`P1-1`, `P1-2`, `P1-3`, `P2-1`, `P2-4`, `P2-5`, `P2-6`, `P2-7`, `P2-8`, `P3-1`, `P3-3`, `P3-4`, `P3-5`, `P3-6`):**
+  - `P1-1`: Added `handleExternalSignOut()` to `apps/electron/src/session/session.ts` and wired `onAuthCleared` in `App.tsx`, `settings-window-app.tsx`, `diagnostics-window-app.tsx`, and `tray-composer-app.tsx`.
+  - `P1-2`: Passed `notifications` into `installChildBridge` (`apps/electron/desktop/main.ts`) while gating `notifications?.clear()` and `subscribeOpened` on `ownsTransport` (`apps/electron/desktop/ipc.ts`).
+  - `P1-3`: Substituted scratch-safe `clipboard` and `dialog` stubs in `apps/electron/desktop/main.ts` and `native-runtime.ts`.
+  - `P2-1` & `P3-1`: Added `DESKTOP_CONTENT_SECURITY_POLICY` header injection on `mainFrame` + `<meta http-equiv="Content-Security-Policy">` in `apps/electron/index.html`, and deduplicated shared `Session` policy registration via `WeakSet` (`apps/electron/desktop/browser-policy.ts`).
+  - `P2-4`: Kept dry-run per-Task rejections sticky across multi-step Form previews and annotated partial multi-step apply failures (`apps/electron/src/tasks/batch-edit-format.ts`).
+  - `P2-5`: Tracked per-window `ownedExchanges` in `apps/electron/desktop/ipc.ts`, pruned non-streaming/completed/failed exchanges, and restricted `pipe.close()` to Main `destroyed`.
+  - `P2-6`: Applied `validateClipboardCopyText` inside `channels.copyText` (`ipc.ts`) and updated `apps/electron/src/shell/discovery-dialog.tsx` to prefer `bridge.clipboard.copyTaskId`.
+  - `P2-7`: Cleared `native?.stateStore?.clearAll()` on `clearCredential` and successful `resetPassphrase` (`ipc.ts`).
+  - `P2-8` & `P3-5`: Added `EPIPE` handling in `apps/cli/src/main.ts` and `program.ts`, and propagated injected `home` into `serverSpawnEnv` (`apps/cli/src/server-host.ts`, `command-context.ts`).
+  - `P3-3` & `P3-4`: Converted Settings & Diagnostics bounds writes to atomic `0600` temp-file renames and added explicit `webviewTag: false, allowRunningInsecureContent: false` across all four window configs.
+  - `P3-6`: Stripped trailing slashes safely before `[ -L "$dir" ]` in `scripts/remove-scratch.sh`.
+- **Tests Added/Updated:** `apps/electron/test/m8-4-remediation.test.ts`, `apps/electron/src/tasks/batch-edit-state.test.ts`, `apps/cli/test/m8-4-cli-remediation.test.ts`, `harness/test/remove-scratch.test.ts`.
+- **Queued for Batch 2 (Post W1+W2 Formal Merge so `formal/*/MAPPING.md` Hashes Stay Clean):** `P2-2` (`task-query.ts` + `dependency-search.ts`), `P2-3` (`dependency-dialog-state.ts` + `match-text.tsx`), and `P3-2` (cross-window notification dedupe), followed by focused `UI REVIEWER` verification under the serialized `PORT 14310` lease.

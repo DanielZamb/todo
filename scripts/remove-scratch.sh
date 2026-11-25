@@ -10,6 +10,9 @@
 set -u
 dir=${1:?usage: remove-scratch.sh <dir> <name-prefix>}
 prefix=${2:?usage: remove-scratch.sh <dir> <name-prefix>}
+while [ "$dir" != "/" ] && [ "${dir%/}" != "$dir" ]; do
+  dir=${dir%/}
+done
 case "$prefix" in
   '' | */* | .*) echo "remove-scratch: refused prefix '$prefix'" >&2; exit 4 ;;
 esac
