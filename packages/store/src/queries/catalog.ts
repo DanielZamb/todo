@@ -14,12 +14,12 @@ import {
 import { isMaterializedTasks, materializeTasks } from "../projection/tasks.ts";
 import type { PublicPosition } from "../sqlite/generation.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
+import { snapshotCacheForLease } from "./profile-snapshot-cache.ts";
 import {
   readProfileCountsFromSql,
   readProfileSnapshot,
   readStoreHeader,
-  snapshotCacheForLease,
-} from "./profile-snapshot-cache.ts";
+} from "./profile-snapshot-read.ts";
 
 export type CatalogKnown = {
   readonly generation: string;
