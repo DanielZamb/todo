@@ -69,9 +69,17 @@ describe("DiscoveryDialog SSR & offline states", () => {
     expect(html).toContain('data-testid="discovery-retry"');
     expect(html).toContain("Open in Work");
     expect(html).toContain("Hide details");
+    const submitWithMatches =
+      html.match(
+        /<button[^>]*data-testid="discovery-search-submit"[^>]*>/,
+      )?.[0] ?? "";
+    expect(submitWithMatches).toContain('data-variant="outline"');
+    const openMatchButton =
+      html.match(/<button[^>]*data-testid="discovery-open"[^>]*>/)?.[0] ?? "";
+    expect(openMatchButton).toContain('data-variant="solid"');
   });
 
-  it("shows offline notice and disables Find Task when canWrite is false", () => {
+  it("shows offline notice, keeps solid primary Find Task before results, and disables Find Task when canWrite is false", () => {
     const html = renderToStaticMarkup(
       <DiscoveryDialog
         open
@@ -84,6 +92,11 @@ describe("DiscoveryDialog SSR & offline states", () => {
     );
 
     expect(html).toContain("Offline (read only)");
+    const initialSubmit =
+      html.match(
+        /<button[^>]*data-testid="discovery-search-submit"[^>]*>/,
+      )?.[0] ?? "";
+    expect(initialSubmit).toContain('data-variant="solid"');
     expect(html).toMatch(
       /data-testid="discovery-search-submit"[^>]*disabled|disabled[^>]*data-testid="discovery-search-submit"/,
     );

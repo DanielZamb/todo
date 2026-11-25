@@ -132,6 +132,21 @@ export function SnapshotDetailCard({
   );
 }
 
+function formatRestorePreviewDescription(
+  report: SnapshotRestoreReport,
+): string {
+  const beforeTasks = report.task_counts.reduce(
+    (sum, row) => sum + row.before,
+    0,
+  );
+  const afterTasks = report.task_counts.reduce(
+    (sum, row) => sum + row.after,
+    0,
+  );
+  const deltaSign = report.seq_delta >= 0 ? "+" : "";
+  return `Preview: op log seq ${report.seq_before} -> ${report.seq_after} (${deltaSign}${report.seq_delta}), ${beforeTasks} -> ${afterTasks} Tasks.`;
+}
+
 export function SnapshotRestoreDialog({
   target,
   preview,
@@ -179,7 +194,7 @@ export function SnapshotRestoreDialog({
           {completed
             ? formatRestoreImpact(result)
             : preview
-              ? formatRestoreImpact(preview)
+              ? formatRestorePreviewDescription(preview)
               : target
                 ? `Loading restore preview for "${target.reason}"…`
                 : ""}

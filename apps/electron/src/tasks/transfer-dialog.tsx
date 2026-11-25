@@ -377,123 +377,125 @@ export function TransferDialog({
               ? "Task moved"
               : "Task copied"
             : mode === "move"
-              ? "Move task to Profile"
-              : "Copy task to Profile"}
+              ? "Move Task to Profile"
+              : "Copy Task to Profile"}
         </DialogTitle>
-        <DialogDescription>
-          {settled
-            ? `"${settled.title}" is now in ${settled.destinationName}.`
-            : destinations.length === 0
-              ? "Create another Profile before moving or copying Tasks."
-              : `Choose a destination Profile for "${subject?.title ?? "Task"}" (Version ${subject?.version ?? 1}).`}
-        </DialogDescription>
+        <div className="lifecycle-body">
+          <DialogDescription>
+            {settled
+              ? `"${settled.title}" is now in ${settled.destinationName}.`
+              : destinations.length === 0
+                ? "Create another Profile before moving or copying Tasks."
+                : `Choose a destination Profile for "${subject?.title ?? "Task"}" (Version ${subject?.version ?? 1}).`}
+          </DialogDescription>
 
-        {!settled && destinations.length > 0 && (
-          <Field>
-            <FieldLabel>Destination Profile</FieldLabel>
-            <Select
-              items={destinations.map((p) => ({
-                value: p.id,
-                label: p.name,
-              }))}
-              value={destinationId ?? ""}
-              disabled={busy}
-              onValueChange={handleDestinationChange}
-            >
-              <SelectTrigger
-                className="lifecycle-select-trigger"
-                data-testid="transfer-destination-select"
+          {!settled && destinations.length > 0 && (
+            <Field>
+              <FieldLabel>Destination Profile</FieldLabel>
+              <Select
+                items={destinations.map((p) => ({
+                  value: p.id,
+                  label: p.name,
+                }))}
+                value={destinationId ?? ""}
+                disabled={busy}
+                onValueChange={handleDestinationChange}
               >
-                <SelectValue />
-                <Icon name="more" />
-              </SelectTrigger>
-              <SelectContent>
-                {destinations.map((profile) => (
-                  <SelectItem key={profile.id} value={profile.id}>
-                    {profile.name}
-                    <SelectItemIndicator />
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-        )}
-
-        {drifted && (
-          <div className="lifecycle-banner" role="status">
-            <p>
-              This Task changed on the server (Version {liveTask?.version}).
-            </p>
-            <Button
-              type="button"
-              data-testid="transfer-reload"
-              disabled={busy}
-              onClick={(event) => handleReload(event.nativeEvent)}
-            >
-              Reload
-            </Button>
-          </div>
-        )}
-
-        {!settled && preview && (
-          <dl
-            className="lifecycle-impact"
-            data-testid="transfer-preview-impact"
-          >
-            <div>
-              <dt>Project</dt>
-              <dd>{preview.projectSummary}</dd>
-            </div>
-            <div>
-              <dt>Tags</dt>
-              <dd>{preview.tagSummary}</dd>
-            </div>
-            <div>
-              <dt>Recurrence</dt>
-              <dd>
-                {preview.recurrenceDetached
-                  ? "Detached from Series in source Profile"
-                  : "Not recurring"}
-              </dd>
-            </div>
-            <div>
-              <dt>Dependencies</dt>
-              <dd>
-                {mode === "copy"
-                  ? "Not copied to the new Task"
-                  : preview.removedDependencies.length > 0
-                    ? `${preview.removedDependencies.length} cross-Profile edge(s) will be removed`
-                    : "None"}
-              </dd>
-            </div>
-            <div>
-              <dt>Attachments</dt>
-              <dd>{preview.attachmentSummary}</dd>
-            </div>
-            <div>
-              <dt>External id</dt>
-              <dd>{preview.externalIdSummary}</dd>
-            </div>
-          </dl>
-        )}
-
-        {failure && (
-          <div className="lifecycle-alert" role="alert">
-            <p>{failure.message}</p>
-            {failure.kind === "conflict" && (
-              <div className="lifecycle-alert-actions">
-                <Button
-                  type="button"
-                  data-testid="transfer-reload"
-                  disabled={busy}
-                  onClick={(event) => handleReload(event.nativeEvent)}
+                <SelectTrigger
+                  className="lifecycle-select-trigger"
+                  data-testid="transfer-destination-select"
                 >
-                  Reload
-                </Button>
+                  <SelectValue />
+                  <Icon name="chevronDown" />
+                </SelectTrigger>
+                <SelectContent>
+                  {destinations.map((profile) => (
+                    <SelectItem key={profile.id} value={profile.id}>
+                      {profile.name}
+                      <SelectItemIndicator />
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+
+          {drifted && (
+            <div className="lifecycle-banner" role="status">
+              <p>
+                This Task changed on the server (Version {liveTask?.version}).
+              </p>
+              <Button
+                type="button"
+                data-testid="transfer-reload"
+                disabled={busy}
+                onClick={(event) => handleReload(event.nativeEvent)}
+              >
+                Reload
+              </Button>
+            </div>
+          )}
+
+          {!settled && preview && (
+            <dl
+              className="lifecycle-impact"
+              data-testid="transfer-preview-impact"
+            >
+              <div>
+                <dt>Project</dt>
+                <dd>{preview.projectSummary}</dd>
               </div>
-            )}
-          </div>
-        )}
+              <div>
+                <dt>Tags</dt>
+                <dd>{preview.tagSummary}</dd>
+              </div>
+              <div>
+                <dt>Recurrence</dt>
+                <dd>
+                  {preview.recurrenceDetached
+                    ? "Detached from Series in source Profile"
+                    : "Not recurring"}
+                </dd>
+              </div>
+              <div>
+                <dt>Dependencies</dt>
+                <dd>
+                  {mode === "copy"
+                    ? "Not copied to the new Task"
+                    : preview.removedDependencies.length > 0
+                      ? `${preview.removedDependencies.length} cross-Profile edge(s) will be removed`
+                      : "None"}
+                </dd>
+              </div>
+              <div>
+                <dt>Attachments</dt>
+                <dd>{preview.attachmentSummary}</dd>
+              </div>
+              <div>
+                <dt>External id</dt>
+                <dd>{preview.externalIdSummary}</dd>
+              </div>
+            </dl>
+          )}
+
+          {failure && (
+            <div className="lifecycle-alert" role="alert">
+              <p>{failure.message}</p>
+              {failure.kind === "conflict" && (
+                <div className="lifecycle-alert-actions">
+                  <Button
+                    type="button"
+                    data-testid="transfer-reload"
+                    disabled={busy}
+                    onClick={(event) => handleReload(event.nativeEvent)}
+                  >
+                    Reload
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         <footer className="lifecycle-footer">
           {settled ? (
@@ -545,8 +547,8 @@ export function TransferDialog({
                       ? "Moving…"
                       : "Copying…"
                     : mode === "move"
-                      ? "Move task"
-                      : "Copy task"}
+                      ? "Move Task"
+                      : "Copy Task"}
                 </Button>
               )}
             </>

@@ -168,6 +168,10 @@ it("renders two-step Restore preview AlertDialog and Prune preview/apply control
   expect(writablePreview).toContain('data-testid="snapshot-restore-dialog"');
   expect(writablePreview).toContain("30 -&gt; 18 (-12)");
   expect(writablePreview).toContain("Before restoring, Todo takes a");
+  expect(writablePreview.match(/pre-restore/gu)).toHaveLength(1);
+  expect(
+    writablePreview.match(/Purged Task ids and credentials survive/gu),
+  ).toHaveLength(1);
   expect(writablePreview).toContain("Cancel");
   expect(writablePreview).toContain('data-testid="snapshot-restore-confirm"');
   expect(writablePreview).not.toMatch(

@@ -18,6 +18,7 @@ const settingsCssFiles = [
 const allTouchedCssFiles = [
   ...settingsCssFiles,
   "apps/electron/src/tasks/dependency-dialog.css",
+  "apps/electron/src/tasks/lifecycle-dialogs.css",
   "apps/electron/src/tasks/task-editor-compact.css",
 ] as const;
 
@@ -33,10 +34,12 @@ const touchedProdTsFiles = [
   "apps/electron/src/shell/notification-state.ts",
   "apps/electron/src/shell/use-notifications.ts",
   "apps/electron/src/shell/notification-settings.tsx",
+  "apps/electron/src/shell/discovery-dialog.tsx",
   "apps/electron/src/shell/snapshot-state.ts",
   "apps/electron/src/shell/snapshot-dialogs.tsx",
   "apps/electron/src/shell/snapshot-settings.tsx",
   "apps/electron/src/tasks/task-editor-fields.ts",
+  "apps/electron/src/tasks/transfer-dialog.tsx",
 ] as const;
 
 it("keeps all Group 5 CSS custom properties defined in index.css with zero warning/popover tokens", () => {
@@ -99,6 +102,17 @@ it("contains Compact Settings overflow, fixes Notifications Switch row & thumb, 
   );
   expect(compactCss).toMatch(
     /\.task-editor\[data-view="field"\]\s+\.task-details\s+>\s*section\s*>\s*dl\s*>\s*div/u,
+  );
+
+  const lifecycleCss = read("apps/electron/src/tasks/lifecycle-dialogs.css");
+  expect(lifecycleCss).toMatch(
+    /\.lifecycle-dialog\s*\{[^}]*overflow:\s*hidden;/u,
+  );
+  expect(lifecycleCss).toMatch(
+    /\.lifecycle-body\s*\{[^}]*flex:\s*1 1 auto;[^}]*min-block-size:\s*0;[^}]*overflow-y:\s*auto;/u,
+  );
+  expect(lifecycleCss).toMatch(
+    /\.lifecycle-footer\s*\{[^}]*flex-shrink:\s*0;/u,
   );
 });
 
