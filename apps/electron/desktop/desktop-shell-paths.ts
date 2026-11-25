@@ -16,6 +16,11 @@ import type {
   DesktopShellBridge,
   SnapshotRevealInput,
 } from "./bridge.ts";
+import {
+  type BundleApplicationOpener,
+  isMarkdownAttachmentPath,
+  OBSIDIAN_BUNDLE_ID,
+} from "./desktop-shell-opener.ts";
 
 export const MAX_DESKTOP_PATH_BYTES = 4096;
 export const MAX_EXTERNAL_URL_BYTES = 4096;
@@ -412,6 +417,7 @@ export type DesktopShellExecutors = {
   openPath(path: string): Promise<string>;
   showItemInFolder(path: string): Promise<void> | void;
   openExternal(url: string): Promise<void>;
+  readonly bundleOpener?: BundleApplicationOpener | undefined;
 };
 
 export function createDesktopShellActions({
@@ -419,6 +425,7 @@ export function createDesktopShellActions({
   openPath,
   showItemInFolder,
   openExternal,
+  bundleOpener,
 }: DesktopShellExecutors): DesktopShellBridge {
   return {
     async openAttachment(
@@ -439,10 +446,27 @@ export function createDesktopShellActions({
         }
       }
 
+      // Enforce all containment, symlink, existence, and executable refusals before any app lookup.
       const resolved = resolveContainedAttachmentPath(database, input.path, {
         checkExecutable: true,
       });
       if (!resolved.ok) return resolved;
+
+      if (bundleOpener && isMarkdownAttachmentPath(resolved.path)) {
+        const bundleResult = await bundleOpener.openWithBundleId(
+          OBSIDIAN_BUNDLE_ID,
+          resolved.path,
+        );
+        if (bundleResult.kind === "opened") return { ok: true };
+        if (bundleResult.kind === "failed") {
+          return {
+            ok: false,
+            code: "failed",
+            message: bundleResult.message,
+          };
+        }
+      }
+
       try {
         const err = await openPath(resolved.path);
         if (typeof err === "string" && err.length > 0) {

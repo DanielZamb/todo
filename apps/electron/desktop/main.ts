@@ -14,6 +14,7 @@ import {
 } from "electron";
 import { assetPolicy } from "./asset-policy.ts";
 import { encryptedCredentials, memoryCredentials } from "./credentials.ts";
+import { createMacLaunchServicesOpener } from "./desktop-shell-opener.ts";
 import {
   createDesktopShellActions,
   isHeadlessOrTestShellEnv,
@@ -129,6 +130,10 @@ async function main() {
           recordDesktopShell("openExternal", url);
         }
       : (url) => shell.openExternal(url),
+    bundleOpener:
+      !stubOsShell && process.platform === "darwin"
+        ? createMacLaunchServicesOpener()
+        : undefined,
   });
   startupPhase = "load-window";
   const notifications = createNotificationController({
