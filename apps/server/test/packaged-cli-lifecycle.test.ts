@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   chmodSync,
@@ -41,6 +41,19 @@ const serverBinary = process.env.TODO_HTTP_TEST_SERVER ?? "";
 
 const digest = (path: string) =>
   createHash("sha256").update(readFileSync(path)).digest("hex");
+
+function realAccountHome(): string {
+  if (process.platform === "darwin" && typeof process.getuid === "function") {
+    const stdout = execFileSync(
+      "/usr/bin/dscacheutil",
+      ["-q", "user", "-a", "uid", String(process.getuid())],
+      { encoding: "utf8", timeout: 2_000, stdio: ["ignore", "pipe", "ignore"] },
+    );
+    const match = /^dir:\s+(\/.+)$/mu.exec(stdout);
+    if (match?.[1]) return match[1].trim();
+  }
+  return userInfo().homedir;
+}
 
 const c15Label = "com.todo-cli.server";
 
@@ -310,7 +323,7 @@ describe.skipIf(!cliBinary || !serverBinary)(
           symlinkCli,
           ["server", "status", "--format", "json"],
           fake,
-          userInfo().homedir,
+          realAccountHome(),
         );
         expect(realHomeRun.status).toBe(1);
         expect(JSON.parse(realHomeRun.stdout)).toMatchObject({
