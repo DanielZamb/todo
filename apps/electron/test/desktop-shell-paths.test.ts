@@ -13,6 +13,13 @@ import { assetPolicy } from "../desktop/asset-policy.ts";
 import { channels, type DesktopShellActionResult } from "../desktop/bridge.ts";
 import { memoryCredentials } from "../desktop/credentials.ts";
 import {
+  createBundleApplicationOpener,
+  createMacLaunchServicesOpener,
+  isLaunchServicesBundleNotFound,
+  isMarkdownAttachmentPath,
+  OBSIDIAN_BUNDLE_ID,
+} from "../desktop/desktop-shell-opener.ts";
+import {
   createDesktopShellActions,
   isHeadlessOrTestShellEnv,
   REFUSED_EXECUTABLE_EXTENSIONS,
@@ -396,6 +403,271 @@ it("enforces isTrustedAppFrame, input validation, and headless OS shell isolatio
       isHeadlessOrTestShellEnv(false, { TODO_ELECTRON_DISABLE_OS_SHELL: "1" }),
     ).toBe(true);
     expect(isHeadlessOrTestShellEnv(false, {})).toBe(false);
+  } finally {
+    scratch.remove();
+  }
+});
+
+it("opens .md and .MD attachments in Obsidian (md.obsidian) when installed, falls back when absent, and enforces refusals before lookup", async () => {
+  const scratch = createScratchDirectory("elec-md-obsidian-");
+  try {
+    const db = join(scratch.path, "todo.db");
+    const attachmentsRoot = join(scratch.path, "attachments");
+    const nestedDir = join(attachmentsRoot, "notes");
+    const outsideDir = join(scratch.path, "outside");
+    mkdirSync(nestedDir, { recursive: true, mode: 0o700 });
+    mkdirSync(outsideDir, { recursive: true, mode: 0o700 });
+
+    const mdLower = join(nestedDir, "plan.md");
+    const mdUpper = join(nestedDir, "SUMMARY.MD");
+    const pdfFile = join(nestedDir, "spec.pdf");
+    const txtFile = join(nestedDir, "plain.txt");
+    const execMd = join(nestedDir, "run-script.md");
+    const outsideMd = join(outsideDir, "secret.md");
+    const symlinkMd = join(nestedDir, "escape.md");
+
+    writeFileSync(mdLower, "# Plan\n", { mode: 0o600 });
+    writeFileSync(mdUpper, "# Summary\n", { mode: 0o600 });
+    writeFileSync(pdfFile, "%PDF-1.4\n", { mode: 0o600 });
+    writeFileSync(txtFile, "text", { mode: 0o600 });
+    writeFileSync(execMd, "#!/bin/sh\n", { mode: 0o755 });
+    chmodSync(execMd, 0o755);
+    writeFileSync(outsideMd, "# Outside\n", { mode: 0o600 });
+    symlinkSync(outsideMd, symlinkMd);
+
+    const bundleDir = join(nestedDir, "Trap.app", "Contents", "Resources");
+    mkdirSync(bundleDir, { recursive: true, mode: 0o700 });
+    const appMd = join(bundleDir, "inside.md");
+    writeFileSync(appMd, "# Trapped\n", { mode: 0o600 });
+
+    expect(isMarkdownAttachmentPath(mdLower)).toBe(true);
+    expect(isMarkdownAttachmentPath(mdUpper)).toBe(true);
+    expect(isMarkdownAttachmentPath(pdfFile)).toBe(false);
+
+    let obsidianInstalled = true;
+    const openerAttempts: Array<{
+      readonly bundleId: string;
+      readonly filePath: string;
+    }> = [];
+    const lookupCalls: string[] = [];
+    const bundleOpenCalls: Array<{
+      readonly bundleId: string;
+      readonly filePath: string;
+      readonly appPath: string;
+    }> = [];
+    const systemOpened: string[] = [];
+    const revealed: string[] = [];
+    const externalUrls: string[] = [];
+
+    const innerOpener = createBundleApplicationOpener({
+      lookupApplicationForBundleId(bundleId) {
+        lookupCalls.push(bundleId);
+        return obsidianInstalled ? "/Applications/Obsidian.app" : null;
+      },
+      openFileWithBundleId(bundleId, filePath, appPath) {
+        bundleOpenCalls.push({ bundleId, filePath, appPath });
+      },
+    });
+
+    const actions = createDesktopShellActions({
+      database: db,
+      bundleOpener: {
+        openWithBundleId(bundleId, filePath) {
+          openerAttempts.push({ bundleId, filePath });
+          return innerOpener.openWithBundleId(bundleId, filePath);
+        },
+      },
+      openPath: async (filePath) => {
+        systemOpened.push(filePath);
+        return "";
+      },
+      showItemInFolder: (filePath) => {
+        revealed.push(filePath);
+      },
+      openExternal: async (url) => {
+        externalUrls.push(url);
+      },
+    });
+
+    // 1. Unsafe targets MUST refuse before any application lookup.
+    for (const [label, candidate, expectedCode] of [
+      ["outside-md", outsideMd, "outside_root"],
+      [
+        "traversal-md",
+        `${nestedDir}/../notes/../../outside/secret.md`,
+        "outside_root",
+      ],
+      ["symlink-md", symlinkMd, "symlink_refused"],
+      ["chmod-exec-md", execMd, "executable_refused"],
+      ["bundle-segment-md", appMd, "executable_refused"],
+      ["missing-md", join(nestedDir, "missing.md"), "not_found"],
+      ["relative-md", "notes/plan.md", "invalid_path"],
+    ] as const) {
+      const res = await actions.openAttachment({
+        kind: "file",
+        path: candidate,
+      });
+      expect(res.ok, `${label} must refuse`).toBe(false);
+      if (!res.ok) expect(res.code, label).toBe(expectedCode);
+    }
+    expect(openerAttempts).toHaveLength(0);
+    expect(lookupCalls).toHaveLength(0);
+    expect(bundleOpenCalls).toHaveLength(0);
+    expect(systemOpened).toHaveLength(0);
+
+    // 2. Non-Markdown files never query Obsidian and open with system default.
+    expect(
+      await actions.openAttachment({ kind: "file", path: pdfFile }),
+    ).toEqual({ ok: true });
+    expect(
+      await actions.openAttachment({ kind: "file", path: txtFile }),
+    ).toEqual({ ok: true });
+    expect(openerAttempts).toHaveLength(0);
+    expect(lookupCalls).toHaveLength(0);
+    expect(systemOpened).toEqual([
+      realpathSync(pdfFile),
+      realpathSync(txtFile),
+    ]);
+    systemOpened.length = 0;
+
+    // 3. Links ending in .md / .MD still open via openExternal (never Obsidian).
+    expect(
+      await actions.openAttachment({
+        kind: "link",
+        url: "https://example.com/notes.md",
+      }),
+    ).toEqual({ ok: true });
+    expect(
+      await actions.openAttachment({
+        kind: "link",
+        url: "https://example.com/README.MD",
+      }),
+    ).toEqual({ ok: true });
+    expect(openerAttempts).toHaveLength(0);
+    expect(lookupCalls).toHaveLength(0);
+    expect(externalUrls).toEqual([
+      "https://example.com/notes.md",
+      "https://example.com/README.MD",
+    ]);
+
+    // 4. Finder Reveal always uses showItemInFolder (never Obsidian).
+    expect(
+      await actions.revealAttachment({ kind: "file", path: mdLower }),
+    ).toEqual({ ok: true });
+    expect(
+      await actions.revealAttachment({ kind: "file", path: mdUpper }),
+    ).toEqual({ ok: true });
+    expect(openerAttempts).toHaveLength(0);
+    expect(lookupCalls).toHaveLength(0);
+    expect(revealed).toEqual([realpathSync(mdLower), realpathSync(mdUpper)]);
+
+    // 5. Eligible .md and .MD open in md.obsidian with exact canonical path when installed.
+    expect(
+      await actions.openAttachment({ kind: "file", path: mdLower }),
+    ).toEqual({ ok: true });
+    expect(
+      await actions.openAttachment({ kind: "file", path: mdUpper }),
+    ).toEqual({ ok: true });
+    expect(lookupCalls).toEqual([OBSIDIAN_BUNDLE_ID, OBSIDIAN_BUNDLE_ID]);
+    expect(bundleOpenCalls).toEqual([
+      {
+        bundleId: OBSIDIAN_BUNDLE_ID,
+        filePath: realpathSync(mdLower),
+        appPath: "/Applications/Obsidian.app",
+      },
+      {
+        bundleId: OBSIDIAN_BUNDLE_ID,
+        filePath: realpathSync(mdUpper),
+        appPath: "/Applications/Obsidian.app",
+      },
+    ]);
+    expect(systemOpened).toHaveLength(0);
+
+    // 6. Absent Obsidian falls back cleanly to system openPath.
+    obsidianInstalled = false;
+    bundleOpenCalls.length = 0;
+    expect(
+      await actions.openAttachment({ kind: "file", path: mdLower }),
+    ).toEqual({ ok: true });
+    expect(bundleOpenCalls).toHaveLength(0);
+    expect(systemOpened).toEqual([realpathSync(mdLower)]);
+
+    // 7. stubOsShell (bundleOpener: undefined) records via openPath without Launch Services.
+    const stubOpened: string[] = [];
+    const stubActions = createDesktopShellActions({
+      database: db,
+      openPath: async (filePath) => {
+        stubOpened.push(filePath);
+        return "";
+      },
+      showItemInFolder: () => {},
+      openExternal: async () => {},
+    });
+    expect(
+      await stubActions.openAttachment({ kind: "file", path: mdLower }),
+    ).toEqual({ ok: true });
+    expect(stubOpened).toEqual([realpathSync(mdLower)]);
+  } finally {
+    scratch.remove();
+  }
+});
+
+it("createMacLaunchServicesOpener invokes /usr/bin/open -b md.obsidian without shell and falls back on -10814 / non-darwin", async () => {
+  const scratch = createScratchDirectory("elec-ls-opener-");
+  try {
+    const invocations: Array<{
+      readonly file: string;
+      readonly args: readonly string[];
+    }> = [];
+    const note = join(scratch.path, "attachments", "design.md");
+    mkdirSync(join(scratch.path, "attachments"), {
+      recursive: true,
+      mode: 0o700,
+    });
+    writeFileSync(note, "# Design\n", { mode: 0o600 });
+
+    const installedOpener = createMacLaunchServicesOpener({
+      platform: "darwin",
+      execFile: async (file, args) => {
+        invocations.push({ file, args });
+        return { stdout: "", stderr: "" };
+      },
+    });
+    expect(
+      await installedOpener.openWithBundleId(OBSIDIAN_BUNDLE_ID, note),
+    ).toEqual({ kind: "opened" });
+    expect(invocations).toEqual([
+      { file: "/usr/bin/open", args: ["-b", OBSIDIAN_BUNDLE_ID, note] },
+    ]);
+
+    const missingOpener = createMacLaunchServicesOpener({
+      platform: "darwin",
+      execFile: async () => {
+        throw Object.assign(new Error("Command failed"), {
+          stderr:
+            "Unable to find application named 'md.obsidian' (LSOpenURLsWithRole() failed with error -10814)",
+        });
+      },
+    });
+    expect(
+      await missingOpener.openWithBundleId(OBSIDIAN_BUNDLE_ID, note),
+    ).toEqual({ kind: "not_installed" });
+    expect(
+      isLaunchServicesBundleNotFound({ stderr: "kLSApplicationNotFoundErr" }),
+    ).toBe(true);
+
+    const linuxCalls: string[] = [];
+    const nonDarwinOpener = createMacLaunchServicesOpener({
+      platform: "linux",
+      execFile: async (file) => {
+        linuxCalls.push(file);
+        return { stdout: "", stderr: "" };
+      },
+    });
+    expect(
+      await nonDarwinOpener.openWithBundleId(OBSIDIAN_BUNDLE_ID, note),
+    ).toEqual({ kind: "not_installed" });
+    expect(linuxCalls).toHaveLength(0);
   } finally {
     scratch.remove();
   }
