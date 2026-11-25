@@ -111,6 +111,18 @@
 | Offline `doctor.ts --offline-authoring` | `verify-cli`: PASS (`--bin-dir` WARN pre-build); `verify-electron`: PASS (`electron@44.9.3` verified, `--bin-dir`/`--dist-dir` WARN pre-build); `verify-formal-surfaces` (`$TLA2TOOLS_JAR`): PASS (`Bun 1.4.4`, OpenJDK `21.0.10`, `$TLA2TOOLS_JAR` SHA-256 `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88` matched, all `5` SURFACES sources PASS, `formal/{client-sync,search-order}/check.ts` WARN pending W1+W2 merge) | `0` | Passed (`3/3`) |
 | Symlink, mode & heading-contract checks | `.claude/skills/verify-{cli,electron,formal-surfaces}` relative symlinks resolve to `.agents/skills/verify-*`; `.claude/skills/ui-sdk` preserved untouched; `6` scripts `0755`; `3` `SKILL.md` files carry exact `6` H2 sections; `12` feature recipes carry exact `4` H2 sections | `0` | Passed |
 
+### 4a. Live Verification Receipts (L2 SURFACES Integration)
+
+All evidence directories use repo-relative paths and verified clean temporary scratch cleanup (`port14310Free: true` on live runs):
+
+| Gate / Skill | Scope & Alignment Notes | Exit | Result / Key Metrics |
+|---|---|---|---|
+| `verify-formal-surfaces` (`doctor.ts` + `verify.ts --model all`) | Post-Batch 2 integrated `surfaces/m8-staging`; evidence in `.scratch/evidence/verify-formal-surfaces-post-batch2/summary.json` | `0` | PASS (`tempCleaned: true`): `client-sync` (`10,655 ms`, `60,156` generated / `16,974` distinct / depth `25` / queue `0`, `4/4` mutants); `search-order` (`94,380 ms`, `4/4` clean slices incl. `2,209,335` generated / `277,500` distinct / depth `31` / queue `0`, `8/8` mutants, `1,211,584` matcher checks, `19/19` mapped SHA-256 hashes) |
+| `verify-cli` (`doctor.ts` + `verify.ts`) | Live compiled binaries under exclusive `PORT 14310` lease; aligned `.agents/skills/verify-cli/SKILL.md` and `.agents/skills/verify-cli/scripts/verify.ts` to place `$SCRATCH/t.db`, close `launch.close()` synchronously after spawning owned CLI groups, and stop detached on-demand session servers via `databaseHolders(dbPath)` + `stopSessionServers`; evidence in `.scratch/evidence/verify-cli-m8/summary.json` | `0` | PASS (`status: "pass"`, `serverPort: 58899`, `stepsExecuted: 11`, `scratchCleaned: true`, `port14310Free: true`) |
+| `verify-electron` (`light` / `wide`) | Live compiled binaries + `apps/electron/dist` under exclusive `PORT 14310` lease; aligned `.agents/skills/verify-electron/scripts/verify.ts` (`BrowserWindow.prototype.focus` no-op in harness preload, initial `1100x750` viewport, `.shell-actions` selector scope, `Parsed task preview` wait, direct `All tasks` wait on single-profile auto-select); evidence in `.scratch/evidence/verify-electron-m8-light-wide/summary.json` | `0` | PASS (`status: "pass"`, `serverPort: 59032`, `scratchCleaned: true`, `port14310Free: true`, `keychain.json` `verdict: "clean"` with `matchCount: 0`, `electron-wide-light.png` `143,184` B, `telemetry.json` `42,806` B, `ax-tree.json` `15,635` B) |
+| `verify-electron` (`dark` / `compact`) | Same live harness under exclusive `PORT 14310` lease; evidence in `.scratch/evidence/verify-electron-m8-dark-compact/summary.json` | `0` | PASS (`status: "pass"`, `serverPort: 59044`, `scratchCleaned: true`, `port14310Free: true`, `keychain.json` `verdict: "clean"` with `matchCount: 0`, `electron-compact-dark.png` `89,835` B, `telemetry.json` `68,182` B, `ax-tree.json` `7,468` B) |
+| Fresh Claude skill discovery | Separate `claude -p --output-format stream-json --verbose --no-session-persistence --tools Skill --max-turns 1` session inside checkout | `0` | PASS (`SKILLS: ["verify-cli", "verify-electron", "verify-formal-surfaces"]`) |
+
 ---
 
 ## 5. Exact Ready-to-Run L2 Post-Merge Commands (`PORT 14310` Lease)
@@ -137,6 +149,6 @@ After merging W1 + W2 + W4 onto `line/surfaces` (with workspace `pnpm install --
 
 ## 6. Proof Levels (STANDING-ORDERS §8)
 
-- **`looks right in a capture`:** Not run in this lease-free authoring pass; deferred to L2 live `verify-electron` visual capture pass under an exclusive `PORT 14310` lease.
-- **`logic passes`:** Offline static and doctor checks passed on this branch (`scripts/check-structure.ts`, Biome strict + repo-config, `tsc --noEmit`, `Bun.Transpiler` + `owner-folder-rule`, `--help` `6/6`, offline `doctor.ts --offline-authoring` `3/3`). Live `verify.ts` execution deferred to L2 post-merge gate.
-- **`used for real`:** Deferred to L2 post-merge live runs (`verify-formal-surfaces`, `verify-cli`, `verify-electron` under `PORT 14310` lease + fresh Claude project-skill discovery) and the owner's dedicated macOS test-account `M8-5` hands-on pass.
+- **`looks right in a capture`:** Live `verify-electron` `light/wide` and `dark/compact` captures completed (`electron-wide-light.png` + `electron-compact-dark.png` with `telemetry.json` and `ax-tree.json`); focused `UI REVIEWER` visual gate pending across the full M8 Electron surface matrix.
+- **`logic passes`:** Offline checks (`scripts/check-structure.ts`, `biome check`, `tsc --noEmit`, `--help`, offline `doctor.ts`), offline `verify-formal-surfaces --model all` (`client-sync` + `search-order`, exit `0`), live `verify-cli` (`11/11` steps, exit `0`), and live `verify-electron` (`light/wide` and `dark/compact`, exit `0`, Keychain `verdict: "clean"`).
+- **`used for real`:** Fresh Claude project-skill discovery verified (`verify-cli`, `verify-electron`, `verify-formal-surfaces`) and live sandboxed CLI/server/Electron end-to-end drives executed against compiled binaries in isolated scratch homes; the owner's dedicated macOS test-account `M8-5` hands-on pass remains owner-run.

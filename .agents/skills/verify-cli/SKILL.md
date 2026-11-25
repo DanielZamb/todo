@@ -24,7 +24,7 @@ Verify the compiled rewrite Todo CLI (`todo`) and on-demand `todo-server` in a p
      --evidence-dir "$(git rev-parse --show-toplevel)/.scratch/evidence/verify-cli-$(date -u +%Y%m%dT%H%M%SZ)"
    ```
    - `HOME` and `TMPDIR` are isolated inside `$(getconf DARWIN_USER_TEMP_DIR)/todo-verify-cli-*`.
-   - `TODO_DB` is pinned to `"$SCRATCH/home/t.db"` (socket path `< 104` bytes) and `TODO_PORT=0` forces an ephemeral loopback listener.
+   - `TODO_DB` is pinned to `"$SCRATCH/t.db"` (socket path `< 104` bytes) and `TODO_PORT=0` forces an ephemeral loopback listener.
    - All `todo` invocations pass `--password-stdin` and `--format json` under `sandbox-exec`.
    - Teardown happens automatically on completion or signal, stopping only owned process groups and deleting only the scratch directory while leaving `--evidence-dir` intact.
 
@@ -76,7 +76,7 @@ Proof standards:
 
 Teardown runs in `withCleanup` / `withScratch` finalizers on both success and failure:
 - Closes the §5 control lease (`lease.close()`), asserting future real home remains untouched and port `14310` is released.
-- Stops only owned process groups tracked via `launchIdentity` file-descriptor ownership (`stopDetachedGroups`), never by process name.
+- Stops only owned process groups tracked via `launchIdentity` file-descriptor ownership (`stopDetachedGroups`) and scratch DB holder ownership (`stopSessionServers` for `$SCRATCH/t.db`), never by process name.
 - Verifies `requireEmptyGroup` for every tracked PGID and `requireReleasedListener` for the ephemeral server port, plus passive `lsof` confirming `14310` is empty.
 - Removes only `$(getconf DARWIN_USER_TEMP_DIR)/todo-verify-cli-*` and asserts `!existsSync(scratchRoot)`.
 - Verifies all 4 evidence files in `--evidence-dir` survived cleanup with non-zero byte counts before printing `PASS; evidence survived cleanup`.

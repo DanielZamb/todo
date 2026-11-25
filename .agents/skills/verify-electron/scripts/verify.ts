@@ -339,6 +339,7 @@ BrowserWindow.prototype.show = function () {
   process.stdout.write(JSON.stringify({ kind: "non-showing-window", visible: this.isVisible() }) + "\\n");
   if (this.isVisible()) throw new Error("Non-showing BrowserWindow became visible");
 };
+BrowserWindow.prototype.focus = function () {};
 require("./dist/desktop/main.cjs");
 `,
       { mode: 0o600 },
@@ -598,15 +599,11 @@ require("./dist/desktop/main.cjs");
               const obs = await observeWindow(pipe.send, entryUrl, signal);
               const installInfo = await obs.install();
 
-              const viewport =
-                opts.layout === "compact"
-                  ? { width: 393, height: 640 }
-                  : { width: 1100, height: 750 };
               await page.command(
                 "Emulation.setDeviceMetricsOverride",
                 {
-                  width: viewport.width,
-                  height: viewport.height,
+                  width: 1100,
+                  height: 750,
                   deviceScaleFactor: 2,
                   mobile: false,
                 },
@@ -643,8 +640,6 @@ require("./dist/desktop/main.cjs");
               await waitRole("heading", "Sign in to Todo");
               await obs.fill("Passphrase", SYNTHETIC_PASSPHRASE);
               await obs.click("button", "Sign in");
-              await waitRole("button", "Default");
-              await obs.click("button", "Default");
               await waitRole("heading", "All tasks");
 
               // 2. Appearance selection
@@ -659,6 +654,16 @@ require("./dist/desktop/main.cjs");
               // 3. Layout mode
               if (opts.layout === "compact") {
                 await obs.click("button", "Compact mode");
+                await page.command(
+                  "Emulation.setDeviceMetricsOverride",
+                  {
+                    width: 393,
+                    height: 640,
+                    deviceScaleFactor: 2,
+                    mobile: false,
+                  },
+                  signal,
+                );
                 const layoutLimit = AbortSignal.any([
                   signal,
                   AbortSignal.timeout(8_000),
@@ -674,10 +679,32 @@ require("./dist/desktop/main.cjs");
               }
 
               // 4. Quick add parsed Task and inspect in Editor
-              await obs.click("button", "Quick add");
+              await obs.click("button", "Quick add", ".shell-actions");
               await waitRole("region", "Quick add");
-              await obs.fill("Title", "Verify Electron Task p1 #smoke");
-              await obs.click("button", "Add task");
+              await obs.fill(
+                "Title",
+                "Verify Electron Task p1 #smoke",
+                'section[aria-label="Quick add"]',
+              );
+              {
+                const parseLimit = AbortSignal.any([
+                  signal,
+                  AbortSignal.timeout(10_000),
+                ]);
+                while (
+                  !(await obs.query(
+                    `Boolean(document.querySelector('section[aria-label="Quick add"] section[aria-label="Parsed task preview"]')?.textContent?.includes("Verify Electron Task") && !document.querySelector('section[aria-label="Quick add"] button[type="submit"]')?.hasAttribute("disabled"))`,
+                  ))
+                ) {
+                  parseLimit.throwIfAborted();
+                  await delay(30, undefined, { signal: parseLimit });
+                }
+              }
+              await obs.click(
+                "button",
+                "Add task",
+                'section[aria-label="Quick add"]',
+              );
               await waitRole("button", "Open Verify Electron Task");
               await obs.click("button", "Open Verify Electron Task");
               await waitRole("region", "Edit task");

@@ -199,6 +199,7 @@ async function main(): Promise<number> {
     { withScratch, protectScratch },
     { runGroup },
     { launchIdentity, ownsGroup, stopDetachedGroups },
+    { databaseHolders, stopSessionServers },
     { loopbackPort },
     { requireEmptyGroup, requireReleasedListener },
     { withCleanup },
@@ -208,6 +209,7 @@ async function main(): Promise<number> {
     import("../../../../harness/src/scratch.ts"),
     import("../../../../harness/src/process-group.ts"),
     import("../../../../harness/src/cli/owned-groups.ts"),
+    import("../../../../harness/src/cli/session-servers.ts"),
     import("../../../../harness/src/listener.ts"),
     import("../../../../harness/src/rewrite/process-evidence.ts"),
     import("../../../../harness/src/cleanup-error.mjs"),
@@ -232,7 +234,7 @@ async function main(): Promise<number> {
 
   await withScratch("verify-cli", async (scratchRoot, scratchEnv, cleanup) => {
     capturedScratchRoot = scratchRoot;
-    const dbPath = join(scratchEnv.HOME, "t.db");
+    const dbPath = join(scratchRoot, "t.db");
     assert.ok(
       Buffer.byteLength(`${dbPath}.sock`) < 104,
       `Unix socket path exceeds 103 bytes: ${dbPath}.sock`,
@@ -305,8 +307,9 @@ async function main(): Promise<number> {
           const launch = launchIdentity(cleanup, launches.length);
           launches.push(launch);
           const started = performance.now();
+          let promise: ReturnType<typeof runGroup>;
           try {
-            const result = await runGroup(
+            promise = runGroup(
               [sandboxExec, "-f", lease.profile, cliBin, ...argv],
               {
                 cwd: scratchRoot,
@@ -322,23 +325,21 @@ async function main(): Promise<number> {
                 },
               },
             );
-            const durationMs = Math.round(performance.now() - started);
-            for (const pgid of launch.groups().keys()) {
-              ownedGroups.add(pgid);
-            }
-            transcript.push({
-              step,
-              argv,
-              exitCode: result.exitCode,
-              signal: result.signal,
-              durationMs,
-              stdout: redactText(result.stdout),
-              stderr: redactText(result.stderr),
-            });
-            return { result, launch };
           } finally {
             launch.close();
           }
+          const result = await promise;
+          const durationMs = Math.round(performance.now() - started);
+          transcript.push({
+            step,
+            argv,
+            exitCode: result.exitCode,
+            signal: result.signal,
+            durationMs,
+            stdout: redactText(result.stdout),
+            stderr: redactText(result.stderr),
+          });
+          return { result, launch };
         };
 
         const parseJson = (
@@ -376,7 +377,8 @@ async function main(): Promise<number> {
         assert.equal(initJson.status, "initialized");
         receipts.init = initJson;
 
-        for (const pgid of init.launch.groups().keys()) {
+        for (const pgid of databaseHolders(dbPath).keys()) {
+          ownedGroups.add(pgid);
           const port = loopbackPort(pgid);
           if (port !== undefined) {
             assert.notEqual(port, 4310);
@@ -508,7 +510,12 @@ async function main(): Promise<number> {
           4,
           `Expected exit 4, got ${String(stale.result.exitCode)}`,
         );
-        const staleJson = parseJson(stale.result.stdout, "edit-stale-conflict");
+        const staleJson = parseJson(
+          stale.result.stdout.trim()
+            ? stale.result.stdout
+            : stale.result.stderr,
+          "edit-stale-conflict",
+        );
         assert.equal(staleJson.code, "occ_conflict");
         receipts.staleConflict = staleJson;
 
@@ -580,6 +587,7 @@ async function main(): Promise<number> {
       },
       () => lease.close().then(() => undefined),
       () => stopDetachedGroups(cleanup, launches, groupEvidence),
+      () => stopSessionServers(cleanup, dbPath, groupEvidence),
       () =>
         protectScratch(scratchRoot, () => {
           for (const pgid of ownedGroups) {
