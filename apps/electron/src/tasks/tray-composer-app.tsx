@@ -362,6 +362,7 @@ function TrayQuickAddForm({
           <QuickAddLine
             id="tray-quick-title"
             value={title}
+            placeholder="Write a task — date, p1, #tag, @project"
             disabled={busy}
             readOnly={!effectiveCanWrite || unknown}
             inputRef={fieldRef}

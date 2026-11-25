@@ -19,6 +19,7 @@ import {
 export function QuickAddLine({
   id,
   value,
+  placeholder = "Write a task. Add a date, p1, #tag or @project",
   disabled,
   readOnly = false,
   inputRef,
@@ -36,6 +37,7 @@ export function QuickAddLine({
 }: {
   readonly id: string;
   readonly value: string;
+  readonly placeholder?: string;
   readonly disabled: boolean;
   readonly readOnly?: boolean;
   readonly inputRef?: RefObject<HTMLInputElement | null>;
@@ -135,7 +137,7 @@ export function QuickAddLine({
             type="text"
             autoComplete="off"
             spellCheck={false}
-            placeholder="Write a task. Add a date, p1, #tag or @project"
+            placeholder={placeholder}
             value={value}
             disabled={disabled}
             readOnly={readOnly}

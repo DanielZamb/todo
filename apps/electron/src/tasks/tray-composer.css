@@ -129,7 +129,8 @@
 
 .tray-composer .quick-input,
 .tray-composer .quick-backdrop {
-  font-size: 16px;
+  font-size: 15px;
+  line-height: 44px;
 }
 
 .tray-composer .quick-discover,

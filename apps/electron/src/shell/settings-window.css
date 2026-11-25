@@ -209,6 +209,7 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  border: 0;
 }
 
 .settings-window-tab[data-slot="tabs-tab"] {
@@ -322,20 +323,18 @@
 
   .settings-window-nav[data-slot="tabs-list"] {
     flex-direction: row;
-    flex-wrap: nowrap;
-    gap: var(--bound);
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .settings-window-nav[data-slot="tabs-list"]::-webkit-scrollbar {
-    display: none;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    overflow-x: visible;
   }
 
   .settings-window-tab[data-slot="tabs-tab"] {
     width: auto;
+    min-height: 30px;
+    padding: 5px 9px;
     flex: 0 0 auto;
     white-space: nowrap;
+    font-size: 13px;
   }
 
   .settings-window-content {
