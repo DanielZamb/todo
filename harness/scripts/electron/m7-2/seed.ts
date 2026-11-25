@@ -241,19 +241,24 @@ export async function verifyM72SeriesReadback({
   readonly signal: AbortSignal;
 }): Promise<M72SeriesReadback> {
   const origin = assertSafeLoopbackUrl(baseUrl).origin;
-  const listReply = (await requestJson(
+  const listReply = await requestJson(
     `${origin}/profiles/${encodeURIComponent(seeded.defaultProfileId)}/tasks`,
     "GET",
     seeded.credential,
     undefined,
     signal,
-  )) as { readonly tasks?: readonly Record<string, unknown>[] };
-  const tasks = listReply.tasks ?? [];
+  );
+  const tasks = Array.isArray(listReply)
+    ? (listReply as readonly Record<string, unknown>[])
+    : ((listReply as { readonly tasks?: readonly Record<string, unknown>[] })
+        ?.tasks ?? []);
   const byTitle = (title: string) =>
     tasks.filter((task) => task.title === title);
 
   const createdCopies = byTitle(M72_FIXTURE_SPEC.tasks.createSeries);
-  const createdOcc = createdCopies.find((t) => t.occurrence !== null);
+  const createdOcc = createdCopies.find(
+    (t) => t.occurrence !== null && t.occurrence !== undefined,
+  );
   const createSeriesOccurrence =
     ((createdOcc?.occurrence as Record<string, unknown> | undefined)?.date as
       | string
