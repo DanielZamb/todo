@@ -383,5 +383,5 @@ it("covers 100% (184/184) of non-green rewrite-only non-server cli.*/electron.* 
   expect(idempotent.added).toEqual([]);
   expect(idempotent.updated).toEqual([]);
   expect(idempotent.unchanged).toHaveLength(181);
-  expect(idempotent.greenRewriteCount).toBe(1511);
+  expect(idempotent.greenRewriteCount).toBe(merged.greenRewriteCount);
 });

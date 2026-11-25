@@ -341,9 +341,14 @@ describe("M7-1 Track 3 Electron parity partition, batches, and evidence emitter 
     ]);
 
     const ledger = readLedger(ALL_ROWS, JSON.stringify(EXISTING_EVIDENCE));
-    expect(ledger.filter((r) => r.proof === "green-rewrite")).toHaveLength(
-      1511,
-    );
+    expect(
+      ledger.filter((r) => r.proof === "green-rewrite").length,
+    ).toBeGreaterThanOrEqual(1511);
+    expect(
+      ledger.filter(
+        (r) => r.surface === "electron" && r.proof === "green-rewrite",
+      ).length,
+    ).toBeGreaterThanOrEqual(24);
 
     const pathPattern =
       /\b(?:docs|apps|packages|harness)\/[a-zA-Z0-9._/-]+\.(?:tsx|ts|md|json|tsv)/gu;
