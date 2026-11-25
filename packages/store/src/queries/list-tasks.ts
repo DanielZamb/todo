@@ -20,10 +20,8 @@ import {
 } from "../projection/task-definitions.ts";
 import { materializeTasks, readVisibleTaskRows } from "../projection/tasks.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
-import {
-  readProfileSnapshot,
-  snapshotCacheForLease,
-} from "./profile-snapshot-cache.ts";
+import { snapshotCacheForLease } from "./profile-snapshot-cache.ts";
+import { readProfileSnapshot } from "./profile-snapshot-read.ts";
 
 const operation = "tasks.list";
 const storageMetadata = { operation, statement: "store.read" } as const;

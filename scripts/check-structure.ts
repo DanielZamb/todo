@@ -3,6 +3,16 @@ import { join, relative, resolve, sep } from "node:path";
 import { bypassRule, bypassViolations } from "./bypass-rule.ts";
 import { ownerFolderRule, ownerFolderViolations } from "./owner-folder-rule.ts";
 import {
+  domainRuntimePurityRule,
+  domainRuntimePurityViolations,
+  grabBagFilenameRule,
+  grabBagFilenameViolations,
+  queryReadOnlyRule,
+  queryReadOnlyViolations,
+  sqliteBoundaryRule,
+  sqliteBoundaryViolations,
+} from "./platform-structure-rule.ts";
+import {
   profilerLayeringRule,
   profilerLayeringViolations,
 } from "./profiler-layering-rule.ts";
@@ -20,7 +30,7 @@ const PURE_DEPENDENCIES = new Set([
   "rrule-temporal",
   "temporal-polyfill",
 ]);
-const STORE_IMPORTERS = new Set(["apps/server", "packages/sync"]);
+const STORE_IMPORTERS = new Set(["apps/server"]);
 // ADR-0009: the profiler's server-side recorder keeps its own SQLite file.
 const PROFILER_RECORDER = "packages/profiler/src/recorder/";
 const CLIENTS = ["apps/cli", "apps/electron", "packages/client-core"];
@@ -109,7 +119,10 @@ for (const ws of workspaces) {
       fail(domainIsPure, `${relative(root, file)} uses Bun.password`);
     for (const spec of importsOf(file)) {
       const where = relative(root, file);
-      const touchesStore = spec === "@todo/store" || spec === "bun:sqlite";
+      const isStorePackage =
+        spec === "@todo/store" || spec.startsWith("@todo/store/");
+      const isSqlite = spec === "bun:sqlite";
+      const touchesStore = isStorePackage || isSqlite;
       const serverOnly =
         touchesStore ||
         spec === "@todo/sync" ||
@@ -117,10 +130,15 @@ for (const ws of workspaces) {
       if (CLIENTS.includes(ws) && serverOnly)
         fail(clientsUseClientCore, `${where} imports ${spec}`);
       else if (
-        touchesStore &&
-        !STORE_IMPORTERS.has(ws) &&
+        isSqlite &&
         ws !== "packages/store" &&
-        !(spec === "bun:sqlite" && where.startsWith(PROFILER_RECORDER))
+        !where.startsWith(PROFILER_RECORDER)
+      )
+        fail(onlyServerOpensSqlite, `${where} imports ${spec}`);
+      else if (
+        isStorePackage &&
+        !STORE_IMPORTERS.has(ws) &&
+        ws !== "packages/store"
       )
         fail(onlyServerOpensSqlite, `${where} imports ${spec}`);
       if (
@@ -186,6 +204,16 @@ for (const violation of ownerFolderViolations(trackedText))
 // M6-8 8b: the contract imports the profiler's schemas, so the profiler never imports the contract back.
 for (const violation of profilerLayeringViolations(trackedText))
   fail(profilerLayeringRule, violation);
+
+// M7-6: PLATFORM mechanical boundaries, naming cohesion, read-only queries, and pure domain.
+for (const violation of sqliteBoundaryViolations(trackedText))
+  fail(sqliteBoundaryRule, violation);
+for (const violation of grabBagFilenameViolations(trackedText))
+  fail(grabBagFilenameRule, violation);
+for (const violation of queryReadOnlyViolations(trackedText))
+  fail(queryReadOnlyRule, violation);
+for (const violation of domainRuntimePurityViolations(trackedText))
+  fail(domainRuntimePurityRule, violation);
 
 // P2 fe5ccfa7: the audit of the Ledger against candidate 15's source facts is a harness test over a committed
 // snapshot, so every `pnpm check` and gate runs it. Deleting the test or its call must not pass silently.
