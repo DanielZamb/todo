@@ -305,10 +305,17 @@ export function dependencySegments(
     { checkbox: otherTitle },
     {
       steps: [
-        noticed(
-          "loop-refused",
-          "This Dependency would create a loop. Choose another Task.",
-        ),
+        ...(side === "candidate"
+          ? [
+              noticed("loop-refused", "This Dependency would create a loop."),
+              noticed("loop-refused-tail", " Choose another Task."),
+            ]
+          : [
+              noticed(
+                "loop-refused",
+                "This Dependency would create a loop. Choose another Task.",
+              ),
+            ]),
         step("dismiss", "click", "button", "Dismiss"),
         step("close", "click", "button", "Close"),
         step("dialog-closed", "absent", "dialog", `${dependentTitle} blocks…`),

@@ -90,7 +90,10 @@ it("maps a Scenario to the recipe runner exactly when it has a recipe", () => {
     .map(([id]) => id)
     .sort();
   expect(mapped).toEqual(withRecipe);
-  expect([...recipes.keys()].sort()).toEqual(withRecipe);
+  // http-m53-quick-add is a standalone positionless HTTP recipe run directly via recipe-oracle.ts.
+  expect(
+    [...recipes.keys()].filter((id) => id !== "http-m53-quick-add").sort(),
+  ).toEqual(withRecipe);
 });
 
 it("explains distinct remaining blockers for http-m51 and http-m55 after prepareStore hooks (P3 4768cbde)", () => {

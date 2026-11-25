@@ -2,6 +2,7 @@ import { DiagnosticsSnapshot } from "@todo/contract";
 import { Option } from "effect";
 import { freezeShape } from "./freeze-shape.ts";
 import {
+  CliFailure,
   type Format,
   invalidArgs,
   iso,
@@ -43,6 +44,46 @@ export const DiagnosticsResponse = freezeShape(
 
 const MIN_INTERVAL_MS = 100;
 const MAX_INTERVAL_MS = 60_000;
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
+
+/** Validates an explicit `--server` override, allowing only direct loopback HTTP/HTTPS origins. */
+export function parseDiagnosticsServerUrl(
+  server: Option.Option<string>,
+): string | undefined {
+  if (Option.isNone(server)) return undefined;
+  const raw = server.value.trim();
+  if (!raw) {
+    throw invalidArgs(
+      "--server must be a loopback HTTP URL (127.0.0.1, localhost, or [::1]).",
+    );
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw invalidArgs(
+      "--server must be a loopback HTTP URL (127.0.0.1, localhost, or [::1]).",
+    );
+  }
+  if (
+    (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
+    parsed.username ||
+    parsed.password ||
+    parsed.pathname !== "/" ||
+    parsed.hash ||
+    parsed.search
+  ) {
+    throw invalidArgs(
+      "--server must be a loopback HTTP origin without credentials, path, or query.",
+    );
+  }
+  if (!LOOPBACK_HOSTS.has(parsed.hostname.toLowerCase())) {
+    throw invalidArgs(
+      "--server must target a loopback host (127.0.0.1, localhost, or [::1]).",
+    );
+  }
+  return parsed.origin;
+}
 
 export function parseInterval(
   interval: Option.Option<string>,
@@ -72,23 +113,36 @@ export function parseDiagnosticsOptions(input: {
   readonly detail: boolean;
   readonly follow: boolean;
   readonly interval: Option.Option<string>;
+  readonly server?: Option.Option<string>;
 }) {
-  if (input.detail && input.follow)
-    throw invalidArgs("--detail cannot be used with --follow");
+  if (input.detail && input.follow) {
+    throw new CliFailure(
+      2,
+      "invalid_args",
+      "--detail cannot be used with --follow",
+      undefined,
+      undefined,
+      false,
+      "stderr",
+    );
+  }
   return {
     detail: input.detail,
     follow: input.follow,
     intervalMs: parseInterval(input.interval),
+    serverUrl: parseDiagnosticsServerUrl(input.server ?? Option.none()),
   };
 }
 
 export function parseTopOptions(input: {
   readonly detail: boolean;
   readonly interval: Option.Option<string>;
+  readonly server?: Option.Option<string>;
 }) {
   return {
     detail: input.detail,
     intervalMs: parseInterval(input.interval),
+    serverUrl: parseDiagnosticsServerUrl(input.server ?? Option.none()),
   };
 }
 
@@ -263,9 +317,11 @@ export function renderTop(
 export const diagnosticsGuides = {
   diagnostics: {
     purpose:
-      "Read Owner Diagnostics from the running server once or follow updates as a stream.",
-    synopsis: "todo diagnostics [--detail] [--follow] [--interval <ms>]",
+      "Read Owner Diagnostics from the running server once, follow updates as a stream, or manage persistent recording runs.",
+    synopsis:
+      "todo diagnostics [--server <loopback-url>] [--detail] [--follow] [--interval <ms>] | todo diagnostics <import|runs|show|export|compare>",
     flags: [
+      "--server <loopback-url> (target loopback URL: 127.0.0.1, localhost, or [::1])",
       "--detail (include bounded active/recent profiler spans; cannot combine with --follow)",
       "--follow (stream updates every --interval milliseconds until interrupted)",
       "--interval <ms> (poll interval in [100, 60000] milliseconds; default 1000)",
@@ -274,15 +330,99 @@ export const diagnosticsGuides = {
       "JSON returns DiagnosticsSnapshot (NDJSON lines when streaming with --follow). Markdown and table summarize runtime, storage, operations, latency, errors, and profiler counts.",
     examples: [
       "todo diagnostics --format json",
+      "todo diagnostics --server http://127.0.0.1:4311 --format json",
       "todo diagnostics --detail --format json",
       "todo diagnostics --follow --interval 1000 --format json",
+    ],
+  },
+  "diagnostics import": {
+    purpose:
+      "Import or dry-run validate a persistent diagnostic recording batch from a JSON file or stdin (-).",
+    synopsis:
+      "todo diagnostics import --file <path|-> [--server <loopback-url>] [--dry-run] [--ndjson]",
+    flags: [
+      "--file <path|-> (required path to recording batch JSON file or - for stdin)",
+      "--dry-run (validate without persisting batches or advancing loss)",
+      "--ndjson (emit compact newline-delimited JSON)",
+      "--server <loopback-url> (target loopback URL: 127.0.0.1, localhost, or [::1])",
+    ],
+    output:
+      "JSON returns RecordingReceipt with durability, duplicate, dry_run, events, admission, and status.",
+    examples: [
+      "todo diagnostics import --file batch.json --dry-run --format json",
+      "cat batch.json | todo diagnostics import --file - --ndjson",
+    ],
+  },
+  "diagnostics runs": {
+    purpose: "List visible diagnostic recording runs stored in the recorder.",
+    synopsis:
+      "todo diagnostics runs [--server <loopback-url>] [--cursor <n>] [--ndjson]",
+    flags: [
+      "--cursor <n> (non-negative integer offset up to 5120)",
+      "--ndjson (emit compact newline-delimited JSON)",
+      "--server <loopback-url> (target loopback URL: 127.0.0.1, localhost, or [::1])",
+    ],
+    output: "JSON returns RecordingRunList with runs, next_cursor, and status.",
+    examples: [
+      "todo diagnostics runs --format json",
+      "todo diagnostics runs --cursor 100 --ndjson",
+    ],
+  },
+  "diagnostics show": {
+    purpose:
+      "Summarize one recorded diagnostic run across interaction groups with evidence tiers and gap counters.",
+    synopsis:
+      "todo diagnostics show --run <uuid> [--server <loopback-url>] [--ndjson]",
+    flags: [
+      "--run <uuid> (required UUID v4 recording run id)",
+      "--ndjson (emit compact newline-delimited JSON)",
+      "--server <loopback-url> (target loopback URL: 127.0.0.1, localhost, or [::1])",
+    ],
+    output:
+      "JSON returns RecordingShow with run metadata, capped summary rows, and continuity counters.",
+    examples: ["todo diagnostics show --run <run-id> --format json"],
+  },
+  "diagnostics export": {
+    purpose:
+      "Export recorded batch pages for a run at an optional ordinal cursor; --ndjson follows every page.",
+    synopsis:
+      "todo diagnostics export --run <uuid> [--server <loopback-url>] [--cursor <n>] [--ndjson]",
+    flags: [
+      "--run <uuid> (required UUID v4 recording run id)",
+      "--cursor <n> (non-negative ordinal cursor; default 0)",
+      "--ndjson (stream compact newline-delimited JSON across all pages)",
+      "--server <loopback-url> (target loopback URL: 127.0.0.1, localhost, or [::1])",
+    ],
+    output:
+      "JSON returns RecordingExport with batches, next_cursor, and status; --ndjson writes one compact JSON line per page.",
+    examples: [
+      "todo diagnostics export --run <run-id> --format json",
+      "todo diagnostics export --run <run-id> --cursor 128 --ndjson",
+    ],
+  },
+  "diagnostics compare": {
+    purpose:
+      "Compare two complete, comparable diagnostic runs across contract, app, build configuration, render stage, and concurrency.",
+    synopsis:
+      "todo diagnostics compare --before <uuid> --after <uuid> [--server <loopback-url>] [--ndjson]",
+    flags: [
+      "--before <uuid> (required baseline UUID v4 run id)",
+      "--after <uuid> (required candidate UUID v4 run id)",
+      "--ndjson (emit compact newline-delimited JSON)",
+      "--server <loopback-url> (target loopback URL: 127.0.0.1, localhost, or [::1])",
+    ],
+    output:
+      "JSON returns RecordingCompare with before, after, and comparable: true; incomparable runs exit 2.",
+    examples: [
+      "todo diagnostics compare --before <run-a> --after <run-b> --format json",
     ],
   },
   top: {
     purpose:
       "Stream a live terminal summary of Owner Diagnostics over periodic polling.",
-    synopsis: "todo top [--detail] [--interval <ms>]",
+    synopsis: "todo top [--server <loopback-url>] [--detail] [--interval <ms>]",
     flags: [
+      "--server <loopback-url> (target loopback URL: 127.0.0.1, localhost, or [::1])",
       "--detail (request bounded recent profiler spans on each poll)",
       "--interval <ms> (poll interval in [100, 60000] milliseconds; default 1000)",
     ],
@@ -290,7 +430,7 @@ export const diagnosticsGuides = {
       "JSON writes one compact DiagnosticsSnapshot per poll. Markdown and table write live summary updates until interrupted.",
     examples: [
       "todo top",
-      "todo top --interval 500 --format json",
+      "todo top --server http://127.0.0.1:4311 --interval 500 --format json",
       "todo top --detail",
     ],
   },

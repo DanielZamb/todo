@@ -46,6 +46,16 @@ const published: Readonly<Record<string, string>> = {
   detach: "c3758fa44c4443d8d591bbb7efbb664b1cb666ff33d1699745130667b828c8f6",
   diagnostics:
     "216e7ce36577fdc72b33c495fc9ed6a07a543ccdadc02c1633046dbf7aa46b9d",
+  "diagnostics compare":
+    "d730d6453c9dd24c7df2e919c53f46b4fcc939d59a3048f5876d6d1866c3ce55",
+  "diagnostics export":
+    "b1a65695645fbc97ba3eecefddbc84e9b6b893a8c28cb1af7c3e191493ebf8d1",
+  "diagnostics import":
+    "425b638c64eba4919be4a72d4b45716f9c056b2671d1370c467072e680b3149c",
+  "diagnostics runs":
+    "3e821f598d2f70e102dba92f56e24ac73543fc2e32a8bbdd2d3772bbc97cd912",
+  "diagnostics show":
+    "c74064ce727e91703b76e7cde0d8098d2418a771d2b3d89fe8152db68eb3248e",
   done: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   edit: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   error: "27443dfc90c16a486c2fd5ddb46cb0746d7aca1d28c859404bb5f93adffd6d64",

@@ -429,8 +429,13 @@ it("builds Window > Diagnostics menu with CmdOrCtrl+Shift+D and skips menu in sc
     },
   });
   expect(macTemplate[0]).toMatchObject({ label: "Todo", role: "appMenu" });
+  expect(macTemplate.some((item) => item.role === "editMenu")).toBe(true);
   const macWindow = macTemplate.find((item) => item.label === "Window");
+  expect(macWindow).toMatchObject({ label: "Window", role: "windowMenu" });
   const submenu = Array.isArray(macWindow?.submenu) ? macWindow.submenu : [];
+  expect(submenu.some((item) => item.role === "minimize")).toBe(true);
+  expect(submenu.some((item) => item.role === "zoom")).toBe(true);
+  expect(submenu.some((item) => item.role === "front")).toBe(true);
   const diagnosticsItem = submenu.find(
     (item) => typeof item === "object" && item.label === "Diagnostics",
   );
@@ -453,6 +458,18 @@ it("builds Window > Diagnostics menu with CmdOrCtrl+Shift+D and skips menu in sc
     onOpenDiagnostics() {},
   });
   expect(linuxTemplate.some((item) => item.role === "appMenu")).toBe(false);
+  expect(linuxTemplate.some((item) => item.role === "editMenu")).toBe(true);
+  const linuxWindow = linuxTemplate.find((item) => item.label === "Window");
+  expect(linuxWindow).toMatchObject({ label: "Window", role: "windowMenu" });
+  const linuxWindowSubmenu = Array.isArray(linuxWindow?.submenu)
+    ? linuxWindow.submenu
+    : [];
+  expect(linuxWindowSubmenu.some((item) => item.role === "minimize")).toBe(
+    true,
+  );
+  expect(linuxWindowSubmenu.some((item) => item.role === "zoom")).toBe(true);
+  expect(linuxWindowSubmenu.some((item) => item.role === "close")).toBe(true);
+  expect(linuxWindowSubmenu.some((item) => item.role === "front")).toBe(false);
 
   const setCalls: unknown[] = [];
   let buildCalls = 0;
