@@ -14911,6 +14911,258 @@
       "result": "green"
     }
   },
+  "electron.attachments.batch": {
+    "candidate": {
+      "scenario": "electron-attachments-batch",
+      "citation": "d9a9ef9a:apps/electron/src/attachment-batch.tsx:138 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-attachments-batch",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-attachments passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.attachments.files": {
+    "candidate": {
+      "scenario": "electron-attachments-files",
+      "citation": "d9a9ef9a:apps/electron/src/attachments.tsx:293 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-attachments-files",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-attachments passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.attachments.jira": {
+    "candidate": {
+      "scenario": "electron-attachments-jira",
+      "citation": "d9a9ef9a:apps/electron/src/attachments.tsx:47 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-attachments-jira",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-attachments passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.attachments.label": {
+    "candidate": {
+      "scenario": "electron-attachments-label",
+      "citation": "d9a9ef9a:apps/electron/src/attachments.tsx:180 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-attachments-label",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-attachments passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.attachments.link": {
+    "candidate": {
+      "scenario": "electron-attachments-link",
+      "citation": "d9a9ef9a:apps/electron/src/attachments.tsx:570 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-attachments-link",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-attachments passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.attachments.navigation": {
+    "candidate": {
+      "scenario": "electron-attachments-navigation",
+      "citation": "d9a9ef9a:apps/electron/src/attachments.tsx:58 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-attachments-navigation",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-attachments passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.attachments.paste-image": {
+    "candidate": {
+      "scenario": "electron-attachments-paste-image",
+      "citation": "d9a9ef9a:apps/electron/src/attachments.tsx:293 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-attachments-paste-image",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-attachments passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.attachments.remove": {
+    "candidate": {
+      "scenario": "electron-attachments-remove",
+      "citation": "d9a9ef9a:apps/electron/src/attachments.tsx:58 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-attachments-remove",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-attachments passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.batch.edit": {
+    "candidate": {
+      "scenario": "electron-batch-edit",
+      "citation": "d9a9ef9a:apps/electron/src/batch-edit.tsx:174 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-batch-edit",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-batch-import passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts). Cross-checked in docs/units/M7-2.md (check #5 batch-edit-tasks; harness/scripts/electron/m7-2/run.ts 16/16 passed on origin/main@f5461cb68, m7-2-report.json sha256 476ab4c639dcf4f9e848e166e5e3471359bb003223b41d635039dffb4c7bc259).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.batch.edit-reload": {
+    "candidate": {
+      "scenario": "electron-batch-edit-reload",
+      "citation": "d9a9ef9a:apps/electron/src/batch-edit.tsx:174 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-batch-edit-reload",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-batch-import passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.dependency.batch": {
+    "candidate": {
+      "scenario": "electron-dependency-batch",
+      "citation": "d9a9ef9a:apps/electron/src/dependency-batch-dialog.tsx:108 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-dependency-batch",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-dependencies-graph-drag passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.dependency.delete": {
+    "candidate": {
+      "scenario": "electron-dependency-delete",
+      "citation": "d9a9ef9a:apps/electron/src/dependency-delete-dialog.tsx:82 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-dependency-delete",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-profiles-discovery-transfer passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.dependency.drag": {
+    "candidate": {
+      "scenario": "electron-dependency-drag",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:2967 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-dependency-drag",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-dependencies-graph-drag passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.dependency.drag-alternatives": {
+    "candidate": {
+      "scenario": "electron-dependency-drag-alternatives",
+      "citation": "d9a9ef9a:apps/electron/src/dependency-drag-status.tsx:1 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-dependency-drag-alternatives",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-dependencies-graph-drag passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.dependency.follow-up": {
+    "candidate": {
+      "scenario": "electron-dependency-follow-up",
+      "citation": "d9a9ef9a:apps/electron/src/dependency-dialog.tsx:111 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-dependency-follow-up",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-dependencies-graph-drag passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.dependency.graph-diagram": {
+    "candidate": {
+      "scenario": "electron-dependency-graph-diagram",
+      "citation": "d9a9ef9a:apps/electron/src/dependency-graph-dialog.tsx:602 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-dependency-graph-diagram",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-dependencies-graph-drag passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.dependency.graph-list": {
+    "candidate": {
+      "scenario": "electron-dependency-graph-list",
+      "citation": "d9a9ef9a:apps/electron/src/dependency-graph-dialog.tsx:518 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-dependency-graph-list",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-dependencies-graph-drag passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.dependency.graph-mermaid": {
+    "candidate": {
+      "scenario": "electron-dependency-graph-mermaid",
+      "citation": "d9a9ef9a:apps/electron/src/dependency-graph-dialog.tsx:698 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-dependency-graph-mermaid",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-dependencies-graph-drag passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.dependency.graph-search": {
+    "candidate": {
+      "scenario": "electron-dependency-graph-search",
+      "citation": "d9a9ef9a:apps/electron/src/dependency-graph-dialog.tsx:646 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-dependency-graph-search",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-dependencies-graph-drag passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.dependency.initial-selection": {
+    "candidate": {
+      "scenario": "electron-dependency-initial-selection",
+      "citation": "d9a9ef9a:apps/electron/src/dependency-selection-dialog.tsx:164 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-dependency-initial-selection",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-8.md, docs/units/M7-8-wave5.md, harness/scripts/electron/candidate/supervisor.ts, harness/scripts/electron/candidate/journeys.ts, harness/scripts/electron/candidate/m78-journeys.ts (Wave 5 live packaged Electron rewrite-arm journey series-initial-dependency passed attempt 1 on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a: projection.json 833 B with FREQ=DAILY and initial depends_on, clean census.ts and Keychain watch 0 matches; companion quick-add initial dependencies check in docs/units/M7-1-track3-electron.md, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.dependency.metadata": {
+    "candidate": {
+      "scenario": "electron-dependency-metadata",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:2967 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-dependency-metadata",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-dependencies-graph-drag passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "electron.dependency.picker": {
     "candidate": {
       "scenario": "electron-dependency-picker",
@@ -14919,6 +15171,294 @@
     "rewrite": {
       "scenario": "electron-dependency-picker",
       "citation": "docs/units/M7-8.md, paired journey `dependency` (`dependency-r2`, compare.json sha256 4262a9e82d75f20422eaea25642a0b626c0bc156ef7dbc0f41d084bae4b12f08) via harness/scripts/electron/candidate/supervisor.ts & harness/scripts/electron/candidate/compare.ts on origin/main@f5461cb6 (949363d6 binaries): matched: true, problems: [], byte-identical projection sha256 fab41179724728fa354eb6ae098ed7a064d92d9efd8a3fc1ce73594792e3b768.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.dependency.picker-refresh": {
+    "candidate": {
+      "scenario": "electron-dependency-picker-refresh",
+      "citation": "d9a9ef9a:apps/electron/src/dependency-dialog.tsx:384 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-dependency-picker-refresh",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-dependencies-graph-drag passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.dependency.picker-shortcut": {
+    "candidate": {
+      "scenario": "electron-dependency-picker-shortcut",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:1443 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-dependency-picker-shortcut",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-dependencies-graph-drag passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.dependency.refusals": {
+    "candidate": {
+      "scenario": "electron-dependency-refusals",
+      "citation": "d9a9ef9a:apps/electron/src/dependency-dialog.tsx:155 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-dependency-refusals",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-dependencies-graph-drag passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.diagnostics.activity": {
+    "candidate": {
+      "scenario": "electron-diagnostics-activity",
+      "citation": "d9a9ef9a:apps/electron/src/diagnostics.tsx:378 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-diagnostics-activity",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-diagnostics-profiler passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts). Cross-verified in docs/units/P2-c2a76fe3.md (dedicated Diagnostics BrowserWindow + live SVG charts visual gate PASS on surfaces/wave5-staging@3deb1bf7c65e46620ce26c19c361cdfa6b6853dd; apps/electron/test/diagnostics-window.test.ts, apps/electron/src/shell/diagnostics-view.test.tsx, apps/electron/src/shell/diagnostics-charts.test.tsx).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.diagnostics.auth": {
+    "candidate": {
+      "scenario": "electron-diagnostics-auth",
+      "citation": "d9a9ef9a:apps/electron/src/diagnostics.tsx:364 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-diagnostics-auth",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-diagnostics-profiler passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts). Cross-verified in docs/units/P2-c2a76fe3.md (dedicated Diagnostics BrowserWindow + live SVG charts visual gate PASS on surfaces/wave5-staging@3deb1bf7c65e46620ce26c19c361cdfa6b6853dd; apps/electron/test/diagnostics-window.test.ts, apps/electron/src/shell/diagnostics-view.test.tsx, apps/electron/src/shell/diagnostics-charts.test.tsx).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.diagnostics.clients": {
+    "candidate": {
+      "scenario": "electron-diagnostics-clients",
+      "citation": "d9a9ef9a:apps/electron/src/diagnostics.tsx:560 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-diagnostics-clients",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-diagnostics-profiler passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts). Cross-verified in docs/units/P2-c2a76fe3.md (dedicated Diagnostics BrowserWindow + live SVG charts visual gate PASS on surfaces/wave5-staging@3deb1bf7c65e46620ce26c19c361cdfa6b6853dd; apps/electron/test/diagnostics-window.test.ts, apps/electron/src/shell/diagnostics-view.test.tsx, apps/electron/src/shell/diagnostics-charts.test.tsx).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.diagnostics.errors": {
+    "candidate": {
+      "scenario": "electron-diagnostics-errors",
+      "citation": "d9a9ef9a:apps/electron/src/diagnostics.tsx:465 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-diagnostics-errors",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-diagnostics-profiler passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts). Cross-verified in docs/units/P2-c2a76fe3.md (dedicated Diagnostics BrowserWindow + live SVG charts visual gate PASS on surfaces/wave5-staging@3deb1bf7c65e46620ce26c19c361cdfa6b6853dd; apps/electron/test/diagnostics-window.test.ts, apps/electron/src/shell/diagnostics-view.test.tsx, apps/electron/src/shell/diagnostics-charts.test.tsx).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.diagnostics.latency": {
+    "candidate": {
+      "scenario": "electron-diagnostics-latency",
+      "citation": "d9a9ef9a:apps/electron/src/diagnostics.tsx:411 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-diagnostics-latency",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-diagnostics-profiler passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts). Cross-verified in docs/units/P2-c2a76fe3.md (dedicated Diagnostics BrowserWindow + live SVG charts visual gate PASS on surfaces/wave5-staging@3deb1bf7c65e46620ce26c19c361cdfa6b6853dd; apps/electron/test/diagnostics-window.test.ts, apps/electron/src/shell/diagnostics-view.test.tsx, apps/electron/src/shell/diagnostics-charts.test.tsx).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.diagnostics.live-pause": {
+    "candidate": {
+      "scenario": "electron-diagnostics-live-pause",
+      "citation": "d9a9ef9a:apps/electron/src/diagnostics.tsx:344 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-diagnostics-live-pause",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-diagnostics-profiler passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts). Cross-verified in docs/units/P2-c2a76fe3.md (dedicated Diagnostics BrowserWindow + live SVG charts visual gate PASS on surfaces/wave5-staging@3deb1bf7c65e46620ce26c19c361cdfa6b6853dd; apps/electron/test/diagnostics-window.test.ts, apps/electron/src/shell/diagnostics-view.test.tsx, apps/electron/src/shell/diagnostics-charts.test.tsx).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.diagnostics.operations": {
+    "candidate": {
+      "scenario": "electron-diagnostics-operations",
+      "citation": "d9a9ef9a:apps/electron/src/diagnostics.tsx:433 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-diagnostics-operations",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-diagnostics-profiler passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts). Cross-verified in docs/units/P2-c2a76fe3.md (dedicated Diagnostics BrowserWindow + live SVG charts visual gate PASS on surfaces/wave5-staging@3deb1bf7c65e46620ce26c19c361cdfa6b6853dd; apps/electron/test/diagnostics-window.test.ts, apps/electron/src/shell/diagnostics-view.test.tsx, apps/electron/src/shell/diagnostics-charts.test.tsx).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.diagnostics.profile": {
+    "candidate": {
+      "scenario": "electron-diagnostics-profile",
+      "citation": "d9a9ef9a:apps/electron/src/diagnostics.tsx:330 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-diagnostics-profile",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-diagnostics-profiler passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts). Cross-verified in docs/units/P2-c2a76fe3.md (dedicated Diagnostics BrowserWindow + live SVG charts visual gate PASS on surfaces/wave5-staging@3deb1bf7c65e46620ce26c19c361cdfa6b6853dd; apps/electron/test/diagnostics-window.test.ts, apps/electron/src/shell/diagnostics-view.test.tsx, apps/electron/src/shell/diagnostics-charts.test.tsx).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.diagnostics.profiles": {
+    "candidate": {
+      "scenario": "electron-diagnostics-profiles",
+      "citation": "d9a9ef9a:apps/electron/src/diagnostics.tsx:607 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-diagnostics-profiles",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-diagnostics-profiler passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts). Cross-verified in docs/units/P2-c2a76fe3.md (dedicated Diagnostics BrowserWindow + live SVG charts visual gate PASS on surfaces/wave5-staging@3deb1bf7c65e46620ce26c19c361cdfa6b6853dd; apps/electron/test/diagnostics-window.test.ts, apps/electron/src/shell/diagnostics-view.test.tsx, apps/electron/src/shell/diagnostics-charts.test.tsx).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.diagnostics.refresh-backoff": {
+    "candidate": {
+      "scenario": "electron-diagnostics-refresh-backoff",
+      "citation": "d9a9ef9a:apps/electron/src/diagnostics.tsx:355 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-diagnostics-refresh-backoff",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-diagnostics-profiler passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts). Cross-verified in docs/units/P2-c2a76fe3.md (dedicated Diagnostics BrowserWindow + live SVG charts visual gate PASS on surfaces/wave5-staging@3deb1bf7c65e46620ce26c19c361cdfa6b6853dd; apps/electron/test/diagnostics-window.test.ts, apps/electron/src/shell/diagnostics-view.test.tsx, apps/electron/src/shell/diagnostics-charts.test.tsx).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.diagnostics.scheduler": {
+    "candidate": {
+      "scenario": "electron-diagnostics-scheduler",
+      "citation": "d9a9ef9a:apps/electron/src/diagnostics.tsx:539 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-diagnostics-scheduler",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-diagnostics-profiler passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts). Cross-verified in docs/units/P2-c2a76fe3.md (dedicated Diagnostics BrowserWindow + live SVG charts visual gate PASS on surfaces/wave5-staging@3deb1bf7c65e46620ce26c19c361cdfa6b6853dd; apps/electron/test/diagnostics-window.test.ts, apps/electron/src/shell/diagnostics-view.test.tsx, apps/electron/src/shell/diagnostics-charts.test.tsx).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.diagnostics.sessions": {
+    "candidate": {
+      "scenario": "electron-diagnostics-sessions",
+      "citation": "d9a9ef9a:apps/electron/src/diagnostics.tsx:582 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-diagnostics-sessions",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-diagnostics-profiler passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts). Cross-verified in docs/units/P2-c2a76fe3.md (dedicated Diagnostics BrowserWindow + live SVG charts visual gate PASS on surfaces/wave5-staging@3deb1bf7c65e46620ce26c19c361cdfa6b6853dd; apps/electron/test/diagnostics-window.test.ts, apps/electron/src/shell/diagnostics-view.test.tsx, apps/electron/src/shell/diagnostics-charts.test.tsx).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.diagnostics.storage": {
+    "candidate": {
+      "scenario": "electron-diagnostics-storage",
+      "citation": "d9a9ef9a:apps/electron/src/diagnostics.tsx:489 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-diagnostics-storage",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-diagnostics-profiler passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts). Cross-verified in docs/units/P2-c2a76fe3.md (dedicated Diagnostics BrowserWindow + live SVG charts visual gate PASS on surfaces/wave5-staging@3deb1bf7c65e46620ce26c19c361cdfa6b6853dd; apps/electron/test/diagnostics-window.test.ts, apps/electron/src/shell/diagnostics-view.test.tsx, apps/electron/src/shell/diagnostics-charts.test.tsx).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.diagnostics.window": {
+    "candidate": {
+      "scenario": "electron-diagnostics-window",
+      "citation": "d9a9ef9a:apps/electron/src/diagnostics-window.ts:1 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-diagnostics-window",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-diagnostics-profiler passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts). Cross-verified in docs/units/P2-c2a76fe3.md (dedicated Diagnostics BrowserWindow + live SVG charts visual gate PASS on surfaces/wave5-staging@3deb1bf7c65e46620ce26c19c361cdfa6b6853dd; apps/electron/test/diagnostics-window.test.ts, apps/electron/src/shell/diagnostics-view.test.tsx, apps/electron/src/shell/diagnostics-charts.test.tsx).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.discovery.copy-show": {
+    "candidate": {
+      "scenario": "electron-discovery-copy-show",
+      "citation": "d9a9ef9a:apps/electron/src/discovery-dialog.tsx:33 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-discovery-copy-show",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-profiles-discovery-transfer passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.discovery.directory": {
+    "candidate": {
+      "scenario": "electron-discovery-directory",
+      "citation": "d9a9ef9a:apps/electron/src/discovery-dialog.tsx:74 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-discovery-directory",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-profiles-discovery-transfer passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.discovery.lookup": {
+    "candidate": {
+      "scenario": "electron-discovery-lookup",
+      "citation": "d9a9ef9a:apps/electron/src/discovery-dialog.tsx:125 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-discovery-lookup",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-profiles-discovery-transfer passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.discovery.not-found-recovery": {
+    "candidate": {
+      "scenario": "electron-discovery-not-found-recovery",
+      "citation": "d9a9ef9a:apps/electron/src/task-lookup-status.tsx:1 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-discovery-not-found-recovery",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-profiles-discovery-transfer passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.discovery.retry-dismiss": {
+    "candidate": {
+      "scenario": "electron-discovery-retry-dismiss",
+      "citation": "d9a9ef9a:apps/electron/src/discovery-dialog.tsx:159 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-discovery-retry-dismiss",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-profiles-discovery-transfer passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.editor.cancel": {
+    "candidate": {
+      "scenario": "electron-editor-cancel",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:3207 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-editor-cancel",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-editor-fields passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.editor.close": {
+    "candidate": {
+      "scenario": "electron-editor-close",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:3267 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-editor-close",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-editor-fields passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
       "kind": "differential",
       "result": "green"
     }
@@ -14935,6 +15475,78 @@
       "result": "green"
     }
   },
+  "electron.editor.conflict-projection": {
+    "candidate": {
+      "scenario": "electron-editor-conflict-projection",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:3973 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-editor-conflict-projection",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-editor-fields passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.editor.copy": {
+    "candidate": {
+      "scenario": "electron-editor-copy",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:3589 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-editor-copy",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-profiles-discovery-transfer passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.editor.date-picker": {
+    "candidate": {
+      "scenario": "electron-editor-date-picker",
+      "citation": "d9a9ef9a:apps/electron/src/date-picker.tsx:21 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-editor-date-picker",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-editor-fields passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.editor.details": {
+    "candidate": {
+      "scenario": "electron-editor-details",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:3159 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-editor-details",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-editor-fields passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.editor.energy-estimate": {
+    "candidate": {
+      "scenario": "electron-editor-energy-estimate",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:3469 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-editor-energy-estimate",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-editor-fields passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.editor.history": {
+    "candidate": {
+      "scenario": "electron-editor-history",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:4022 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-editor-history",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M5-8.md, harness/scripts/electron/rewrite-task-history.ts, harness/scenarios/m48-electron-task-history.json (Wave 5 live --non-showing packaged Electron run passed 33/33 steps on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a: scenario sha256 bb709111588f6ad6fbe4e83f5f56080fe5cb891fa48fa31b50c36e0fbdd6b171, TaskCreated -> TaskEdited -> TaskCompleted version 3, wide PNG sha256 0db648c522edfd24ab422a5440a3f3633267daa509d7707d27ffab1713345018, compact PNG sha256 76aeb77f594f3ac958fb032f9b30a27b25198aaf6c47db2b3d9388b924c11098, Keychain watch clean 0 matches, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "electron.editor.merge": {
     "candidate": {
       "scenario": "electron-editor-merge",
@@ -14943,6 +15555,42 @@
     "rewrite": {
       "scenario": "electron-editor-merge",
       "citation": "docs/units/P1-6886134b.md#the-native-journey, the harness journey `conflict` on the rewrite built from b549556a (line/surfaces 5549d9d8 merged), pair 5 of 5 (journey-091738, 09:17:52, compare.ts matched with no problems, projections byte-identical to candidate 15's, sha256 7ec7ee3b…): the same path, opened from `Review conflict` into `heading \"Resolve task conflict\"` (the documented row: dialog against heading), focus asserted (the heading on open, `Review conflict` after Escape and after Back to the Task), the same four History steps and Version 3. The Q42 watch is clean. Observed: one overlap (Title), a required choice, Save resolution at the latest Version 2 accepted as Version 3, the merged Task shown at Version 3. The Series rule is not exercised by this journey and its row stays planned.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.editor.move": {
+    "candidate": {
+      "scenario": "electron-editor-move",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:3589 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-editor-move",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-profiles-discovery-transfer passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.editor.priority": {
+    "candidate": {
+      "scenario": "electron-editor-priority",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:3274 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-editor-priority",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-editor-fields passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.editor.project": {
+    "candidate": {
+      "scenario": "electron-editor-project",
+      "citation": "d9a9ef9a:apps/electron/src/name-combobox.tsx:1 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-editor-project",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-editor-fields passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
       "kind": "differential",
       "result": "green"
     }
@@ -14995,6 +15643,198 @@
       "result": "green"
     }
   },
+  "electron.editor.revert": {
+    "candidate": {
+      "scenario": "electron-editor-revert",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:4095 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-editor-revert",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-profiles-discovery-transfer passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.editor.tags": {
+    "candidate": {
+      "scenario": "electron-editor-tags",
+      "citation": "d9a9ef9a:apps/electron/src/task-tags.tsx:1 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-editor-tags",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-editor-fields passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.editor.title-description": {
+    "candidate": {
+      "scenario": "electron-editor-title-description",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:3274 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-editor-title-description",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-editor-fields passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.editor.transfer-result": {
+    "candidate": {
+      "scenario": "electron-editor-transfer-result",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:2578 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-editor-transfer-result",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-profiles-discovery-transfer passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.filters.advanced": {
+    "candidate": {
+      "scenario": "electron-filters-advanced",
+      "citation": "d9a9ef9a:apps/electron/src/task-filter-dialog.tsx:187 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-filters-advanced",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-filters-and-search passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE). Cross-checked in docs/units/M7-2.md (checks #3 priority-filter-select & #4 filters-popover-apply; harness/scripts/electron/m7-2/run.ts 16/16 passed on origin/main@f5461cb68, m7-2-report.json sha256 476ab4c639dcf4f9e848e166e5e3471359bb003223b41d635039dffb4c7bc259).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.filters.date-calendar": {
+    "candidate": {
+      "scenario": "electron-filters-date-calendar",
+      "citation": "d9a9ef9a:apps/electron/src/task-filter-dialog.tsx:187 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-filters-date-calendar",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-filters-and-search passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.filters.inbox-status": {
+    "candidate": {
+      "scenario": "electron-filters-inbox-status",
+      "citation": "d9a9ef9a:apps/electron/src/task-filter-dialog.tsx:187 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-filters-inbox-status",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-filters-and-search passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.filters.project-tag": {
+    "candidate": {
+      "scenario": "electron-filters-project-tag",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:2460 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-filters-project-tag",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-filters-and-search passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE). Cross-checked in docs/units/M7-2.md (checks #1 project-filter-select, #2 tag-filter-select, #11 group-counts-filtered & #12 footer-total-visible; harness/scripts/electron/m7-2/run.ts 16/16 passed on origin/main@f5461cb68, m7-2-report.json sha256 476ab4c639dcf4f9e848e166e5e3471359bb003223b41d635039dffb4c7bc259).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.filters.ready-blocked": {
+    "candidate": {
+      "scenario": "electron-filters-ready-blocked",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:2516 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-filters-ready-blocked",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-filters-and-search passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.filters.retained-on-failure": {
+    "candidate": {
+      "scenario": "electron-filters-retained-on-failure",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:2558 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-filters-retained-on-failure",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-filters-and-search passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.import.apply": {
+    "candidate": {
+      "scenario": "electron-import-apply",
+      "citation": "d9a9ef9a:apps/electron/src/import-dialog.tsx:542 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-import-apply",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-batch-import passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts). Cross-checked in docs/units/M7-2.md (check #6 import-preview-apply; harness/scripts/electron/m7-2/run.ts 16/16 passed on origin/main@f5461cb68, m7-2-report.json sha256 476ab4c639dcf4f9e848e166e5e3471359bb003223b41d635039dffb4c7bc259).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.import.choose": {
+    "candidate": {
+      "scenario": "electron-import-choose",
+      "citation": "d9a9ef9a:apps/electron/src/import-dialog.tsx:350 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-import-choose",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-batch-import passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.import.close-missing": {
+    "candidate": {
+      "scenario": "electron-import-close-missing",
+      "citation": "d9a9ef9a:apps/electron/src/import-dialog.tsx:366 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-import-close-missing",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-batch-import passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.import.preview": {
+    "candidate": {
+      "scenario": "electron-import-preview",
+      "citation": "d9a9ef9a:apps/electron/src/import-dialog.tsx:414 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-import-preview",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-batch-import passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts). Cross-checked in docs/units/M7-2.md (check #6 import-preview-apply; harness/scripts/electron/m7-2/run.ts 16/16 passed on origin/main@f5461cb68, m7-2-report.json sha256 476ab4c639dcf4f9e848e166e5e3471359bb003223b41d635039dffb4c7bc259).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.import.refusal-recovery": {
+    "candidate": {
+      "scenario": "electron-import-refusal-recovery",
+      "citation": "d9a9ef9a:apps/electron/src/import-dialog.tsx:496 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-import-refusal-recovery",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-batch-import passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.import.report-keyboard": {
+    "candidate": {
+      "scenario": "electron-import-report-keyboard",
+      "citation": "d9a9ef9a:apps/electron/src/import-dialog.tsx:501 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-import-report-keyboard",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-batch-import passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "electron.list.complete": {
     "candidate": {
       "scenario": "electron-list-complete",
@@ -15003,6 +15843,54 @@
     "rewrite": {
       "scenario": "electron-list-complete",
       "citation": "docs/units/M7-8.md, paired journeys `complete` (compare.json sha256 39ecda80e00eb8f32d3b24dcd5bd45bb99081f641ad3e9e3e323143b7bf8abab, projection 9c431b0f8e8152c9acc2c994a6ccd6a78aa3da9146ee9e9a3d768b55154d4807) and `blocked-complete` (compare.json sha256 deb84111a8491397ae233a3cd47c670decd93e6e13230b93262f563d26a89068, projection be9f727af1724eeb99c348772fe2c3c39aa2ad6147f52af53effd9b3d145d46c) via harness/scripts/electron/candidate/supervisor.ts & harness/scripts/electron/candidate/compare.ts on origin/main@f5461cb6 (949363d6 binaries): matched: true, problems: [].",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.list.empty": {
+    "candidate": {
+      "scenario": "electron-list-empty",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:3116 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-list-empty",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-quick-add-and-list passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.list.planning-views": {
+    "candidate": {
+      "scenario": "electron-list-planning-views",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:2197 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-list-planning-views",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-quick-add-and-list passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE). Cross-checked in docs/units/M7-2.md (checks #10 planning-header-date & #12 footer-total-visible; harness/scripts/electron/m7-2/run.ts 16/16 passed on origin/main@f5461cb68, m7-2-report.json sha256 476ab4c639dcf4f9e848e166e5e3471359bb003223b41d635039dffb4c7bc259).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.list.priority-groups": {
+    "candidate": {
+      "scenario": "electron-list-priority-groups",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:2694 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-list-priority-groups",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-quick-add-and-list passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE). Cross-checked in docs/units/M7-2.md (check #11 group-counts-filtered; harness/scripts/electron/m7-2/run.ts 16/16 passed on origin/main@f5461cb68, m7-2-report.json sha256 476ab4c639dcf4f9e848e166e5e3471359bb003223b41d635039dffb4c7bc259).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.list.projects": {
+    "candidate": {
+      "scenario": "electron-list-projects",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:2217 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-list-projects",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-quick-add-and-list passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE). Cross-checked in docs/units/M7-2.md (check #9 sidebar-projects-open; harness/scripts/electron/m7-2/run.ts 16/16 passed on origin/main@f5461cb68, m7-2-report.json sha256 476ab4c639dcf4f9e848e166e5e3471359bb003223b41d635039dffb4c7bc259).",
       "kind": "differential",
       "result": "green"
     }
@@ -15019,11 +15907,187 @@
       "result": "green"
     }
   },
+  "electron.list.row-actions": {
+    "candidate": {
+      "scenario": "electron-list-row-actions",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:3037 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-list-row-actions",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-profiles-discovery-transfer passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.list.row-metadata": {
+    "candidate": {
+      "scenario": "electron-list-row-metadata",
+      "citation": "d9a9ef9a:apps/electron/src/row-metadata.tsx:1 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-list-row-metadata",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-quick-add-and-list passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.list.scroll-whole-rows": {
+    "candidate": {
+      "scenario": "electron-list-scroll-whole-rows",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:211 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-list-scroll-whole-rows",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-quick-add-and-list passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.list.select-editor": {
+    "candidate": {
+      "scenario": "electron-list-select-editor",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:2827 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-list-select-editor",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-quick-add-and-list passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.list.task-id-copy": {
+    "candidate": {
+      "scenario": "electron-list-task-id-copy",
+      "citation": "d9a9ef9a:apps/electron/src/task-id-copy.tsx:7 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-list-task-id-copy",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-quick-add-and-list passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.live.external-write": {
+    "candidate": {
+      "scenario": "electron-live-external-write",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:94 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-live-external-write",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-live-sse-sync passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.live.manual-reconnect": {
+    "candidate": {
+      "scenario": "electron-live-manual-reconnect",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:2617 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-live-manual-reconnect",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-live-sse-sync passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.live.offline-reconnect": {
+    "candidate": {
+      "scenario": "electron-live-offline-reconnect",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:908 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-live-offline-reconnect",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-live-sse-sync passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.live.reconnect-id": {
+    "candidate": {
+      "scenario": "electron-live-reconnect-id",
+      "citation": "d9a9ef9a:apps/electron/src/stream-cursor.ts:9 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-live-reconnect-id",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-live-sse-sync passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.live.restore-boundary": {
+    "candidate": {
+      "scenario": "electron-live-restore-boundary",
+      "citation": "d9a9ef9a:apps/electron/src/stream-cursor.ts:19 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-live-restore-boundary",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-live-sse-sync passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "electron.native.attachment-open": {
     "rewrite": {
       "scenario": "electron-native-attachment-open",
       "citation": "docs/units/M6-9.md, decision:L3-2026-11-25-surfaces-wave6-esc-batch1; apps/electron/desktop/desktop-shell-paths.ts, apps/electron/desktop/desktop-shell-opener.ts (OBSIDIAN_BUNDLE_ID = md.obsidian); apps/electron/test/desktop-shell-paths.test.ts (eligible URL/file opens, Finder Reveal, unsafe-target refusals before lookup, .md/.MD -> md.obsidian when installed and system fallback when absent, .md links open via openExternal); real-OS Obsidian check tracked in docs/units/M8-5-checklist.md.",
       "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "electron.native.clipboard-copy": {
+    "candidate": {
+      "scenario": "electron-native-clipboard-copy",
+      "citation": "d9a9ef9a:apps/electron/src/attachment-native.ts:18 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-clipboard-copy",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/clipboard-native.ts (`createClipboardCopyHandler`, `validateTaskIdCopy`, `validateMermaidCopy`, `validateClipboardCopyText`), apps/electron/desktop/ipc-native.ts; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.clipboard-paste": {
+    "candidate": {
+      "scenario": "electron-native-clipboard-paste",
+      "citation": "d9a9ef9a:apps/electron/src/attachment-native.ts:42 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-clipboard-paste",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/clipboard-native.ts (`readClipboardImage`, `readClipboardImageFromSource`), apps/electron/desktop/ipc-native.ts (`channels.clipboardReadImage`), apps/electron/src/tasks/attachments-panel.tsx; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.cursor-persistence": {
+    "rewrite": {
+      "scenario": "electron-native-cursor-persistence",
+      "citation": "docs/units/M5-9.md, docs/units/M8-5-checklist.md; packages/client-core/src/profile-sync.ts (initialSnapshot cursor persistence across relaunches), apps/electron/desktop/desktop-state.ts, apps/electron/src/session/session-state-persistence.ts; packages/client-core/test/profile-sync-cursor.test.ts, apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "electron.native.file-chooser": {
+    "candidate": {
+      "scenario": "electron-native-file-chooser",
+      "citation": "d9a9ef9a:apps/electron/src/attachment-native.ts:49 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-file-chooser",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/clipboard-native.ts (`createFileChooser`), apps/electron/desktop/ipc-native.ts (`channels.fileChooserChooseFiles`), apps/electron/src/tasks/attachments-panel.tsx; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.menu-compact": {
+    "candidate": {
+      "scenario": "electron-native-menu-compact",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:470 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-menu-compact",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/app-menu.ts (`Toggle Compact`), apps/electron/desktop/native-runtime.ts (`channels.menuToggleCompact`), apps/electron/src/tasks/use-desktop-menu-actions.ts; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
       "result": "green"
     }
   },
@@ -15047,6 +16111,62 @@
     "rewrite": {
       "scenario": "electron-native-menu-edit",
       "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; apps/electron/desktop/app-menu.ts (`{ role: \"editMenu\" }`); apps/electron/test/diagnostics-window.test.ts (`builds Window > Diagnostics menu with CmdOrCtrl+Shift+D and skips menu in scratch mode` asserting native `editMenu` role on darwin and non-darwin templates); M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.menu-quick-add": {
+    "candidate": {
+      "scenario": "electron-native-menu-quick-add",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:446 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-menu-quick-add",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/app-menu.ts (`Quick Add`, `CommandOrControl+N`), apps/electron/desktop/native-runtime.ts (`channels.menuQuickAdd`), apps/electron/src/tasks/use-desktop-menu-actions.ts; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.menu-settings": {
+    "rewrite": {
+      "scenario": "electron-native-menu-settings",
+      "citation": "docs/units/M8-5-checklist.md; apps/electron/desktop/app-menu.ts (Todo > Settings..., CommandOrControl+,), apps/electron/desktop/settings-window.ts, apps/electron/src/shell/settings-window-app.tsx; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/settings-window.test.ts, apps/electron/test/desktop-wave7-glue.test.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "electron.native.menu-show": {
+    "candidate": {
+      "scenario": "electron-native-menu-show",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:449 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-menu-show",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/app-menu.ts (`Show Todo`), apps/electron/desktop/native-runtime.ts, apps/electron/desktop/window-lifecycle.ts; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.menu-theme": {
+    "candidate": {
+      "scenario": "electron-native-menu-theme",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:476 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-menu-theme",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/app-menu.ts (`Toggle Appearance`, `CommandOrControl+Shift+L` scoped outside Diagnostics window), apps/electron/desktop/native-runtime.ts, apps/electron/src/tasks/use-desktop-menu-actions.ts; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.menu-view": {
+    "candidate": {
+      "scenario": "electron-native-menu-view",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:480 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-menu-view",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/app-menu.ts (`View` submenu with reload, devtools, zoom, fullscreen roles alongside `Toggle Compact` and `Toggle Appearance`); apps/electron/test/desktop-native-wave7.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
       "kind": "differential",
       "result": "green"
     }
@@ -15119,6 +16239,30 @@
       "result": "green"
     }
   },
+  "electron.native.safe-storage": {
+    "candidate": {
+      "scenario": "electron-native-safe-storage",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:253 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-safe-storage",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/credentials.ts (corrupt-ciphertext unlink/recovery on load, 0o600 ciphertext persistence, sign-out clear); apps/electron/test/desktop.test.ts, apps/electron/test/desktop-native-wave7.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.session-draft-persistence": {
+    "candidate": {
+      "scenario": "electron-native-session-draft-persistence",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:296 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-session-draft-persistence",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/desktop-state.ts, apps/electron/src/tasks/quick-add-draft-persistence.ts, apps/electron/src/session/session-state-persistence.ts; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "electron.native.snapshot-reveal": {
     "candidate": {
       "scenario": "electron-native-snapshot-reveal",
@@ -15127,6 +16271,182 @@
     "rewrite": {
       "scenario": "electron-native-snapshot-reveal",
       "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; docs/units/M6-9.md; apps/electron/desktop/desktop-shell-paths.ts (`resolveContainedSnapshotPath`, `revealSnapshot`), apps/electron/desktop/ipc.ts (`channels.revealSnapshot`); apps/electron/test/desktop-shell-paths.test.ts (`pins Snapshot reveal paths in main to <canonicalSnapshotsRoot>/<uuid>.sqlite and rejects foreign or manifest paths`, `enforces isTrustedAppFrame, input validation, and headless OS shell isolation on desktop IPC channels`); M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.tray": {
+    "rewrite": {
+      "scenario": "electron-native-tray",
+      "citation": "docs/units/M8-5-checklist.md; apps/electron/desktop/tray-composer.ts (macOS Menu Bar Tray icon + standalone Quick Add composer BrowserWindow), apps/electron/src/tasks/tray-composer-app.tsx; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/tray-composer.test.ts, apps/electron/test/desktop-wave7-glue.test.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "electron.native.window-lifecycle": {
+    "candidate": {
+      "scenario": "electron-native-window-lifecycle",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:507 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-window-lifecycle",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/window-lifecycle.ts (`createWindowLifecycleController`: darwin close-hides-instead-of-quit, activate reopens main window, before-quit disposal); apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.profiles.delete-disabled": {
+    "candidate": {
+      "scenario": "electron-profiles-delete-disabled",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:2074 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-profiles-delete-disabled",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-profiles-discovery-transfer passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.profiles.delete-empty": {
+    "candidate": {
+      "scenario": "electron-profiles-delete-empty",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:2069 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-profiles-delete-empty",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-profiles-discovery-transfer passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.profiles.delete-with-tasks": {
+    "candidate": {
+      "scenario": "electron-profiles-delete-with-tasks",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:2101 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-profiles-delete-with-tasks",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-profiles-discovery-transfer passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.profiles.external-deletion": {
+    "candidate": {
+      "scenario": "electron-profiles-external-deletion",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:908 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-profiles-external-deletion",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-profiles-discovery-transfer passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.profiles.menu": {
+    "candidate": {
+      "scenario": "electron-profiles-menu",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:2149 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-profiles-menu",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-profiles-discovery-transfer passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.profiles.switch": {
+    "candidate": {
+      "scenario": "electron-profiles-switch",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:571 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-profiles-switch",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-profiles-discovery-transfer passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.quick-add.add-edit": {
+    "candidate": {
+      "scenario": "electron-quick-add-add-edit",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:3748 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-quick-add-add-edit",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-quick-add-and-list passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.quick-add.create": {
+    "candidate": {
+      "scenario": "electron-quick-add-create",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:3852 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-quick-add-create",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-quick-add-and-list passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE). Cross-checked in docs/units/M7-2.md (check #8 quick-add-button; harness/scripts/electron/m7-2/run.ts 16/16 passed on origin/main@f5461cb68, m7-2-report.json sha256 476ab4c639dcf4f9e848e166e5e3471359bb003223b41d635039dffb4c7bc259).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.quick-add.initial-dependencies": {
+    "candidate": {
+      "scenario": "electron-quick-add-initial-dependencies",
+      "citation": "d9a9ef9a:apps/electron/src/dependency-selection-dialog.tsx:21 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-quick-add-initial-dependencies",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-quick-add-and-list passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.quick-add.open": {
+    "candidate": {
+      "scenario": "electron-quick-add-open",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:2450 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-quick-add-open",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-quick-add-and-list passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE). Cross-checked in docs/units/M7-2.md (check #8 quick-add-button; harness/scripts/electron/m7-2/run.ts 16/16 passed on origin/main@f5461cb68, m7-2-report.json sha256 476ab4c639dcf4f9e848e166e5e3471359bb003223b41d635039dffb4c7bc259).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.quick-add.parse-preview": {
+    "candidate": {
+      "scenario": "electron-quick-add-parse-preview",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:3765 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-quick-add-parse-preview",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-quick-add-and-list passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.quick-add.refusal": {
+    "candidate": {
+      "scenario": "electron-quick-add-refusal",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:3852 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-quick-add-refusal",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-quick-add-and-list passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.quick-add.retain-draft": {
+    "candidate": {
+      "scenario": "electron-quick-add-retain-draft",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:3750 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-quick-add-retain-draft",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-quick-add-and-list passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
       "kind": "differential",
       "result": "green"
     }
@@ -15151,6 +16471,30 @@
       "result": "green"
     }
   },
+  "electron.search.failure": {
+    "candidate": {
+      "scenario": "electron-search-failure",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:2630 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-search-failure",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-filters-and-search passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.search.focus-shortcut": {
+    "candidate": {
+      "scenario": "electron-search-focus-shortcut",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:896 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-search-focus-shortcut",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-filters-and-search passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "electron.search.obsolete-publication": {
     "candidate": {
       "scenario": "electron-search-obsolete-publication",
@@ -15159,6 +16503,18 @@
     "rewrite": {
       "scenario": "electron-search-obsolete-publication",
       "citation": "docs/units/M7-8.md, paired journey `search-fence` (compare.json sha256 1306d1bd4292440cf2b88b9652d277e167771ed273fa35414a4d511778171d58) via harness/scripts/electron/candidate/supervisor.ts & harness/scripts/electron/candidate/compare.ts on origin/main@f5461cb6 (949363d6 binaries): matched: true, problems: [], byte-identical projection sha256 671f1cab6a2feca16c76cba461b72db0c43b14f95c9ca8bc5657ff0406043317.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.search.prefix": {
+    "candidate": {
+      "scenario": "electron-search-prefix",
+      "citation": "d9a9ef9a:apps/electron/src/task-search-results.ts:1 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-search-prefix",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-filters-and-search passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
       "kind": "differential",
       "result": "green"
     }
@@ -15180,6 +16536,210 @@
       "scenario": "electron-series-rule-conflict",
       "citation": "docs/units/P1-6886134b.md (native Series conflict journey passed on build f0360466); apps/electron/src/tasks/conflict-merge.ts, apps/electron/src/tasks/conflict-merge.test.ts (`finds every overlap at once, in the order of the fields, the rule last`), apps/electron/src/tasks/series-dialog-state.test.ts, apps/electron/src/tasks/conflict-view.test.tsx; harness/test/m71-track1-rewrite-only.test.ts.",
       "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "electron.signin.compatibility": {
+    "candidate": {
+      "scenario": "electron-signin-compatibility",
+      "citation": "d9a9ef9a:apps/electron/src/server-compatibility.ts:1 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-signin-compatibility",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-signin-and-window passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.signin.compatibility-check-again": {
+    "candidate": {
+      "scenario": "electron-signin-compatibility-check-again",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:1755 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-signin-compatibility-check-again",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-signin-and-window passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.signin.credential-epoch": {
+    "candidate": {
+      "scenario": "electron-signin-credential-epoch",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:389 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-signin-credential-epoch",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-signin-and-window passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.signin.failures": {
+    "candidate": {
+      "scenario": "electron-signin-failures",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:383 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-signin-failures",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-signin-and-window passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.signin.form": {
+    "candidate": {
+      "scenario": "electron-signin-form",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:1816 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-signin-form",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-signin-and-window passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.signin.restore-ui": {
+    "candidate": {
+      "scenario": "electron-signin-restore-ui",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:908 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-signin-restore-ui",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-signin-and-window passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.signin.signout": {
+    "candidate": {
+      "scenario": "electron-signin-signout",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:2239 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-signin-signout",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-signin-and-window passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.snapshots.create": {
+    "candidate": {
+      "scenario": "electron-snapshots-create",
+      "citation": "d9a9ef9a:apps/electron/src/snapshot-settings.tsx:95 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-snapshots-create",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-snapshots passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.snapshots.list": {
+    "candidate": {
+      "scenario": "electron-snapshots-list",
+      "citation": "d9a9ef9a:apps/electron/src/snapshot-settings.tsx:85 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-snapshots-list",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-snapshots passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.snapshots.preview": {
+    "candidate": {
+      "scenario": "electron-snapshots-preview",
+      "citation": "d9a9ef9a:apps/electron/src/snapshot-settings.tsx:180 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-snapshots-preview",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-snapshots passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.snapshots.restore": {
+    "candidate": {
+      "scenario": "electron-snapshots-restore",
+      "citation": "d9a9ef9a:apps/electron/src/snapshot-settings.tsx:209 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-snapshots-restore",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M6-9.md, harness/scripts/electron/m6-9/run.ts, harness/scripts/electron/m6-9/scenarios.ts (Wave 5 live packaged Electron scenario m69-snapshots passed, 7/7 Wave 2 scenarios green on surfaces/wave5-staging@94992a53696a423e1bc204bf2336f5c0ee805f1a, PORT_14310_FREE; port-free invariant in harness/test/m69-wave2-scenarios.test.ts).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.window.appearance": {
+    "candidate": {
+      "scenario": "electron-window-appearance",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:2023 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-window-appearance",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-signin-and-window passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE). Cross-checked in docs/units/M7-2.md (check #7 appearance-toggle; harness/scripts/electron/m7-2/run.ts 16/16 passed on origin/main@f5461cb68, m7-2-report.json sha256 476ab4c639dcf4f9e848e166e5e3471359bb003223b41d635039dffb4c7bc259).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.window.compact": {
+    "candidate": {
+      "scenario": "electron-window-compact",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:290 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-window-compact",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-signin-and-window passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.window.compact-editor": {
+    "candidate": {
+      "scenario": "electron-window-compact-editor",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:3159 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-window-compact-editor",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-signin-and-window passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.window.compact-nav": {
+    "candidate": {
+      "scenario": "electron-window-compact-nav",
+      "citation": "d9a9ef9a:apps/electron/src/renderer.tsx:2266 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-window-compact-nav",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-signin-and-window passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.window.mode-persistence": {
+    "candidate": {
+      "scenario": "electron-window-mode-persistence",
+      "citation": "d9a9ef9a:apps/electron/src/window-layout.ts:12 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-window-mode-persistence",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-signin-and-window passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.window.preload-boundary": {
+    "candidate": {
+      "scenario": "electron-window-preload-boundary",
+      "citation": "d9a9ef9a:apps/electron/src/preload.ts:4 (harness/ledger/data/electron.tsv audited anchor; decision:L3-2026-11-25-surfaces-wave6-esc-batch4 Option B — M7-8 11/11 paired Electron host in docs/units/M7-8.md + candidate 16 UI redesign per grill.md:7, ADR-0009, decisions.md#L532-L539)"
+    },
+    "rewrite": {
+      "scenario": "electron-window-preload-boundary",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4; docs/units/M7-1-track3-electron.md, harness/scripts/electron/m7-1-track3/live.ts, harness/scripts/electron/m7-1-track3/live-scenarios.ts, harness/scripts/electron/m7-1-track3/live-report.ts (Wave 6 live packaged Electron runner batch m71-t3-signin-and-window passed on origin/main@f5461cb68 / 949363d6 binaries: 6/6 batches / 64/64 rows green, track3-live-report.json sha256 38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5, keychainEventCount: 2 clean, HOME_TODO_ABSENT, PORT_14310_FREE).",
+      "kind": "differential",
       "result": "green"
     }
   },
@@ -17756,6 +19316,18 @@
       "scenario": "http-m71-sse-events-and-scope",
       "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
       "kind": "differential",
+      "result": "green"
+    }
+  },
+  "sse.series.live-rules": {
+    "candidate": {
+      "scenario": "m54-live-series-rules",
+      "citation": "d9a9ef9a:packages/domain/src/presentation.ts:80 + d9a9ef9a:apps/electron/src/task-client.ts:379 (M5-4 c15-arbitrary-successor-read archive manifest sha256 631c5b76842093fa8bc2c82acb7228d16c68cc43d61317ff2c18e3976d748653; shipping-successor.json sha256 6cffb45ddc1418d5417bd7964b3ecb4981d484e1c083ffcdb8ab63c54f745910)"
+    },
+    "rewrite": {
+      "scenario": "m54-live-series-rules",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch4 + decisions.md#Series rule read for CLI and Electron — PLATFORM server Bootstrap.series/Patch.series (docs/units/series-rule-sync.md, 28ebf474, OpenAPI sha256 47c9ac662d657dfc201fb610bb8ecc7bdbcafbccbb98d83141a15fbe2d354259) paired with SURFACES CLI live-rule selector (docs/units/M5-4-cli.md, packages/client-core/src/profile-store.ts, apps/cli/src/task-output.ts, L2 repeat sha256 ac350acee9091df4118c14db99d4e861a228d13724bd9f9ddd0df9211d71ee45, ack-SHA256SUMS b6ed80acfbff299927f53322c5a557e6c45ab9eeeb75b1f9f797063d6f2581b8) and Electron live-rule selector + live M7-8/M7-2 checks (docs/units/M5-4-electron.md, docs/units/M5-7.md, docs/units/M7-8.md, docs/units/M7-2.md, docs/units/M7-1-track3-electron.md, headless-6 sha256 bac0d5f981351494efddb8ab95f01b82db8c259cb155e49e95199783a4cc207a, window-1 sha256 e398e51c17d47acce1f48ffc09dfa5f9b10e111a112be8bbbe8aec223389fbdb, m7-2-report.json sha256 476ab4c639dcf4f9e848e166e5e3471359bb003223b41d635039dffb4c7bc259)",
+      "kind": "approved-difference",
       "result": "green"
     }
   }

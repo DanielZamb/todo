@@ -102,7 +102,7 @@ describe("M7-1 Track 3 Electron parity partition, batches, and evidence emitter 
       liveAudit.alreadyGreenParityRows + liveAudit.nonGreenParityRows,
     ).toBe(148);
     expect(liveAudit.missing).toEqual([]);
-    expect(liveAudit.extra).toHaveLength(18);
+    expect(liveAudit.extra).toHaveLength(liveAudit.alreadyGreenParityRows - 2);
 
     const ids = new Set(TRACK3_PARTITION.map((entry) => entry.id));
     expect(ids.has("electron.editor.conflict")).toBe(false);

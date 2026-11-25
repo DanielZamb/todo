@@ -301,6 +301,31 @@ try {
         }, `View heading did not become ${expected}`);
       },
       async openTask(journey, sample, title) {
+        await waitForCondition(async () => {
+          const view = (await win.query(listExpression)) as {
+            busy: string | null;
+            rows: { title: string }[];
+          } | null;
+          return Boolean(
+            view &&
+              view.busy === "false" &&
+              view.rows.some((row) => row.title === title),
+          );
+        }, `Task row "${title}" not ready before openTask`);
+        await win.query(`(() => {
+          const btn = document.querySelector(${JSON.stringify(
+            `${s.listRegion} .task-open[aria-label="Open ${title}"]`,
+          )});
+          btn?.scrollIntoView({ block: "center" });
+          btn?.getBoundingClientRect();
+          return Boolean(btn);
+        })()`);
+        await waitForCondition(async () => {
+          const elements = await win.elements();
+          return elements.some(
+            (el) => el.role === "button" && el.name === `Open ${title}`,
+          );
+        }, `Task button "Open ${title}" did not expose in AXTree after scroll`);
         await interactCategory(journey, sample, w.selectTask, () =>
           win.click("button", `Open ${title}`, s.listRegion),
         );
