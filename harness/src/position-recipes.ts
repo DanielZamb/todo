@@ -112,6 +112,14 @@ const list: readonly Recipe[] = [
     session: "none",
     firstWrite: undefined,
   },
+  {
+    scenario: "http-m53-quick-add",
+    profile: "default",
+    owner: undefined,
+    tokens: [reader("m53-reader", "m53-reader", "default")],
+    session: "none",
+    firstWrite: undefined,
+  },
 ];
 
 export const recipes: ReadonlyMap<string, Recipe> = new Map(

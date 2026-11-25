@@ -78,6 +78,8 @@ const valueFlags = new Set([
   "--target-profile",
   "--expires-at",
   "--interval",
+  "--server",
+  "--run",
   "--cursor",
   "--before",
   "--after",
@@ -108,7 +110,7 @@ const commandGroups = new Set([
  */
 const trueWords = new Set(["true", "yes", "on", "1", "y"]);
 const falseWords = new Set(["false", "no", "off", "0", "n"]);
-const tracedFlags = new Set(["--force", "--follow"]);
+const booleanValueFlags = new Set(["--force", "--follow", "--wizard"]);
 
 export function prepareArgv(input: readonly string[]) {
   const args = input[0] === "help" ? [...input.slice(1), "--help"] : [...input];
@@ -180,7 +182,7 @@ export function prepareArgv(input: readonly string[]) {
       }
     }
     let key = name;
-    if (tracedFlags.has(name)) {
+    if (booleanValueFlags.has(name)) {
       const next = args[index + 1];
       if (
         equals < 0 &&
@@ -192,12 +194,12 @@ export function prepareArgv(input: readonly string[]) {
       }
     } else if (
       name.startsWith("--no-") &&
-      tracedFlags.has(`--${name.slice(5)}`)
+      booleanValueFlags.has(`--${name.slice(5)}`)
     ) {
       key = `--${name.slice(5)}`;
       value = equals < 0 ? "false" : "invalid";
     }
-    if (tracedFlags.has(key))
+    if (booleanValueFlags.has(key))
       value = trueWords.has(value)
         ? "true"
         : falseWords.has(value)
@@ -270,6 +272,11 @@ export function prepareArgv(input: readonly string[]) {
         throw invalidArgs(
           `${ambiguous} requires a value; use ${ambiguous}=<value> for a value starting with --`,
         );
+      if (!help && !humanHelp && format === "json" && enabled("--wizard")) {
+        throw invalidArgs(
+          "--wizard is interactive; omit it with --format json",
+        );
+      }
       if (!help && !humanHelp) {
         const hint = unrecognizedFlagHint({ command: traced, flags });
         if (hint !== undefined) throw invalidArgs(hint);

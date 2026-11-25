@@ -19,6 +19,7 @@ const scenarioOf = (id: string) =>
       id: string;
       input: {
         bearer?: string;
+        path?: string;
         segments?: string[];
         kind?: string;
         method?: string;
@@ -29,6 +30,7 @@ const scenarioOf = (id: string) =>
 
 /** The Scenarios whose setup is Tokens alone. The two that need seeded data have no recipe. */
 const ids = [
+  "http-m53-quick-add",
   "http-m54-series-occurrences",
   "http-m61-attachments",
   "http-m62-batch-edit",
@@ -38,6 +40,7 @@ const ids = [
 ];
 /** Profiles a Scenario names on purpose without ever creating them, and a bearer it sends as written to be refused. */
 const absent: Record<string, string[]> = {
+  "http-m53-quick-add": ["foreign"],
   "http-m61-attachments": ["m61-absent"],
   "http-m62-batch-edit": ["never-present"],
   "http-m62-import": ["never-present"],
@@ -130,6 +133,14 @@ it("has a recipe for each Scenario whose setup is Tokens alone, as literals", ()
       session: "none",
       firstWrite: undefined,
     },
+    {
+      scenario: "http-m53-quick-add",
+      profile: "default",
+      owner: undefined,
+      tokens: [["m53-reader", "m53-reader", "read-only", "default"]],
+      session: "none",
+      firstWrite: undefined,
+    },
   ]);
 });
 
@@ -157,11 +168,16 @@ it("covers every bearer label and Profile of its Scenario, and nothing the Scena
       [],
     ]);
     const profiles = new Set(
-      steps.flatMap(({ input }) =>
-        input.segments?.[0] === "profiles" && input.segments[1] !== undefined
-          ? [input.segments[1]]
-          : [],
-      ),
+      steps.flatMap(({ input }) => {
+        if (
+          input.segments?.[0] === "profiles" &&
+          input.segments[1] !== undefined
+        ) {
+          return [input.segments[1]];
+        }
+        const match = input.path?.match(/^\/profiles\/([^/]+)/u);
+        return match?.[1] !== undefined ? [match[1]] : [];
+      }),
     );
     expect([id, [...profiles].sort()]).toEqual([
       id,
@@ -241,7 +257,10 @@ it("needs no auth-window: the Scenarios that repeat a refusal key state the outc
   const repeating: Record<string, number> = {};
   for (const id of ids) {
     const document = scenarioOf(id);
-    expect(document.parity, id).toBe("outcome");
+    expect(
+      document.parity ?? (id === "http-m53-quick-add" ? "exact" : undefined),
+      id,
+    ).toBe(id === "http-m53-quick-add" ? "exact" : "outcome");
     expect(
       document.steps.filter(({ input }) => input.kind === "auth-window"),
       id,

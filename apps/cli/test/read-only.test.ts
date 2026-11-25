@@ -79,9 +79,23 @@ it("treats exactly the commands that print text or read local metadata as read-o
     ["--profile", "work", "whoami"],
     ["whoami", "--credential-profile", "work"],
     ["diagnostics"],
+    ["diagnostics", "--server", "http://127.0.0.1:4311"],
     ["diagnostics", "--detail", "--format", "json"],
     ["diagnostics", "--follow", "--interval", "500"],
+    ["diagnostics", "runs"],
+    ["diagnostics", "runs", "--server", "http://127.0.0.1:4311"],
+    ["diagnostics", "show", "--run", "11111111-1111-4111-8111-111111111111"],
+    ["diagnostics", "export", "--run", "11111111-1111-4111-8111-111111111111"],
+    [
+      "diagnostics",
+      "compare",
+      "--before",
+      "11111111-1111-4111-8111-111111111111",
+      "--after",
+      "22222222-2222-4222-8222-222222222222",
+    ],
     ["top"],
+    ["top", "--server", "http://127.0.0.1:4311", "--format", "json"],
     ["top", "--interval", "500", "--format", "json"],
     ["profiler", "runs"],
     ["profiler", "show", "11111111-1111-4111-8111-111111111111"],
@@ -162,6 +176,8 @@ it("leaves every command that can write, and every argv it cannot place, not rea
     ["profile", "list"],
     ["profile", "delete", "work"],
     ["lookup", "--prefix", "ab"],
+    ["diagnostics", "import", "--file", "batch.json"],
+    ["diagnostics", "import", "--file", "batch.json", "--dry-run"],
     ["profiler", "ingest", "batch.json"],
     ["profiler", "ingest", "batch.json", "--dry-run"],
     ["config", "set", "write-mode", "direct"],
@@ -279,6 +295,11 @@ it("is read-only for the manual's commands exactly where the set says, so a new 
     "lookup",
     "parse",
     "diagnostics",
+    "diagnostics import",
+    "diagnostics runs",
+    "diagnostics show",
+    "diagnostics export",
+    "diagnostics compare",
     "top",
     "profiler",
     "profiler ingest",
@@ -308,6 +329,10 @@ it("is read-only for the manual's commands exactly where the set says, so a new 
     "config get",
     "config show",
     "diagnostics",
+    "diagnostics compare",
+    "diagnostics export",
+    "diagnostics runs",
+    "diagnostics show",
     "man",
     "profile",
     "profiler",
@@ -352,6 +377,23 @@ it("names the command the trace uses by its subcommand, config included", () => 
   expect(prepareArgv(["diagnostics", "--follow"]).command).toBe(
     "diagnostics.follow",
   );
+  expect(
+    prepareArgv(["diagnostics", "import", "--file", "b.json"]).command,
+  ).toBe("diagnostics.import");
+  expect(prepareArgv(["diagnostics", "runs", "--cursor", "10"]).command).toBe(
+    "diagnostics.runs",
+  );
+  expect(prepareArgv(["diagnostics", "show", "--run", "run-1"]).command).toBe(
+    "diagnostics.show",
+  );
+  expect(
+    prepareArgv(["diagnostics", "export", "--run", "run-1", "--cursor", "2"])
+      .command,
+  ).toBe("diagnostics.export");
+  expect(
+    prepareArgv(["diagnostics", "compare", "--before", "a", "--after", "b"])
+      .command,
+  ).toBe("diagnostics.compare");
   expect(prepareArgv(["top"]).command).toBe("top");
   expect(prepareArgv(["profiler", "ingest", "b.json"]).command).toBe(
     "profiler.ingest",
