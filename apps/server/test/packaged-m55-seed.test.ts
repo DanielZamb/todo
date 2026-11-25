@@ -283,7 +283,7 @@ describe.skipIf(!seedBinary || !serverBinary || !cliBinary)(
             action: "depend",
             dependent_id: "30000000-0000-4000-8000-000000000003",
             blocker_id: "20000000-0000-4000-8000-000000000002",
-            from_version: null,
+            from_version: (added.body as { to_version: number }).to_version,
           },
           {
             action: "depend",

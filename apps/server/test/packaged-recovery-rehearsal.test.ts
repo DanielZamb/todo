@@ -106,12 +106,15 @@ describe.skipIf(!binary)(
           title: "Recovery baseline task",
           priority: "P1",
         });
-        const keptLinked = await http1.write(
-          "POST",
-          `/profiles/default/tasks/${keptBase.id}/dependencies`,
-          { blocker_id: blocker.id, from_version: 1 },
-        );
-        expect(keptLinked.version).toBe(2);
+        const keptLinked = (
+          await http1.call(
+            "POST",
+            `/profiles/default/tasks/${keptBase.id}/dependencies`,
+            200,
+            { payload: { blocker_id: blocker.id, from_version: 1 } },
+          )
+        ).body as { readonly to_version: number };
+        expect(keptLinked.to_version).toBe(2);
 
         const keptWithImage = await http1.write(
           "POST",
@@ -206,6 +209,12 @@ describe.skipIf(!binary)(
 
         const http2 = caller(ready2.port);
         const owner2 = await http2.login(passphrase);
+        const diag = decodeDiagnostics(
+          (await http2.call("GET", "/diagnostics", 200)).body,
+        );
+        expect(diag.errors).toEqual([]);
+        expect(diag.storage.journal_pending).toBe(false);
+
         expect(
           (
             await http2.call(
@@ -226,12 +235,6 @@ describe.skipIf(!binary)(
           200,
         );
         await http2.call("GET", `/profiles/default/tasks/${sensitive.id}`, 404);
-
-        const diag = decodeDiagnostics(
-          (await http2.call("GET", "/diagnostics", 200)).body,
-        );
-        expect(diag.errors).toEqual([]);
-        expect(diag.storage.journal_pending).toBe(false);
 
         const afterCrash = await http2.write(
           "POST",
@@ -293,11 +296,12 @@ describe.skipIf(!binary)(
         );
         await http2.call("GET", `/profiles/default/tasks/${sensitive.id}`, 404);
 
-        const snapshots = (await http2.call("GET", "/snapshots", 200)).body as {
-          id: string;
-        }[];
+        const listedSnapshots = (await http2.call("GET", "/snapshots", 200))
+          .body as { snapshots: { id: string }[] };
         expect(
-          snapshots.some((item) => item.id === applied.safety_snapshot?.id),
+          listedSnapshots.snapshots.some(
+            (item) => item.id === applied.safety_snapshot?.id,
+          ),
         ).toBe(true);
 
         await second.stop();

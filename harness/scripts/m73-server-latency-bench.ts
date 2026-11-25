@@ -367,26 +367,23 @@ async function measureFixture(config: Config, size: FixtureSize) {
           return { record: r.record, seq: b.operation_position.seq };
         };
 
-        const edit = await runSeries(
-          config.warmup,
-          config.samples,
+        const series = (fn: (i: number) => Promise<SampleRecord>) =>
+          runSeries(config.warmup, config.samples, fn);
+        const edit = await series(
           async (i) => (await patchPrimary(`Edited ${i}`)).record,
         );
 
-        const transition = await runSeries(
-          config.warmup,
-          config.samples,
-          async (i) => {
-            const action = i % 2 === 0 ? "complete" : "reopen";
-            const r = await req("POST", `${tp}/transition`, {
-              from_version: primaryVersion,
-              action,
-            });
-            primaryVersion = (r.body as { version: number }).version;
-            return r.record;
-          },
-        );
-        if ((config.warmup + config.samples) % 2 === 1) {
+        const transition = await series(async (i) => {
+          const action = i % 2 === 0 ? "complete" : "reopen";
+          const r = await req("POST", `${tp}/transition`, {
+            from_version: primaryVersion,
+            action,
+          });
+          primaryVersion = (r.body as { version: number }).version;
+          return r.record;
+        });
+        const total = config.warmup + config.samples;
+        if (total % 2 === 1) {
           const r = await req("POST", `${tp}/transition`, {
             from_version: primaryVersion,
             action: "reopen",
@@ -395,21 +392,17 @@ async function measureFixture(config: Config, size: FixtureSize) {
         }
 
         const created: { id: string }[] = [];
-        const create = await runSeries(
-          config.warmup,
-          config.samples,
-          async (i) => {
-            const r = await req("POST", `${p}/tasks`, {
-              title: `Transient ${i}`,
-              priority: "P3",
-            });
-            created.push(r.body as { id: string });
-            return r.record;
-          },
-        );
+        const create = await series(async (i) => {
+          const r = await req("POST", `${p}/tasks`, {
+            title: `Transient ${i}`,
+            priority: "P3",
+          });
+          created.push(r.body as { id: string });
+          return r.record;
+        });
 
         let deleteIdx = 0;
-        const del = await runSeries(config.warmup, config.samples, async () => {
+        const del = await series(async () => {
           const target = created[deleteIdx++];
           if (!target) throw new Error("Missing created task to delete");
           return (await req("DELETE", `${p}/tasks/${target.id}?from_version=1`))
@@ -418,7 +411,7 @@ async function measureFixture(config: Config, size: FixtureSize) {
 
         const dependSamples: SampleRecord[] = [];
         const undependSamples: SampleRecord[] = [];
-        for (let i = 0; i < config.warmup + config.samples; i++) {
+        for (let i = 0; i < total; i++) {
           const addRes = await req("POST", `${gc}/dependencies`, {
             blocker_id: primaryId,
             from_version: graphCVersion,
@@ -436,31 +429,28 @@ async function measureFixture(config: Config, size: FixtureSize) {
         }
 
         const get = (path: string) =>
-          runSeries(
-            config.warmup,
-            config.samples,
-            async () => (await req("GET", path)).record,
-          );
+          series(async () => (await req("GET", path)).record);
 
+        const listPath = `${p}/tasks?status=open&priority=P1`;
         const show = await get(tp);
         const history = await get(`${tp}/history`);
-        const list = await get(`${p}/tasks?status=open&priority=P1`);
-        const catalogWarm = await get(`${p}/catalog`);
+        const list = await get(listPath);
+        const catalog_warm = await get(`${p}/catalog`);
         const head = (await req("GET", `${p}/catalog`)).body as {
           position: { generation: string; seq: number };
           day: string;
           stamp: string;
         };
-        const catalogQuery = new URLSearchParams({
+        const cq = new URLSearchParams({
           known_generation: head.position.generation,
           known_seq: String(head.position.seq),
           known_day: head.day,
           known_stamp: head.stamp,
         }).toString();
-        const catalogUnchanged = await get(`${p}/catalog?${catalogQuery}`);
+        const catalog_unchanged = await get(`${p}/catalog?${cq}`);
         const graph = await get(`${gc}/graph`);
         const diagnostics = await get("/diagnostics");
-        const diagnosticsDetail = await get("/diagnostics?detail=true");
+        const diagnostics_detail = await get("/diagnostics?detail=true");
 
         const sseAbort = new AbortController();
         const sseRes = await fetch(`${baseUrl}${p}/patches`, {
@@ -488,12 +478,7 @@ async function measureFixture(config: Config, size: FixtureSize) {
         const concurrentReadSamples: SampleRecord[] = [];
         const concurrentWriteSamples: SampleRecord[] = [];
         let writingActive = true;
-        const readPaths = [
-          tp,
-          `${p}/tasks?status=open&priority=P1`,
-          `${p}/catalog`,
-          `${gc}/graph`,
-        ];
+        const readPaths = [tp, listPath, `${p}/catalog`, `${gc}/graph`];
         const readers = Array.from({ length: 4 }, (_, readerIdx) =>
           (async () => {
             let iter = 0;
@@ -516,11 +501,25 @@ async function measureFixture(config: Config, size: FixtureSize) {
           await Promise.all(readers);
         }
 
-        const runsRes = (await req("GET", "/diagnostics/profiler/runs"))
-          .body as { runs: Array<{ run: { run_id: string } }> };
+        const reqProfiler = async (path: string) => {
+          for (let attempt = 0; attempt < 30; attempt++) {
+            const res = await fetch(`${baseUrl}${path}`, {
+              headers: { authorization: `Bearer ${token}` },
+              signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
+            });
+            const text = await res.text();
+            if (res.status === 200) return JSON.parse(text) as unknown;
+            assert.equal(res.status, 503, `${path} (${res.status}): ${text}`);
+            await delay(200, undefined, { signal });
+          }
+          throw new Error(`Profiler busy after retries: ${path}`);
+        };
+        const runsRes = (await reqProfiler("/diagnostics/profiler/runs")) as {
+          runs: Array<{ run: { run_id: string } }>;
+        };
         const latestRunId = runsRes.runs[0]?.run.run_id;
         const runShow = latestRunId
-          ? (await req("GET", `/diagnostics/profiler/runs/${latestRunId}`)).body
+          ? await reqProfiler(`/diagnostics/profiler/runs/${latestRunId}`)
           : null;
 
         const routes = {
@@ -533,11 +532,11 @@ async function measureFixture(config: Config, size: FixtureSize) {
           show,
           history,
           list,
-          catalog_warm: catalogWarm,
-          catalog_unchanged: catalogUnchanged,
+          catalog_warm,
+          catalog_unchanged,
           graph,
           diagnostics,
-          diagnostics_detail: diagnosticsDetail,
+          diagnostics_detail,
         };
         const budgetViolations = Object.entries(routes)
           .filter(([, s]) => s.rtt_ms.p50 > 20 || s.rtt_ms.p99 > 300)
