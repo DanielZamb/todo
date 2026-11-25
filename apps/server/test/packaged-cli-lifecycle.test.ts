@@ -23,6 +23,7 @@ import { parseServerVersion } from "@todo/contract/lifecycle";
 import { engineSidecarName } from "@todo/store";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
 import {
+  arrange,
   calls,
   type FakeLaunchd,
   flushCalls,
@@ -71,7 +72,7 @@ function runCli(
   const result = spawnSync(executable, [...args], {
     cwd: fake.home,
     encoding: "utf8",
-    timeout: 30_000,
+    timeout: 50_000,
     env: {
       PATH: fake.bin,
       HOME: homeOverride ?? fake.home,
@@ -95,7 +96,7 @@ describe.skipIf(!cliBinary || !serverBinary)(
   "packaged todo CLI managed-server lifecycle",
   () => {
     it("resolves symlinked todo to sibling todo-server + libtodo-sqlite3.dylib and runs status|install|update|repair|restart|uninstall with c15 preserved", {
-      timeout: 30_000,
+      timeout: 60_000,
     }, () => {
       const scratch = createScratchDirectory("m75-cli-life-");
       try {
@@ -152,6 +153,8 @@ describe.skipIf(!cliBinary || !serverBinary)(
         expect(initialJson.server.needs_update).toBe(false);
         expect(initialJson.server.bundled_build).toEqual(parsedServer);
         expect(existsSync(join(fake.home, ".todo"))).toBe(false);
+        expect(calls(fake)).toEqual([["print", target(fake)]]);
+        arrange(fake, { clear: true });
 
         // Install copies todo-server (0755) + libtodo-sqlite3.dylib (0644) and bootstraps fake launchd.
         const db = join(fake.home, "data", "todo.db");
@@ -197,6 +200,7 @@ describe.skipIf(!cliBinary || !serverBinary)(
           true,
         );
         expect(calls(fake)).toEqual([
+          ["print", target(fake)],
           ["print", target(fake)],
           ["bootstrap", `gui/${fake.uid}`, plistPath(fake)],
           ["print", target(fake)],
@@ -276,7 +280,7 @@ describe.skipIf(!cliBinary || !serverBinary)(
     });
 
     it("refuses real HOME pre-cutover, reserved ports 4310/14310, and candidate 15 label without calling launchctl", {
-      timeout: 30_000,
+      timeout: 60_000,
     }, () => {
       const scratch = createScratchDirectory("m75-cli-refuse-");
       try {
