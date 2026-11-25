@@ -7,12 +7,15 @@ import {
   app,
   BrowserWindow,
   clipboard,
+  dialog,
   Menu,
+  nativeImage,
   Notification,
   safeStorage,
+  screen,
   shell,
+  Tray,
 } from "electron";
-import { installAppMenu } from "./app-menu.ts";
 import { assetPolicy } from "./asset-policy.ts";
 import { encryptedCredentials, memoryCredentials } from "./credentials.ts";
 import { createMacLaunchServicesOpener } from "./desktop-shell-opener.ts";
@@ -27,6 +30,7 @@ import {
   createDesktopManagedServer,
   resolveManagedServerHome,
 } from "./managed-server.ts";
+import { createDesktopNativeRuntime } from "./native-runtime.ts";
 import {
   createElectronNotificationAdapter,
   createNotificationController,
@@ -160,15 +164,19 @@ async function main() {
     observe("browser-policy", decision);
     if (scratch && decision.kind === "blocked") setImmediate(() => app.exit(1));
   };
+  const preloadPath = join(app.getAppPath(), "dist/desktop/preload.cjs");
+  let nativeRuntime:
+    | ReturnType<typeof createDesktopNativeRuntime>
+    | undefined;
   const diagnosticsWindow = createDiagnosticsWindowController({
     entry,
-    preload: join(app.getAppPath(), "dist/desktop/preload.cjs"),
+    preload: preloadPath,
     userData,
     scratch: Boolean(scratch),
     createWindow: (options) => new BrowserWindow(options),
-    onWindowCreated(diagWindow) {
+    onWindowCreated(childWindow) {
       installBridge({
-        contents: diagWindow.webContents,
+        contents: childWindow.webContents,
         credentials,
         policy,
         transport,
@@ -177,18 +185,50 @@ async function main() {
         copyText,
         setCompact: () => {},
         diagnostics: diagnosticsWindow,
+        native: nativeRuntime?.native,
         ownsTransport: false,
         observe: observePolicy,
       });
     },
     observe,
   });
-  installAppMenu({
-    scratch: Boolean(scratch),
-    menuApi: Menu,
+  const installChildBridge = (childWindow: BrowserWindow) => {
+    installBridge({
+      contents: childWindow.webContents,
+      credentials,
+      policy,
+      transport,
+      managedServer,
+      desktopShell,
+      copyText,
+      setCompact: () => {},
+      diagnostics: diagnosticsWindow,
+      native: nativeRuntime?.native,
+      ownsTransport: false,
+      observe: observePolicy,
+    });
+  };
+  nativeRuntime = createDesktopNativeRuntime({
+    app,
     appName: app.name,
+    clipboard,
+    dialog,
+    menuApi: Menu,
     platform: process.platform,
-    onOpenDiagnostics: () => diagnosticsWindow.open(),
+    entry,
+    preload: preloadPath,
+    userData,
+    scratch: Boolean(scratch),
+    writeText: copyText,
+    mainWindow: window,
+    setMainCompact: windowMode(window),
+    createWindow: (options) => new BrowserWindow(options),
+    createTray: () => new Tray(nativeImage.createEmpty()),
+    getWorkArea: () => screen.getPrimaryDisplay().workArea,
+    onChildWindowCreated: installChildBridge,
+    diagnosticsWindow,
+    notifications,
+    observe,
   });
   installBridge({
     contents: window.webContents,
@@ -198,9 +238,10 @@ async function main() {
     managedServer,
     desktopShell,
     copyText,
-    setCompact: windowMode(window),
+    setCompact: nativeRuntime.setCompact,
     notifications,
     diagnostics: diagnosticsWindow,
+    native: nativeRuntime.native,
     observe: observePolicy,
   });
   window.webContents.on("did-start-loading", () =>
@@ -263,8 +304,7 @@ async function main() {
     observe("window-closed", { phase: result });
   } finally {
     input?.close();
-    diagnosticsWindow.dispose();
-    notifications.dispose();
+    nativeRuntime?.dispose();
     if (scratch) {
       credentials.clear();
       scratchClipboard.clear();

@@ -230,7 +230,7 @@ export function TaskEditor({
   const [detailTab, setDetailTab] = useState<DetailTab>("attachments");
   const copyId = useCopyTaskId({
     id: task.id,
-    copyText: bridge.copyText,
+    copyText: bridge.clipboard?.copyTaskId ?? bridge.copyText,
     profiler,
   });
   const entering = useRef<CompactField | null>(null);
@@ -347,6 +347,8 @@ export function TaskEditor({
         : "Save or discard your changes first.",
     profiler,
     desktop: bridge.desktop,
+    fileChooser: bridge.fileChooser,
+    clipboard: bridge.clipboard,
   };
   const graphOpener =
     openGraph && snapshot
@@ -809,7 +811,7 @@ export function TaskEditor({
                 openNeighbour(row, draft, event)
               }
               openGraph={graphOpener}
-              copyText={bridge.copyText}
+              copyText={bridge.clipboard?.copyTaskId ?? bridge.copyText}
               profiler={profiler}
               dependencyEditing={dependencyEditing}
             />
@@ -821,7 +823,7 @@ export function TaskEditor({
                 open={(row, _trigger, event) =>
                   openNeighbour(row, draft, event)
                 }
-                copyText={bridge.copyText}
+                copyText={bridge.clipboard?.copyTaskId ?? bridge.copyText}
                 profiler={profiler}
                 editing={dependencyEditing}
                 openGraph={graphOpener}

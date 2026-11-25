@@ -5,7 +5,11 @@ import type {
 } from "@todo/client-core";
 import type { QuickAddInput } from "@todo/contract";
 import type { ShellInteraction } from "../shell/interaction.ts";
-import { type DesktopConnection, readQuickAdd } from "./connection.ts";
+import {
+  type DesktopConnection,
+  readHistory,
+  readQuickAdd,
+} from "./connection.ts";
 import { createCompatibilityBridge } from "./session-compatibility.ts";
 import {
   type AdminScopeStore,
@@ -21,6 +25,9 @@ import { createSnapshotBridge } from "./session-snapshots.ts";
 import { createTokenBridge } from "./session-tokens.ts";
 import {
   type AttachmentTargetId,
+  canSettleHistory,
+  type History,
+  type HistoryStatus,
   type HistoryTask,
   loadFencedAttachmentImage,
   type Profile,
@@ -79,6 +86,7 @@ export function createSessionBridges(deps: {
   readonly selectProfile: (profile: ProfileId) => void;
   readonly clearActiveProfile: () => void;
   readonly publishView: (next: View) => void;
+  readonly onProfileDeleted?: (profileId: ProfileId) => void;
   readonly onCredentialRejected: () => Promise<void> | void;
   readonly onSessionExpired: () => Promise<void>;
 }) {
@@ -144,6 +152,34 @@ export function createSessionBridges(deps: {
       if (!scope || scope.profile !== view.snapshot.profile_id) return;
       return readQuickAdd(scope, payload, options);
     },
+    async openHistory(selected?: HistoryTask, options?: RequestOptions) {
+      const current = deps.getState();
+      if (
+        current.view.kind !== "profile" ||
+        current.view.reconnecting ||
+        current.view.signingOut
+      )
+        return;
+      const task = selected ?? current.view.recovery?.recovery.task;
+      const scope = current.active?.getScope();
+      if (!task || !scope || scope.profile !== current.view.snapshot.profile_id)
+        return;
+      const request: History = { task, kind: "loading" };
+      deps.publishView({ ...current.view, history: request });
+      const settle = (result: HistoryStatus) => {
+        scope.commit(() => {
+          const latest = deps.getState().view;
+          if (canSettleHistory(latest, request, options?.signal?.aborted))
+            deps.publishView({ ...latest, history: { task, ...result } });
+        });
+      };
+      try {
+        const entries = await readHistory(scope, task, options);
+        settle({ kind: "loaded", entries });
+      } catch {
+        settle({ kind: "failed" });
+      }
+    },
     clearHistory(task: HistoryTask) {
       const { view } = deps.getState();
       if (view.kind !== "profile" || view.history?.task !== task) return;
@@ -201,6 +237,7 @@ export function createSessionBridges(deps: {
       selectProfile: deps.selectProfile,
       clearActiveProfile: deps.clearActiveProfile,
       publishView: deps.publishView,
+      onProfileDeleted: deps.onProfileDeleted,
     }),
     ...createReminderBridge({
       getState: deps.getState,

@@ -34,6 +34,11 @@ import {
   useHistoryRevert,
 } from "./use-history-revert.ts";
 import { useTaskHistory } from "./use-task-history.ts";
+import {
+  type OpenProfileTask,
+  type ProfileView,
+  useDesktopMenuActions,
+} from "./use-desktop-menu-actions.ts";
 import { useTaskLifecycle } from "./use-task-lifecycle.ts";
 import {
   buildEditorHistory,
@@ -53,16 +58,6 @@ import {
   WorkspaceQuickAddButton,
   workspaceCounts,
 } from "./workspace-dialogs.tsx";
-
-type ProfileView = Extract<
-  ReturnType<DesktopSession["getView"]>,
-  { kind: "profile" }
->;
-type OpenProfileTask = (
-  profileId: Task["profile_id"],
-  taskId: Task["id"],
-  event: Event | undefined,
-) => void;
 
 export function TaskWorkspace({
   bridge,
@@ -374,7 +369,7 @@ export function TaskWorkspace({
     setQuickOpen(false);
     focusBack.current = false;
   }
-  function toggleQuickAdd(event: Event) {
+  function toggleQuickAdd(event?: Event) {
     if (quickOpen) {
       recordTask(quickAddInteraction.close, event);
       return closeQuickAdd();
@@ -382,6 +377,7 @@ export function TaskWorkspace({
     recordTask({ inventory_id: "I11", subtype: "openQuickAdd" }, event);
     openModal(() => setQuickOpen(true));
   }
+  const menuActions = useDesktopMenuActions(bridge, toggleQuickAdd);
   const shared = {
     bridge,
     session,
@@ -428,7 +424,7 @@ export function TaskWorkspace({
       }
       back={history.back}
       onRetry={history.retry}
-      copyText={bridge.copyText}
+      copyText={bridge.clipboard?.copyTaskId ?? bridge.copyText}
       profiler={profiler}
       revert={revertControl}
     />
@@ -485,6 +481,8 @@ export function TaskWorkspace({
             />
           }
           closeSettingsSignal={notifications?.closeSettingsSignal}
+          toggleCompactSignal={menuActions.toggleCompactSignal}
+          toggleAppearanceSignal={menuActions.toggleAppearanceSignal}
           takeover={
             conflictOpen ? (
               <div className="conflict-host" ref={setConflictHost} />

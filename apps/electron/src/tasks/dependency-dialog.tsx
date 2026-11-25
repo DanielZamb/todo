@@ -27,7 +27,10 @@ import {
   useRef,
   useState,
 } from "react";
-import type { DesktopShellBridge } from "../../desktop/bridge.ts";
+import type {
+  DesktopBridge,
+  DesktopShellBridge,
+} from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import { MatchText } from "../search/match-text.tsx";
 import { Icon } from "../shell/icons.tsx";
@@ -90,6 +93,8 @@ export type DependencyEditing = {
   readonly reason?: string;
   readonly profiler?: ShellProfiler;
   readonly desktop?: DesktopShellBridge;
+  readonly fileChooser?: DesktopBridge["fileChooser"];
+  readonly clipboard?: DesktopBridge["clipboard"];
 };
 
 export type DependencyDialogProps = Omit<

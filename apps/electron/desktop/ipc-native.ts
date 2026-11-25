@@ -1,0 +1,275 @@
+import type { WebContents } from "electron";
+import { channels } from "./bridge.ts";
+import {
+  type ClipboardImagePayload,
+  validateMermaidCopy,
+  validateTaskIdCopy,
+} from "./clipboard-native.ts";
+import {
+  DESKTOP_STATE_VERSION,
+  type DesktopStateStore,
+  MAX_QUICK_ADD_DRAFT_BYTES,
+  parseDesktopState,
+  serializeProfileSnapshot,
+} from "./desktop-state.ts";
+import {
+  type DiagnosticsWindowBridgeHost,
+  validateDesktopAppearance,
+} from "./diagnostics-window.ts";
+import type { SettingsWindowBridgeHost } from "./settings-window.ts";
+import {
+  type TrayComposerBridgeHost,
+  validateTrayHandoffInput,
+} from "./tray-composer.ts";
+
+const FORBIDDEN_PROFILE_IDS = new Set(["__proto__", "constructor", "prototype"]);
+
+export interface NativeBridgeHost {
+  readonly stateStore?: DesktopStateStore;
+  readonly clipboard?: {
+    copyTaskId(value: unknown): string;
+    copyMermaid(value: unknown): string;
+    copyText(value: unknown): string;
+  };
+  readonly readClipboardImage?: () => ClipboardImagePayload | null;
+  readonly fileChooser?: {
+    chooseFiles(options?: {
+      readonly title?: string;
+      readonly buttonLabel?: string;
+    }): Promise<readonly string[]>;
+  };
+  readonly settingsWindow?: SettingsWindowBridgeHost;
+  readonly trayComposer?: TrayComposerBridgeHost & {
+    toggle?(): Promise<void>;
+  };
+}
+
+/** Validates a Profile id sent across the native state IPC boundary. */
+export function validateNativeProfileId(value: unknown): string {
+  if (
+    typeof value !== "string" ||
+    value.trim().length === 0 ||
+    value.length > 200 ||
+    value.includes("\0") ||
+    FORBIDDEN_PROFILE_IDS.has(value)
+  ) {
+    throw new Error("Todo bridge received an invalid Profile id.");
+  }
+  return value;
+}
+
+/** Validates Quick Add draft text before persisting it in desktop state. */
+export function validateQuickAddDraftInput(value: unknown): string {
+  if (typeof value !== "string" || value.includes("\0")) {
+    throw new Error("Todo bridge received an invalid Quick Add draft.");
+  }
+  if (Buffer.byteLength(value, "utf8") > MAX_QUICK_ADD_DRAFT_BYTES) {
+    throw new Error("Todo Quick Add draft exceeded maximum size.");
+  }
+  return value;
+}
+
+/** Validates optional title/button labels for the native open-file dialog. */
+export function validateFileChooserOptions(value: unknown): {
+  readonly title?: string;
+  readonly buttonLabel?: string;
+} {
+  if (value === undefined) return {};
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Todo file chooser options must be an object.");
+  }
+  const record = value as Record<string, unknown>;
+  const title = validateOptionalLabel(record.title, 200, "title");
+  const buttonLabel = validateOptionalLabel(
+    record.buttonLabel,
+    64,
+    "buttonLabel",
+  );
+  return {
+    ...(title === undefined ? {} : { title }),
+    ...(buttonLabel === undefined ? {} : { buttonLabel }),
+  };
+}
+
+function validateOptionalLabel(
+  value: unknown,
+  maxLen: number,
+  field: string,
+): string | undefined {
+  if (value === undefined) return undefined;
+  if (
+    typeof value !== "string" ||
+    value.includes("\0") ||
+    value.length === 0 ||
+    value.length > maxLen
+  ) {
+    throw new Error(`Todo file chooser received invalid ${field}.`);
+  }
+  return value;
+}
+
+/** Installs Diagnostics and Wave 7 native IPC handlers and subscriptions. */
+export function installDiagnosticsAndNativeBridge({
+  contents,
+  handle,
+  canSend,
+  diagnostics,
+  native,
+}: {
+  contents: Pick<WebContents, "id" | "send">;
+  handle: <T>(
+    channel: string,
+    fn: (...args: unknown[]) => T | Promise<T>,
+  ) => void;
+  canSend: () => boolean;
+  diagnostics?: DiagnosticsWindowBridgeHost;
+  native?: NativeBridgeHost;
+}): () => void {
+  const cleanups: Array<() => void> = [];
+
+  if (diagnostics) {
+    handle(channels.diagnosticsOpen, () => diagnostics.open());
+    handle(channels.diagnosticsAppearanceSet, (value) =>
+      diagnostics.setAppearance(validateDesktopAppearance(value), contents.id),
+    );
+    handle(channels.diagnosticsAuthCleared, () =>
+      diagnostics.notifyAuthCleared(contents.id),
+    );
+    cleanups.push(
+      diagnostics.subscribeAppearance((appearance, sourceId) => {
+        if (sourceId !== contents.id && canSend()) {
+          contents.send(channels.diagnosticsAppearanceChanged, appearance);
+        }
+      }),
+      diagnostics.subscribeAuthCleared((sourceId) => {
+        if (sourceId !== contents.id && canSend()) {
+          contents.send(channels.diagnosticsAuthCleared);
+        }
+      }),
+    );
+  }
+
+  const stateStore = native?.stateStore;
+  if (stateStore) {
+    handle(channels.stateGetInitialSnapshot, (profileId) => {
+      const validId = validateNativeProfileId(profileId);
+      const snapshot = stateStore.getInitialSnapshot(validId);
+      return snapshot ? serializeProfileSnapshot(snapshot) : null;
+    });
+    handle(channels.stateSaveSnapshot, (value) => {
+      if (typeof value !== "object" || value === null || Array.isArray(value)) {
+        throw new Error("Todo state snapshot payload must be an object.");
+      }
+      const record = value as Record<string, unknown>;
+      const validId = validateNativeProfileId(record.profileId);
+      const parsed = parseDesktopState({
+        version: DESKTOP_STATE_VERSION,
+        profiles: { [validId]: { cursorState: record.cursorState } },
+      });
+      const validCursor = parsed.profiles[validId]?.cursorState;
+      if (!validCursor) {
+        throw new Error("Todo state snapshot payload was invalid.");
+      }
+      stateStore.setProfileCursorState(validId, validCursor);
+    });
+    handle(channels.stateGetQuickAddDraft, (profileId) =>
+      stateStore.getQuickAddDraft(validateNativeProfileId(profileId)),
+    );
+    handle(channels.stateSetQuickAddDraft, (value) => {
+      if (typeof value !== "object" || value === null || Array.isArray(value)) {
+        throw new Error("Todo Quick Add draft payload must be an object.");
+      }
+      const record = value as Record<string, unknown>;
+      stateStore.setQuickAddDraft(
+        validateNativeProfileId(record.profileId),
+        validateQuickAddDraftInput(record.draft),
+      );
+    });
+    handle(channels.stateClearProfile, (profileId) => {
+      stateStore.clearProfile(validateNativeProfileId(profileId));
+    });
+  }
+
+  const clipboardHandler = native?.clipboard;
+  if (clipboardHandler) {
+    handle(channels.clipboardCopyTaskId, (taskId) => {
+      clipboardHandler.copyTaskId(validateTaskIdCopy(taskId));
+    });
+    handle(channels.clipboardCopyMermaid, (mermaid) => {
+      clipboardHandler.copyMermaid(validateMermaidCopy(mermaid));
+    });
+  }
+
+  const readImage = native?.readClipboardImage;
+  if (readImage) {
+    handle(channels.clipboardReadImage, () => readImage());
+  }
+
+  const fileChooser = native?.fileChooser;
+  if (fileChooser) {
+    handle(channels.fileChooserChooseFiles, (options) =>
+      fileChooser.chooseFiles(validateFileChooserOptions(options)),
+    );
+  }
+
+  const settings = native?.settingsWindow;
+  if (settings) {
+    handle(channels.settingsOpen, () => settings.open());
+    handle(channels.settingsClose, () => settings.close());
+    handle(channels.settingsAppearanceSet, (value) =>
+      settings.setAppearance(validateDesktopAppearance(value), contents.id),
+    );
+    handle(channels.settingsAuthCleared, () =>
+      settings.notifyAuthCleared(contents.id),
+    );
+    cleanups.push(
+      settings.subscribeAppearance((appearance, sourceId) => {
+        if (sourceId !== contents.id && canSend()) {
+          contents.send(channels.settingsAppearanceChanged, appearance);
+        }
+      }),
+      settings.subscribeAuthCleared((sourceId) => {
+        if (sourceId !== contents.id && canSend()) {
+          contents.send(channels.settingsAuthCleared);
+        }
+      }),
+    );
+  }
+
+  const tray = native?.trayComposer;
+  if (tray) {
+    handle(channels.trayOpen, () => tray.open());
+    handle(channels.trayClose, () => tray.close());
+    if (tray.toggle) {
+      handle(channels.trayToggle, () => tray.toggle?.());
+    }
+    handle(channels.trayHandoffToMain, (value) => {
+      const target = validateTrayHandoffInput(value);
+      return tray.handoffToMain(target.taskId, target.profileId);
+    });
+    handle(channels.trayOpenMainForSignIn, () => tray.openMainForSignIn());
+    handle(channels.trayAppearanceSet, (value) =>
+      tray.setAppearance(validateDesktopAppearance(value), contents.id),
+    );
+    handle(channels.trayAuthCleared, () =>
+      tray.notifyAuthCleared(contents.id),
+    );
+    cleanups.push(
+      tray.subscribeAppearance((appearance, sourceId) => {
+        if (sourceId !== contents.id && canSend()) {
+          contents.send(channels.trayAppearanceChanged, appearance);
+        }
+      }),
+      tray.subscribeAuthCleared((sourceId) => {
+        if (sourceId !== contents.id && canSend()) {
+          contents.send(channels.trayAuthCleared);
+        }
+      }),
+    );
+  }
+
+  return () => {
+    for (const cleanup of cleanups) cleanup();
+    cleanups.length = 0;
+  };
+}

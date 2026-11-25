@@ -85,6 +85,8 @@ export function Shell({
   record,
   settings,
   closeSettingsSignal,
+  toggleCompactSignal,
+  toggleAppearanceSignal,
   focusOnMount,
 }: {
   setCompact: (compact: boolean) => Promise<void>;
@@ -114,6 +116,8 @@ export function Shell({
   record?: ReactNode;
   settings?: ReactNode;
   closeSettingsSignal?: number | undefined;
+  toggleCompactSignal?: number | undefined;
+  toggleAppearanceSignal?: number | undefined;
   focusOnMount?: boolean;
 }) {
   const [view, setView] = useState<PlanningView>("all");
@@ -147,6 +151,8 @@ export function Shell({
   useViewportFrameInteractions({ profiler, paneRef: pane, compact });
   const divider = useDetailDivider({ profiler, shellRef: shell, compact });
   const lastCloseSettingsSignal = useRef(closeSettingsSignal);
+  const lastToggleCompactSignal = useRef(toggleCompactSignal);
+  const lastToggleAppearanceSignal = useRef(toggleAppearanceSignal);
   const page = settingsOpen ? "settings" : view;
   const project = projects?.find(({ id }) => id === projectId);
   const recordShown = !compact && !settingsOpen && Boolean(record);
@@ -174,6 +180,34 @@ export function Shell({
       setSettingsOpen(false);
     }
   }, [closeSettingsSignal]);
+
+  useLayoutEffect(() => {
+    if (
+      toggleCompactSignal !== undefined &&
+      toggleCompactSignal !== lastToggleCompactSignal.current
+    ) {
+      lastToggleCompactSignal.current = toggleCompactSignal;
+      void changeMode(undefined);
+    }
+  });
+
+  useLayoutEffect(() => {
+    if (
+      toggleAppearanceSignal !== undefined &&
+      toggleAppearanceSignal !== lastToggleAppearanceSignal.current
+    ) {
+      lastToggleAppearanceSignal.current = toggleAppearanceSignal;
+      const current =
+        document.documentElement.dataset.appearance === "dark" ||
+        (document.documentElement.dataset.appearance !== "light" &&
+          appearance === "dark")
+          ? "dark"
+          : "light";
+      const next: Appearance = current === "dark" ? "light" : "dark";
+      document.documentElement.dataset.appearance = next;
+      setAppearance(next);
+    }
+  }, [toggleAppearanceSignal, appearance]);
 
   useLayoutEffect(() => {
     if (focusOnMount) heading.current?.focus();
@@ -280,7 +314,7 @@ export function Shell({
     setSettingsOpen(false);
   }
 
-  async function changeMode(event: Event) {
+  async function changeMode(event?: Event) {
     if (resizing.current) return;
     resizing.current = true;
     const next = !compact;

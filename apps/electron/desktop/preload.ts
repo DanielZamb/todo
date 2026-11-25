@@ -3,9 +3,26 @@ import {
   channels,
   type DesktopAppearance,
   type DesktopBridge,
+  type DesktopTrayHandoffTarget,
   type NotificationOpenEvent,
   type NotificationStatus,
 } from "./bridge.ts";
+
+function subscribeValue<T>(channel: string, listener: (value: T) => void) {
+  const wrapped = (_event: unknown, value: T) => listener(value);
+  ipcRenderer.on(channel, wrapped);
+  return () => {
+    ipcRenderer.removeListener(channel, wrapped);
+  };
+}
+
+function subscribeEmpty(channel: string, listener: () => void) {
+  const wrapped = () => listener();
+  ipcRenderer.on(channel, wrapped);
+  return () => {
+    ipcRenderer.removeListener(channel, wrapped);
+  };
+}
 
 const bridge: DesktopBridge = {
   endpoint: () => ipcRenderer.invoke(channels.endpoint),
@@ -99,6 +116,79 @@ const bridge: DesktopBridge = {
         ipcRenderer.removeListener(channels.notificationStatusChanged, wrapped);
       };
     },
+  },
+  state: {
+    getInitialSnapshot: (profileId) =>
+      ipcRenderer.invoke(channels.stateGetInitialSnapshot, profileId),
+    saveSnapshot: (profileId, cursorState) =>
+      ipcRenderer.invoke(channels.stateSaveSnapshot, {
+        profileId,
+        cursorState,
+      }),
+    getQuickAddDraft: (profileId) =>
+      ipcRenderer.invoke(channels.stateGetQuickAddDraft, profileId),
+    setQuickAddDraft: (profileId, draft) =>
+      ipcRenderer.invoke(channels.stateSetQuickAddDraft, { profileId, draft }),
+    clearProfile: (profileId) =>
+      ipcRenderer.invoke(channels.stateClearProfile, profileId),
+  },
+  clipboard: {
+    copyTaskId: (taskId) =>
+      ipcRenderer.invoke(channels.clipboardCopyTaskId, taskId),
+    copyMermaid: (mermaid) =>
+      ipcRenderer.invoke(channels.clipboardCopyMermaid, mermaid),
+    readImage: () => ipcRenderer.invoke(channels.clipboardReadImage),
+  },
+  fileChooser: {
+    chooseFiles: (options) =>
+      ipcRenderer.invoke(channels.fileChooserChooseFiles, options),
+  },
+  menu: {
+    onQuickAdd: (listener) => subscribeEmpty(channels.menuQuickAdd, listener),
+    onToggleCompact: (listener) =>
+      subscribeEmpty(channels.menuToggleCompact, listener),
+    onToggleAppearance: (listener) =>
+      subscribeEmpty(channels.menuToggleAppearance, listener),
+  },
+  settings: {
+    openWindow: () => ipcRenderer.invoke(channels.settingsOpen),
+    closeWindow: () => ipcRenderer.invoke(channels.settingsClose),
+    setAppearance: (appearance) =>
+      ipcRenderer.invoke(channels.settingsAppearanceSet, appearance),
+    onAppearanceChanged: (listener) =>
+      subscribeValue<DesktopAppearance>(
+        channels.settingsAppearanceChanged,
+        listener,
+      ),
+    notifyAuthCleared: () => ipcRenderer.invoke(channels.settingsAuthCleared),
+    onAuthCleared: (listener) =>
+      subscribeEmpty(channels.settingsAuthCleared, listener),
+  },
+  tray: {
+    openWindow: () => ipcRenderer.invoke(channels.trayOpen),
+    closeWindow: () => ipcRenderer.invoke(channels.trayClose),
+    toggleWindow: () => ipcRenderer.invoke(channels.trayToggle),
+    handoffToMain: (taskId, profileId) =>
+      ipcRenderer.invoke(channels.trayHandoffToMain, {
+        taskId,
+        ...(profileId === undefined ? {} : { profileId }),
+      }),
+    openMainForSignIn: () => ipcRenderer.invoke(channels.trayOpenMainForSignIn),
+    setAppearance: (appearance) =>
+      ipcRenderer.invoke(channels.trayAppearanceSet, appearance),
+    onAppearanceChanged: (listener) =>
+      subscribeValue<DesktopAppearance>(
+        channels.trayAppearanceChanged,
+        listener,
+      ),
+    notifyAuthCleared: () => ipcRenderer.invoke(channels.trayAuthCleared),
+    onAuthCleared: (listener) =>
+      subscribeEmpty(channels.trayAuthCleared, listener),
+    onMainSelectTask: (listener) =>
+      subscribeValue<DesktopTrayHandoffTarget>(
+        channels.trayMainSelectTask,
+        listener,
+      ),
   },
 };
 

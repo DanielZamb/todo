@@ -137,7 +137,10 @@ export const TaskList = memo(function TaskList({
     setCollapsedGroups((previous) => toggleCollapsedGroup(previous, name));
   }
 
-  const copy = useCopyListTaskId({ copyText: bridge.copyText, profiler });
+  const copy = useCopyListTaskId({
+    copyText: bridge.clipboard?.copyTaskId ?? bridge.copyText,
+    profiler,
+  });
   const writes = useTaskListWrites(session, profiler, listSurface);
   const drag = useDependencyDrag({
     snapshot,

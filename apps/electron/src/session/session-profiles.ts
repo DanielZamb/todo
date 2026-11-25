@@ -311,12 +311,14 @@ export function createProfileBridge(deps: {
   readonly selectProfile: (profile: ProfileId) => void;
   readonly clearActiveProfile: () => void;
   readonly publishView: (next: View) => void;
+  readonly onProfileDeleted?: (profileId: ProfileId) => void;
 }) {
   function applyProfilesUpdate(
     updated: readonly Profile[],
     deletedId?: ProfileId,
   ) {
     deps.setProfiles(updated);
+    if (deletedId !== undefined) deps.onProfileDeleted?.(deletedId);
     const currentView = deps.getState().view;
     if (
       deletedId !== undefined &&

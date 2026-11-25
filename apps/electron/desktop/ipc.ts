@@ -22,11 +22,12 @@ import {
   MAX_EXTERNAL_URL_BYTES,
   SNAPSHOT_ID_PATTERN,
 } from "./desktop-shell-paths.ts";
-import {
-  type DiagnosticsWindowBridgeHost,
-  validateDesktopAppearance,
-} from "./diagnostics-window.ts";
+import type { DiagnosticsWindowBridgeHost } from "./diagnostics-window.ts";
 import type { desktopTransport } from "./endpoint.ts";
+import {
+  installDiagnosticsAndNativeBridge,
+  type NativeBridgeHost,
+} from "./ipc-native.ts";
 import { MAX_ACCOUNT_PASSWORD_BYTES } from "./macos-password.ts";
 import {
   type NotificationController,
@@ -371,6 +372,7 @@ export function installBridge({
   managedServer,
   desktopShell,
   diagnostics,
+  native,
   ownsTransport = true,
 }: {
   contents: WebContents;
@@ -384,6 +386,7 @@ export function installBridge({
   managedServer?: ManagedServerBridge;
   desktopShell?: DesktopShellBridge;
   diagnostics?: DiagnosticsWindowBridgeHost;
+  native?: NativeBridgeHost;
   ownsTransport?: boolean;
 }) {
   const pipe = transport.http;
@@ -403,8 +406,7 @@ export function installBridge({
 
   let unsubOpened: (() => void) | undefined;
   let unsubStatus: (() => void) | undefined;
-  let unsubAppearance: (() => void) | undefined;
-  let unsubAuthCleared: (() => void) | undefined;
+  let disposeNative: (() => void) | undefined;
 
   contents.on("did-start-navigation", ({ isMainFrame, isSameDocument }) => {
     if (!isMainFrame || isSameDocument) return;
@@ -415,8 +417,7 @@ export function installBridge({
     closeFrame();
     unsubOpened?.();
     unsubStatus?.();
-    unsubAppearance?.();
-    unsubAuthCleared?.();
+    disposeNative?.();
     if (ownsTransport) notifications?.dispose();
   });
   contents.on("render-process-gone", closeFrame);
@@ -452,7 +453,11 @@ export function installBridge({
     if (result.ok) {
       try {
         credentials.clear();
-        diagnostics?.notifyAuthCleared(contents.id);
+        if (diagnostics) diagnostics.notifyAuthCleared(contents.id);
+        else {
+          native?.settingsWindow?.notifyAuthCleared(contents.id);
+          native?.trayComposer?.notifyAuthCleared(contents.id);
+        }
       } catch {}
     }
     return result;
@@ -463,7 +468,11 @@ export function installBridge({
   );
   handle(channels.clearCredential, () => {
     credentials.clear();
-    diagnostics?.notifyAuthCleared(contents.id);
+    if (diagnostics) diagnostics.notifyAuthCleared(contents.id);
+    else {
+      native?.settingsWindow?.notifyAuthCleared(contents.id);
+      native?.trayComposer?.notifyAuthCleared(contents.id);
+    }
   });
   handle(channels.copyText, (value) =>
     copyText(textInput(value, 1024 * 1024, true)),
@@ -553,27 +562,13 @@ export function installBridge({
       if (canSend()) contents.send(channels.notificationStatusChanged, status);
     });
   }
-  if (diagnostics) {
-    handle(channels.diagnosticsOpen, () => diagnostics.open());
-    handle(channels.diagnosticsAppearanceSet, (value) =>
-      diagnostics.setAppearance(validateDesktopAppearance(value), contents.id),
-    );
-    handle(channels.diagnosticsAuthCleared, () =>
-      diagnostics.notifyAuthCleared(contents.id),
-    );
-    unsubAppearance = diagnostics.subscribeAppearance(
-      (appearance, sourceId) => {
-        if (sourceId !== contents.id && canSend()) {
-          contents.send(channels.diagnosticsAppearanceChanged, appearance);
-        }
-      },
-    );
-    unsubAuthCleared = diagnostics.subscribeAuthCleared((sourceId) => {
-      if (sourceId !== contents.id && canSend()) {
-        contents.send(channels.diagnosticsAuthCleared);
-      }
-    });
-  }
+  disposeNative = installDiagnosticsAndNativeBridge({
+    contents,
+    handle,
+    canSend,
+    diagnostics,
+    native,
+  });
   handle(channels.openAttachment, (value) => {
     const validated = validateAttachmentOpenInput(value);
     if (!validated.ok) return validated;

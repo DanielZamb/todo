@@ -32,6 +32,7 @@ import { DraftProtectionDialog } from "./draft-protection-dialog.tsx";
 import type { DraftProtectionPrompt } from "./draft-protection-state.ts";
 import { HistoryEntry } from "./history-view.tsx";
 import { ImportTasksDialog } from "./import-tasks-dialog.tsx";
+import { sortedQuickAddCandidates } from "./quick-add-draft-persistence.ts";
 import { taskInteraction } from "./task-write.ts";
 import type { useHistoryRevert } from "./use-history-revert.ts";
 import type { useTaskHistory } from "./use-task-history.ts";
@@ -408,6 +409,7 @@ export function WorkspaceQuickAddButton({
 }
 
 export function WorkspaceQuickAdd({
+  bridge,
   snapshot,
   session,
   profiler,
@@ -418,6 +420,7 @@ export function WorkspaceQuickAdd({
   onClose,
   onSelectLocalTask,
 }: {
+  readonly bridge?: Pick<DesktopBridge, "state">;
   readonly snapshot: ProfileSnapshot;
   readonly session: DesktopSession;
   readonly profiler?: ShellProfiler;
@@ -428,24 +431,13 @@ export function WorkspaceQuickAdd({
   readonly onClose: () => void;
   readonly onSelectLocalTask: (taskId: Task["id"], event?: Event) => void;
 }) {
-  const candidates = open
-    ? [...snapshot.tasks.values()]
-        .map((candidate) => ({
-          id: candidate.id,
-          title: candidate.title,
-          status: candidate.status,
-        }))
-        .toSorted(
-          (left, right) =>
-            left.title.localeCompare(right.title) ||
-            left.id.localeCompare(right.id),
-        )
-    : [];
+  const candidates = sortedQuickAddCandidates(snapshot, open);
 
   return (
     <AddTask
       profile={snapshot.profile_id}
       profileName={snapshot.catalog.profile.name}
+      stateBridge={bridge?.state}
       pending={pendingRoot}
       open={open}
       onAdded={onClose}
