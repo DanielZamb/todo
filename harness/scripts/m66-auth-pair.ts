@@ -1,9 +1,10 @@
 import { Database } from "bun:sqlite";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { pathToFileURL } from "node:url";
 import { Schema } from "effect";
 import {
   readCandidate15Health,
@@ -513,7 +514,15 @@ async function runSide(
     );
 
     // Server is completely stopped above before opening the scratch database read-only.
-    const db = new Database(database, { readonly: true, strict: true });
+    // When clean WAL shutdown checkpoints and unlinks both -wal and -shm (rewrite),
+    // SQLite refuses plain mode=ro without -shm (SQLITE_CANTOPEN); immutable=1 reads the
+    // checkpointed main file without creating sidecars, while retained -wal/-shm (c15)
+    // stays on plain mode=ro so any uncheckpointed WAL frames are read.
+    const readTarget =
+      !existsSync(`${database}-wal`) && !existsSync(`${database}-shm`)
+        ? `${pathToFileURL(database).href}?immutable=1`
+        : database;
+    const db = new Database(readTarget, { readonly: true, strict: true });
     let rows: StoredSessionRow[] = [];
     try {
       rows = db
