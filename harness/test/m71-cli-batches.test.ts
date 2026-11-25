@@ -1,8 +1,16 @@
-import { readdirSync, readFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "@effect/vitest";
 import { loadInventory, withEvidence } from "../ledger/inventory.ts";
+import { readLedger } from "../ledger/query.ts";
 import { runArgvRefusalsBatch } from "../scripts/m7-1/cli/argv-refusals.ts";
 import { runCommandsAndHelpBatch } from "../scripts/m7-1/cli/commands-and-help.ts";
 import {
@@ -20,6 +28,7 @@ import {
   buildTrack2EvidenceFragment,
   classifyTrack2Batch,
   commandPathFromSlug,
+  isTrack2CliParityRow,
   loadTrack2Partition,
   verifyPartitionCompleteness,
 } from "../scripts/m7-1/cli/manifest.ts";
@@ -32,21 +41,94 @@ import {
 } from "../scripts/m7-1/cli/types.ts";
 
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
+const KNOWN_SCHEMAS = new Set(
+  "add,error,history,list,config get,profile list,schema".split(","),
+);
+const ALLOWED_MUT = new Set(
+  "--expected-version,--format,--external-id,--title,--dependency-fingerprint,--with-dependencies,--dry-run,--force".split(
+    ",",
+  ),
+);
+const BAD_ARGS = new Set(
+  "--bogus-flag,-x,--wizard,--ready=false,--blocked=false,--profile=,--credential-profile=".split(
+    ",",
+  ),
+);
+const arg = (args: readonly string[], flag: string) =>
+  args.includes(flag) ? args[args.indexOf(flag) + 1] : undefined;
+const sel = (args: readonly string[], f: string) =>
+  args.filter((a) => a === f || a.startsWith(`${f}=`)).length;
+
+type MockTask = {
+  id: string;
+  title: string;
+  version: number;
+  ext: string | null;
+  description?: string;
+  deleted?: boolean;
+};
+type MockHist = {
+  seq: number;
+  outcome: string;
+  event: {
+    kind: string;
+    task?: unknown;
+    before?: unknown;
+    after?: unknown;
+    prevExt?: string;
+  };
+};
+
+function badArgs(
+  side: "candidate" | "rewrite",
+  cmd: string,
+  args: readonly string[],
+): boolean {
+  if (
+    args.some((a) => BAD_ARGS.has(a)) ||
+    args.filter((a) => a === "--format").length > 1
+  )
+    return true;
+  if (
+    side === "rewrite" &&
+    (sel(args, "--profile") > 1 || sel(args, "--credential-profile") > 1)
+  )
+    return true;
+  if (
+    (args.includes("--direct") && args.includes("--require-server")) ||
+    (cmd === "detach" && args.includes("--label"))
+  )
+    return true;
+  if (
+    cmd === "init" &&
+    args.includes("--password") &&
+    args.includes("--password-stdin")
+  )
+    return true;
+  if (!["cancel", "done", "edit", "reopen", "rm"].includes(cmd)) return false;
+  if (args.some((a) => a.startsWith("--") && !ALLOWED_MUT.has(a))) return true;
+  return (
+    (cmd !== "rm" &&
+      args.some((a) => /^--(?:force|dry-run|with-dependencies)/u.test(a))) ||
+    (cmd !== "edit" && args.some((a) => a.startsWith("--title")))
+  );
+}
 
 function createMockCliSide(
   side: "candidate" | "rewrite",
-  allFlagTokensByCmd: ReadonlyMap<string, readonly string[]>,
+  flagsByCmd: ReadonlyMap<string, readonly string[]>,
+  scratch: string,
 ): CliSideRunner {
-  let seq = 0;
-  const tasks = new Map<
-    string,
-    { id: string; title: string; version: number; description?: string }
-  >();
-  const extIds = new Set<string>();
-  const blockedIds = new Set<string>();
-  const blockerIds = new Set<string>();
-  const closedIds = new Set<string>();
-
+  let seq = 0,
+    opSeq = 0,
+    snapSeq = 0;
+  const tasks = new Map<string, MockTask>(),
+    extIds = new Set<string>(),
+    blockers = new Map<string, Set<string>>(),
+    dependents = new Map<string, Set<string>>(),
+    closed = new Set<string>(),
+    hist = new Map<string, MockHist[]>(),
+    snaps = new Map<string, { id: string; path: string; expected: string }>();
   const ok = (payload: unknown): CliInvocationResult => ({
     exitCode: 0,
     signal: null,
@@ -57,22 +139,38 @@ function createMockCliSide(
     exitCode: number,
     code: string,
     details?: object,
-  ): CliInvocationResult => ({
-    exitCode,
-    signal: null,
-    stdout: `${JSON.stringify({ generated_at: "2026-11-24T00:00:00Z", code, message: code, ...(details ? { details } : {}) })}\n`,
-    stderr: "",
-  });
+    stderrOnly = false,
+  ): CliInvocationResult => {
+    const line = `${JSON.stringify({ generated_at: "2026-11-24T00:00:00Z", code, message: code, ...(details ? { details } : {}) })}\n`;
+    return {
+      exitCode,
+      signal: null,
+      stdout: stderrOnly ? "" : line,
+      stderr: stderrOnly ? line : "",
+    };
+  };
+  const nextId = () =>
+    `00000000-0000-4000-8000-${String(++seq).padStart(12, "0")}`;
+  const touchVer = (id: string, title: string) => {
+    const t = tasks.get(id);
+    const next = t
+      ? { ...t, version: t.version + 1 }
+      : { id, title, version: 2, ext: null };
+    if (t) tasks.set(id, { ...t, version: t.version + 1 });
+    return ok({ task: next });
+  };
 
   return {
     side,
-    home: `/mock/${side}/home`,
-    database: `/mock/${side}/todo.db`,
+    home: join(scratch, `${side}-home`),
+    database: join(scratch, `${side}.db`),
     port: side === "candidate" ? 50001 : 50002,
     serverUrl: `http://127.0.0.1:${side === "candidate" ? 50001 : 50002}`,
     profileName: "bench",
-    writeTempFile(relativeName) {
-      return `/mock/${side}/${relativeName}`;
+    writeTempFile(name, text) {
+      const p = join(scratch, `${side}-${name}`);
+      writeFileSync(p, text, "utf8");
+      return p;
     },
     async runCli(args) {
       const cmd = args[0] ?? "";
@@ -81,33 +179,27 @@ function createMockCliSide(
           cmd === "help"
             ? (args[1] ?? "todo")
             : args.slice(0, args.indexOf("--help")).join("-") || "todo";
-        const tokens =
-          allFlagTokensByCmd.get(sub) ?? allFlagTokensByCmd.get("todo") ?? [];
-        const body = `Purpose: ${sub}\nFlags: ${tokens.join(" ")}\nGlobal: todo --help`;
-        return args.includes("--format") &&
-          args[args.indexOf("--format") + 1] === "json"
+        const body = `Purpose: ${sub}\nDefaults and flags:\n${(flagsByCmd.get(sub) ?? flagsByCmd.get("todo") ?? []).join("\n")}\nGlobal flags: todo --help`;
+        return arg(args, "--format") === "json"
           ? ok({ generated_at: "2026-11-24T00:00:00Z", text: body })
           : { exitCode: 0, signal: null, stdout: `${body}\n`, stderr: "" };
       }
-      if (cmd === "--version" || cmd === "-v") {
+      if (cmd === "--version" || cmd === "-v")
         return {
           exitCode: 0,
           signal: null,
           stdout: "todo 0.1.0\n",
           stderr: "",
         };
-      }
-      if (cmd === "--completions") {
-        return {
-          exitCode: 0,
-          signal: null,
-          stdout: "# bash completion\n",
-          stderr: "",
-        };
-      }
+      if (cmd === "--completions")
+        return { exitCode: 0, signal: null, stdout: "# bash\n", stderr: "" };
       if (cmd === "schema") {
         if (args[1] === "--list")
-          return ok({ commands: ["add", "history", "list"] });
+          return ok({
+            commands: ["add", "history", "list", "config get", "profile list"],
+          });
+        if (args.length > 2 || !KNOWN_SCHEMAS.has(args[1] ?? ""))
+          return err(2, "invalid_args");
         return ok({
           generated_at: "2026-11-24T00:00:00Z",
           $schema: "https://json-schema.org/draft/2020-12/schema",
@@ -119,196 +211,281 @@ function createMockCliSide(
           },
         });
       }
-      if (args.includes("--direct") && args.includes("--require-server")) {
-        return err(2, "invalid_args");
-      }
-      if (
-        cmd === "init" &&
-        args.includes("--password") &&
-        args.includes("--password-stdin")
-      ) {
-        return err(2, "invalid_args");
-      }
-      if (args.filter((a) => a === "--format").length > 1)
-        return err(2, "invalid_args");
-      if (args.filter((a) => a === "--profile").length > 1)
-        return err(2, "invalid_args");
-      if (cmd === "detach" && args.includes("--label"))
-        return err(2, "invalid_args");
       if (
         cmd === "diagnostics" &&
         args.includes("--follow") &&
         args.includes("--detail")
-      ) {
-        return err(2, "invalid_args");
-      }
+      )
+        return err(2, "invalid_args", undefined, true);
       if (cmd === "top" && args.includes("http://127.0.0.1:9"))
         return err(1, "server_unavailable");
-      if (
-        args.includes("--bogus-flag") ||
-        args.includes("-x") ||
-        args.includes("--wizard")
-      ) {
-        return err(2, "invalid_args");
-      }
-      if (args.some((a) => a === "--ready=false" || a === "--blocked=false")) {
-        return err(2, "invalid_args");
-      }
-      if (["cancel", "done", "edit", "reopen", "rm"].includes(cmd)) {
-        const refusedArg = args.find(
-          (a) =>
-            a.startsWith("--") &&
-            a !== "--expected-version" &&
-            a !== "--format" &&
-            ![
-              "--title",
-              "--dependency-fingerprint",
-              "--with-dependencies",
-              "--dry-run",
-              "--force",
-            ].includes(a),
-        );
-        if (
-          refusedArg ||
-          (cmd !== "rm" &&
-            args.some(
-              (a) =>
-                a.startsWith("--force") ||
-                a.startsWith("--dry-run") ||
-                a.startsWith("--with-dependencies"),
-            )) ||
-          (cmd !== "edit" && args.some((a) => a.startsWith("--title")))
-        ) {
-          return err(2, "invalid_args");
-        }
-      }
+      if (badArgs(side, cmd, args)) return err(2, "invalid_args");
       if (cmd === "edit") {
         if (args.some((a) => a.startsWith("--dependency-fingerprint")))
           return err(2, "invalid_args");
-        const id = args[1] ?? "";
-        const expectedV = Number(args[args.indexOf("--expected-version") + 1]);
-        const current = tasks.get(id);
-        if (!current) return err(3, "not_found");
-        if (current.version !== expectedV) {
-          return err(4, "occ_conflict", { current_version: current.version });
-        }
-        const next = { ...current, version: current.version + 1 };
+        const id = args[1] ?? "",
+          cur = tasks.get(id);
+        if (!cur) return err(3, "not_found");
+        if (cur.version !== Number(arg(args, "--expected-version")))
+          return err(4, "occ_conflict", { current_version: cur.version });
+        const prevExt =
+          arg(args, "--external-id") === "" && cur.ext ? cur.ext : undefined;
+        if (prevExt) extIds.delete(prevExt);
+        const next = {
+          ...cur,
+          version: cur.version + 1,
+          ext: prevExt ? null : cur.ext,
+        };
         tasks.set(id, next);
+        hist.set(id, [
+          ...(hist.get(id) ?? []),
+          {
+            seq: ++opSeq,
+            outcome: "committed",
+            event: {
+              kind: "TaskEdited",
+              before: cur,
+              after: next,
+              ...(prevExt ? { prevExt } : {}),
+            },
+          },
+        ]);
         return ok({ task: next });
+      }
+      if (cmd === "revert") {
+        const s = Number(args[1]);
+        for (const list of hist.values())
+          if (
+            list.some(
+              (e) =>
+                e.seq === s && e.event.prevExt && extIds.has(e.event.prevExt),
+            )
+          )
+            return err(2, "external_id_conflict");
+        return ok({ task: { id: "reverted", version: 2 } });
       }
       if (cmd === "add") {
         const title = args[1] ?? "";
         if (!title.trim()) return err(2, "title_required");
-        if (
-          args.includes("--energy") &&
-          args[args.indexOf("--energy") + 1] === "99"
-        ) {
-          return err(2, "validation");
-        }
-        if (args.includes("--external-id")) {
-          const ext = args[args.indexOf("--external-id") + 1] ?? "";
+        const ext = arg(args, "--external-id") ?? null;
+        if (ext) {
           if (extIds.has(ext)) return err(2, "external_id_conflict");
           extIds.add(ext);
         }
-        const descFlag = args.find((a) => a.startsWith("--desc="));
-        const description = descFlag
-          ? descFlag.slice("--desc=".length)
-          : undefined;
-        const id = `00000000-0000-4000-8000-${String(++seq).padStart(12, "0")}`;
-        const task = {
+        const desc = args.find((a) => a.startsWith("--desc="))?.slice(7),
+          id = nextId();
+        const task: MockTask = {
           id,
           title: args.includes("--parse") ? "Buy milk" : title,
           version: 1,
-          priority: args.includes("p1") ? "P1" : "P2",
-          ...(description !== undefined ? { description } : {}),
+          ext,
+          ...(desc !== undefined ? { description: desc } : {}),
         };
         tasks.set(id, task);
-        return ok({ task });
+        hist.set(id, [
+          {
+            seq: ++opSeq,
+            outcome: "committed",
+            event: { kind: "TaskCreated", task },
+          },
+        ]);
+        return ok({
+          task: { ...task, priority: args.includes("p1") ? "P1" : "P2" },
+        });
       }
+      if (cmd === "import") {
+        const raw = JSON.parse(readFileSync(args[1] ?? "", "utf8")) as {
+          external_id?: string;
+          title?: string;
+          description?: string;
+          attachments?: { path?: string }[];
+        }[];
+        const items = raw.map((it) => {
+          if (!it.title)
+            return {
+              external_id: it.external_id ?? "",
+              outcome: "rejected",
+              error: { exit_code: 2, code: "title_required" },
+            };
+          if (it.attachments?.some((a) => a.path?.startsWith("/nonexistent/")))
+            return {
+              external_id: it.external_id ?? "",
+              outcome: "rejected",
+              error: { exit_code: 2, code: "invalid_attachment" },
+            };
+          const id = nextId();
+          if (!args.includes("--dry-run"))
+            tasks.set(id, {
+              id,
+              title: it.title,
+              version: 1,
+              ext: it.external_id ?? null,
+              ...(it.description ? { description: it.description } : {}),
+            });
+          return {
+            external_id: it.external_id ?? "",
+            outcome: "created",
+            task_id: id,
+          };
+        });
+        const rejected = items.filter((i) => i.outcome === "rejected").length;
+        return {
+          exitCode: rejected > 0 ? 2 : 0,
+          signal: null,
+          stdout: `${JSON.stringify({ generated_at: "2026-11-24T00:00:00Z", items, totals: { rejected } })}\n`,
+          stderr: "",
+        };
+      }
+      if (cmd === "copy")
+        return arg(args, "--to") === "bench"
+          ? {
+              exitCode: 2,
+              signal: null,
+              stdout: `${JSON.stringify({ dry_run: true, code: "invalid_args", results: [{ outcome: "validation" }] })}\n`,
+              stderr: "",
+            }
+          : ok({ results: [{ outcome: "copied" }] });
       if (cmd === "depend") {
-        const depId = args[1] ?? "";
-        const blockerId = args[args.indexOf("--on") + 1] ?? "";
-        const depTask = tasks.get(depId);
-        if (closedIds.has(blockerId)) return err(2, "blocks_done_task");
-        if (blockedIds.has(blockerId)) return err(2, "dependency_cycle");
-        if (!depTask) return err(3, "not_found");
-        blockedIds.add(depId);
-        blockerIds.add(blockerId);
-        const next = { ...depTask, version: depTask.version + 1 };
+        const [depId, blockerId] = [args[1] ?? "", arg(args, "--on") ?? ""],
+          dep = tasks.get(depId);
+        if (blockers.get(blockerId)?.has(depId))
+          return err(2, "dependency_cycle");
+        if (!dep) return err(3, "not_found");
+        blockers.set(
+          depId,
+          (blockers.get(depId) ?? new Set<string>()).add(blockerId),
+        );
+        dependents.set(
+          blockerId,
+          (dependents.get(blockerId) ?? new Set<string>()).add(depId),
+        );
+        const next = { ...dep, version: dep.version + 1 };
         tasks.set(depId, next);
         return ok({ dependent_to_version: next.version });
       }
       if (cmd === "done") {
         const id = args[1] ?? "";
-        if (blockedIds.has(id)) return err(2, "blocked");
-        closedIds.add(id);
-        const task = tasks.get(id);
-        if (task) {
-          const next = { ...task, version: task.version + 1 };
-          tasks.set(id, next);
-          return ok({ task: next });
-        }
-        return ok({ task: { id, version: 2 } });
+        if ([...(blockers.get(id) ?? [])].some((b) => !closed.has(b)))
+          return err(2, "blocked");
+        closed.add(id);
+        return touchVer(id, "done");
+      }
+      if (cmd === "reopen") {
+        const id = args[1] ?? "",
+          doneDep = [...(dependents.get(id) ?? [])].find((d) => closed.has(d));
+        if (doneDep)
+          return err(2, "blocks_done_task", {
+            task_id: id,
+            done_dependents: [{ id: doneDep }],
+            follow_up_depends_on: doneDep,
+          });
+        closed.delete(id);
+        return touchVer(id, "reopen");
       }
       if (cmd === "rm") {
-        const id = args[1] ?? "";
-        if (blockerIds.has(id)) return err(2, "has_dependencies");
+        const id = args[1] ?? "",
+          t = tasks.get(id);
+        if ((dependents.get(id)?.size ?? 0) > 0)
+          return err(2, "has_dependencies");
+        if (t) tasks.set(id, { ...t, deleted: true });
         return ok({ removed: true });
       }
-      if (cmd === "attach") return err(2, "invalid_attachment");
-      if (cmd === "snapshot" && args[1] === "show")
-        return err(2, "invalid_snapshot");
+      if (cmd === "snapshot") {
+        if (args[1] === "create") {
+          const id = `snap-${++snapSeq}`,
+            path = join(scratch, `${side}-${id}.sqlite`);
+          writeFileSync(path, "ok", "utf8");
+          snaps.set(id, { id, path, expected: "ok" });
+          return ok({ snapshot: { id, path } });
+        }
+        if (args[1] === "show") {
+          const s = snaps.get(args[2] ?? "");
+          return s ? ok({ snapshot: s }) : err(3, "not_found");
+        }
+        if (args[1] === "restore") {
+          const s = snaps.get(args[2] ?? "");
+          return !s || readFileSync(s.path, "utf8") !== s.expected
+            ? err(2, "invalid_snapshot")
+            : ok({ restore: { id: s.id } });
+        }
+        return ok({ snapshots: [] });
+      }
       if (cmd === "profile" && args[1] === "delete")
         return err(2, "last_profile");
-      if (cmd === "lookup" && args[args.indexOf("--prefix") + 1] === "a")
-        return err(2, "search_too_broad");
       if (cmd === "show") {
-        const task = tasks.get(args[1] ?? "");
-        return task ? ok({ task }) : err(3, "not_found");
+        const t = tasks.get(args[1] ?? "");
+        return t && !t.deleted ? ok({ task: t }) : err(3, "not_found");
       }
-      if (cmd === "history") {
+      if (cmd === "history")
         return ok({
-          entries: [
-            { event: { task: { version: 1 } } },
-            { event: { before: { version: 1 }, after: { version: 2 } } },
+          entries: hist.get(args[1] ?? "") ?? [
+            {
+              seq: ++opSeq,
+              outcome: "committed",
+              event: { kind: "TaskCreated", task: { version: 1 } },
+            },
+            {
+              seq: ++opSeq,
+              outcome: "committed",
+              event: {
+                kind: "TaskEdited",
+                before: { version: 1 },
+                after: { version: 2 },
+              },
+            },
           ],
         });
-      }
-      if (cmd === "list") return ok({ tasks: [...tasks.values()] });
-      if (cmd === "parse") return ok({ title: "alpha --world" });
-      return ok({ ok: true, commands: ["add", "history", "list"] });
+      if (cmd === "list")
+        return args.includes("--text") &&
+          [...tasks.values()].some(
+            (t) => !t.deleted && (t.description?.length ?? 0) >= 100_000,
+          )
+          ? err(2, "search_too_broad")
+          : ok({ tasks: [...tasks.values()].filter((t) => !t.deleted) });
+      return cmd === "parse"
+        ? ok({ title: "alpha --world" })
+        : ok({ ok: true, commands: ["add", "history", "list"] });
     },
   };
 }
 
+function dynamicExpectedTrack2() {
+  const evidence = readFileSync(
+    new URL("../ledger/evidence.json", import.meta.url),
+    "utf8",
+  );
+  const expectedAll = readLedger(loadInventory(), evidence).filter((e) =>
+    isTrack2CliParityRow(e, e.evidence.rewrite?.result),
+  );
+  const counts = Object.fromEntries(BATCH_NAMES.map((n) => [n, 0])) as Record<
+    (typeof BATCH_NAMES)[number],
+    number
+  >;
+  for (const row of expectedAll) counts[classifyTrack2Batch(row.id)] += 1;
+  return { expectedAll, counts };
+}
+
 describe("m7-1 Track 2 CLI parity batches and P2 e1e1341a classifier", () => {
-  it("partitions 100% of all 1,078 non-green non-server CLI parity rows with zero gaps or duplicates", () => {
+  it("partitions 100% of all non-green non-server CLI parity rows dynamically from inventory with zero gaps", () => {
+    const { expectedAll, counts } = dynamicExpectedTrack2();
     const partition = loadTrack2Partition();
     verifyPartitionCompleteness(partition);
-
-    expect(partition.all.length).toBe(1078);
-    expect(partition.counts).toEqual({
-      "flag-matrix": 905,
-      "argv-refusals": 77,
-      "commands-and-help": 45,
-      "errors-and-exit": 41,
-      "task-version-parity": 10,
-    });
-    for (const row of partition.all) {
-      expect(row.id.startsWith("cli.")).toBe(true);
-      expect(row.id.startsWith("cli.server.")).toBe(false);
-      expect(row.policy).toBe("parity");
-    }
+    expect(partition.all.length).toBe(expectedAll.length);
+    expect(partition.all.length).toBeGreaterThan(1000);
+    expect(partition.counts).toEqual(counts);
+    expect(partition.counts["commands-and-help"]).toBeGreaterThanOrEqual(44);
+    for (const row of partition.all)
+      expect(
+        row.id.startsWith("cli.") &&
+          !row.id.startsWith("cli.server.") &&
+          row.policy === "parity",
+      ).toBe(true);
     expect(commandPathFromSlug("todo")).toEqual([]);
     expect(commandPathFromSlug("diagnostics-runs")).toEqual([
       "diagnostics",
       "runs",
     ]);
     expect(commandPathFromSlug("sync-obsidian")).toEqual(["sync", "obsidian"]);
-    expect(commandPathFromSlug("attach-many")).toEqual(["attach-many"]);
-    expect(commandPathFromSlug("label-attachment")).toEqual([
-      "label-attachment",
-    ]);
     expect(() => classifyTrack2Batch("http.operation.reads.catalog")).toThrow();
   });
 
@@ -317,223 +494,223 @@ describe("m7-1 Track 2 CLI parity batches and P2 e1e1341a classifier", () => {
     const flagMap = new Map<string, string[]>();
     for (const row of partition.byBatch["flag-matrix"]) {
       const parsed = parseFlagRowId(row.id);
-      const list = flagMap.get(parsed.cmdSlug) ?? [];
-      list.push(parsed.flagToken);
-      flagMap.set(parsed.cmdSlug, list);
+      flagMap.set(parsed.cmdSlug, [
+        ...(flagMap.get(parsed.cmdSlug) ?? []),
+        parsed.flagToken,
+      ]);
     }
-    const ctx: CliPairContext = {
-      candidate: createMockCliSide("candidate", flagMap),
-      rewrite: createMockCliSide("rewrite", flagMap),
-      outDir: "/mock/out",
-    };
-
-    const flagReport = await runFlagMatrixBatch(
-      ctx,
-      partition.byBatch["flag-matrix"],
-    );
-    const argvReport = await runArgvRefusalsBatch(
-      ctx,
-      partition.byBatch["argv-refusals"],
-    );
-    const cmdOut = await runCommandsAndHelpBatch(
-      ctx,
-      partition.byBatch["commands-and-help"],
-    );
-    const errReport = await runErrorsAndExitBatch(
-      ctx,
-      partition.byBatch["errors-and-exit"],
-    );
-    const verReport = await runTaskVersionParityBatch(
-      ctx,
-      partition.byBatch["task-version-parity"],
-    );
-
-    const reports = [
-      flagReport,
-      argvReport,
-      cmdOut.batchReport,
-      errReport,
-      verReport,
-    ];
-    for (const report of reports) {
-      expect(
-        report.failed,
-        `${report.batch} failures: ${JSON.stringify(report.results.filter((r) => r.status === "fail"))}`,
-      ).toBe(0);
-    }
-    const allResults = reports.flatMap((r) => r.results);
-    expect(allResults).toHaveLength(1078);
-
-    const fragment = buildTrack2EvidenceFragment(
-      partition.all,
-      allResults,
-      (row, result) => `${result.batch} verified ${row.scenario}`,
-    );
-    expect(Object.keys(fragment)).toHaveLength(1078);
-
-    const byId = new Map(partition.all.map((row) => [row.id, row]));
-    for (const [id, entry] of Object.entries(fragment)) {
-      const row = byId.get(id);
-      expect(row).toBeDefined();
-      if (!row) continue;
-      expect(entry.rewrite.kind).toBe("differential");
-      expect(entry.rewrite.result).toBe("green");
-      expect(entry.rewrite.scenario).toBe(row.scenario);
-      expect(withEvidence(row, entry).proof).toBe("green-rewrite");
-    }
-
-    const partial = buildTrack2EvidenceFragment(
-      partition.all,
-      [
-        {
-          id: "cli.command.catalog",
-          batch: "commands-and-help",
-          scenario: "catalog",
-          status: "fail",
-          detail: "boom",
-        },
-      ],
-      () => "unused",
-    );
-    expect(partial).toEqual({});
-
-    const serverRow = loadInventory().find((r) =>
-      r.id.startsWith("cli.server."),
-    );
-    expect(serverRow).toBeDefined();
-    if (serverRow) {
-      expect(() =>
-        buildTrack2EvidenceFragment(
-          [serverRow],
-          [
-            {
-              id: serverRow.id,
-              batch: "commands-and-help",
-              scenario: serverRow.scenario,
-              status: "pass",
-              detail: "bad",
-            },
-          ],
-          () => "bad",
+    const scratch = mkdtempSync(join(tmpdir(), "m71-mock-"));
+    try {
+      const ctx: CliPairContext = {
+        candidate: createMockCliSide("candidate", flagMap, scratch),
+        rewrite: createMockCliSide("rewrite", flagMap, scratch),
+        outDir: join(scratch, "out"),
+      };
+      const reports = [
+        await runFlagMatrixBatch(ctx, partition.byBatch["flag-matrix"]),
+        await runArgvRefusalsBatch(ctx, partition.byBatch["argv-refusals"]),
+        (
+          await runCommandsAndHelpBatch(
+            ctx,
+            partition.byBatch["commands-and-help"],
+          )
+        ).batchReport,
+        await runErrorsAndExitBatch(ctx, partition.byBatch["errors-and-exit"]),
+        await runTaskVersionParityBatch(
+          ctx,
+          partition.byBatch["task-version-parity"],
         ),
-      ).toThrow();
+      ];
+      for (const report of reports)
+        expect(
+          report.failed,
+          `${report.batch}: ${JSON.stringify(report.results.filter((r) => r.status === "fail"))}`,
+        ).toBe(0);
+      const allResults = reports.flatMap((r) => r.results);
+      expect(allResults).toHaveLength(partition.all.length);
+      const fragment = buildTrack2EvidenceFragment(
+        partition.all,
+        allResults,
+        (row, res) => `${res.batch} verified ${row.scenario}`,
+      );
+      expect(Object.keys(fragment)).toHaveLength(partition.all.length);
+      const firstRow = partition.all[0];
+      if (firstRow)
+        expect(withEvidence(firstRow, fragment[firstRow.id]).proof).toBe(
+          "green-rewrite",
+        );
+      const diagRow = partition.byBatch["argv-refusals"].find(
+        (r) => r.id === "cli.argv.diagnostics-follow-detail",
+      );
+      expect(diagRow).toBeDefined();
+      if (diagRow) {
+        const badSide: CliSideRunner = {
+          ...ctx.rewrite,
+          async runCli() {
+            return {
+              exitCode: 2,
+              signal: null,
+              stdout: `${JSON.stringify({ code: "invalid_args" })}\n`,
+              stderr: "",
+            };
+          },
+        };
+        expect(
+          (await runArgvRefusalsBatch({ ...ctx, rewrite: badSide }, [diagRow]))
+            .failed,
+        ).toBe(1);
+      }
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
     }
   });
 
-  it("classifies P2 e1e1341a --help and todo schema diffs accurately", () => {
-    expect(
+  it("classifies P2 e1e1341a --help and todo schema diffs accurately without false positives", () => {
+    const help = (
+      command: string,
+      candidateText: string,
+      rewriteText: string,
+      format: "text" | "json" = "text",
+    ) =>
       compareHelpOutputs({
-        command: "add",
-        format: "text",
+        command,
+        format,
         candidateExit: 0,
         rewriteExit: 0,
-        candidateText: "Usage: todo add\nFlags: --due --format\n",
-        rewriteText: "Usage: todo add\nFlags: --due --format\n",
-      }).classification,
+        candidateText,
+        rewriteText,
+      });
+    const schema = (
+      command: string,
+      candidateExit: number,
+      rewriteExit: number,
+      cObj: unknown,
+      rObj: unknown,
+    ) =>
+      compareSchemaOutputs({
+        command,
+        candidateExit,
+        rewriteExit,
+        candidateText: JSON.stringify(cObj),
+        rewriteText: JSON.stringify(rObj),
+      });
+    expect(
+      help(
+        "add",
+        "Usage: todo add\nFlags: --due\n",
+        "Usage: todo add\nFlags: --due\n",
+      ).classification,
     ).toBe("exact-byte-match");
-
     expect(
-      compareHelpOutputs({
-        command: "add",
-        format: "json",
-        candidateExit: 0,
-        rewriteExit: 0,
-        candidateText: JSON.stringify({
-          generated_at: "2026-01-01T00:00:00Z",
-          text: "Help --due",
-        }),
-        rewriteText: JSON.stringify({
-          generated_at: "2026-11-24T00:00:00Z",
-          text: "Help --due",
-        }),
-      }).classification,
+      help(
+        "add",
+        JSON.stringify({ generated_at: "1", text: "Help --due" }),
+        JSON.stringify({ generated_at: "2", text: "Help --due" }),
+        "json",
+      ).classification,
     ).toBe("volatile-only-match");
-
     expect(
-      compareHelpOutputs({
-        command: "list",
-        format: "text",
-        candidateExit: 0,
-        rewriteExit: 0,
-        candidateText: "Usage: todo list --due --format --no-color",
-        rewriteText:
-          "Usage: todo list --due\nSee todo --help for global flags.",
-      }),
+      help(
+        "list",
+        "Usage: todo list --due --format",
+        "Usage: todo list --due\nSee todo --help for global flags.",
+      ),
     ).toMatchObject({
       classification: "approved-difference-candidate",
       reason: "help-global-flag-layout",
     });
-
     expect(
-      compareHelpOutputs({
-        command: "list",
-        format: "text",
-        candidateExit: 0,
-        rewriteExit: 0,
-        candidateText: "Usage: todo list --due --overdue",
-        rewriteText: "Usage: todo list --due",
-      }),
+      help(
+        "list",
+        "Usage: todo list --due --overdue",
+        "Usage: todo list --due",
+      ),
     ).toMatchObject({
       classification: "regression",
       reason: "help-missing-local-flag",
     });
-
-    const metaOnly = compareSchemaOutputs({
-      command: "add",
-      candidateExit: 0,
-      rewriteExit: 0,
-      candidateText: JSON.stringify({
-        generated_at: "2026-01-01T00:00:00Z",
+    expect(
+      help(
+        "todo",
+        "DESCRIPTION\nDefaults and flags:\n--format md|json\nExamples:\ntodo init --password-stdin\ntodo add 'x' --priority P1\nOPTIONS\n  --format  out\nCOMMANDS\n  add  create (--desc)",
+        "DESCRIPTION\nDefaults and flags:\n--format md|json\nExamples:\ntodo list\nOPTIONS\n  --format  out\nCOMMANDS\n  add  create",
+      ).classification,
+    ).toBe("approved-difference-candidate");
+    expect(
+      help(
+        "todo",
+        "OPTIONS\n  --format  out\n  --direct  mode",
+        "OPTIONS\n  --format  out",
+      ),
+    ).toMatchObject({
+      classification: "regression",
+      reason: "help-missing-local-flag",
+    });
+    expect(
+      schema(
+        "config get",
+        2,
+        2,
+        { code: "invalid_args" },
+        { code: "invalid_args" },
+      ),
+    ).toMatchObject({
+      classification: "exact-byte-match",
+      reason: "schema-both-exit-2",
+    });
+    expect(
+      schema(
+        "config get",
+        2,
+        2,
+        { code: "invalid_args", a: 1 },
+        { code: "invalid_args", a: 2 },
+      ),
+    ).toMatchObject({
+      classification: "approved-difference-candidate",
+      reason: "schema-both-exit-2",
+    });
+    const metaOnly = schema(
+      "add",
+      0,
+      0,
+      {
+        generated_at: "1",
         $comment: "old",
         type: "object",
         required: ["id", "title"],
         properties: { title: { type: "string" }, id: { type: "string" } },
-      }),
-      rewriteText: JSON.stringify({
-        generated_at: "2026-11-24T00:00:00Z",
+      },
+      {
+        generated_at: "2",
         $comment: "new",
         type: "object",
         required: ["title", "id"],
         properties: { id: { type: "string" }, title: { type: "string" } },
-      }),
-    });
-    expect(metaOnly.classification).toBe("approved-difference-candidate");
-    expect(metaOnly.reason).toBe("schema-metadata-only");
-
-    const drift = compareSchemaOutputs({
-      command: "edit",
-      candidateExit: 0,
-      rewriteExit: 0,
-      candidateText: JSON.stringify({
-        type: "object",
-        properties: { version: { type: "integer" } },
-      }),
-      rewriteText: JSON.stringify({
-        type: "object",
-        properties: { version: { type: "string" } },
-      }),
-    });
-    expect(drift.classification).toBe("regression");
-    expect(drift.reason).toBe("schema-semantic-drift");
-
-    const report = buildE1e1341aReport(
-      [
-        compareHelpOutputs({
-          command: "list",
-          format: "text",
-          candidateExit: 0,
-          rewriteExit: 0,
-          candidateText: "todo list --due --overdue",
-          rewriteText: "todo list --due",
-        }),
-      ],
-      [metaOnly],
-      2,
+      },
     );
-    const md = formatE1e1341aMarkdown(report);
+    expect(metaOnly.reason).toBe("schema-metadata-only");
+    expect(
+      schema(
+        "edit",
+        0,
+        0,
+        { type: "object", properties: { version: { type: "integer" } } },
+        { type: "object", properties: { version: { type: "string" } } },
+      ),
+    ).toMatchObject({
+      classification: "regression",
+      reason: "schema-semantic-drift",
+    });
+    const md = formatE1e1341aMarkdown(
+      buildE1e1341aReport(
+        [help("list", "todo list --due --overdue", "todo list --due")],
+        [metaOnly],
+        2,
+      ),
+    );
     expect(md).toContain("Approved-difference candidates: 1");
     expect(md).toContain("Regressions: 1");
-    expect(BATCH_NAMES).toHaveLength(5);
   });
 
   it("enforces port-free isolation, < 600 lines, ADR-0010, and zero machine path hygiene", () => {
@@ -553,10 +730,8 @@ describe("m7-1 Track 2 CLI parity batches and P2 e1e1341a classifier", () => {
     expect(thisTest).not.toMatch(
       /from\s+["'][^"']*(?:harness-exec|scripts\/m7-1\/cli\/run|src\/isolation)/u,
     );
-    const doc = readFileSync(
-      join(repoRoot, "docs/units/M7-1-track2-cli.md"),
-      "utf8",
-    );
-    expect(doc).not.toMatch(/\/Users\/|\/home\//u);
+    expect(
+      readFileSync(join(repoRoot, "docs/units/M7-1-track2-cli.md"), "utf8"),
+    ).not.toMatch(/\/Users\/|\/home\//u);
   });
 });

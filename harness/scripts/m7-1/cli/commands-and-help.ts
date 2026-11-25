@@ -115,7 +115,7 @@ const PROBE_SPECS: Readonly<Record<string, CommandProbeSpec>> = {
 };
 
 function uniqueCommandSlugs(rows: readonly Track2Row[]): readonly string[] {
-  const slugs = new Set<string>(["todo"]);
+  const slugs = new Set<string>(["todo", "schema"]);
   for (const row of rows) {
     if (!row.id.startsWith("cli.command.")) continue;
     slugs.add(row.id.slice("cli.command.".length));
@@ -181,7 +181,7 @@ async function runSingleCommandProbe(
   };
 }
 
-/** Run Track 2 `commands-and-help` covering 45 `cli.command.*` rows + P2 `e1e1341a` diff audit. */
+/** Run Track 2 `commands-and-help` covering all Track 2 `cli.command.*` rows + P2 `e1e1341a` diff audit. */
 export async function runCommandsAndHelpBatch(
   ctx: CliPairContext,
   rows: readonly Track2Row[],
@@ -241,15 +241,18 @@ export async function runCommandsAndHelpBatch(
     ctx.candidate.runCli(["schema", "--list"]),
     ctx.rewrite.runCli(["schema", "--list"]),
   ]);
-  const schemaNames = new Set<string>(["error"]);
-  for (const listRes of [cSchemaListRes, rSchemaListRes]) {
+  const candidateSchemaNames = new Set<string>(["error"]);
+  const rewriteSchemaNames = new Set<string>(["error"]);
+  for (const [targetSet, listRes] of [
+    [candidateSchemaNames, cSchemaListRes],
+    [rewriteSchemaNames, rSchemaListRes],
+  ] as const) {
     if (listRes.exitCode !== 0) continue;
     try {
       const parsed = JSON.parse(listRes.stdout) as { commands?: unknown };
       if (Array.isArray(parsed.commands)) {
         for (const cmd of parsed.commands) {
-          if (typeof cmd === "string" && cmd.trim())
-            schemaNames.add(cmd.trim());
+          if (typeof cmd === "string" && cmd.trim()) targetSet.add(cmd.trim());
         }
       }
     } catch {
@@ -288,10 +291,14 @@ export async function runCommandsAndHelpBatch(
         rewriteText: rJson.stdout,
       }),
     );
-    if (path.length > 0 && schemaNames.has(display)) {
+    if (
+      path.length > 0 &&
+      candidateSchemaNames.has(display) &&
+      rewriteSchemaNames.has(display)
+    ) {
       const [cSch, rSch] = await Promise.all([
-        ctx.candidate.runCli(["schema", ...path]),
-        ctx.rewrite.runCli(["schema", ...path]),
+        ctx.candidate.runCli(["schema", display]),
+        ctx.rewrite.runCli(["schema", display]),
       ]);
       schemaEntries.push(
         compareSchemaOutputs({

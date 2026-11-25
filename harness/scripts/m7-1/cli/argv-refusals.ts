@@ -64,6 +64,54 @@ function assertInvalidArgsRefusal(
   return `exit=2 code=${leftJson.code}`;
 }
 
+function parseJsonStderr(result: CliInvocationResult): Record<string, unknown> {
+  const trimmed = result.stderr.trim();
+  if (!trimmed) {
+    throw new Error(
+      `Expected JSON refusal on stderr for exit=${result.exitCode}, got empty stderr (stdout=${result.stdout.slice(0, 120)})`,
+    );
+  }
+  try {
+    return JSON.parse(trimmed) as Record<string, unknown>;
+  } catch {
+    const start = trimmed.indexOf("{");
+    if (start >= 0) {
+      try {
+        return JSON.parse(trimmed.slice(start)) as Record<string, unknown>;
+      } catch {
+        // Fall through to descriptive parse failure.
+      }
+    }
+    throw new Error(
+      `Invalid JSON on stderr exit=${result.exitCode}: stderr=${trimmed.slice(0, 200)}`,
+    );
+  }
+}
+
+function assertInvalidArgsStderrRefusal(
+  left: CliInvocationResult,
+  right: CliInvocationResult,
+): string {
+  if (left.exitCode !== 2 || right.exitCode !== 2) {
+    throw new Error(
+      `Expected exit 2, got c15=${left.exitCode}, rw=${right.exitCode}`,
+    );
+  }
+  if (left.stdout.trim() !== "" || right.stdout.trim() !== "") {
+    throw new Error(
+      `Expected empty stdout on stderr refusal, got c15=${left.stdout.slice(0, 80)} rw=${right.stdout.slice(0, 80)}`,
+    );
+  }
+  const leftJson = parseJsonStderr(left);
+  const rightJson = parseJsonStderr(right);
+  if (leftJson.code !== "invalid_args" || rightJson.code !== "invalid_args") {
+    throw new Error(
+      `Expected invalid_args on stderr, got c15=${String(leftJson.code)} rw=${String(rightJson.code)}`,
+    );
+  }
+  return "exit=2 stderr code=invalid_args";
+}
+
 async function runArgvRuleProbe(
   ctx: CliPairContext,
   id: string,
@@ -127,7 +175,7 @@ async function runArgvRuleProbe(
         ctx.candidate.runCli(probeArgs),
         ctx.rewrite.runCli(probeArgs),
       ]);
-      return { detail: assertInvalidArgsRefusal(c, r), probeArgs };
+      return { detail: assertInvalidArgsStderrRefusal(c, r), probeArgs };
     }
     case "cli.argv.duplicate-format": {
       const probeArgs = ["list", "--format", "json", "--format", "json"];
@@ -138,20 +186,55 @@ async function runArgvRuleProbe(
       return { detail: assertInvalidArgsRefusal(c, r), probeArgs };
     }
     case "cli.argv.duplicate-profile-selectors": {
-      const probeArgs = [
+      // Verified in d9a9ef9a:apps/cli/src/credential-profile.ts:27 + effect@4.0.5:Param.ts:3072:
+      // c15 rejects empty --profile=/--credential-profile= with exit 2 invalid_args, while effect@4.0.5
+      // takes providedValues[0] on repeated non-empty selectors (hitting exit 3 auth_required if absent).
+      // Rewrite on effect@4.1.4:Param.ts:3394 rejects both empty and repeated selectors with exit 2.
+      const emptyProfile = ["list", "--profile=", "--format", "json"];
+      const emptyCred = ["list", "--credential-profile=", "--format", "json"];
+      const dupProfile = [
         "list",
         "--profile",
-        "a",
-        "--profile",
-        "b",
+        ctx.rewrite.profileName,
+        "--profile=other",
         "--format",
         "json",
       ];
-      const [c, r] = await Promise.all([
-        ctx.candidate.runCli(probeArgs),
-        ctx.rewrite.runCli(probeArgs),
+      const dupCred = [
+        "list",
+        "--credential-profile",
+        ctx.rewrite.profileName,
+        "--credential-profile=other",
+        "--format",
+        "json",
+      ];
+      const [cP, rP, cC, rC, rwDupP, rwDupC] = await Promise.all([
+        ctx.candidate.runCli(emptyProfile),
+        ctx.rewrite.runCli(emptyProfile),
+        ctx.candidate.runCli(emptyCred),
+        ctx.rewrite.runCli(emptyCred),
+        ctx.rewrite.runCli(dupProfile),
+        ctx.rewrite.runCli(dupCred),
       ]);
-      return { detail: assertInvalidArgsRefusal(c, r), probeArgs };
+      const pDetail = assertInvalidArgsRefusal(cP, rP);
+      const cDetail = assertInvalidArgsRefusal(cC, rC);
+      for (const dupRes of [rwDupP, rwDupC]) {
+        if (dupRes.exitCode !== 2) {
+          throw new Error(
+            `Expected rewrite duplicate selector exit=2, got ${dupRes.exitCode}`,
+          );
+        }
+        const json = parseJsonStdout(dupRes) as { code?: unknown };
+        if (json.code !== "invalid_args") {
+          throw new Error(
+            `Expected rewrite duplicate selector code=invalid_args, got ${String(json.code)}`,
+          );
+        }
+      }
+      return {
+        detail: `empty-selector parity (${pDetail}; ${cDetail}) + rewrite duplicate refusal exit=2`,
+        probeArgs: emptyProfile,
+      };
     }
     case "cli.argv.first-run-notice": {
       const probeArgs = ["list", "--format", "json"];
