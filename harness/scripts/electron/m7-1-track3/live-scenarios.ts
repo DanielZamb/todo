@@ -272,6 +272,7 @@ function stepsForBatch(batchId: Track3BatchId, passphrase: string) {
       ["c", "open-quick-deps", "button", "Depends on"],
       ["r", "quick-deps-search", "combobox", "Search dependencies"],
       xt("close-quick-deps", "dispatch-escape"),
+      ["r", "quick-add-parsed", "region", "Parsed task preview"],
       ["c", "submit-quick-add", "button", "Add task"],
       ["wa", "quick-add-submitted", "region", "Quick add"],
       ["r", "created-quick-row", "button", `Open ${f.quickAdd.createdTitle}`],

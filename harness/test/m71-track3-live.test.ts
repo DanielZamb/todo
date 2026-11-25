@@ -162,6 +162,7 @@ function buildMockElements(state: {
   if (state.quickAddOpen) {
     elements.push(
       { role: "region", name: "Quick add", value: null },
+      { role: "region", name: "Parsed task preview", value: null },
       { role: "textbox", name: "Title", value: state.quickAddDraft },
       { role: "button", name: "Depends on", value: null },
       { role: "combobox", name: "Search dependencies", value: "" },
