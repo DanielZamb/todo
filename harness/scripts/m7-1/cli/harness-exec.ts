@@ -28,18 +28,7 @@ import type {
   CliSideRunner,
 } from "./types.ts";
 
-const NO_SERVER_COMMANDS = new Set([
-  "--help",
-  "-h",
-  "--version",
-  "-v",
-  "--completions",
-  "help",
-  "schema",
-  "man",
-  "config",
-  "init",
-]);
+const SERVER_FLAG_COMMANDS = new Set(["diagnostics", "top"]);
 
 function sha256File(path: string): string {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
@@ -59,7 +48,7 @@ function shouldAttachServer(
     return false;
   }
   const head = args[0] ?? "";
-  return !NO_SERVER_COMMANDS.has(head);
+  return SERVER_FLAG_COMMANDS.has(head);
 }
 
 async function waitForListener(
@@ -144,7 +133,11 @@ export async function withCliPairSession<T>(
       const sideHome = join(sideRoot, "home");
       const sideTmp = join(sideRoot, "tmp");
       const sideFiles = join(sideRoot, "files");
-      const database = join(sideHome, "todo.db");
+      const database = join(root, side === "candidate" ? "c.db" : "r.db");
+      assert.ok(
+        Buffer.byteLength(`${database}.sock`) < 104,
+        `Socket path exceeds AF_UNIX 104-byte limit: ${database}.sock`,
+      );
       mkdirSync(sideHome, { recursive: true, mode: 0o700 });
       mkdirSync(sideTmp, { recursive: true, mode: 0o700 });
       mkdirSync(sideFiles, { recursive: true, mode: 0o700 });
@@ -197,7 +190,7 @@ export async function withCliPairSession<T>(
       }
 
       const passphrase = randomUUID();
-      const profileName = "bench";
+      const profileName = "default";
       const runCli = async (
         args: readonly string[],
         runOptions?: CliRunOptions,
@@ -240,7 +233,7 @@ export async function withCliPairSession<T>(
           "--format",
           "json",
         ],
-        { stdin: `${passphrase}\n`, includeServerFlag: true },
+        { stdin: `${passphrase}\n`, includeServerFlag: false },
       );
       assert.equal(
         initRes.exitCode,
@@ -285,8 +278,8 @@ export async function withCliPairSession<T>(
         });
       },
       async () => {
-        for (const side of [cSide, rSide]) {
-          if (side?.server.pgid) await stopGroup(side.server.pgid, onGroupExit);
+        for (const pgid of [...ownedGroups]) {
+          await stopGroup(pgid, onGroupExit);
         }
         await protectScratch(root, () => {
           for (const pgid of ownedGroups) requireEmptyGroup(pgid);
