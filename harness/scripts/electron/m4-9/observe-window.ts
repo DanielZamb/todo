@@ -26,7 +26,7 @@ const documentNode = Schema.decodeUnknownSync(
 const domNode = Schema.decodeUnknownSync(Schema.Struct({ nodeId: Schema.Int }));
 const describedNode = Schema.decodeUnknownSync(
   Schema.Struct({
-    node: Schema.Struct({ backendDOMNodeId: Schema.Int }),
+    node: Schema.Struct({ backendNodeId: Schema.Int }),
   }),
 );
 const enter = { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 };
@@ -157,7 +157,7 @@ export async function observeWindow(
       const { node } = describedNode(
         await command("DOM.describeNode", { nodeId }, signal),
       );
-      await browser.click(node.backendDOMNodeId, signal);
+      await browser.click(node.backendNodeId, signal);
     },
     async fill(name: string, text: string, scope?: string) {
       await browser.fill(await find("textbox", name, scope), text, signal);

@@ -1,0 +1,195 @@
+/* Menu bar Tray Quick Add composer utility window. Uses index.css tokens only. */
+
+.tray-composer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-block-size: 100dvh;
+  padding: 10px;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.tray-composer-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--near);
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+  color: var(--card-foreground);
+  overflow-wrap: anywhere;
+}
+
+.tray-composer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--near);
+  min-width: 0;
+  -webkit-app-region: drag;
+}
+
+.tray-composer-head h1 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.tray-composer-head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--bound);
+  min-width: 0;
+  -webkit-app-region: no-drag;
+}
+
+.tray-profile-trigger[data-slot] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  max-width: 170px;
+  min-width: 0;
+  height: 28px;
+  padding-inline: 8px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--surface-sunk);
+  color: var(--foreground);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.tray-profile-trigger svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.tray-profile-content[data-slot="select-content"] {
+  z-index: 60;
+  min-width: var(--anchor-width);
+  max-block-size: 200px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.tray-profile-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--near);
+  padding: 5px 8px;
+  border-radius: var(--radius);
+  font-size: 12.5px;
+}
+
+.tray-profile-item[data-highlighted],
+.tray-profile-item:hover {
+  background: var(--surface-well);
+}
+
+.tray-close-btn[data-slot="button"] {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted-foreground);
+}
+
+.tray-close-btn[data-slot="button"]:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.tray-composer .quick-bar {
+  margin-block-end: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.tray-composer .quick-input,
+.tray-composer .quick-backdrop {
+  font-size: 15px;
+  line-height: 44px;
+}
+
+.tray-composer .quick-discover,
+.tray-composer .parsed-draft,
+.tray-composer .quick-notices,
+.tray-composer .quick-foot {
+  padding-inline: 2px;
+}
+
+.tray-sign-in-copy {
+  margin: 4px 0 0;
+  color: var(--muted-foreground);
+  font-size: 13.5px;
+  line-height: 20px;
+}
+
+.tray-status-line {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-well);
+  font-size: 12.5px;
+}
+
+.tray-offline-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--near);
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-well);
+  color: var(--foreground);
+  font-size: 12.5px;
+}
+
+.tray-error-line {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px dashed var(--destructive);
+  border-radius: var(--radius-lg);
+  background: var(--tint-danger);
+  color: var(--destructive);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.tray-auth-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--near);
+  margin-block-start: auto;
+  padding-top: 4px;
+}
+
+.tray-added-status {
+  margin: 0;
+  color: var(--link);
+  font-size: 12px;
+  font-weight: 600;
+}

@@ -1,4 +1,4 @@
-import { ClientFailure } from "@todo/client-core";
+import { ClientFailure, type ProfileSnapshot } from "@todo/client-core";
 import type { InteractionCategory } from "@todo/profiler";
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import { wideWindowWidth } from "../../desktop/bridge.ts";
@@ -9,7 +9,17 @@ import {
   type ShellProfiler,
 } from "../shell/interaction.ts";
 import { sessionError } from "./connection.ts";
-import type { View } from "./session-types.ts";
+import {
+  canSettleHistory,
+  type History,
+  type HistoryStatus,
+  type HistoryTask,
+  type Profile,
+  type ProfileId,
+  type RetainedRecovery,
+  type View,
+  visibleRecovery,
+} from "./session-types.ts";
 
 export const recoveryInteraction = {
   retryLoad: { inventory_id: "I30", subtype: "retryLoad" },
@@ -128,4 +138,114 @@ export function recordDisabledWriteIntent(
   );
   surface?.getBoundingClientRect();
   commitLayout(interaction, "completed");
+}
+
+/** Builds the view update after a live profile sync promise rejects cleanly. */
+export function syncFailureView(
+  view: View,
+  profiles: Extract<View, { kind: "choosing" }>["profiles"],
+  error: unknown,
+): View {
+  return view.kind === "profile"
+    ? {
+        ...view,
+        reconnecting: false,
+        canWrite: false,
+        connectionError: sessionError(error),
+        ...mismatchFlag(error),
+      }
+    : choosingErrorView(profiles, error);
+}
+
+/** Updates retained recovery and returns an updated view if visible recovery changed. */
+export function resolveUnknownRecoveryUpdate(
+  view: View,
+  recovery: RetainedRecovery,
+  databaseIdentity: string | undefined,
+): View | undefined {
+  if (view.kind !== "profile" || view.reconnecting) return undefined;
+  const unknown = visibleRecovery(view.snapshot, recovery, databaseIdentity);
+  return unknown ? { ...view, recovery: unknown } : undefined;
+}
+
+/** Strips write capability and history cleanly while starting a sign-out request. */
+export function signingOutView(before: View): View {
+  if (before.kind !== "profile") return before;
+  const next = {
+    ...before,
+    canWrite: false,
+    pending: [] as View extends { kind: "profile" } ? never : never,
+    reconnecting: false,
+  };
+  delete next.history;
+  return next;
+}
+
+/** Computes carried recovery, history, error, and layout outcome for a live profile snapshot. */
+export function carryProfileState(
+  view: View,
+  snapshot: ProfileSnapshot,
+  recovery: RetainedRecovery | undefined,
+  databaseIdentity: string | undefined,
+  conn: string,
+) {
+  const previous =
+    view.kind === "profile" && view.snapshot.profile_id === snapshot.profile_id
+      ? view
+      : undefined;
+  const unknown = visibleRecovery(snapshot, recovery, databaseIdentity);
+  return {
+    changedProfile: previous === undefined,
+    outcome:
+      conn === "connected" && !previous?.reconnecting
+        ? ("completed" as const)
+        : undefined,
+    fields: {
+      ...(unknown && { recovery: unknown }),
+      ...(previous?.history && { history: previous.history }),
+      ...(previous?.signOutError && { signOutError: previous.signOutError }),
+      ...(conn !== "connected" && previous?.connectionError
+        ? { connectionError: previous.connectionError }
+        : {}),
+    },
+  };
+}
+
+/** Reads any saved credential on initial restore and clears suppressed observation on signedOut. */
+export async function readInitialStoredSession(
+  readCredential: () => Promise<string | null>,
+  signal: AbortSignal,
+): Promise<{ readonly value: string; readonly stored: true } | null> {
+  const saved = await readCredential();
+  signal.throwIfAborted();
+  return saved === null ? null : { value: saved, stored: true };
+}
+
+/** Returns the active selection ID if connected with a session and matching profile entry. */
+export function findRestorableProfile(
+  connected: boolean,
+  selection: ProfileId | undefined,
+  profiles: readonly Profile[],
+): ProfileId | undefined {
+  return connected && selection
+    ? profiles.find((profile) => profile.id === selection)?.id
+    : undefined;
+}
+
+/** Commits a settled history lookup result into view if the request is still current. */
+export function commitHistoryResult(
+  scope: { commit(fn: () => void): void },
+  getView: () => View,
+  publish: (next: View) => void,
+  request: History,
+  aborted: boolean | undefined,
+  task: HistoryTask,
+  result: HistoryStatus,
+) {
+  scope.commit(() => {
+    const view = getView();
+    if (canSettleHistory(view, request, aborted)) {
+      publish({ ...view, history: { task, ...result } });
+    }
+  });
 }

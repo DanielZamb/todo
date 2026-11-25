@@ -177,10 +177,30 @@ export type BucketCLackingTestGap = {
 };
 
 /**
- * Eight implemented native `parity` rows with verified passing desktop-main unit tests,
- * eligible for M7-1 closure via `decision:L3-2026-11-25-surfaces-wave6-esc-batch1`.
+ * Nineteen implemented native `parity` rows with verified passing desktop-main unit tests,
+ * eligible for M7-1 closure via `decision:L3-2026-11-25-surfaces-wave6-esc-batch1` and Wave 7 Task `107ff633`.
  */
 export const BUCKET_C_VERIFIED_RECEIPTS: readonly BucketCVerifiedSpec[] = [
+  {
+    id: "electron.native.clipboard-copy",
+    rewriteCitation:
+      "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/clipboard-native.ts (`createClipboardCopyHandler`, `validateTaskIdCopy`, `validateMermaidCopy`, `validateClipboardCopyText`), apps/electron/desktop/ipc-native.ts; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+  },
+  {
+    id: "electron.native.clipboard-paste",
+    rewriteCitation:
+      "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/clipboard-native.ts (`readClipboardImage`, `readClipboardImageFromSource`), apps/electron/desktop/ipc-native.ts (`channels.clipboardReadImage`), apps/electron/src/tasks/attachments-panel.tsx; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+  },
+  {
+    id: "electron.native.file-chooser",
+    rewriteCitation:
+      "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/clipboard-native.ts (`createFileChooser`), apps/electron/desktop/ipc-native.ts (`channels.fileChooserChooseFiles`), apps/electron/src/tasks/attachments-panel.tsx; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+  },
+  {
+    id: "electron.native.menu-compact",
+    rewriteCitation:
+      "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/app-menu.ts (`Toggle Compact`), apps/electron/desktop/native-runtime.ts (`channels.menuToggleCompact`), apps/electron/src/tasks/use-desktop-menu-actions.ts; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+  },
   {
     id: "electron.native.menu-diagnostics",
     rewriteCitation:
@@ -190,6 +210,26 @@ export const BUCKET_C_VERIFIED_RECEIPTS: readonly BucketCVerifiedSpec[] = [
     id: "electron.native.menu-edit",
     rewriteCitation:
       'decision:L3-2026-11-25-surfaces-wave6-esc-batch1; apps/electron/desktop/app-menu.ts (`{ role: "editMenu" }`); apps/electron/test/diagnostics-window.test.ts (`builds Window > Diagnostics menu with CmdOrCtrl+Shift+D and skips menu in scratch mode` asserting native `editMenu` role on darwin and non-darwin templates); M8-5 stock check in docs/units/M8-5-checklist.md.',
+  },
+  {
+    id: "electron.native.menu-quick-add",
+    rewriteCitation:
+      "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/app-menu.ts (`Quick Add`, `CommandOrControl+N`), apps/electron/desktop/native-runtime.ts (`channels.menuQuickAdd`), apps/electron/src/tasks/use-desktop-menu-actions.ts; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+  },
+  {
+    id: "electron.native.menu-show",
+    rewriteCitation:
+      "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/app-menu.ts (`Show Todo`), apps/electron/desktop/native-runtime.ts, apps/electron/desktop/window-lifecycle.ts; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+  },
+  {
+    id: "electron.native.menu-theme",
+    rewriteCitation:
+      "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/app-menu.ts (`Toggle Appearance`, `CommandOrControl+Shift+L` scoped outside Diagnostics window), apps/electron/desktop/native-runtime.ts, apps/electron/src/tasks/use-desktop-menu-actions.ts; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+  },
+  {
+    id: "electron.native.menu-view",
+    rewriteCitation:
+      "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/app-menu.ts (`View` submenu with reload, devtools, zoom, fullscreen roles alongside `Toggle Compact` and `Toggle Appearance`); apps/electron/test/desktop-native-wave7.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
   },
   {
     id: "electron.native.menu-window",
@@ -217,42 +257,28 @@ export const BUCKET_C_VERIFIED_RECEIPTS: readonly BucketCVerifiedSpec[] = [
       "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; apps/electron/desktop/notifications.ts (`clear(generation)` closing active notifications and resetting delivered generation/seq); apps/electron/test/desktop-notifications.test.ts (`closes outstanding notifications on restore clear and allows the same seq in a new generation`); M8-5 stock check in docs/units/M8-5-checklist.md.",
   },
   {
+    id: "electron.native.safe-storage",
+    rewriteCitation:
+      "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/credentials.ts (corrupt-ciphertext unlink/recovery on load, 0o600 ciphertext persistence, sign-out clear); apps/electron/test/desktop.test.ts, apps/electron/test/desktop-native-wave7.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+  },
+  {
+    id: "electron.native.session-draft-persistence",
+    rewriteCitation:
+      "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/desktop-state.ts, apps/electron/src/tasks/quick-add-draft-persistence.ts, apps/electron/src/session/session-state-persistence.ts; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+  },
+  {
     id: "electron.native.snapshot-reveal",
     rewriteCitation:
       "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; docs/units/M6-9.md; apps/electron/desktop/desktop-shell-paths.ts (`resolveContainedSnapshotPath`, `revealSnapshot`), apps/electron/desktop/ipc.ts (`channels.revealSnapshot`); apps/electron/test/desktop-shell-paths.test.ts (`pins Snapshot reveal paths in main to <canonicalSnapshotsRoot>/<uuid>.sqlite and rejects foreign or manifest paths`, `enforces isTrustedAppFrame, input validation, and headless OS shell isolation on desktop IPC channels`); M8-5 stock check in docs/units/M8-5-checklist.md.",
   },
+  {
+    id: "electron.native.window-lifecycle",
+    rewriteCitation:
+      "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/window-lifecycle.ts (`createWindowLifecycleController`: darwin close-hides-instead-of-quit, activate reopens main window, before-quit disposal); apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+  },
 ];
 
-/**
- * Four implemented native `parity` rows honestly held out of `bucket-c-evidence.json`
- * because they lack complete spec'd parity behavior and desktop-main unit test coverage.
- */
-export const BUCKET_C_LACKING_TEST_GAPS: readonly BucketCLackingTestGap[] = [
-  {
-    id: "electron.native.clipboard-copy",
-    gapKind: "partial-code-and-test",
-    reason:
-      "apps/electron/desktop/ipc.ts (`channels.copyText`) and apps/electron/src/shell/task-id.tsx do not reject control characters or Task ids > 128 UTF-16 units, and apps/electron/test/ lacks unit tests for copyText IPC or Mermaid/Task-id clipboard writes.",
-  },
-  {
-    id: "electron.native.clipboard-paste",
-    gapKind: "partial-code-and-test",
-    reason:
-      "No main-process clipboard image IPC and no unit test verifying system clipboard image detection + bytes/MIME handoff to apps/electron/src/tasks/attachments-panel.tsx.",
-  },
-  {
-    id: "electron.native.file-chooser",
-    gapKind: "partial-code-and-test",
-    reason:
-      "No main-process dialog.showOpenDialog IPC (current FileInput in attachment-compose.tsx uses maxFiles=1 for images) and zero unit tests exercising multi-file picker selection and cancel -> empty list.",
-  },
-  {
-    id: "electron.native.safe-storage",
-    gapKind: "partial-code-and-test",
-    reason:
-      "apps/electron/desktop/credentials.ts and apps/electron/test/desktop.test.ts test safeStorage availability, 0o600 ciphertext persistence, and sign-out clear, but decryptString at credentials.ts:58 does not recover corrupt ciphertext on restart and lacks a corrupt-ciphertext recovery test.",
-  },
-];
+export const BUCKET_C_LACKING_TEST_GAPS: readonly BucketCLackingTestGap[] = [];
 
 /** Builds the honest Bucket C evidence fragment for verified native rows only. */
 export function buildBucketCEvidenceFragment(

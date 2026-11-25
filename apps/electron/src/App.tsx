@@ -8,7 +8,11 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { type DesktopBridge, wideWindowWidth } from "../desktop/bridge.ts";
+import {
+  type DesktopAppearance,
+  type DesktopBridge,
+  wideWindowWidth,
+} from "../desktop/bridge.ts";
 import { AccessPane, SignIn } from "./session/access.tsx";
 import {
   recoveryInteraction,
@@ -26,9 +30,17 @@ import {
   inputKind,
   type ShellProfiler,
 } from "./shell/interaction.ts";
+import {
+  isSettingsWindowLocation,
+  SettingsWindowApp,
+} from "./shell/settings-window-app.tsx";
 import { useCrossProfileDiscoveryShow } from "./shell/use-discovery-show.ts";
 import { useDesktopNotifications } from "./shell/use-notifications.ts";
 import type { Task } from "./tasks/commands.ts";
+import {
+  isTrayComposerLocation,
+  TrayComposerApp,
+} from "./tasks/tray-composer-app.tsx";
 import { TaskWorkspace } from "./tasks/workspace.tsx";
 
 export type DesktopSession = ReturnType<typeof createDesktopSession>;
@@ -49,6 +61,8 @@ export function DesktopApp({
   }>();
   const [closeSettingsSignal, setCloseSettingsSignal] = useState(0);
   const root = useRef<HTMLDivElement>(null);
+  const latestStateRef = useRef(state);
+  latestStateRef.current = state;
   const discoveryShow = useCrossProfileDiscoveryShow(profiler, state, root);
   useEffect(() => {
     void session.restore();
@@ -57,11 +71,19 @@ export function DesktopApp({
 
   useEffect(() => {
     const diagnostics = bridge.diagnostics;
-    if (!diagnostics) return;
+    const settings = bridge.settings;
+    const tray = bridge.tray;
     const syncAppearance = () => {
       const value = document.documentElement.dataset.appearance;
       if (value === "light" || value === "dark") {
-        void diagnostics.setAppearance(value);
+        void diagnostics?.setAppearance(value);
+        void settings?.setAppearance(value);
+        void tray?.setAppearance?.(value);
+      }
+    };
+    const applyAppearance = (next: DesktopAppearance) => {
+      if (document.documentElement.dataset.appearance !== next) {
+        document.documentElement.dataset.appearance = next;
       }
     };
     syncAppearance();
@@ -70,26 +92,72 @@ export function DesktopApp({
       attributes: true,
       attributeFilter: ["data-appearance"],
     });
-    const unsubAuth = diagnostics.onAuthCleared(() => {
-      void session.restore();
-    });
+    const cleanups: Array<() => void> = [];
+    if (diagnostics) {
+      cleanups.push(diagnostics.onAppearanceChanged(applyAppearance));
+      cleanups.push(diagnostics.onAuthCleared(() => void session.restore()));
+    }
+    if (settings) {
+      cleanups.push(settings.onAppearanceChanged(applyAppearance));
+      cleanups.push(settings.onAuthCleared(() => void session.restore()));
+    }
+    if (tray) {
+      cleanups.push(tray.onAppearanceChanged(applyAppearance));
+      cleanups.push(tray.onAuthCleared(() => void session.restore()));
+      if (tray.onMainSelectTask) {
+        cleanups.push(
+          tray.onMainSelectTask((target) => {
+            const current = latestStateRef.current;
+            const targetProfile = (target.profileId ??
+              (current.kind === "profile"
+                ? current.snapshot.profile_id
+                : current.kind === "choosing"
+                  ? current.profiles[0]?.id
+                  : undefined)) as ProfileId | undefined;
+            if (!targetProfile) return;
+            setPendingSelection({
+              profileId: targetProfile,
+              taskId: target.taskId as Task["id"],
+            });
+            setCloseSettingsSignal((count) => count + 1);
+            if (
+              current.kind !== "profile" ||
+              current.snapshot.profile_id !== targetProfile
+            ) {
+              discoveryShow.supersede();
+              session.choose(targetProfile, {
+                input: "unknown",
+                compact: matchMedia(`(width < ${wideWindowWidth}px)`).matches,
+              });
+            }
+          }),
+        );
+      }
+    }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        (event.metaKey || event.ctrlKey) &&
-        event.shiftKey &&
-        event.key.toLowerCase() === "d"
-      ) {
+      const mod = event.metaKey || event.ctrlKey;
+      if (mod && event.shiftKey && event.key.toLowerCase() === "d") {
+        if (!diagnostics) return;
         event.preventDefault();
         void diagnostics.openWindow();
+      } else if (
+        mod &&
+        !event.shiftKey &&
+        !event.altKey &&
+        event.key === "," &&
+        settings
+      ) {
+        event.preventDefault();
+        void settings.openWindow();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
       observer.disconnect();
-      unsubAuth();
+      for (const cleanup of cleanups) cleanup();
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [bridge, session]);
+  }, [bridge, session, discoveryShow]);
 
   useEffect(() => {
     if (state.kind === "signedOut" || state.kind === "unavailable") {
@@ -363,6 +431,24 @@ export default function App() {
   if (isDiagnosticsWindowLocation()) {
     return (
       <DiagnosticsWindowApp
+        bridge={window.todo}
+        session={session}
+        profiler={profiler}
+      />
+    );
+  }
+  if (isSettingsWindowLocation()) {
+    return (
+      <SettingsWindowApp
+        bridge={window.todo}
+        session={session}
+        profiler={profiler}
+      />
+    );
+  }
+  if (isTrayComposerLocation()) {
+    return (
+      <TrayComposerApp
         bridge={window.todo}
         session={session}
         profiler={profiler}

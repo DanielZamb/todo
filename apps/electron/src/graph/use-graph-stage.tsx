@@ -136,7 +136,7 @@ export function useGraphStage(
       takeInitialObservation={takeInitialObservation}
       close={(event) => closeStage(event)}
       openTask={openTask}
-      copyText={host.bridge.copyText}
+      copyText={host.bridge.clipboard?.copyMermaid ?? host.bridge.copyText}
     />
   ) : null;
 

@@ -56,7 +56,10 @@
   margin: 0;
   padding: 0;
   border: 0;
-  font: 550 18px / 44px inherit;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 550;
+  line-height: 44px;
   letter-spacing: -0.01em;
   /* Keep identical word-spacing across backdrop and transparent input so the caret matches drawn text. */
   word-spacing: 0.25em;

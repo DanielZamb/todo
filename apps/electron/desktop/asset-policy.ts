@@ -9,7 +9,13 @@ export function assetPolicy(entry: string, origin: () => string | undefined) {
     try {
       const url = new URL(raw);
       url.hash = "";
-      if (url.search === "?window=diagnostics") url.search = "";
+      if (
+        url.search === "?window=diagnostics" ||
+        url.search === "?window=settings" ||
+        url.search === "?window=tray-quick-add"
+      ) {
+        url.search = "";
+      }
       return url.href === entry;
     } catch {
       return false;

@@ -5,7 +5,11 @@ import type {
 } from "@todo/client-core";
 import type { QuickAddInput } from "@todo/contract";
 import type { ShellInteraction } from "../shell/interaction.ts";
-import { type DesktopConnection, readQuickAdd } from "./connection.ts";
+import {
+  type DesktopConnection,
+  profilesCall,
+  readQuickAdd,
+} from "./connection.ts";
 import { createCompatibilityBridge } from "./session-compatibility.ts";
 import {
   type AdminScopeStore,
@@ -65,6 +69,24 @@ export function buildSyncOptions({
   };
 }
 
+export async function fetchReconnectedProfileList(input: {
+  readonly next: DesktopConnection;
+  readonly credential: string;
+  readonly profile: ProfileId;
+  readonly signal: AbortSignal;
+  readonly requestOptions: RequestOptions;
+}): Promise<{
+  readonly list: readonly Profile[];
+  readonly id: ProfileId | undefined;
+}> {
+  const { next, credential, profile, signal, requestOptions } = input;
+  const directory = next.authority.setScope({ credential, profile: null });
+  const list = await directory.request(profilesCall, requestOptions);
+  signal.throwIfAborted();
+  const id = list.find((entry) => entry.id === profile)?.id ?? list[0]?.id;
+  return { list, id };
+}
+
 export function createSessionBridges(deps: {
   readonly adminScope: AdminScopeStore;
   readonly getState: () => {
@@ -79,6 +101,7 @@ export function createSessionBridges(deps: {
   readonly selectProfile: (profile: ProfileId) => void;
   readonly clearActiveProfile: () => void;
   readonly publishView: (next: View) => void;
+  readonly onProfileDeleted?: (profileId: ProfileId) => void;
   readonly onCredentialRejected: () => Promise<void> | void;
   readonly onSessionExpired: () => Promise<void>;
 }) {
@@ -201,6 +224,9 @@ export function createSessionBridges(deps: {
       selectProfile: deps.selectProfile,
       clearActiveProfile: deps.clearActiveProfile,
       publishView: deps.publishView,
+      ...(deps.onProfileDeleted
+        ? { onProfileDeleted: deps.onProfileDeleted }
+        : {}),
     }),
     ...createReminderBridge({
       getState: deps.getState,

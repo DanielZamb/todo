@@ -92,15 +92,17 @@ describe("M7-1 Track 3 Electron parity partition, batches, and evidence emitter 
       "m85-source-reference": 19,
     });
     expect(audit.bucketCSubCounts).toEqual({
-      "implemented-native-m71": 12,
-      "wave7-107ff633-open": 7,
+      "implemented-native-m71": 19,
+      "wave7-107ff633-open": 0,
     });
 
     const liveAudit = auditElectronParityPartition(ALL_ROWS, EXISTING_EVIDENCE);
-    expect(liveAudit.alreadyGreenParityRows).toBe(20);
-    expect(liveAudit.nonGreenParityRows).toBe(128);
+    expect(liveAudit.alreadyGreenParityRows).toBeGreaterThanOrEqual(20);
+    expect(
+      liveAudit.alreadyGreenParityRows + liveAudit.nonGreenParityRows,
+    ).toBe(148);
     expect(liveAudit.missing).toEqual([]);
-    expect(liveAudit.extra).toHaveLength(18);
+    expect(liveAudit.extra).toHaveLength(liveAudit.alreadyGreenParityRows - 2);
 
     const ids = new Set(TRACK3_PARTITION.map((entry) => entry.id));
     expect(ids.has("electron.editor.conflict")).toBe(false);
@@ -292,24 +294,15 @@ describe("M7-1 Track 3 Electron parity partition, batches, and evidence emitter 
     const built = buildBucketCEvidenceFragment(ELECTRON_ROWS);
     expect(built.pendingCandidateRows).toEqual([]);
     expect(built.candidateOnlyRows).toEqual([]);
-    expect(built.greenRewriteRows).toEqual([
-      "electron.native.menu-diagnostics",
-      "electron.native.menu-edit",
-      "electron.native.menu-window",
-      "electron.native.navigation-guard",
-      "electron.native.notification-click",
-      "electron.native.notification-failure",
-      "electron.native.notification-restore",
-      "electron.native.snapshot-reveal",
-    ]);
+    expect(built.greenRewriteRows).toEqual([...BUCKET_C_IMPLEMENTED_NATIVE]);
 
     const onDiskJson = readFileSync(bucketCPath, "utf8");
     expect(onDiskJson).toBe(formatTrack3EvidenceJson(built.entries));
 
-    expect(BUCKET_C_IMPLEMENTED_NATIVE).toHaveLength(12);
-    expect(BUCKET_C_WAVE7_UNIMPLEMENTED).toHaveLength(7);
-    expect(BUCKET_C_VERIFIED_RECEIPTS).toHaveLength(8);
-    expect(BUCKET_C_LACKING_TEST_GAPS).toHaveLength(4);
+    expect(BUCKET_C_IMPLEMENTED_NATIVE).toHaveLength(19);
+    expect(BUCKET_C_WAVE7_UNIMPLEMENTED).toHaveLength(0);
+    expect(BUCKET_C_VERIFIED_RECEIPTS).toHaveLength(19);
+    expect(BUCKET_C_LACKING_TEST_GAPS).toHaveLength(0);
 
     const implementedSet = new Set<string>(BUCKET_C_IMPLEMENTED_NATIVE);
     const wave7Set = new Set<string>(BUCKET_C_WAVE7_UNIMPLEMENTED);

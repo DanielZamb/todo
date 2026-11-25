@@ -76,6 +76,8 @@ export function AttachManyDialogBody({
   snapshot,
   priorityTaskIds,
   seedItem,
+  seedItems,
+  initialSelectedIds,
   canWrite,
   pending,
   write,
@@ -85,6 +87,8 @@ export function AttachManyDialogBody({
   snapshot: ProfileSnapshot;
   priorityTaskIds?: readonly Task["id"][];
   seedItem?: AttachmentDraftItem;
+  seedItems?: readonly AttachmentDraftItem[];
+  initialSelectedIds?: readonly Task["id"][];
   canWrite: boolean;
   pending: boolean;
   write: TaskWrite;
@@ -93,13 +97,14 @@ export function AttachManyDialogBody({
 }) {
   const initialItems = [
     ...(seedItem ? [seedItem] : []),
+    ...(seedItems ?? []),
     ...(initial?.queued ?? []),
   ];
   const [drawn, setDrawn] = useState<AttachManyDrawn>(() =>
     captureAttachManyDrawn(snapshot, priorityTaskIds),
   );
   const [selectedIds, setSelectedIds] = useState<Set<Task["id"]>>(
-    () => new Set(initial?.selected ?? []),
+    () => new Set(initialSelectedIds ?? initial?.selected ?? []),
   );
   const [kind, setKind] = useState<AttachmentKind>(
     () => seedItem?.kind ?? "link",
@@ -418,6 +423,8 @@ export function AttachManyDialog({
   snapshot,
   priorityTaskIds,
   seedItem,
+  seedItems,
+  initialSelectedIds,
   session,
   profiler,
   canWrite,
@@ -428,6 +435,8 @@ export function AttachManyDialog({
   snapshot: ProfileSnapshot;
   priorityTaskIds?: readonly Task["id"][];
   seedItem?: AttachmentDraftItem;
+  seedItems?: readonly AttachmentDraftItem[];
+  initialSelectedIds?: readonly Task["id"][];
   session: DesktopSession;
   profiler?: ShellProfiler;
   canWrite: boolean;
@@ -469,6 +478,8 @@ export function AttachManyDialog({
                 snapshot={snapshot}
                 priorityTaskIds={priorityTaskIds}
                 seedItem={seedItem}
+                seedItems={seedItems}
+                initialSelectedIds={initialSelectedIds}
                 canWrite={canWrite}
                 pending={pending}
                 write={write}

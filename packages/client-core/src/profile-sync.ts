@@ -38,6 +38,7 @@ export type ProfileSyncOptions = {
   /** Trace for the request that opens the Profile and its first Bootstrap. */
   readonly trace?: RequestTrace;
   readonly reconnectDelayMs?: number;
+  readonly initialSnapshot?: ProfileSnapshot;
 };
 
 export type ConnectionState = "connected" | "reconnecting" | "offline";
@@ -148,6 +149,25 @@ export function startProfileSync({
     let scopeChanged = false;
     let backoff = false;
 
+    const initial = options.initialSnapshot;
+    if (!signal.aborted && initial && initial.profile_id === profile) {
+      queries.suspend();
+      queries.clear();
+      try {
+        await queries.prepare([...initial.tasks.values()], [], {
+          signal,
+          ...(openingTrace === undefined ? {} : { trace: openingTrace }),
+        });
+      } catch (error) {
+        if (signal.aborted) return;
+        throw error;
+      }
+      if (signal.aborted) return;
+      intents.advance(initial.through, true);
+      queries.setCut(initial);
+      publish(initial);
+    }
+
     connections: while (!signal.aborted) {
       const isReconnect = reconnect;
       reconnect = true;
@@ -188,6 +208,7 @@ export function startProfileSync({
               break;
             }
             case "patch": {
+              openingTrace = undefined;
               const before = store.getSnapshot();
               if (before === null)
                 throw invalidResponse("A Todo Patch requires a Bootstrap.");

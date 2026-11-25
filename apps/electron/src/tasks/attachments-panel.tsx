@@ -11,6 +11,7 @@ import {
 } from "./attachment-commands.ts";
 import { AttachmentCompose } from "./attachment-compose.tsx";
 import { attachmentInteraction } from "./attachment-interactions.ts";
+import { useAttachmentNativeHandlers } from "./attachment-native-hooks.ts";
 import { AttachmentRow } from "./attachment-row.tsx";
 import {
   type AttachmentDraftItem,
@@ -111,9 +112,9 @@ export function AttachmentsPanel({
   const [labelDraft, setLabelDraft] = useState(() => initial?.labelDraft ?? "");
   const [uploadingFile, setUploadingFile] = useState(false);
   const [batchOpen, setBatchOpen] = useState(() => initial?.batchOpen ?? false);
-  const [batchSeed, setBatchSeed] = useState<AttachmentDraftItem | undefined>(
-    undefined,
-  );
+  const [batchSeedItems, setBatchSeedItems] = useState<
+    readonly AttachmentDraftItem[] | undefined
+  >();
 
   const resyncRef = useRef<PendingResync | null>(null);
   const mountedRef = useRef(true);
@@ -138,6 +139,23 @@ export function AttachmentsPanel({
   const unknown =
     effectiveWrite.kind === "unknown" || effectiveWrite.kind === "stale_scope";
   const canInteract = editing.canWrite && !busy && !unknown;
+  const nativeAttachments = useAttachmentNativeHandlers({
+    fileChooser: editing.fileChooser,
+    clipboard: editing.clipboard,
+    canInteract,
+    task: drawn.task,
+    clearErrors,
+    submitAttach: write.submit,
+    markResyncPending,
+    onOpenBatchItems: (items) => {
+      setBatchSeedItems(items);
+      setBatchOpen(true);
+    },
+    onSubmitImageFile: (file, source, ev) => {
+      void submitImageFile(file, source, ev);
+    },
+    onLocalError: setLocalError,
+  });
   const drifted = hasAttachmentSnapshotDrifted(
     drawn,
     editing.snapshot,
@@ -389,6 +407,7 @@ export function AttachmentsPanel({
       role="region"
       ref={write.surface}
       aria-label="Attachments workspace"
+      onPaste={nativeAttachments.handlePaste}
     >
       {!editing.canWrite && (
         <div className="attachments-banner" role="status">
@@ -441,9 +460,14 @@ export function AttachmentsPanel({
         onLabelChange={setLabelText}
         onAttach={handleAttach}
         onOpenBatch={() => {
-          setBatchSeed(undefined);
+          setBatchSeedItems(undefined);
           setBatchOpen(true);
         }}
+        onChooseFiles={
+          nativeAttachments.canChooseFiles
+            ? nativeAttachments.chooseFiles
+            : undefined
+        }
         onPickImage={(file, source, event) => {
           void submitImageFile(file, source, event);
         }}
@@ -498,7 +522,7 @@ export function AttachmentsPanel({
                   attachment.kind === "image"
                     ? undefined
                     : () => {
-                        setBatchSeed(draftFromAttachment(attachment));
+                        setBatchSeedItems([draftFromAttachment(attachment)]);
                         setBatchOpen(true);
                       }
                 }
@@ -558,14 +582,15 @@ export function AttachmentsPanel({
         open={batchOpen}
         snapshot={editing.snapshot}
         priorityTaskIds={[drawn.task.id]}
-        seedItem={batchSeed}
+        seedItems={batchSeedItems}
+        initialSelectedIds={batchSeedItems ? [drawn.task.id] : undefined}
         session={editing.session}
         profiler={editing.profiler}
         canWrite={editing.canWrite}
         pending={editing.busy}
         onClose={() => {
           setBatchOpen(false);
-          setBatchSeed(undefined);
+          setBatchSeedItems(undefined);
         }}
       />
     </div>

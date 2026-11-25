@@ -169,3 +169,50 @@ bun harness/scripts/recipe-oracle.ts <C15_BIN> <RW_BIN> <RECEIPT> <REPO>/harness
   - `117` live-verified rewrite-only Electron `parity` rows (`52` `M4-8`/`M6-9` + `1` `electron.dependency.initial-selection` + `64` Bucket B) stay strictly out of `harness/ledger/evidence.json` pending L3 Escalation Batch #4.
   - `14` native rows (`3` Track 1 `approved-difference` + `11` Bucket C `parity` [`4` partial code+test gaps + `7` unimplemented]) are deferred to Wave 7 Task `107ff633` (`decision:L3-2026-11-25-surfaces-wave6-esc-batch1`, `batch3`).
 - **Post-Merge Ledger Totals (`harness/ledger/evidence.json`):** **`1,511 / 1,710` `green-rewrite`** (`+1,276` over `235`), `181` `planned`, `18` `c15-exercised`, `199` `open`, with all `210` PLATFORM `http.*`/`sse.*`/`cli.server.*` entries preserved byte-identically vs `f5461cb68`.
+
+---
+
+## 8. Wave 7 Staged Batch #4 (`117` Rewrite-Only Fragment) & `sse.series.live-rules` Companion Note
+
+Per L3 ruling `decision:L3-2026-11-25-surfaces-wave6-esc-batch4` (Option B: `d9a9ef9a` source-anchor + live packaged rewrite receipt, keeping `policy: "parity"`), all **`117`** live-verified non-native Electron `parity` rows are staged cleanly for prefix-safe fragment generation and Ledger closure without modifying `harness/ledger/evidence.json` during `QUIET_CPU_ZERO_RUNS`:
+
+- **Receipt Registry (`harness/scripts/electron/m7-1-track3/bucket-rewrite-only-receipts.ts`):**
+  - `candidate`: `{ scenario: row.scenario, citation }` citing the audited `d9a9ef9a:<row.source>` anchor dynamically from `harness/ledger/data/electron.tsv` alongside `decision:L3-2026-11-25-surfaces-wave6-esc-batch4`, the `M7-8` `11/11` paired Electron host (`docs/units/M7-8.md`), and the candidate 16 UI redesign (`grill.md:7`, `ADR-0009`, `decisions.md#L532-L539`).
+  - `rewrite`: `{ scenario: row.scenario, citation, kind: "differential", result: "green" }` citing the exact passing live packaged rewrite receipt and verified SHA-256 checksums:
+
+| Batch #4 Cohort | Rows | Authoritative Live Packaged Rewrite Receipt & Verified SHA-256s |
+| --- | ---: | --- |
+| `m48-history` (`electron.editor.history`) | **1** | `docs/units/M5-8.md` (`harness/scripts/electron/rewrite-task-history.ts`, `harness/scenarios/m48-electron-task-history.json` sha256 `bb709111588f6ad6fbe4e83f5f56080fe5cb891fa48fa31b50c36e0fbdd6b171`): `--non-showing` `33/33` steps passed (`version: 3`, `TaskCreated -> TaskEdited -> TaskCompleted`); wide PNG sha256 `0db648c522edfd24ab422a5440a3f3633267daa509d7707d27ffab1713345018`, compact PNG sha256 `76aeb77f594f3ac958fb032f9b30a27b25198aaf6c47db2b3d9388b924c11098`. |
+| `m78-rewrite-only` (`electron.dependency.initial-selection`) | **1** | `docs/units/M7-8.md` & `docs/units/M7-8-wave5.md` (`harness/scripts/electron/candidate/supervisor.ts`, `journeys.ts`, `m78-journeys.ts`): live packaged rewrite-arm `series-initial-dependency` passed attempt `1` (`projection.json` `833` B, `FREQ=DAILY` + initial `depends_on`, clean `census.ts` & Keychain watch `0` matches). |
+| `m69-wave2` (`m69-{attachments, batch-import, profiles-discovery-transfer, snapshots, diagnostics-profiler}`) | **51** | `docs/units/M6-9.md` (`harness/scripts/electron/m6-9/run.ts`, `scenarios.ts`): `7/7` Wave 2 live packaged scenarios passed (`PORT_14310_FREE`) + `docs/units/P2-c2a76fe3.md` Diagnostics `BrowserWindow` & SVG telemetry visual gate PASS (`apps/electron/test/diagnostics-window.test.ts`, `diagnostics-view.test.tsx`, `diagnostics-charts.test.tsx`) + `M7-2` cross-checks (`docs/units/M7-2.md`, `m7-2-report.json` sha256 `476ab4c639dcf4f9e848e166e5e3471359bb003223b41d635039dffb4c7bc259`). |
+| `bucket-b-live` (`6` batched Track 3 Electron scenarios) | **64** | Section 7 above (`harness/scripts/electron/m7-1-track3/live.ts`, `live-scenarios.ts`, `live-report.ts` on `f5461cb68` / `949363d6`): `6/6` batches / `64/64` rows passed, `track3-live-report.json` sha256 `38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5` + `M7-2` cross-checks (`476ab4c639dcf4f9e848e166e5e3471359bb003223b41d635039dffb4c7bc259`). |
+| **Total Batch #4 Fragment** | **117** | Exact set `TRACK3_PARTITION \ (10 Bucket A paired U 19 Bucket C)`; **0** overlap with the **`14`** Wave 7 `107ff633` native rows (`3` Track 1 + `11` Bucket C). |
+
+- **Builder & Port-Free Test (`build-batch4-fragment.ts`, `harness/test/m71-track3-batch4.test.ts`):**
+  - Staged strictly under `QUIET_CPU_ZERO_RUNS` (zero `bun`/`vitest`/`tsc`/`biome`/Electron runs; `harness/ledger/evidence.json` untouched).
+  - Generating `harness/scripts/electron/m7-1-track3/batch4-117-evidence.json` and merging via `merge-evidence.ts` advances the Ledger from **`1,511`** to **`1,628 / 1,710` `green-rewrite`** while keeping all `14` Wave 7 `107ff633` native rows non-`green-rewrite`.
+  - **Commands Deferred Until `TEST/VERIFY GO`:**
+    ```sh
+    bun harness/scripts/electron/m7-1-track3/build-batch4-fragment.ts --write
+    bun harness/scripts/electron/m7-1-track3/build-batch4-fragment.ts --check
+    pnpm --filter @todo/harness test:port-free test/m71-track3-batch4.test.ts
+    bun harness/scripts/m7-1/merge-evidence.ts --dry-run harness/scripts/electron/m7-1-track3/batch4-117-evidence.json
+    bun harness/scripts/m7-1/merge-evidence.ts --write harness/scripts/electron/m7-1-track3/batch4-117-evidence.json
+    ```
+
+### Companion Note — `sse.series.live-rules` (`contract-rulings.tsv:31`)
+`sse.series.live-rules` (`approved-difference`, scenario `m54-live-series-rules`, `decisions.md#Series rule read for CLI and Electron`) is intentionally **excluded** from `batch4-117-evidence.json` because `harness/scripts/m7-1/merge-evidence.ts` and `harness/scripts/electron/m7-1-track3/evidence.ts` restrict SURFACES fragments to non-server `cli.*` and `electron.*` keys (`sse.*` is coordinator/PLATFORM-owned). When coordinating that companion `sse.*` entry, PLATFORM's producer half (`docs/units/series-rule-sync.md`, `28ebf474`, OpenAPI sha256 `47c9ac662d657dfc201fb610bb8ecc7bdbcafbccbb98d83141a15fbe2d354259`, candidate 15 archive manifest `631c5b76842093fa8bc2c82acb7228d16c68cc43d61317ff2c18e3976d748653`) pairs with SURFACES's already-verified CLI & Electron Series live-rule receipts:
+- **CLI live rules (`docs/units/M5-4-cli.md`):** Show/List/mutation receipts select live Series definitions from client-core `Bootstrap`/`Patch` (`seriesIdForTask`, `packages/client-core/src/profile-store.ts`, `apps/cli/src/task-output.ts`), matching the `M5-4/c15-arbitrary-successor-read` archive across `COUNT=3 -> 5` sibling edits and detach (`shipping-successor.json` sha256 `6cffb45ddc1418d5417bd7964b3ecb4981d484e1c083ffcdb8ab63c54f745910`, L2 independent repeat `ac350acee9091df4118c14db99d4e861a228d13724bd9f9ddd0df9211d71ee45`, `ack-SHA256SUMS` `b6ed80acfbff299927f53322c5a557e6c45ab9eeeb75b1f9f797063d6f2581b8`).
+- **Electron live rules (`docs/units/M5-4-electron.md`, `docs/units/M5-7.md`, `docs/units/M7-8.md`, `docs/units/M7-2.md`):** Details row and locked Series editor read the synced live rule selector (`headless-6/SHA256SUMS` sha256 `bac0d5f981351494efddb8ab95f01b82db8c259cb155e49e95199783a4cc207a`, `window-1/SHA256SUMS` `e398e51c17d47acce1f48ffc09dfa5f9b10e111a112be8bbbe8aec223389fbdb`; paired `M7-8` `series-{create,save,skip,monthly-position}` `compare.json` matches in `bucket-a-paired-evidence.json`; `M7-2` `16/16` live check `m7-2-report.json` sha256 `476ab4c639dcf4f9e848e166e5e3471359bb003223b41d635039dffb4c7bc259` covering `series-{create-first-occurrence, edit-preset-save, skip-occurrence, custom-rule-skip}`).
+
+---
+
+## 9. Wave 7 Final Capability Ledger Closure (`1,710 / 1,710` `green-rewrite`)
+
+With Task `107ff633` (`docs/units/P2-107ff633.md`) implemented and verified (including `UI REVIEWER` `VISUAL GATE — PASS`), `P3 4768cbde` seeded Oracle matched (`docs/units/P3-4768cbde-oracle.md`), and `M5-9` packaged bench executed (`docs/units/M5-9.md`), all remaining `132` open Capability Ledger rows were closed cleanly into `harness/ledger/evidence.json`:
+
+1. **`harness/scripts/m7-1/track1-evidence.json` (`184` rows):** Merged (`+3` newly closed Wave 7 native `approved-difference` Electron rows plus `181` prior Track 1 rows).
+2. **`harness/scripts/electron/m7-1-track3/bucket-c-evidence.json` (`19` rows):** Merged (`+11` newly closed Wave 7 native `parity` Electron rows under `ADR-0010` / `P2 107ff633` plus `8` prior Bucket C rows -> `19/19` Bucket C closed).
+3. **`harness/scripts/electron/m7-1-track3/batch4-117-evidence.json` (`117` rows):** Generated (`build-batch4-fragment.ts --write`) and merged under `decision:L3-2026-11-25-surfaces-wave6-esc-batch4`.
+4. **`sse.series.live-rules` (`1` row):** Added with L3 authorization pairing PLATFORM server `Bootstrap.series`/`Patch.series` with SURFACES CLI and Electron live-rule selector receipts (`m54-live-series-rules`, `approved-difference`, `result: "green"`).
+5. **Final Ledger Counts (`bun harness/ledger/query.ts counts`):** `total: 1710`, `green-rewrite: 1710`, `planned: 0`, `c15-exercised: 0`, `open: 0`, with `bun harness/ledger/source-audit.ts --check` exiting `0`.

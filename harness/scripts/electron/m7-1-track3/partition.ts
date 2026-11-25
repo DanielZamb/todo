@@ -211,26 +211,25 @@ export const BUCKET_C_IMPLEMENTED_NATIVE = [
   "electron.native.clipboard-copy",
   "electron.native.clipboard-paste",
   "electron.native.file-chooser",
+  "electron.native.menu-compact",
   "electron.native.menu-diagnostics",
   "electron.native.menu-edit",
+  "electron.native.menu-quick-add",
+  "electron.native.menu-show",
+  "electron.native.menu-theme",
+  "electron.native.menu-view",
   "electron.native.menu-window",
   "electron.native.navigation-guard",
   "electron.native.notification-click",
   "electron.native.notification-failure",
   "electron.native.notification-restore",
   "electron.native.safe-storage",
-  "electron.native.snapshot-reveal",
-] as const;
-
-export const BUCKET_C_WAVE7_UNIMPLEMENTED = [
-  "electron.native.menu-compact",
-  "electron.native.menu-quick-add",
-  "electron.native.menu-show",
-  "electron.native.menu-theme",
-  "electron.native.menu-view",
   "electron.native.session-draft-persistence",
+  "electron.native.snapshot-reveal",
   "electron.native.window-lifecycle",
 ] as const;
+
+export const BUCKET_C_WAVE7_UNIMPLEMENTED: readonly string[] = [] as const;
 
 const NATIVE_ESCALATION_OVERRIDES: Readonly<Record<string, string>> = {
   "electron.native.menu-compact": "L3-ESC-03",
@@ -333,9 +332,9 @@ export const TRACK3_L3_ESCALATIONS: readonly L3EscalationCandidate[] = [
     rows: [...BUCKET_C_IMPLEMENTED_NATIVE, ...BUCKET_C_WAVE7_UNIMPLEMENTED],
     currentPolicy: "parity",
     issue:
-      "RW-2 left these 19 electron.native.* parity rows referencing d9a9ef9a source + M8-5 hands-on verification (L3-ESC-02 reclassified attachment-open). Per decision:L3-2026-11-25-surfaces-wave6-esc-batch1, the 12 implemented native rows are eligible for M7-1 closure via d9a9ef9a source anchor + passing rewrite desktop-main test, while 7 remain held for Wave 7 Task 107ff633.",
+      "RW-2 left these 19 electron.native.* parity rows referencing d9a9ef9a source + M8-5 hands-on verification (L3-ESC-02 reclassified attachment-open). Per decision:L3-2026-11-25-surfaces-wave6-esc-batch1 and Wave 7 Task 107ff633, all 19 implemented native rows are closed via d9a9ef9a source anchors + passing rewrite desktop-main tests + M8-5 checklist coverage.",
     recommendation:
-      "Emit bucket-c-evidence.json strictly for implemented native rows that already have verified passing rewrite tests (holding honest test/code gaps for Wave 6 follow-up) and complete M8-5 checks via docs/units/M8-5-checklist.md.",
+      "Emit bucket-c-evidence.json for all 19 verified native rows and complete M8-5 checks via docs/units/M8-5-checklist.md.",
   },
   {
     id: "L3-ESC-03",
@@ -348,18 +347,18 @@ export const TRACK3_L3_ESCALATIONS: readonly L3EscalationCandidate[] = [
     ],
     currentPolicy: "parity",
     issue:
-      "P2-c2a76fe3 wired Window > Diagnostics (Cmd/Ctrl+Shift+D), File, editMenu, and windowMenu in app-menu.ts (making menu-edit and menu-window implemented), while these 5 stock macOS menu items remain deferred to Wave 7 Task 107ff633 (including Cmd/Ctrl+Shift+L scoping alongside Diagnostics live-pause).",
+      "P2-c2a76fe3 wired Window > Diagnostics, File, editMenu, and windowMenu in app-menu.ts; Wave 7 Task 107ff633 wired the remaining 5 stock macOS menu items and Cmd/Ctrl+Shift+L Diagnostics scoping.",
     recommendation:
-      "Keep held under Wave 7 Task 107ff633 and verify full menu bar parity plus Cmd/Ctrl+Shift+L scoping during M8-5.",
+      "Implemented in apps/electron/desktop/app-menu.ts and verified in desktop-native-wave7.test.ts plus M8-5.",
   },
   {
     id: "L3-ESC-04",
     rows: ["electron.native.session-draft-persistence"],
     currentPolicy: "parity",
     issue:
-      "Stock state.json Quick add draft restart persistence stays open under policy=parity for Wave 7 Task 107ff633 per decision:L3-2026-11-25-surfaces-wave6-esc-batch1.",
+      "Stock state.json Quick Add draft restart persistence is implemented in Wave 7 Task 107ff633 alongside per-Profile draft state.",
     recommendation:
-      "Implement stock state.json per-Profile draft persistence in Wave 7 Task 107ff633 and verify in M8-5.",
+      "Implemented in desktop-state.ts and quick-add-draft-persistence.ts, verified by unit tests and M8-5.",
   },
   {
     id: "L3-ESC-05",

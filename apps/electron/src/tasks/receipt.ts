@@ -11,8 +11,14 @@ export function useTaskReceipt<Element extends HTMLElement = HTMLElement>() {
   useLayoutEffect(() => {
     const current = receipt.current;
     receipt.current = null;
-    if (!current || !surface.current) return;
-    surface.current.getBoundingClientRect();
+    if (!current) return;
+    const target = surface.current?.isConnected
+      ? surface.current
+      : typeof document !== "undefined"
+        ? document.body
+        : null;
+    if (!target) return;
+    target.getBoundingClientRect();
     commitLayout(current.interaction, current.outcome);
   });
 

@@ -40,11 +40,8 @@ const context: RunContext = {
 };
 const sha = (bytes: string) => createHash("sha256").update(bytes).digest("hex");
 
-/** Seeded data the harness cannot put into a fresh Store yet (P1 21b3086e, Tier B). */
-const withoutRunner = [
-  "http-m51-catalog-views-ordinary",
-  "http-m55-dependencies",
-];
+/** Every Scenario of the position list has a live runner assigned. */
+const withoutRunner: string[] = [];
 /** Tokens alone: a provisioning recipe and the generic recipe runner. */
 const withRecipe = [
   "http-m54-series-occurrences",
@@ -77,10 +74,10 @@ it("has a runner entry for every Scenario of the position list, and only for tho
     "m54-pair": 1,
     "m56-pair": 1,
     "m63-oracle": 10,
-    none: 2,
     "recipe-oracle": 6,
     "rewrite-oracle": 2,
     "search-oracle": 1,
+    "seeded-oracle": 2,
   });
 });
 
@@ -96,19 +93,13 @@ it("maps a Scenario to the recipe runner exactly when it has a recipe", () => {
   ).toEqual(withRecipe);
 });
 
-it("explains distinct remaining blockers for http-m51 and http-m55 after prepareStore hooks (P3 4768cbde)", () => {
-  const m51 = runners.get("http-m51-catalog-views-ordinary");
-  const m55 = runners.get("http-m55-dependencies");
-  expect(m51?.kind).toBe("none");
-  expect(m55?.kind).toBe("none");
-  if (m51?.kind === "none") {
-    expect(m51.reason).toContain("prepareStore");
-    expect(m51.reason).toContain("harness/src/candidate15.ts");
-  }
-  if (m55?.kind === "none") {
-    expect(m55.reason).toContain("ADR-0010");
-    expect(m55.reason).toContain("@todo/store");
-  }
+it("maps http-m51 and http-m55 to the seeded-oracle runner (P3 4768cbde)", () => {
+  expect(runners.get("http-m51-catalog-views-ordinary")).toEqual({
+    kind: "seeded-oracle",
+  });
+  expect(runners.get("http-m55-dependencies")).toEqual({
+    kind: "seeded-oracle",
+  });
 });
 
 it("builds each runner's command line as that runner takes it", () => {
@@ -218,6 +209,27 @@ it("builds each runner's command line as that runner takes it", () => {
     out,
   ]);
   expect(m56.resultFiles).toEqual(["oracle-result.json"]);
+  for (const scenario of [
+    "http-m51-catalog-views-ordinary",
+    "http-m55-dependencies",
+  ]) {
+    expect(commandFor("seeded-oracle", scenario, context, out)).toEqual({
+      unit: scenario,
+      scenarios: [scenario],
+      kind: "seeded-oracle",
+      argv: [
+        "bun",
+        "/repo/harness/scripts/m51-m55-seeded-oracle.ts",
+        "/builds/c15",
+        "/builds/rw",
+        "/builds/rw/receipt.json",
+        `/repo/harness/scenarios/${scenario}.json`,
+        out,
+      ],
+      evidence: out,
+      resultFiles: [`${scenario}.json`],
+    });
+  }
 });
 
 it("names only runner scripts that exist in this checkout", () => {
@@ -234,6 +246,7 @@ it("names only runner scripts that exist in this checkout", () => {
     "recipe-oracle",
     "rewrite-oracle",
     "search-oracle",
+    "seeded-oracle",
   ]);
   for (const kind of runnerKinds) {
     const script = commandFor(kind, "x", real, "/batch/x").argv.find((part) =>

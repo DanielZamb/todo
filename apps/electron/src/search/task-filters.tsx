@@ -23,7 +23,14 @@ import {
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
 import type { Token } from "@ui-sdk/react/token-input";
-import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Icon } from "../shell/icons.tsx";
 import {
   commitLayout,
@@ -108,6 +115,7 @@ export function TaskFilterDialogBody({
   today,
   returnFocus,
   onInteract,
+  onLayoutCommit,
   onApplyDraft,
   onClose,
 }: {
@@ -119,6 +127,7 @@ export function TaskFilterDialogBody({
   readonly today?: string;
   readonly returnFocus: () => HTMLElement | null;
   readonly onInteract: (category: InteractionCategory, event?: Event) => void;
+  readonly onLayoutCommit?: () => void;
   readonly onApplyDraft: (tokens: readonly Token[], event: Event) => void;
   readonly onClose: () => void;
 }) {
@@ -132,6 +141,10 @@ export function TaskFilterDialogBody({
   const initialAdvanced = advancedFilterCount(draft, planning);
   const [moreOpen, setMoreOpen] = useState(initialAdvanced > 0);
   const commandInputRef = useRef<HTMLInputElement>(null);
+
+  useLayoutEffect(() => {
+    onLayoutCommit?.();
+  });
 
   const suggestions = buildFilterSuggestions(
     projects,
@@ -454,13 +467,15 @@ export const TaskFilters = memo(function TaskFilters({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closedByAction = useRef(false);
 
-  useLayoutEffect(() => {
+  const commitFilterReceipt = useCallback(() => {
     const active = receipt.current;
     if (!active) return;
     receipt.current = undefined;
     triggerRef.current?.getBoundingClientRect();
     commitLayout(active, "completed");
-  });
+  }, []);
+
+  useLayoutEffect(commitFilterReceipt);
 
   useEffect(
     () => () => {
@@ -516,6 +531,7 @@ export const TaskFilters = memo(function TaskFilters({
             today={today}
             returnFocus={() => triggerRef.current}
             onInteract={startFilterReceipt}
+            onLayoutCommit={commitFilterReceipt}
             onApplyDraft={(nextTokens, event) => {
               closedByAction.current = true;
               apply(nextTokens, event);

@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { DesktopBridge } from "../../desktop/bridge.ts";
 import { Icon } from "../shell/icons.tsx";
 import { commitLayout, type ShellInteraction } from "../shell/interaction.ts";
 import { createQuickAddTask, createTask } from "./commands.ts";
@@ -17,6 +18,7 @@ import {
   QuickAddDependsButton,
   QuickAddDependsChips,
 } from "./quick-add-depends.tsx";
+import { useQuickAddDraftPersistence } from "./quick-add-draft-persistence.ts";
 import {
   quickAddInteraction,
   quickAddSubmitCategory,
@@ -113,6 +115,7 @@ export function QuickAddPreview({
 export function AddTask({
   profile,
   profileName,
+  stateBridge,
   session,
   profiler,
   canWrite,
@@ -131,6 +134,7 @@ export function AddTask({
   };
   profile: ProfileSnapshot["profile_id"];
   profileName: string;
+  stateBridge?: DesktopBridge["state"];
   open: boolean;
   onAdded: () => void;
   onAddedAndEdit?: (taskId: Task["id"], event: Event) => void;
@@ -149,6 +153,12 @@ export function AddTask({
   const [parseBusy, setParseBusy] = useState(false);
   const [parseError, setParseError] = useState<string | undefined>(undefined);
   const [, setParseTick] = useState(0);
+  const { markUserEdited, clearPersistedDraft } = useQuickAddDraftPersistence({
+    stateBridge,
+    profile,
+    value: title,
+    setValue: setTitle,
+  });
   const field = useRef<HTMLInputElement>(null);
   const wasOpen = useRef(false);
   const parseRun = useRef<
@@ -359,6 +369,7 @@ export function AddTask({
       event,
       ({ created }) => {
         lastAutoText.current = undefined;
+        clearPersistedDraft();
         setTitle("");
         setIgnored([]);
         setDependsOn([]);
@@ -438,6 +449,7 @@ export function AddTask({
                     event,
                   ),
                 );
+                markUserEdited();
                 setTitle(next);
                 setIgnored([]);
                 setParseError(undefined);

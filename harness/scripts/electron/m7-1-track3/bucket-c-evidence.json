@@ -1,4 +1,52 @@
 {
+  "electron.native.clipboard-copy": {
+    "candidate": {
+      "scenario": "electron-native-clipboard-copy",
+      "citation": "d9a9ef9a:apps/electron/src/attachment-native.ts:18 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-clipboard-copy",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/clipboard-native.ts (`createClipboardCopyHandler`, `validateTaskIdCopy`, `validateMermaidCopy`, `validateClipboardCopyText`), apps/electron/desktop/ipc-native.ts; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.clipboard-paste": {
+    "candidate": {
+      "scenario": "electron-native-clipboard-paste",
+      "citation": "d9a9ef9a:apps/electron/src/attachment-native.ts:42 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-clipboard-paste",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/clipboard-native.ts (`readClipboardImage`, `readClipboardImageFromSource`), apps/electron/desktop/ipc-native.ts (`channels.clipboardReadImage`), apps/electron/src/tasks/attachments-panel.tsx; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.file-chooser": {
+    "candidate": {
+      "scenario": "electron-native-file-chooser",
+      "citation": "d9a9ef9a:apps/electron/src/attachment-native.ts:49 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-file-chooser",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/clipboard-native.ts (`createFileChooser`), apps/electron/desktop/ipc-native.ts (`channels.fileChooserChooseFiles`), apps/electron/src/tasks/attachments-panel.tsx; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.menu-compact": {
+    "candidate": {
+      "scenario": "electron-native-menu-compact",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:470 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-menu-compact",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/app-menu.ts (`Toggle Compact`), apps/electron/desktop/native-runtime.ts (`channels.menuToggleCompact`), apps/electron/src/tasks/use-desktop-menu-actions.ts; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "electron.native.menu-diagnostics": {
     "candidate": {
       "scenario": "electron-native-menu-diagnostics",
@@ -19,6 +67,54 @@
     "rewrite": {
       "scenario": "electron-native-menu-edit",
       "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; apps/electron/desktop/app-menu.ts (`{ role: \"editMenu\" }`); apps/electron/test/diagnostics-window.test.ts (`builds Window > Diagnostics menu with CmdOrCtrl+Shift+D and skips menu in scratch mode` asserting native `editMenu` role on darwin and non-darwin templates); M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.menu-quick-add": {
+    "candidate": {
+      "scenario": "electron-native-menu-quick-add",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:446 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-menu-quick-add",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/app-menu.ts (`Quick Add`, `CommandOrControl+N`), apps/electron/desktop/native-runtime.ts (`channels.menuQuickAdd`), apps/electron/src/tasks/use-desktop-menu-actions.ts; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.menu-show": {
+    "candidate": {
+      "scenario": "electron-native-menu-show",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:449 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-menu-show",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/app-menu.ts (`Show Todo`), apps/electron/desktop/native-runtime.ts, apps/electron/desktop/window-lifecycle.ts; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.menu-theme": {
+    "candidate": {
+      "scenario": "electron-native-menu-theme",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:476 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-menu-theme",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/app-menu.ts (`Toggle Appearance`, `CommandOrControl+Shift+L` scoped outside Diagnostics window), apps/electron/desktop/native-runtime.ts, apps/electron/src/tasks/use-desktop-menu-actions.ts; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.menu-view": {
+    "candidate": {
+      "scenario": "electron-native-menu-view",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:480 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-menu-view",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/app-menu.ts (`View` submenu with reload, devtools, zoom, fullscreen roles alongside `Toggle Compact` and `Toggle Appearance`); apps/electron/test/desktop-native-wave7.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
       "kind": "differential",
       "result": "green"
     }
@@ -83,6 +179,30 @@
       "result": "green"
     }
   },
+  "electron.native.safe-storage": {
+    "candidate": {
+      "scenario": "electron-native-safe-storage",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:253 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-safe-storage",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/credentials.ts (corrupt-ciphertext unlink/recovery on load, 0o600 ciphertext persistence, sign-out clear); apps/electron/test/desktop.test.ts, apps/electron/test/desktop-native-wave7.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.session-draft-persistence": {
+    "candidate": {
+      "scenario": "electron-native-session-draft-persistence",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:296 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-session-draft-persistence",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/desktop-state.ts, apps/electron/src/tasks/quick-add-draft-persistence.ts, apps/electron/src/session/session-state-persistence.ts; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "electron.native.snapshot-reveal": {
     "candidate": {
       "scenario": "electron-native-snapshot-reveal",
@@ -91,6 +211,18 @@
     "rewrite": {
       "scenario": "electron-native-snapshot-reveal",
       "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; docs/units/M6-9.md; apps/electron/desktop/desktop-shell-paths.ts (`resolveContainedSnapshotPath`, `revealSnapshot`), apps/electron/desktop/ipc.ts (`channels.revealSnapshot`); apps/electron/test/desktop-shell-paths.test.ts (`pins Snapshot reveal paths in main to <canonicalSnapshotsRoot>/<uuid>.sqlite and rejects foreign or manifest paths`, `enforces isTrustedAppFrame, input validation, and headless OS shell isolation on desktop IPC channels`); M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.window-lifecycle": {
+    "candidate": {
+      "scenario": "electron-native-window-lifecycle",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:507 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-window-lifecycle",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; Wave 7 107ff633: apps/electron/desktop/window-lifecycle.ts (`createWindowLifecycleController`: darwin close-hides-instead-of-quit, activate reopens main window, before-quit disposal); apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts; M8-5 stock check in docs/units/M8-5-checklist.md.",
       "kind": "differential",
       "result": "green"
     }

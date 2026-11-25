@@ -52,6 +52,7 @@ export function AttachmentCompose({
   onLabelChange,
   onAttach,
   onOpenBatch,
+  onChooseFiles,
   onPickImage,
   onRejectImage,
 }: {
@@ -71,6 +72,7 @@ export function AttachmentCompose({
   readonly onLabelChange: (next: string) => void;
   readonly onAttach: (event: Event | undefined) => void;
   readonly onOpenBatch: () => void;
+  readonly onChooseFiles?: () => void;
   readonly onPickImage: (
     file: File,
     source: "picker" | "drop" | "paste",
@@ -207,6 +209,17 @@ export function AttachmentCompose({
             </div>
           </PopoverContent>
         </Popover>
+        {onChooseFiles && (
+          <Button
+            type="button"
+            className="attachments-toolbar-btn"
+            data-testid="choose-attachment-files"
+            disabled={!canInteract}
+            onClick={onChooseFiles}
+          >
+            Choose files…
+          </Button>
+        )}
 
         <Button
           type="button"

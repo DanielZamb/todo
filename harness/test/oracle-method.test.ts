@@ -706,7 +706,7 @@ it("runner: a position that must equal another observed position, and any non-po
  * Scenario that gains the header leaves its group; a new Scenario file is in neither list until someone says where it belongs on purpose.
  */
 const withoutHeader = {
-  "waiting for a runner": [
+  "seeded runner staged": [
     "http-m51-catalog-views-ordinary",
     "http-m55-dependencies",
   ],
@@ -754,8 +754,8 @@ it("names every Scenario file that carries no header, by group; every other one 
   // position leaf hold no step that compares a position.
   for (const id of withoutHeader["one-sided"])
     expect(oneSided.has(id), id).toBe(true);
-  for (const id of withoutHeader["waiting for a runner"])
-    expect(runners.get(id)?.kind ?? "none", id).toBe("none");
+  for (const id of withoutHeader["seeded runner staged"])
+    expect(runners.get(id)?.kind ?? "none", id).toBe("seeded-oracle");
   for (const id of withoutHeader["no position leaf"])
     expect(positionSteps(documents.get(id) as never), id).toEqual([]);
 });

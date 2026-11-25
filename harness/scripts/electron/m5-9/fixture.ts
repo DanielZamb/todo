@@ -426,7 +426,7 @@ export async function seedWave1(
     all,
     spotlightDueTitle: requireTask(plan.anchorKeys.dueTask).title,
     viewProject: "Project 1",
-    filterTag: "Tag 1",
+    filterTag: "tag 1",
     seriesTask,
     depRoot,
     depCandidate,

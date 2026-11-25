@@ -33,6 +33,32 @@ export const channels = {
   diagnosticsAppearanceSet: "todo:diagnostics:appearance-set",
   diagnosticsAppearanceChanged: "todo:diagnostics:appearance-changed",
   diagnosticsAuthCleared: "todo:diagnostics:auth-cleared",
+  stateGetInitialSnapshot: "todo:state:get-initial-snapshot",
+  stateSaveSnapshot: "todo:state:save-snapshot",
+  stateGetQuickAddDraft: "todo:state:get-quick-add-draft",
+  stateSetQuickAddDraft: "todo:state:set-quick-add-draft",
+  stateClearProfile: "todo:state:clear-profile",
+  clipboardCopyTaskId: "todo:clipboard:copy-task-id",
+  clipboardCopyMermaid: "todo:clipboard:copy-mermaid",
+  clipboardReadImage: "todo:clipboard:read-image",
+  fileChooserChooseFiles: "todo:file-chooser:choose-files",
+  menuQuickAdd: "todo:menu:quick-add",
+  menuToggleCompact: "todo:menu:toggle-compact",
+  menuToggleAppearance: "todo:menu:toggle-appearance",
+  settingsOpen: "todo:settings:open",
+  settingsClose: "todo:settings:close",
+  settingsAppearanceSet: "todo:settings:appearance-set",
+  settingsAppearanceChanged: "todo:settings:appearance-changed",
+  settingsAuthCleared: "todo:settings:auth-cleared",
+  trayOpen: "todo:tray:open",
+  trayClose: "todo:tray:close",
+  trayToggle: "todo:tray:toggle",
+  trayHandoffToMain: "todo:tray:handoff-to-main",
+  trayOpenMainForSignIn: "todo:tray:open-main-for-sign-in",
+  trayAppearanceSet: "todo:tray:appearance-set",
+  trayAppearanceChanged: "todo:tray:appearance-changed",
+  trayAuthCleared: "todo:tray:auth-cleared",
+  trayMainSelectTask: "todo:tray:main-select-task",
 } as const;
 
 export const maxRequestBytes = 29 * 1024 * 1024;
@@ -260,6 +286,105 @@ export interface DesktopDiagnosticsBridge {
   onAuthCleared(listener: () => void): () => void;
 }
 
+export interface DesktopPersistedMaterializedView {
+  readonly profile_id: string;
+  readonly cursor: string;
+  readonly through: { readonly generation: string; readonly seq: number };
+  readonly view_clock: {
+    readonly now: string;
+    readonly day: string;
+    readonly time_zone: string;
+  };
+  readonly tasks: readonly unknown[];
+  readonly dependencies: readonly unknown[];
+  readonly graph: readonly unknown[];
+  readonly catalog: unknown;
+  readonly series: readonly unknown[];
+}
+
+export interface DesktopPersistedCursorState {
+  readonly cursor: string;
+  readonly generation: string;
+  readonly through: { readonly generation: string; readonly seq: number };
+  readonly viewClock: {
+    readonly now: string;
+    readonly day: string;
+    readonly time_zone: string;
+  };
+  readonly materializedView?: DesktopPersistedMaterializedView;
+}
+
+export interface DesktopStateBridge {
+  getInitialSnapshot(
+    profileId: string,
+  ): Promise<DesktopPersistedMaterializedView | null>;
+  saveSnapshot(
+    profileId: string,
+    cursorState: DesktopPersistedCursorState,
+  ): Promise<void>;
+  getQuickAddDraft(profileId: string): Promise<string>;
+  setQuickAddDraft(profileId: string, draft: string): Promise<void>;
+  clearProfile(profileId: string): Promise<void>;
+}
+
+export interface DesktopClipboardImage {
+  readonly bytes: Uint8Array<ArrayBuffer>;
+  readonly mimeType: "image/png" | "image/jpeg" | "image/gif" | "image/webp";
+  readonly fileName: string;
+}
+
+export interface DesktopClipboardBridge {
+  copyTaskId(taskId: string): Promise<void>;
+  copyMermaid(mermaid: string): Promise<void>;
+  readImage(): Promise<DesktopClipboardImage | null>;
+}
+
+export interface DesktopFileChooserBridge {
+  chooseFiles(options?: {
+    readonly title?: string;
+    readonly buttonLabel?: string;
+  }): Promise<readonly string[]>;
+}
+
+export interface DesktopMenuBridge {
+  onQuickAdd(listener: () => void): () => void;
+  onToggleCompact(listener: () => void): () => void;
+  onToggleAppearance(listener: () => void): () => void;
+}
+
+export interface DesktopSettingsBridge {
+  openWindow(): Promise<void>;
+  closeWindow(): Promise<void>;
+  setAppearance(appearance: DesktopAppearance): Promise<void>;
+  onAppearanceChanged(
+    listener: (appearance: DesktopAppearance) => void,
+  ): () => void;
+  notifyAuthCleared(): Promise<void>;
+  onAuthCleared(listener: () => void): () => void;
+}
+
+export interface DesktopTrayHandoffTarget {
+  readonly taskId: string;
+  readonly profileId?: string;
+}
+
+export interface DesktopTrayBridge {
+  openWindow?(): Promise<void>;
+  closeWindow(): Promise<void>;
+  toggleWindow?(): Promise<void>;
+  handoffToMain(taskId: string, profileId?: string): Promise<void>;
+  openMainForSignIn(): Promise<void>;
+  setAppearance?(appearance: DesktopAppearance): Promise<void>;
+  onAppearanceChanged(
+    listener: (appearance: DesktopAppearance) => void,
+  ): () => void;
+  notifyAuthCleared?(): Promise<void>;
+  onAuthCleared(listener: () => void): () => void;
+  onMainSelectTask?(
+    listener: (target: DesktopTrayHandoffTarget) => void,
+  ): () => void;
+}
+
 export interface DesktopBridge {
   endpoint(): Promise<DesktopEndpoint>;
   provisioning?: {
@@ -271,6 +396,12 @@ export interface DesktopBridge {
   managedServer?: ManagedServerBridge;
   desktop?: DesktopShellBridge;
   diagnostics?: DesktopDiagnosticsBridge;
+  state?: DesktopStateBridge;
+  clipboard?: DesktopClipboardBridge;
+  fileChooser?: DesktopFileChooserBridge;
+  menu?: DesktopMenuBridge;
+  settings?: DesktopSettingsBridge;
+  tray?: DesktopTrayBridge;
   credential: {
     read(): Promise<string | null>;
     store(value: string): Promise<void>;
