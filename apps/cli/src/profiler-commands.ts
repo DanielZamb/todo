@@ -6,7 +6,7 @@ import { type CommandHost, cliRoot } from "./command-context.ts";
 import {
   type DiagnosticsSettings,
   scopedDiagnosticsOwner,
-} from "./diagnostics-commands.ts";
+} from "./diagnostics-scope.ts";
 import { parseDiagnosticsServerUrl } from "./diagnostics-shape.ts";
 import { asCliFailure, CliFailure, invalidArgs } from "./output.ts";
 import {

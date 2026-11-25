@@ -203,6 +203,7 @@ export const M72_CHECKBOXES: readonly M72Checkbox[] = [
       "apps/electron/src/tasks/series-recurrence.tsx",
       "apps/electron/src/tasks/series-dialog.tsx",
       "apps/electron/src/tasks/task-editor.tsx",
+      "apps/electron/src/tasks/task-editor-header.tsx",
     ],
     selectors: ["Recurrence", "Create Series", "Back to tasks"],
   },

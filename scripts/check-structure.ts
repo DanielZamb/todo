@@ -16,6 +16,16 @@ import {
   profilerLayeringRule,
   profilerLayeringViolations,
 } from "./profiler-layering-rule.ts";
+import {
+  cliClientCoreRule,
+  cliClientCoreViolations,
+  clientCoreHeadlessRule,
+  clientCoreHeadlessViolations,
+  rendererSandboxBoundaryRule,
+  rendererSandboxBoundaryViolations,
+  surfacesAcyclicRule,
+  surfacesAcyclicViolations,
+} from "./surfaces-structure-rule.ts";
 
 const root = resolve(process.argv[2] ?? join(import.meta.dirname, ".."));
 
@@ -214,6 +224,16 @@ for (const violation of queryReadOnlyViolations(trackedText))
   fail(queryReadOnlyRule, violation);
 for (const violation of domainRuntimePurityViolations(trackedText))
   fail(domainRuntimePurityRule, violation);
+
+// M7-6: SURFACES mechanical boundaries (client-core headless, renderer sandbox, CLI delegation, acyclic runtime graph).
+for (const violation of clientCoreHeadlessViolations(trackedText))
+  fail(clientCoreHeadlessRule, violation);
+for (const violation of rendererSandboxBoundaryViolations(trackedText))
+  fail(rendererSandboxBoundaryRule, violation);
+for (const violation of cliClientCoreViolations(trackedText))
+  fail(cliClientCoreRule, violation);
+for (const violation of surfacesAcyclicViolations(trackedText))
+  fail(surfacesAcyclicRule, violation);
 
 // P2 fe5ccfa7: the audit of the Ledger against candidate 15's source facts is a harness test over a committed
 // snapshot, so every `pnpm check` and gate runs it. Deleting the test or its call must not pass silently.

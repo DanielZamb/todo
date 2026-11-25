@@ -445,13 +445,19 @@ describe("m4-9 renderer source parity (ADR-0010 text scan)", () => {
     expect(rowActions).toContain("<code>{task.id}</code>");
 
     const editor = readRepoFile("apps/electron/src/tasks/task-editor.tsx");
+    const editorHeader = readRepoFile(
+      "apps/electron/src/tasks/task-editor-header.tsx",
+    );
+    const editorActions = readRepoFile(
+      "apps/electron/src/tasks/use-task-editor-actions.ts",
+    );
     expect(editor).toContain('className="task-editor"');
     expect(editor).toContain('aria-labelledby="task-editor-title"');
-    expect(editor).toContain('className="task-version"');
-    expect(editor).toContain('?? "Back to tasks"');
+    expect(editorHeader).toContain('className="task-version"');
+    expect(editorHeader).toContain('?? "Back to tasks"');
     expect(editor).toContain('label="Save changes"');
-    expect(editor).toContain('subtype: "save"');
-    expect(editor).toContain("aria-busy={busy}");
+    expect(editorActions).toContain('subtype: "save"');
+    expect(editor).toContain("aria-busy={backgroundBusy}");
 
     const lead = readRepoFile("apps/electron/src/tasks/task-editor-lead.tsx");
     expect(lead).toContain('name="title"');
