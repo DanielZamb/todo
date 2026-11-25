@@ -101,6 +101,20 @@ it("captures drawn snapshot versions, edges, and detects drift", () => {
   expect(hasBatchDependDrifted(drawn, makeSnapshot([root, blocker], 11))).toBe(
     true,
   );
+  const appliedAt = { generation: "G", seq: 11 };
+  expect(
+    hasBatchDependDrifted(drawn, makeSnapshot([root, blocker], 11), appliedAt),
+  ).toBe(false);
+  expect(
+    hasBatchDependDrifted(drawn, makeSnapshot([root, blocker], 12), appliedAt),
+  ).toBe(true);
+  expect(
+    hasBatchDependDrifted(
+      drawn,
+      makeSnapshot([root, blocker], 11, "H"),
+      appliedAt,
+    ),
+  ).toBe(true);
 });
 
 it("validates draft items, retains existing targets on reload, and reorders items", () => {
