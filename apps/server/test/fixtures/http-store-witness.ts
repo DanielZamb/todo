@@ -8,12 +8,15 @@ import {
 } from "@todo/contract";
 import document from "@todo/contract/openapi.json" with { type: "text" };
 import {
+  createSeries,
   createTask,
   deleteTask,
   editTask,
   Instant,
   inputLimits,
   ProfileId,
+  RecurrenceInput,
+  SeriesId,
   TaskId,
   type TaskWriteCommand,
   Version,
@@ -155,22 +158,56 @@ async function rejectionCases(store: Store) {
       },
       wake,
     );
+  const assertCreateConflictNull = (
+    result: Awaited<ReturnType<typeof command>>,
+  ) => {
+    assert.equal(result.kind, "Conflict");
+    assert.equal(result.latest, null);
+    assert.deepEqual(
+      Schema.decodeUnknownSync(CreateConflict)({
+        _tag: "Conflict",
+        ...exitStatus(4),
+        latest: result.latest,
+      }),
+      { _tag: "Conflict", ...exitStatus(4), latest: null },
+    );
+  };
+
   const task = decodeId("collision");
   const first = await createTask(task, { title: "Original" }, command);
   assert.equal(first.kind, "Committed");
   assert.deepEqual(first.position, { generation: "initial", seq: first.seq });
 
   const duplicate = await createTask(task, { title: "Collision" }, command);
-  assert.equal(duplicate.kind, "Conflict");
-  assert.equal(duplicate.latest, null);
-  assert.deepEqual(
-    Schema.decodeUnknownSync(CreateConflict)({
-      _tag: "Conflict",
-      ...exitStatus(4),
-      latest: duplicate.latest,
-    }),
-    { _tag: "Conflict", ...exitStatus(4), latest: null },
+  assertCreateConflictNull(duplicate);
+
+  const seriesTask = decodeId("series-collision");
+  const recurrence = Schema.decodeUnknownSync(RecurrenceInput)({
+    dtstart: { kind: "date", date: "2026-03-06" },
+    rrule: "FREQ=DAILY;COUNT=5",
+    exdate: [],
+  });
+  const firstSeries = await createSeries(
+    seriesTask,
+    { task: { title: "Series Original" }, recurrence },
+    command,
   );
+  assert.equal(firstSeries.kind, "Committed");
+  assert.deepEqual(firstSeries.position, {
+    generation: "initial",
+    seq: firstSeries.seq,
+  });
+  assert.equal(
+    Schema.is(SeriesId)(firstSeries.task.occurrence?.series_id),
+    true,
+  );
+
+  const duplicateSeries = await createSeries(
+    seriesTask,
+    { task: { title: "Series Collision" }, recurrence },
+    command,
+  );
+  assertCreateConflictNull(duplicateSeries);
 
   const cycle = decodeId("cycle");
   const self = await createTask(
@@ -320,6 +357,7 @@ await Effect.runPromise(
           `${JSON.stringify({
             registered,
             create_conflict: 409,
+            create_series_conflict: 409,
             create_cycle: 422,
             delete_validation: "typed-refusal",
             persistence: "rolled-back",
