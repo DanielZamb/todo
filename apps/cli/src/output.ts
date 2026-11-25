@@ -15,6 +15,7 @@ export class CliFailure extends Error {
     readonly details?: FailureDetails,
     readonly humanDetails?: (format: Exclude<Format, "json">) => string,
     readonly expiredSession = false,
+    readonly stream?: "stdout" | "stderr",
   ) {
     super(message);
   }
@@ -66,6 +67,7 @@ export function attachAuthRecovery(
     failure.details,
     failure.humanDetails,
     false,
+    failure.stream,
   );
 }
 

@@ -135,6 +135,11 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "depend",
       "detach",
       "diagnostics",
+      "diagnostics compare",
+      "diagnostics export",
+      "diagnostics import",
+      "diagnostics runs",
+      "diagnostics show",
       "done",
       "edit",
       "error",
@@ -373,6 +378,11 @@ it("publishes the live Task Version and the typed Conflict details in the CLI sc
   expect(manualPage("parse")).toContain("A stored credential is required.");
   for (const name of [
     "diagnostics",
+    "diagnostics import",
+    "diagnostics runs",
+    "diagnostics show",
+    "diagnostics export",
+    "diagnostics compare",
     "top",
     "profiler",
     "profiler ingest",

@@ -337,12 +337,15 @@ export async function runCli(input: readonly string[], build: string) {
         : failure.exitCode === 2 || failure.exitCode === 3
           ? "refused"
           : "failed";
-    await Effect.runPromise(
-      write(
-        renderFailure(failure, format),
-        format === "json" ? process.stdout : process.stderr,
-      ),
-    );
+    const stream =
+      failure.stream === "stderr"
+        ? process.stderr
+        : failure.stream === "stdout"
+          ? process.stdout
+          : format === "json"
+            ? process.stdout
+            : process.stderr;
+    await Effect.runPromise(write(renderFailure(failure, format), stream));
     finishCommand(result);
     return failure.exitCode;
   }
