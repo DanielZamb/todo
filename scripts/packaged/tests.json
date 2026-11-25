@@ -161,6 +161,11 @@
       "source": "apps/server/test/fixtures/profile-classification-runtime.ts",
       "output": "profile-classification"
     },
+    "m55-dependencies-seed": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/m55-dependencies-seed.ts",
+      "output": "m55-dependencies-seed"
+    },
     "profile-list-seed": {
       "kind": "compile",
       "source": "apps/server/test/fixtures/profile-list-seed.ts",
@@ -408,6 +413,11 @@
     "TODO_LIST_TEST_ISOLATION": {
       "isolation": true
     },
+    "TODO_M55_DEPENDENCIES_SEED": {
+      "build": "m55-dependencies-seed",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
+    },
     "TODO_PATCH_PROPERTY_FIXTURE": {
       "build": "patch-property",
       "binDir": true,
@@ -617,6 +627,10 @@
       "id": "server-packaged-lifetime",
       "mode": "outer"
     },
+    "apps/server/test/packaged-m55-seed.test.ts": {
+      "id": "server-packaged-m55-seed",
+      "mode": "outer"
+    },
     "apps/server/test/packaged-migrate.test.ts": {
       "id": "server-packaged-migrate",
       "mode": "outer"
@@ -647,6 +661,10 @@
     },
     "apps/server/test/packaged-quick-add.test.ts": {
       "id": "server-packaged-quick-add",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-recovery-rehearsal.test.ts": {
+      "id": "server-packaged-recovery-rehearsal",
       "mode": "outer"
     },
     "apps/server/test/packaged-recurrence.test.ts": {
