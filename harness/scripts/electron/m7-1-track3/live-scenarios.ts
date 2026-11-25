@@ -305,7 +305,7 @@ function stepsForBatch(batchId: Track3BatchId, passphrase: string) {
       ["c", "clear-filters", "button", "Clear filters"],
       ["r", "companion-restored", "button", `Open ${t.companion}`],
       ["cp", "nav-inbox", "button", "Inbox"],
-      ["r", "inbox-heading", "heading", "Inbox"],
+      ["r", "inbox-heading", "main", "Inbox"],
       ["c", "open-inbox-filters", "button", "Filters"],
       ["r", "inbox-filters-dialog", "dialog", "Filter tasks"],
       xd("inbox-note", ".filter-note", "Planning views show open Tasks only."),

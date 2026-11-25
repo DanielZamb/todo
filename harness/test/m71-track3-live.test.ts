@@ -88,6 +88,7 @@ function buildMockElements(state: {
     { role: "heading", name: "All tasks", value: null },
     { role: "heading", name: "Today", value: null },
     { role: "heading", name: "Nothing planned for today", value: null },
+    { role: "main", name: "Inbox", value: null },
     { role: "heading", name: "Inbox", value: null },
     {
       role: "heading",
