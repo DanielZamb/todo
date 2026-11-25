@@ -1261,6 +1261,7 @@ it("uses only theme CSS custom properties defined in index.css across new contro
   const definedTokens = new Set(
     [...indexCss.matchAll(/(--[a-z0-9-]+)\s*:/giu)].map((match) => match[1]),
   );
+  const runtimeUiSdkTokens = new Set(["--anchor-width"]);
   const stylesheets = [
     ["task-editor-controls.css", "./task-editor-controls.css"],
     ["task-date-picker.css", "./task-date-picker.css"],
@@ -1278,7 +1279,7 @@ it("uses only theme CSS custom properties defined in index.css across new contro
     expect(refs.length).toBeGreaterThan(0);
     for (const token of refs) {
       expect(
-        definedTokens.has(token),
+        definedTokens.has(token) || runtimeUiSdkTokens.has(token),
         `Undefined CSS token ${token} in ${name}`,
       ).toBe(true);
     }
