@@ -18,6 +18,7 @@ import {
   runProfileDeletePreviewEffect,
   settleProfileDeleteOutcome,
 } from "./profile-delete-dialog.tsx";
+import { profileNavigationActions } from "./profile-lifecycle-dialogs.tsx";
 
 const fakeSession = {
   previewDeleteProfile: vi.fn(),
@@ -513,5 +514,20 @@ describe("ProfileCreateDialog & SignIn first-run SSR", () => {
     expect(setBusy).not.toHaveBeenCalled();
     expect(setDeletedReport).not.toHaveBeenCalled();
     expect(applyError).not.toHaveBeenCalled();
+  });
+
+  it("places Profiles and Projects above Find Task across Profiles in profile navigation actions", () => {
+    const actions = profileNavigationActions({
+      canWrite: true,
+      hasProvisioning: true,
+      onOpenProfilesProjects: () => {},
+      onOpenDiscovery: () => {},
+      onOpenCreateProfile: () => {},
+    });
+    expect(actions.map((a) => a.name)).toEqual([
+      "Profiles and Projects",
+      "Find Task across Profiles…",
+      "New Profile…",
+    ]);
   });
 });

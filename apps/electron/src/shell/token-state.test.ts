@@ -4,7 +4,9 @@ import {
   buildTokenPayload,
   canRevokeToken,
   formatTokenScope,
+  MASKED_TOKEN_PLACEHOLDER,
   MAX_TOKEN_NAME,
+  maskTokenCredential,
   resolveExpiryInput,
   resolveTokenProfileName,
   shouldClearRevealedSecret,
@@ -204,4 +206,10 @@ it("enforces revoke permissions, refusal messages, and revealed secret cleanup r
       revealedName: "ci",
     }),
   ).toBe(false);
+
+  const sampleCred = `tok_${"ab12".repeat(16)}`;
+  const masked = maskTokenCredential(sampleCred);
+  expect(masked).toBe(MASKED_TOKEN_PLACEHOLDER);
+  expect(masked).not.toContain("tok_");
+  expect(masked).not.toMatch(/[0-9a-f]/iu);
 });

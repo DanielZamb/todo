@@ -3,43 +3,44 @@ import type {
   IntentOutcome,
   ProfileSnapshot,
 } from "@todo/client-core";
-import type { BatchEditReport, BatchEditRow } from "@todo/contract";
+import type { BatchEditReport, BatchEditRequest } from "@todo/contract";
 import { Button } from "@ui-sdk/react/button";
-import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
+import { Radio, RadioGroup } from "@ui-sdk/react/radio";
 import {
-  Dialog,
-  DialogBackdrop,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@ui-sdk/react/dialog";
-import { Label } from "@ui-sdk/react/label";
-import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio";
-import { useRef, useState } from "react";
-import type { DesktopSession } from "../App.tsx";
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "../shell/icons.tsx";
-import type { ShellProfiler } from "../shell/interaction.ts";
 import { BatchFieldControls } from "./batch-edit-fields.tsx";
 import {
+  activeFieldsForMode,
+  advanceBatchItems,
   analyzeBatchTouches,
+  analyzeFormTouches,
   type BatchDraftValue,
   type BatchDrawnState,
   type BatchEditField,
+  type BatchEditMode,
+  type BatchFormDraft,
+  type BatchTaskDiff,
   batchFieldChoices,
   batchReportSummary,
   batchRowsById,
-  buildBatchEditRequest,
-  captureBatchDrawn,
-  defaultBatchDraft,
-  formatTaskMeta,
+  buildBatchEditRequests,
+  canApplyBatch,
+  createBatchFormDraft,
+  describeTaskDiffs,
   hasBatchSnapshotDrifted,
-  retainSelectedTaskIds,
+  mergeStepReports,
 } from "./batch-edit-state.ts";
+import { BatchTouchesPreview } from "./batch-edit-touches.tsx";
 import { batchEditTasks } from "./bulk-commands.ts";
 import { batchInteraction } from "./bulk-interactions.ts";
 import type { Task } from "./commands.ts";
-import { taskInteraction, useTaskWrite } from "./task-write.ts";
-import "./batch-dialogs.css";
+import type { useTaskWrite } from "./task-write.ts";
+import "./batch-edit-panel.css";
 
 type TaskWrite = ReturnType<typeof useTaskWrite>;
 
@@ -47,150 +48,288 @@ function isBatchReport(report: BulkReport): report is BatchEditReport {
   return !("created" in report.totals);
 }
 
-function rowReportStatus(row: BatchEditRow, dryRun: boolean): string {
-  if (row.outcome === "updated") return dryRun ? "Would update" : "Updated";
-  const suffix =
-    row.current_version === null ? "" : ` (v${row.current_version})`;
-  return `${row.error.message}${suffix}`;
+function writeErrorMessage(write: TaskWrite): string | undefined {
+  if (write.state.kind === "refused") return write.state.reason;
+  if (write.state.kind === "failed") return write.state.error.message;
+  if (write.state.kind === "unknown") return write.state.reason;
+  if (write.state.kind === "stale_scope") {
+    return "The authorized scope changed. Reload Tasks before trying again.";
+  }
+  return undefined;
 }
 
-export function BatchEditDialogBody({
+export function BatchEditPanelBody({
   snapshot,
-  orderedTaskIds,
-  profiler,
+  drawn,
+  selectedIds,
   canWrite,
   pending,
+  compact,
   write,
+  report,
+  setReport,
+  applied,
+  setApplied,
+  surfaceRef,
+  onReload,
+  onBackToList,
   onClose,
+  recordAction,
 }: {
-  snapshot: ProfileSnapshot;
-  orderedTaskIds?: readonly Task["id"][];
-  profiler?: ShellProfiler;
-  canWrite: boolean;
-  pending: boolean;
-  write: TaskWrite;
-  onClose: (event: Event | undefined) => void;
+  readonly snapshot: ProfileSnapshot;
+  readonly drawn: BatchDrawnState;
+  readonly selectedIds: ReadonlySet<Task["id"]>;
+  readonly canWrite: boolean;
+  readonly pending: boolean;
+  readonly compact: boolean;
+  readonly write: TaskWrite;
+  readonly report: BatchEditReport | undefined;
+  readonly setReport: (next: BatchEditReport | undefined) => void;
+  readonly applied: boolean;
+  readonly setApplied: (next: boolean) => void;
+  readonly surfaceRef?: React.RefObject<HTMLElement | null>;
+  readonly onReload: (event: Event | undefined) => void;
+  readonly onBackToList?: (event: Event | undefined) => void;
+  readonly onClose: (event: Event | undefined) => void;
+  readonly recordAction: (
+    category: (typeof batchInteraction)[keyof typeof batchInteraction],
+    event: Event | undefined,
+  ) => void;
 }) {
-  const [drawn, setDrawn] = useState<BatchDrawnState>(() =>
-    captureBatchDrawn(snapshot, orderedTaskIds),
+  const [mode, setMode] = useState<BatchEditMode>("one");
+  const [compactPickedField, setCompactPickedField] = useState<
+    BatchEditField | undefined
+  >(() => (compact ? undefined : "priority"));
+  const [form, setForm] = useState<BatchFormDraft>(() =>
+    createBatchFormDraft(compact ? undefined : "priority"),
   );
-  const [selectedIds, setSelectedIds] = useState<Set<Task["id"]>>(
-    () => new Set(),
-  );
-  const [draft, setDraft] = useState<BatchDraftValue>(defaultBatchDraft);
-  const [report, setReport] = useState<BatchEditReport>();
-  const [applied, setApplied] = useState(false);
+  const [dirtySincePreview, setDirtySincePreview] = useState(false);
+
+  useEffect(() => {
+    if (!compact && !compactPickedField) {
+      setCompactPickedField(form.draft.field);
+    }
+  }, [compact, compactPickedField, form.draft.field]);
 
   const busy = pending || write.state.kind === "pending";
   const unknown =
     write.state.kind === "unknown" || write.state.kind === "stale_scope";
   const drifted = hasBatchSnapshotDrifted(drawn, snapshot);
-  const touches = analyzeBatchTouches(drawn, selectedIds, draft);
-  const reportRows = batchRowsById(report);
+  const projects = snapshot.catalog.projects.map((p) => p.name);
+  const tags = snapshot.catalog.tags.map((t) => t.name);
+  const todayDay = snapshot.view_clock.day;
 
-  function recordAction(
-    category: (typeof batchInteraction)[keyof typeof batchInteraction],
-    event: Event | undefined,
-  ) {
-    const interaction = taskInteraction(profiler, category, event);
-    if (interaction)
-      write.receipt.current = { interaction, outcome: "completed" };
+  const activeField = mode === "one" ? compactPickedField : form.draft.field;
+  const activeFields = activeFieldsForMode(mode, form, activeField);
+  const touches =
+    mode === "one"
+      ? compactPickedField
+        ? analyzeBatchTouches(drawn, selectedIds, form.draft)
+        : ({
+            valid: false,
+            error: "Pick a field to change.",
+            willChange: [],
+            alreadySet: [],
+            alreadySetIds: new Set<Task["id"]>(),
+            selectedCount: selectedIds.size,
+          } as const)
+      : analyzeFormTouches(drawn, selectedIds, form);
+
+  const selectedTasks = drawn.tasks.filter((task) => selectedIds.has(task.id));
+  const beforesRef = useRef<readonly BatchTaskDiff[]>([]);
+  if (!applied || beforesRef.current.length === 0) {
+    beforesRef.current = describeTaskDiffs(
+      selectedTasks,
+      activeFields,
+      form.draft,
+      drawn,
+    );
   }
+  const taskDiffs = beforesRef.current;
+  const reportRows = batchRowsById(report);
+  const hasConflicts =
+    report?.items.some(
+      (row) => row.outcome === "rejected" && row.error.code === "occ_conflict",
+    ) ?? false;
 
-  function clearStaleWriteFeedback() {
+  function markEdited(event: Event | undefined) {
+    recordAction(batchInteraction.editChange, event);
+    setDirtySincePreview(true);
     setReport(undefined);
     if (!unknown && write.state.kind !== "idle") write.reset();
   }
 
-  function toggleTask(
-    taskId: Task["id"],
-    checked: boolean,
-    event: Event | undefined,
-  ) {
+  function selectField(next: BatchEditField, event: Event | undefined) {
     if (busy || applied) return;
-    recordAction(batchInteraction.chooseTasks, event);
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (checked) next.add(taskId);
-      else next.delete(taskId);
-      return next;
-    });
-    clearStaleWriteFeedback();
+    setCompactPickedField(next);
+    setForm((prev) => ({
+      ...prev,
+      draft: { ...prev.draft, field: next },
+    }));
+    markEdited(event);
   }
 
-  function selectAll(select: boolean, event: Event | undefined) {
+  function switchMode(next: BatchEditMode, event: Event | undefined) {
     if (busy || applied) return;
-    recordAction(batchInteraction.chooseTasks, event);
-    setSelectedIds(
-      select ? new Set(drawn.tasks.map((task) => task.id)) : new Set(),
-    );
-    clearStaleWriteFeedback();
+    setMode(next);
+    if (next === "form" && compactPickedField) {
+      setForm((prev) => {
+        const nextSet = new Set(prev.enabledFields);
+        nextSet.add(compactPickedField);
+        return { ...prev, enabledFields: nextSet };
+      });
+    }
+    markEdited(event);
   }
 
   function updateDraft(
+    field: BatchEditField,
     patch: Partial<BatchDraftValue>,
     event: Event | undefined,
   ) {
     if (busy || applied) return;
-    recordAction(batchInteraction.editChange, event);
-    setDraft((prev) => ({ ...prev, ...patch }));
-    clearStaleWriteFeedback();
+    setForm((prev) => {
+      const nextSet = new Set(prev.enabledFields);
+      nextSet.add(field);
+      return {
+        draft: { ...prev.draft, ...patch, field },
+        enabledFields: nextSet,
+      };
+    });
+    markEdited(event);
   }
 
-  function reload(event: Event | undefined) {
-    if (busy) return;
-    recordAction(batchInteraction.reload, event);
-    const nextDrawn = captureBatchDrawn(snapshot, orderedTaskIds);
-    setDrawn(nextDrawn);
-    setSelectedIds((prev) => retainSelectedTaskIds(prev, nextDrawn));
-    setReport(undefined);
-    setApplied(false);
-    write.reset();
+  function toggleKeepAsIs(
+    field: BatchEditField,
+    keepAsIs: boolean,
+    event: Event | undefined,
+  ) {
+    if (busy || applied) return;
+    setForm((prev) => {
+      const nextSet = new Set(prev.enabledFields);
+      if (keepAsIs) nextSet.delete(field);
+      else nextSet.add(field);
+      return { ...prev, enabledFields: nextSet };
+    });
+    markEdited(event);
   }
 
   function submit(dryRun: boolean, event: Event | undefined) {
     if (!canWrite || busy || unknown || applied) return;
-    const built = buildBatchEditRequest(drawn, selectedIds, draft, dryRun);
-    if (!built.ok) return;
-    const category = dryRun ? batchInteraction.preview : batchInteraction.apply;
-    write.submit(
-      batchEditTasks(built.request),
-      undefined,
-      category,
-      event,
-      undefined,
-      (outcome: IntentOutcome) => {
-        if (
-          (outcome.kind === "settled" || outcome.kind === "unchanged") &&
-          outcome.bulkReport &&
-          isBatchReport(outcome.bulkReport)
-        ) {
-          setReport(outcome.bulkReport);
-          if (!dryRun) setApplied(true);
-        }
-      },
+    if (
+      !dryRun &&
+      !canApplyBatch({
+        report,
+        canWrite,
+        busy,
+        unknown,
+        applied,
+        valid: touches.valid,
+        dirtySincePreview,
+      })
+    ) {
+      return;
+    }
+    const built = buildBatchEditRequests(
+      drawn,
+      selectedIds,
+      mode,
+      form,
+      dryRun,
     );
+    if (!built.ok || built.requests.length === 0) return;
+
+    const requests = built.requests;
+    const category = dryRun ? batchInteraction.preview : batchInteraction.apply;
+
+    const runStep = (
+      stepIndex: number,
+      stepPayload: BatchEditRequest,
+      accumulated: BatchEditReport | undefined,
+      stepEvent: Event | undefined,
+    ) => {
+      write.submit(
+        batchEditTasks(stepPayload),
+        undefined,
+        category,
+        stepEvent,
+        undefined,
+        (outcome: IntentOutcome) => {
+          if (
+            (outcome.kind === "settled" || outcome.kind === "unchanged") &&
+            outcome.bulkReport &&
+            isBatchReport(outcome.bulkReport)
+          ) {
+            const merged = mergeStepReports(
+              accumulated,
+              outcome.bulkReport,
+              dryRun,
+            );
+            const nextStep = advanceBatchItems(
+              requests,
+              stepIndex + 1,
+              outcome.bulkReport,
+              dryRun,
+            );
+            if (nextStep) {
+              queueMicrotask(() =>
+                runStep(stepIndex + 1, nextStep, merged, undefined),
+              );
+              return;
+            }
+            setReport(merged);
+            setDirtySincePreview(false);
+            if (!dryRun) setApplied(true);
+          }
+        },
+      );
+    };
+
+    const first = requests[0];
+    if (first) runStep(0, first, undefined, event);
   }
 
-  const writeError =
-    write.state.kind === "refused"
-      ? write.state.reason
-      : write.state.kind === "failed"
-        ? write.state.error.message
-        : write.state.kind === "unknown"
-          ? write.state.reason
-          : write.state.kind === "stale_scope"
-            ? "The authorized scope changed. Open History or Reload before trying again."
-            : undefined;
+  const applyEnabled = canApplyBatch({
+    report,
+    canWrite,
+    busy,
+    unknown,
+    applied,
+    valid: touches.valid,
+    dirtySincePreview,
+  });
+  const writeError = writeErrorMessage(write);
+  const questionFirst = compact && mode === "one" && !compactPickedField;
 
   return (
-    <>
-      <header className="bulk-dialog-header">
-        <div>
-          <DialogTitle>Edit Tasks</DialogTitle>
-          <DialogDescription className="bulk-dialog-subtitle">
-            {snapshot.catalog.profile.name} · {drawn.tasks.length} drawn Tasks
-          </DialogDescription>
+    <section
+      ref={surfaceRef}
+      className="batch-panel"
+      data-testid="batch-edit-panel"
+      data-mode={mode}
+      data-compact={compact ? "true" : "false"}
+      aria-label="Edit Tasks"
+    >
+      <header className="batch-panel-head">
+        <div className="batch-panel-head-title">
+          {compact && onBackToList && (
+            <Button
+              type="button"
+              className="shell-control"
+              data-testid="batch-back-to-tasks"
+              disabled={busy}
+              onClick={(event) => onBackToList(event.nativeEvent)}
+            >
+              <Icon name="back" />
+              Tasks
+            </Button>
+          )}
+          <div>
+            <h2 className="batch-panel-title">Edit Tasks</h2>
+            <p className="batch-panel-subtitle">
+              {selectedIds.size} selected · {snapshot.catalog.profile.name}
+            </p>
+          </div>
         </div>
         <Button
           type="button"
@@ -203,157 +342,170 @@ export function BatchEditDialogBody({
         </Button>
       </header>
 
-      <div className="bulk-scroll">
+      <div className="batch-panel-mode">
+        <SegmentedControl
+          aria-label="Edit mode"
+          className="batch-segmented"
+          value={mode}
+          disabled={busy || applied}
+          onValueChange={(value, details) => {
+            if (value === "one" || value === "form") {
+              switchMode(value, details.event);
+            }
+          }}
+        >
+          <SegmentedControlIndicator />
+          <SegmentedControlItem value="one">One change</SegmentedControlItem>
+          <SegmentedControlItem value="form">Form</SegmentedControlItem>
+        </SegmentedControl>
+      </div>
+
+      <div className="batch-panel-scroll">
         {!canWrite && (
-          <div className="bulk-banner" role="status">
+          <div className="batch-panel-banner" role="status">
             <p>Offline (read only): reconnect to preview or apply changes.</p>
           </div>
         )}
 
-        {drifted && (
-          <div className="bulk-banner" role="status">
+        {(drifted || hasConflicts) && (
+          <div className="batch-panel-banner" role="status">
             <p>
-              New changes arrived in this Profile. Reload to refresh task
-              Versions.
+              {hasConflicts
+                ? "Some Tasks changed elsewhere. Reload Tasks to refresh Versions."
+                : "New changes arrived in this Profile. Reload Tasks to refresh Versions."}
             </p>
             <Button
               type="button"
+              data-testid="batch-reload-tasks"
               disabled={busy}
-              onClick={(event) => reload(event.nativeEvent)}
+              onClick={(event) => {
+                setDirtySincePreview(false);
+                onReload(event.nativeEvent);
+              }}
             >
-              Reload
+              Reload Tasks
             </Button>
           </div>
         )}
 
-        <section className="bulk-section" aria-label="Change field">
-          <h3 className="bulk-section-title">Field to update</h3>
-          <RadioGroup<BatchEditField>
-            className="bulk-field-grid"
-            aria-label="Field to update"
-            value={draft.field}
-            disabled={busy || applied}
-            onValueChange={(value, details) => {
-              if (batchFieldChoices.some((choice) => choice.id === value)) {
-                updateDraft({ field: value as BatchEditField }, details.event);
-              }
-            }}
-          >
-            {batchFieldChoices.map((choice) => (
-              <Radio
-                key={choice.id}
-                value={choice.id}
-                className="bulk-radio-chip"
-                title={choice.hint}
-              >
-                <RadioIndicator />
-                {choice.label}
-              </Radio>
-            ))}
-          </RadioGroup>
+        {mode === "one" && (
+          <section className="batch-field-stack" aria-label="Change field">
+            {questionFirst ? (
+              <>
+                <h3 className="bulk-section-title">
+                  What do you want to change?
+                </h3>
+                <RadioGroup<BatchEditField>
+                  className="batch-question-grid"
+                  aria-label="What do you want to change?"
+                  value={null}
+                  disabled={busy || applied}
+                  onValueChange={(value, details) => {
+                    if (value)
+                      selectField(value as BatchEditField, details.event);
+                  }}
+                >
+                  {batchFieldChoices.map((choice) => (
+                    <Radio
+                      key={choice.id}
+                      value={choice.id}
+                      className="batch-field-chip"
+                    >
+                      {choice.label}
+                    </Radio>
+                  ))}
+                </RadioGroup>
+              </>
+            ) : (
+              <>
+                <RadioGroup<BatchEditField>
+                  className={
+                    compact ? "batch-compact-strip" : "batch-field-grid"
+                  }
+                  aria-label="Field to update"
+                  value={activeField ?? "priority"}
+                  disabled={busy || applied}
+                  onValueChange={(value, details) => {
+                    if (value)
+                      selectField(value as BatchEditField, details.event);
+                  }}
+                >
+                  {batchFieldChoices.map((choice) => (
+                    <Radio
+                      key={choice.id}
+                      value={choice.id}
+                      className="batch-field-chip"
+                    >
+                      {compact ? choice.shortLabel : choice.label}
+                    </Radio>
+                  ))}
+                </RadioGroup>
 
-          <BatchFieldControls
-            draft={draft}
-            disabled={busy || applied}
-            onChange={updateDraft}
+                <BatchFieldControls
+                  draft={form.draft}
+                  disabled={busy || applied}
+                  projects={projects}
+                  tags={tags}
+                  todayDay={todayDay}
+                  onChange={(patch, event) =>
+                    updateDraft(activeField ?? "priority", patch, event)
+                  }
+                />
+              </>
+            )}
+          </section>
+        )}
+
+        {mode === "form" && (
+          <section className="batch-form-list" aria-label="All fields">
+            {batchFieldChoices.map((choice) => {
+              const enabled = form.enabledFields.has(choice.id);
+              return (
+                <div key={choice.id} className="batch-form-card">
+                  <div className="batch-form-card-head">
+                    <strong>{choice.label}</strong>
+                    <Button
+                      type="button"
+                      disabled={busy || applied}
+                      onClick={(event) =>
+                        toggleKeepAsIs(choice.id, enabled, event.nativeEvent)
+                      }
+                    >
+                      {enabled ? "Keep as is" : "Change"}
+                    </Button>
+                  </div>
+                  {enabled ? (
+                    <BatchFieldControls
+                      draft={{ ...form.draft, field: choice.id }}
+                      disabled={busy || applied}
+                      projects={projects}
+                      tags={tags}
+                      todayDay={todayDay}
+                      onChange={(patch, event) =>
+                        updateDraft(choice.id, patch, event)
+                      }
+                    />
+                  ) : (
+                    <span className="batch-help-note">Keep as is</span>
+                  )}
+                </div>
+              );
+            })}
+          </section>
+        )}
+
+        {activeFields.length > 0 && (
+          <BatchTouchesPreview
+            touches={touches}
+            taskDiffs={taskDiffs}
+            reportRows={reportRows}
+            dryRun={report?.dry_run ?? false}
           />
-        </section>
-
-        <div className="bulk-touches" role="status">
-          {touches.valid ? (
-            <p>
-              What it touches: {touches.willChange.length} will change,{" "}
-              {touches.alreadySet.length} already match ({touches.selectedCount}{" "}
-              selected).
-            </p>
-          ) : (
-            <p>{touches.error}</p>
-          )}
-        </div>
-
-        <section className="bulk-section" aria-label="Tasks to edit">
-          <div className="bulk-section-head">
-            <h3 className="bulk-section-title">
-              Tasks ({selectedIds.size} selected)
-            </h3>
-            <div className="bulk-field-grid">
-              <Button
-                type="button"
-                disabled={busy || applied || drawn.tasks.length === 0}
-                onClick={(event) => selectAll(true, event.nativeEvent)}
-              >
-                Select all
-              </Button>
-              <Button
-                type="button"
-                disabled={busy || applied || selectedIds.size === 0}
-                onClick={(event) => selectAll(false, event.nativeEvent)}
-              >
-                Clear
-              </Button>
-            </div>
-          </div>
-
-          {drawn.tasks.length === 0 ? (
-            <p className="bulk-dialog-subtitle">No Tasks in this Profile.</p>
-          ) : (
-            <ul className="bulk-list">
-              {drawn.tasks.map((task) => {
-                const checked = selectedIds.has(task.id);
-                const rowReport = reportRows.get(task.id);
-                const alreadyMatch =
-                  checked &&
-                  touches.valid &&
-                  touches.alreadySetIds.has(task.id);
-                const rowState = rowReport
-                  ? rowReport.outcome
-                  : alreadyMatch
-                    ? "already"
-                    : undefined;
-                return (
-                  <li key={task.id}>
-                    <Label className="bulk-list-row" data-state={rowState}>
-                      <Checkbox
-                        data-testid={`batch-select-${task.id}`}
-                        checked={checked}
-                        disabled={busy || applied}
-                        onCheckedChange={(next, details) =>
-                          toggleTask(task.id, next === true, details.event)
-                        }
-                      >
-                        <CheckboxIndicator>
-                          <Icon name="check" />
-                        </CheckboxIndicator>
-                      </Checkbox>
-                      <span className="bulk-row-text">
-                        <span className="bulk-row-title">{task.title}</span>
-                        <span className="bulk-row-meta">
-                          {formatTaskMeta(task, drawn)}
-                        </span>
-                      </span>
-                      <span
-                        className="bulk-row-status"
-                        data-outcome={rowReport?.outcome}
-                      >
-                        {rowReport
-                          ? rowReportStatus(rowReport, report?.dry_run ?? false)
-                          : alreadyMatch
-                            ? "Already matches"
-                            : checked
-                              ? "Will change"
-                              : ""}
-                      </span>
-                    </Label>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+        )}
 
         {report && (
-          <div className="bulk-report-box" role="status">
-            <p className="bulk-report-summary">{batchReportSummary(report)}</p>
+          <div className="batch-panel-banner" role="status">
+            <p>{batchReportSummary(report)}</p>
           </div>
         )}
 
@@ -364,113 +516,68 @@ export function BatchEditDialogBody({
         )}
       </div>
 
-      <footer>
-        <span className="bulk-footer-status">
+      <footer className="batch-panel-footer">
+        <span className="batch-panel-status">
           {busy ? "Pending…" : report ? batchReportSummary(report) : ""}
         </span>
-        <Button
-          type="button"
-          disabled={busy}
-          onClick={(event) => reload(event.nativeEvent)}
-        >
-          Reload
-        </Button>
-        <Button
-          type="button"
-          disabled={busy}
-          onClick={(event) => onClose(event.nativeEvent)}
-        >
-          {applied ? "Done" : "Cancel"}
-        </Button>
-        <Button
-          type="button"
-          disabled={!canWrite || busy || unknown || applied || !touches.valid}
-          onClick={(event) => submit(true, event.nativeEvent)}
-        >
-          Preview
-        </Button>
-        <Button
-          type="button"
-          data-variant="solid"
-          disabled={!canWrite || busy || unknown || applied || !touches.valid}
-          onClick={(event) => submit(false, event.nativeEvent)}
-        >
-          Apply
-        </Button>
-      </footer>
-    </>
-  );
-}
-
-export function BatchEditDialog({
-  open,
-  snapshot,
-  orderedTaskIds,
-  session,
-  profiler,
-  canWrite,
-  pending,
-  onClose,
-  returnFocus,
-}: {
-  open: boolean;
-  snapshot: ProfileSnapshot;
-  orderedTaskIds?: readonly Task["id"][];
-  session: DesktopSession;
-  profiler?: ShellProfiler;
-  canWrite: boolean;
-  pending: boolean;
-  onClose: () => void;
-  returnFocus: () => HTMLElement | null;
-}) {
-  const focusStart = useRef<HTMLDivElement>(null);
-  const write = useTaskWrite(session, snapshot.profile_id, profiler);
-  const busy = pending || write.state.kind === "pending";
-
-  function handleClose(event: Event | undefined) {
-    if (busy) return;
-    const interaction = taskInteraction(
-      profiler,
-      batchInteraction.cancel,
-      event,
-    );
-    if (interaction)
-      write.receipt.current = { interaction, outcome: "completed" };
-    write.reset();
-    onClose();
-  }
-
-  return (
-    <section ref={write.surface}>
-      <Dialog
-        open={open}
-        dismissible={!busy}
-        onOpenChange={(next, details) => {
-          if (!next) handleClose(details.event);
-        }}
-      >
-        <DialogBackdrop className="bulk-backdrop" />
-        <DialogContent
-          className="bulk-dialog"
-          data-testid="batch-edit-dialog"
-          initialFocus={() => focusStart.current}
-          finalFocus={returnFocus}
-        >
-          <div ref={focusStart} tabIndex={-1} className="bulk-dialog-body">
-            {open && (
-              <BatchEditDialogBody
-                snapshot={snapshot}
-                orderedTaskIds={orderedTaskIds}
-                profiler={profiler}
-                canWrite={canWrite}
-                pending={pending}
-                write={write}
-                onClose={handleClose}
-              />
+        {applied ? (
+          <>
+            {hasConflicts && (
+              <Button
+                type="button"
+                disabled={busy}
+                onClick={(event) => {
+                  setDirtySincePreview(false);
+                  onReload(event.nativeEvent);
+                }}
+              >
+                Reload Tasks
+              </Button>
             )}
-          </div>
-        </DialogContent>
-      </Dialog>
+            <Button
+              type="button"
+              data-variant="solid"
+              data-testid="batch-done"
+              disabled={busy}
+              onClick={(event) => onClose(event.nativeEvent)}
+            >
+              Done
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={(event) => {
+                setDirtySincePreview(false);
+                onReload(event.nativeEvent);
+              }}
+            >
+              Reload
+            </Button>
+            <Button
+              type="button"
+              data-testid="batch-preview"
+              disabled={!canWrite || busy || unknown || !touches.valid}
+              onClick={(event) => submit(true, event.nativeEvent)}
+            >
+              Preview
+            </Button>
+            <Button
+              type="button"
+              data-testid="batch-apply"
+              data-variant="solid"
+              disabled={!applyEnabled}
+              onClick={(event) => submit(false, event.nativeEvent)}
+            >
+              Apply
+            </Button>
+          </>
+        )}
+      </footer>
     </section>
   );
 }
+
+export const BatchEditPanel = BatchEditPanelBody;

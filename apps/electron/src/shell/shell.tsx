@@ -65,6 +65,7 @@ export function Shell({
   planning,
   queryViewResult,
   detail,
+  detailLabel,
   takeover,
   record,
   settings,
@@ -88,6 +89,7 @@ export function Shell({
   ) => PlanningContent;
   queryViewResult?: boolean;
   detail?: ReactNode;
+  detailLabel?: string;
   // A view that takes the window's work area: Wide keeps the sidebar and puts it in place of the list and
   // the details, Compact gives it the whole window. The list and the details stay mounted underneath,
   // hidden, with their state.
@@ -452,7 +454,7 @@ export function Shell({
       {!settingsOpen && detail && (
         <aside
           className="shell-detail"
-          aria-label="Task details"
+          aria-label={detailLabel ?? "Task details"}
           hidden={Boolean(takeover)}
         >
           {detail}

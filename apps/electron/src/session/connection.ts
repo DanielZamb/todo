@@ -35,6 +35,9 @@ export function connectDesktop(
       data.signOut();
       authority.signOut();
     },
+    openBootstrapClient() {
+      return createClient(options);
+    },
   };
 }
 
@@ -42,6 +45,9 @@ export type DesktopConnection = ReturnType<typeof connectDesktop>;
 
 export const profilesCall = (api: TodoHttpApi) =>
   api.reads.profiles({ query: {} });
+
+export const profilesDirectoryCall = (api: TodoHttpApi) =>
+  api.reads.profiles({ query: { include_projects: "true" } });
 
 export function readHistory(
   scope: SyncedProfileScope,

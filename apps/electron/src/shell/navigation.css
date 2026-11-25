@@ -163,26 +163,33 @@
 
 .shell-compact-menu {
   width: min(280px, calc(100vw - 24px));
-  max-height: min(var(--available-height, 100dvh), calc(100dvh - 76px));
+  max-height: min(var(--available-height, 100dvh), calc(100dvh - 64px));
   overflow: auto;
   overscroll-behavior: contain;
 }
 .shell-compact-option-count {
   margin-inline-start: auto;
-}
-.shell-compact-option-count + [data-slot="menu-item-indicator"] {
-  margin-inline-start: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .shell-menu [role="menuitem"],
 .shell-menu [role="menuitemradio"] {
   display: flex;
+  align-items: center;
   gap: var(--near);
   min-height: 32px;
   padding: 4px 8px;
   border-radius: var(--radius);
   color: inherit;
   overflow-wrap: anywhere;
+}
+
+.shell-compact-menu [role="menuitem"],
+.shell-compact-menu [role="menuitemradio"] {
+  min-height: 26px;
+  padding: 2px 8px;
+  font-size: 13px;
+  line-height: 18px;
 }
 
 .shell-menu [data-highlighted] {
@@ -193,9 +200,19 @@
   opacity: 0.8;
 }
 
+.shell-compact-menu [data-slot="menu-group-label"] {
+  padding: 4px 8px 2px;
+  font-size: 11px;
+  line-height: 14px;
+}
+
 .shell-menu [data-slot="menu-separator"] {
   margin-block: 4px;
   background: color-mix(in oklch, var(--background) 18%, var(--foreground));
+}
+
+.shell-compact-menu [data-slot="menu-separator"] {
+  margin-block: 3px;
 }
 
 .shell-menu [data-destructive] {
@@ -206,4 +223,32 @@
   position: static;
   flex: none;
   margin-inline-start: auto;
+}
+
+.shell-menu .shell-compact-option-count + [data-slot="menu-item-indicator"],
+.shell-menu .shell-compact-indicator {
+  margin-inline-start: 0;
+  inline-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+:root[data-appearance="dark"] .shell-menu[data-slot] {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 45%);
+}
+
+:root[data-appearance="dark"] .shell-menu [data-highlighted] {
+  background: var(--muted);
+}
+
+:root[data-appearance="dark"] .shell-menu [data-slot="menu-separator"] {
+  background: var(--border);
+}
+
+:root[data-appearance="dark"] .shell-menu [data-destructive] {
+  color: var(--destructive);
 }

@@ -5,15 +5,25 @@ import {
 } from "@todo/client-core";
 import { type BatchEditReport, type Bootstrap, Task } from "@todo/contract";
 import {
+  activeFieldsForMode,
+  advanceBatchItems,
   analyzeBatchTouches,
+  analyzeFormTouches,
   batchReportSummary,
+  batchRowOutcomeLabel,
   batchRowsById,
   buildBatchEditRequest,
+  buildBatchEditRequests,
+  canApplyBatch,
   captureBatchDrawn,
+  createBatchFormDraft,
   defaultBatchDraft,
+  describeTaskDiffs,
   formatTaskMeta,
   hasBatchSnapshotDrifted,
   isValidCalendarDate,
+  mergeStepReports,
+  quickDueDates,
   retainSelectedTaskIds,
   validateBatchDraft,
 } from "./batch-edit-state.ts";
@@ -312,4 +322,215 @@ it("formats batch summaries and indexes report rows by task id", () => {
   );
   expect(batchReportSummary(applied)).toBe("1 updated, 0 rejected.");
   expect(batchRowsById(applied).get(task1.id)?.current_version).toBe(3);
+});
+
+it("computes deterministic quickDueDates from todayDay, excludes Keep as is in Form mode, gates Apply on fresh preview, and uses frozen Versions", () => {
+  const cards = quickDueDates("2026-11-24");
+  expect(cards.map((c) => [c.label, c.date])).toEqual([
+    ["Today", "2026-11-24"],
+    ["Tomorrow", "2026-11-25"],
+    ["This Friday", "2026-11-27"],
+    ["Next Monday", "2026-11-30"],
+    ["+7 days", "2026-12-01"],
+  ]);
+
+  const initialSnap = makeSnapshot([task1, task2], 10);
+  const drawn = captureBatchDrawn(initialSnap);
+  const selected = new Set([task1.id, task2.id]);
+
+  // Keep as is excludes untouched fields in Form mode
+  const formOnlyPriority = {
+    draft: { ...defaultBatchDraft, priority: "P1" as const, title: "Ignored" },
+    enabledFields: new Set(["priority"] as const),
+  };
+  expect(activeFieldsForMode("form", formOnlyPriority, undefined)).toEqual([
+    "priority",
+  ]);
+  const singleFormReq = buildBatchEditRequests(
+    drawn,
+    selected,
+    "form",
+    formOnlyPriority,
+    true,
+  );
+  expect(singleFormReq).toEqual({
+    ok: true,
+    requests: [
+      {
+        items: [
+          { task_id: task1.id, from_version: 2 },
+          { task_id: task2.id, from_version: 5 },
+        ],
+        changes: { priority: "P1" },
+        dry_run: true,
+      },
+    ],
+  });
+
+  // Multi-field Form mode emits 1-field sequential requests seeded with frozen drawn Versions
+  const multiForm = {
+    ...createBatchFormDraft("priority"),
+    draft: {
+      ...defaultBatchDraft,
+      priority: "P1" as const,
+      energy: "5" as const,
+    },
+    enabledFields: new Set(["priority", "energy"] as const),
+  };
+  const multiReq = buildBatchEditRequests(
+    drawn,
+    selected,
+    "form",
+    multiForm,
+    false,
+  );
+  expect(multiReq.ok).toBe(true);
+  if (multiReq.ok) {
+    expect(multiReq.requests).toHaveLength(2);
+    expect(multiReq.requests[0]?.changes).toEqual({ priority: "P1" });
+    expect(multiReq.requests[1]?.changes).toEqual({ energy: 5 });
+    expect(multiReq.requests[0]?.items[0]?.from_version).toBe(2);
+  }
+  expect(analyzeFormTouches(drawn, selected, multiForm).valid).toBe(true);
+
+  // Preview gating: disabled without report, disabled when dry_run is false, disabled when dirty
+  expect(
+    canApplyBatch({
+      report: undefined,
+      canWrite: true,
+      busy: false,
+      unknown: false,
+      applied: false,
+      valid: true,
+      dirtySincePreview: false,
+    }),
+  ).toBe(false);
+
+  const previewReport: BatchEditReport = {
+    generated_at: at as BatchEditReport["generated_at"],
+    dry_run: true,
+    items: [
+      {
+        task_id: task1.id,
+        from_version: Task.fields.version.make(2),
+        current_version: Task.fields.version.make(2),
+        outcome: "updated",
+      },
+    ],
+    totals: { updated: 1, rejected: 0 },
+  };
+  expect(
+    canApplyBatch({
+      report: previewReport,
+      canWrite: true,
+      busy: false,
+      unknown: false,
+      applied: false,
+      valid: true,
+      dirtySincePreview: false,
+    }),
+  ).toBe(true);
+  expect(
+    canApplyBatch({
+      report: { ...previewReport, dry_run: false },
+      canWrite: true,
+      busy: false,
+      unknown: false,
+      applied: false,
+      valid: true,
+      dirtySincePreview: false,
+    }),
+  ).toBe(false);
+  expect(
+    canApplyBatch({
+      report: previewReport,
+      canWrite: true,
+      busy: false,
+      unknown: false,
+      applied: false,
+      valid: true,
+      dirtySincePreview: true,
+    }),
+  ).toBe(false);
+  expect(
+    canApplyBatch({
+      report: { ...previewReport, totals: { updated: 0, rejected: 1 } },
+      canWrite: true,
+      busy: false,
+      unknown: false,
+      applied: false,
+      valid: true,
+      dirtySincePreview: false,
+    }),
+  ).toBe(false);
+
+  // Diffs & raw error sanitization
+  const diffs = describeTaskDiffs(
+    [task1],
+    ["priority"],
+    multiForm.draft,
+    drawn,
+  );
+  expect(diffs[0]?.diffs[0]).toMatchObject({
+    before: "P2",
+    after: "P1",
+    changed: true,
+  });
+
+  const conflictRow = {
+    task_id: task1.id,
+    from_version: Task.fields.version.make(2),
+    current_version: Task.fields.version.make(9),
+    outcome: "rejected" as const,
+    error: {
+      code: "occ_conflict",
+      message: "error 3 - conflict",
+      exit_code: 3 as const,
+      exit_meaning: "Conflict" as const,
+      generated_at: at as BatchEditReport["generated_at"],
+      details: { current_version: Task.fields.version.make(9) },
+    },
+  };
+  expect(batchRowOutcomeLabel(conflictRow, false)).toBe(
+    "Conflict (v9) · Reload",
+  );
+  const otherErrRow = {
+    ...conflictRow,
+    error: {
+      ...conflictRow.error,
+      code: "invalid_task",
+      exit_code: 4 as const,
+      exit_meaning: "validation or usage" as const,
+      message: "error 2 - Bad value",
+    },
+  };
+  expect(batchRowOutcomeLabel(otherErrRow, false)).toBe("Bad value");
+
+  // Multi-step chaining & report merging
+  if (multiReq.ok) {
+    const step1Report: BatchEditReport = {
+      generated_at: at as BatchEditReport["generated_at"],
+      dry_run: false,
+      items: [
+        {
+          task_id: task1.id,
+          from_version: Task.fields.version.make(2),
+          current_version: Task.fields.version.make(3),
+          outcome: "updated",
+        },
+        conflictRow,
+      ],
+      totals: { updated: 1, rejected: 1 },
+    };
+    const nextStep = advanceBatchItems(
+      multiReq.requests,
+      1,
+      step1Report,
+      false,
+    );
+    expect(nextStep?.items).toEqual([{ task_id: task1.id, from_version: 3 }]);
+    const merged = mergeStepReports(previewReport, step1Report, false);
+    expect(merged.dry_run).toBe(false);
+    expect(merged.items).toHaveLength(1);
+  }
 });

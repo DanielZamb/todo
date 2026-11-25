@@ -65,6 +65,10 @@ function isPlanningView(view: string): view is PlanningView {
   return Object.hasOwn(planningViews, view);
 }
 
+export function deleteProfileActionLabel(name: string): string {
+  return `Delete "${name}"…`;
+}
+
 export function ShellActions({ actions }: { actions: readonly ShellAction[] }) {
   return actions.map(
     ({ id, name, select, destructive, disabled, description }) => (
@@ -294,8 +298,8 @@ export function CompactNavigation({
         aria-label="Navigate tasks"
         className="shell-menu shell-compact-menu"
         align="start"
-        sideOffset={8}
-        collisionPadding={12}
+        sideOffset={4}
+        collisionPadding={8}
         finalFocus={() =>
           movingToView.current ? heading.current : triggerRef.current
         }
@@ -327,7 +331,10 @@ export function CompactNavigation({
                       {counts[key]}
                     </small>
                   )}
-                  <MenuItemIndicator />
+                  <MenuItemIndicator
+                    keepMounted
+                    className="shell-compact-indicator"
+                  />
                 </MenuRadioItem>
               ),
           )}
@@ -345,7 +352,7 @@ export function CompactNavigation({
             }}
           >
             <MenuGroupLabel>Projects</MenuGroupLabel>
-            {projects?.map(({ id, name }) => (
+            {projects?.map(({ id, name, open_task_count }) => (
               <MenuRadioItem
                 key={id}
                 value={id}
@@ -355,7 +362,13 @@ export function CompactNavigation({
               >
                 <Icon name="folder" />
                 <span>{name}</span>
-                <MenuItemIndicator />
+                <small className="shell-compact-option-count">
+                  {open_task_count}
+                </small>
+                <MenuItemIndicator
+                  keepMounted
+                  className="shell-compact-indicator"
+                />
               </MenuRadioItem>
             ))}
           </MenuRadioGroup>
