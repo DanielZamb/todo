@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { createSyntheticLegacyFixture } from "./migrator-fixture.ts";
 import { loadAuth, loadState, type ServerState } from "./runtime.ts";
 
@@ -1341,6 +1341,11 @@ function readSqliteReadback(dbPath: string): Record<string, unknown> {
       db
         .query<{ count: number }, []>(`SELECT COUNT(*) AS count FROM ${table}`)
         .get()?.count ?? 0;
+    const snapshotsDir = join(dirname(dbPath), "snapshots");
+    const snapshotManifestCount = existsSync(snapshotsDir)
+      ? readdirSync(snapshotsDir).filter((name) => name.endsWith(".json"))
+          .length
+      : 0;
 
     return {
       capturedAt: new Date().toISOString(),
@@ -1355,7 +1360,9 @@ function readSqliteReadback(dbPath: string): Record<string, unknown> {
         op_log: countOf("op_log"),
         tasks: countOf("tasks"),
         task_dependencies: countOf("task_dependencies"),
-        snapshots: countOf("snapshots"),
+        task_history: countOf("task_history"),
+        purged_tasks: countOf("purged_tasks"),
+        snapshot_manifests: snapshotManifestCount,
       },
     };
   } finally {

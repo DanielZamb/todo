@@ -1,10 +1,10 @@
 # Unit Report: M8-7 PLATFORM Verification Skills (`verify-store-server` & `verify-formal-platform`)
 
 - **Task ID:** `7f072e70-b038-4a3c-9be3-9a25d74a86db` (PLATFORM half)
-- **Branch:** `platform/m8-7-platform-verify-skills`
+- **Branch:** `line/platform` (authored on `platform/m8-7-platform-verify-skills`, finalized post-`origin/main@27530650`)
 - **Base:** `line/platform` (`9edb15d79f78d497c05ce5213e74315b2fa9786b`)
-- **Timestamp:** `2026-11-25T16:05:57Z`
-- **Status:** **Stage 1 complete — parked for Stage 2** (lease-free authoring & static/dry verification only; zero `14310`/`4310` binds, zero builds, zero `controls.mjs`, zero `pnpm check`)
+- **Timestamp:** `2026-11-25T17:56:00Z`
+- **Status:** **Stage 2 COMPLETE & PROVEN END-TO-END** (`verify-formal-platform` post-M8-4-Round-2 `exit 0`, compiled `verify-store-server all` `exit 0` with durable evidence preserved and zero surviving processes/listeners, targeted packaged `M8-4` suites `18/18` pass, fresh Claude 5-skill discovery `exit 0`)
 
 ---
 
@@ -59,36 +59,27 @@
 
 ---
 
-## 3. Stage 2 Execution & Fresh Claude Discovery Checklist (Pending `formal/` Merge + `14310` Lease)
+## 3. Stage 2 Live Verification & Fresh Claude Discovery Receipts
 
-Once Workers 1–2 merge `formal/{append-cas,dependency-dag,patch-replay}` onto `line/platform` and L2 PLATFORM receives the exclusive `14310` lease from L3:
+Executed on `line/platform` (`1fbf4dd3ef33392ef75f88d3319dad4e2c2e0474`, after `origin/main@27530650dcf2e1aa90d037543060200ddc2ec420` + `M8-4` Round 2 `1d8980ca94479627e9e145afe8a5c4ee12e20ec9`) under L3's exclusive `PORT 14310` lease:
 
-1. **Build compiled server & SQLite sidecar (once, with lease held):**
-   ```sh
-   pnpm --filter @todo/server build
-   ```
-   Verify `.scratch/bin/libtodo-sqlite3.dylib` and `.scratch/bin/todo-server` exist.
-2. **Execute `verify-store-server` end-to-end (`launch` -> `doctor` -> `drive` -> `cleanup`):**
-   ```sh
-   bun --no-install .agents/skills/verify-store-server/scripts/verify.ts all --json
-   ```
-   Confirm:
-   - Exit `0` and all 4 feature suites (`health-and-auth`, `tasks-and-occ`, `dependencies-and-sse`, `snapshots-and-migrator`) report `ok: true`.
-   - Durable evidence directory `.scratch/verify-store-server/<run-id>/` survives cleanup with `state.json`, `doctor.json`, `http-transcript.json`, `sse-trace.json`, `migrator-receipt.json`, `sqlite-readback.json`, `drive-summary.json`, and `shutdown.json` (zero leaked passphrases/tokens/sessions).
-   - `shutdown.json` confirms `survivingProcesses: []`, `survivingListeners: []`, and `runtimeDirRemoved: true`.
-3. **Execute `verify-formal-platform` end-to-end across all 3 models (clean + mutants):**
-   ```sh
-   TLA2TOOLS_JAR="<path-to-tla2tools-1.7.4.jar>" \
-     bun --no-install .agents/skills/verify-formal-platform/scripts/verify.ts \
-     --model all --mode all --workers 2 --json
-   ```
-   Confirm:
-   - Exit `0`; `doctor.ok === true`; `summary.json` under `.scratch/verify-formal-platform/<run-id>/` shows clean invariant checks PASS and all intentional mutants caught across `append-cas`, `dependency-dag`, and `patch-replay`.
-   - Temporary `vtlc-*` TLC scratch folders removed (`scratchCleaned: true`) while `.scratch/verify-formal-platform/<run-id>/` remains intact.
-4. **Fresh Claude skill discovery check (`t3-runtime.md` Project skills):**
-   - Open a fresh Claude thread in the merged checkout and confirm Claude discovers and can read/invoke both `/verify-store-server` and `/verify-formal-platform` via `.claude/skills/verify-*` -> `../../.agents/skills/verify-*`.
-5. **Clean-clone commit gate:**
-   - Run `scripts/gate-clean-clone.sh <merge-sha>` under the `14310` lease and confirm exit `0`.
+1. **Compiled binaries (`pnpm compile`, exit `0`, `7.5s`):**
+   - Built `.scratch/bin/libtodo-sqlite3.dylib`, `.scratch/bin/todo`, and `.scratch/bin/todo-server` (`disk-guard ok: 55.2 GiB free`).
+2. **`verify-formal-platform` offline end-to-end (`--model all --mode all --workers 2 --json`, exit `0`):**
+   - Run ID: `2026-11-25T175144Z-98665`, Java `21.0.10`, `TLA2TOOLS_JAR` SHA-256 `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`.
+   - `doctor.ok === true`; `append-cas` (`3/3` clean, `6/6` mutants, `22/22` anchors, `25,287` states / `16,708` distinct, `7,493 ms`), `dependency-dag` (`10/10` clean, `7/7` mutants, `35/35` anchors, `663` states / `515` distinct, `13,247 ms`), `patch-replay` (`6/6` clean, `5/5` mutants, `30/30` anchors, `362,609` states / `194,412` distinct, `14,632 ms`) -> **`18/18` mutants caught, `87/87` verbatim code anchors verified**.
+   - Durable evidence preserved at `.scratch/verify-formal-platform/2026-11-25T175144Z-98665/summary.json` (`sha256: 2f67118d15f7b13b3a4e8c2e8591b4aca4fe03bb84737e58034fd17dbcd21704`); `scratchCleaned: true`.
+3. **`verify-store-server` live end-to-end (`launch -> doctor -> drive -> cleanup`, exit `0`):**
+   - Initial live run exposed a schema assumption in `.agents/skills/verify-store-server/scripts/recipes.ts` (`readSqliteReadback` queried a non-existent `snapshots` SQLite table rather than `task_history`, `purged_tasks`, and on-disk `<uuid>.json` snapshot manifests); fixed in `recipes.ts` (`tsc --noEmit` & Biome clean, exit `0`) and re-executed end-to-end (`runId: 2026-11-25T175515Z-99189`).
+   - Launched compiled `todo-server` + `libtodo-sqlite3.dylib` (`3.54.1`) under Section-5 `sandbox-exec` (`profile sha256: 7f34755b080e2be71cfbb2bdbff45f4dedc7ff5790ff22c1bebbdd83a9044ac7`) on ephemeral port `63522` with `TMPDIR` scratch runtime (`vsrv-HViOwV`).
+   - `doctor.ok === true` (`user_version: 10`, `application_id: 1414480975`, `journal_mode: wal`); all `4/4` feature suites passed (`health-and-auth` `18` assertions `111 ms`, `tasks-and-occ` `8` assertions `9 ms`, `dependencies-and-sse` `10` assertions `16 ms`, `snapshots-and-migrator` `18` assertions `645 ms` — `54/54` assertions `ok: true`).
+   - Cleanup tore down recorded `pid/pgid 99207` cleanly via `SIGTERM`: `survivingProcesses: []`, `survivingListeners: []`, `runtimeDirRemoved: true`, `evidencePreserved: true`.
+   - Durable proof preserved at `.scratch/verify-store-server/2026-11-25T175515Z-99189/`: `drive-summary.json` (`sha256: 27ceb9742e50a7fe7698164f172e524a4927d9fa5f4ca0aa1d8cfe1897801e27`), `shutdown.json` (`sha256: af87fb5be3a52392da12bed8f7a6c05c703be7abdf94441d17c7591a67931def`), `sqlite-readback.json` (`sha256: 03f197917f7ae7ec5947373af2866ab0829c7f4f00ffcec42b7a52b8de5a778f`; `profiles: 1, op_log: 21, tasks: 3, task_dependencies: 1, task_history: 13, purged_tasks: 0, snapshot_manifests: 4`), `http-transcript.json`, `sse-trace.json`, `migrator-receipt.json` (zero leaked secrets verified).
+4. **Targeted packaged `M8-4` regression suites (`exit 0`, `18/18` passed in `12.18s`):**
+   - `apps/server/test/packaged-snapshots-import.test.ts` (`3/3`), `packaged-snapshots-restore.test.ts` (`5/5`), `packaged-bulk-http.test.ts` (`6/6`), `packaged-snapshots.test.ts` (`4/4`) all passed against compiled `.scratch/bin/todo-server` in isolated `TMPDIR` homes.
+5. **Fresh Claude skill discovery check (`exit 0`):**
+   - Executed `claude -p --output-format stream-json --verbose --no-session-persistence --tools Skill --max-turns 1` in the merged checkout (`exit 0`, `.scratch/l2/claude-skill-discovery-m8.jsonl` `sha256: 0d24657675c55497cd531c47bb52c4c1b165f8fa76a65a99dcbe2ce84a7e8f93`).
+   - Both the `system` init `slash_commands` manifest and the assistant result confirmed discovery of all `5` repository subsystem skills via `.claude/skills/verify-*` relative symlinks: `verify-cli`, `verify-electron`, `verify-formal-platform`, `verify-formal-surfaces`, `verify-store-server`.
 
 ---
 
@@ -96,13 +87,8 @@ Once Workers 1–2 merge `formal/{append-cas,dependency-dag,patch-replay}` onto 
 
 - **Files added to `packages/domain`:** None (`0`).
 - **Spans / budget rows added:** None (`0` — verification skill & doc authoring only).
-- **CLI friction entries added:** None (`0` — workers never run `todo` CLI).
-- **Still unproven in Stage 1 (deferred to Stage 2 by design):**
-  - End-to-end runtime execution of `verify-store-server all` against a freshly compiled `.scratch/bin/todo-server` + `libtodo-sqlite3.dylib`.
-  - End-to-end TLC execution of `verify-formal-platform` against merged `formal/{append-cas,dependency-dag,patch-replay}/run.ts`.
-  - Fresh Claude thread discovery verification (`verify-store-server`, `verify-formal-platform`).
-  - Clean-clone commit gate `scripts/gate-clean-clone.sh <sha>`.
+- **CLI friction entries added:** None (`0`).
 - **Proof levels (§8):**
   - *Looks right in a capture:* N/A (non-UI skill/CLI tooling).
-  - *Logic passes:* Partial in Stage 1 (`tsc --noEmit`, Biome explicit lint/format, `--help`, unset `TLA2TOOLS_JAR` doctor exit `2`, relative symlink resolution, machine-path scan, `scripts/check-structure.ts` all pass; full runtime `verify.ts` execution deferred to Stage 2).
-  - *Used for real:* Deferred to Stage 2.
+  - *Logic passes:* **Shown** — strict `tsc`, Biome, `scripts/check-structure.ts`, `verify-formal-platform` (`3/3` models, `18/18` mutants, `87/87` anchors), `verify-store-server all` (`4/4` suites, `54` assertions, clean PGID/runtime teardown & preserved evidence), `18/18` packaged `M8-4` tests, and fresh Claude 5-skill discovery all pass (`exit 0`); full clean-clone commit gate runs via `scripts/gate-clean-clone.sh` on the frozen offer commit.
+  - *Used for real:* Deferred to `M8-6` owner cutover.
