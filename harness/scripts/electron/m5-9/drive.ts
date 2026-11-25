@@ -143,7 +143,7 @@ try {
       waitForCondition(async () => {
         const view = await win.query(listExpression);
         return (
-          Boolean(view) &&
+          view !== null &&
           typeof view === "object" &&
           "busy" in view &&
           view.busy === "false"
@@ -292,7 +292,7 @@ try {
         await waitForCondition(async () => {
           const state = await win.query(activeViewExpression);
           return (
-            Boolean(state) &&
+            state !== null &&
             typeof state === "object" &&
             "heading" in state &&
             state.heading === expected
@@ -306,7 +306,7 @@ try {
         await waitForCondition(async () => {
           const editor = await win.query(editorExpression);
           return (
-            Boolean(editor) &&
+            editor !== null &&
             typeof editor === "object" &&
             "title" in editor &&
             editor.title === title

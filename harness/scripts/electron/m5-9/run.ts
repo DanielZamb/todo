@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import {
-  copyFileSync,
   cpSync,
   existsSync,
   lstatSync,
@@ -12,12 +11,10 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { StringDecoder } from "node:string_decoder";
-import { setTimeout as delay } from "node:timers/promises";
 import { withCleanup } from "../../../src/cleanup-error.mjs";
 import { sandboxExec } from "../../../src/isolation.ts";
 import { loopbackPort } from "../../../src/listener.ts";
 import {
-  runGroup,
   startGroup,
   stopGroup,
   untilAborted,
@@ -40,7 +37,8 @@ import {
 } from "../m4-9/run-source.ts";
 import { packageFiles } from "../rewrite-task-package.ts";
 import {
-  copyDiagnosticRecordings,
+  drainBenchProcesses,
+  initBenchProfile,
   saveSanitizedLogs,
   verifySandboxedControls,
   writeWave1SummaryFiles,
@@ -292,36 +290,18 @@ try {
               ...ready,
               databaseHandles: handles.stdout,
             });
-            const stagedCli = join(root, "todo");
-            copyFileSync(cli, stagedCli);
-            verifyDigest(stagedCli, frozen.cli);
-            const init = await runGroup(
-              [
-                ...sandbox,
-                stagedCli,
-                "init",
-                "--profile",
-                profileName,
-                "--password-stdin",
-                "--format",
-                "json",
-              ],
-              {
-                cwd: root,
-                env: privateEnv,
-                stdin: `${passphrase}\n`,
-                timeoutMs: 8000,
-                signal,
-                evidence: groupEvidence,
-              },
-            );
-            assert.ok(
-              !init.stdout.includes(passphrase) &&
-                !init.stderr.includes(passphrase),
-            );
-            report({ kind: "cli-init", ...init });
-            assert.equal(init.exitCode, 0, init.stderr);
-            assert.equal(JSON.parse(init.stdout).status, "initialized");
+            await initBenchProfile({
+              sandbox,
+              cli,
+              expectedCliDigest: frozen.cli,
+              profileName,
+              root,
+              privateEnv,
+              passphrase,
+              signal,
+              groupEvidence,
+              report,
+            });
             assert.deepEqual(identity(), frozen);
             assert.equal(voided(), false);
             if (!preflightOnly)
@@ -470,58 +450,18 @@ try {
             );
           },
           async drain() {
-            await withCleanup(
-              async () => {
-                if (caller) {
-                  await protectScratch(root, () =>
-                    stopGroup(caller?.pgid, groupEvidence),
-                  );
-                  report({ kind: "caller-drain", ...(await caller.exited) });
-                  saveSanitizedLogs({
-                    name: "driver",
-                    child: caller,
-                    driverOutput,
-                    passphrase,
-                    write,
-                  });
-                }
-              },
-              async () => {
-                if (service?.running && service.pgid) {
-                  const exited = service.exited;
-                  try {
-                    process.kill(service.pgid, "SIGTERM");
-                  } catch (error) {
-                    if (service.running) throw error;
-                  }
-                  await untilAborted(
-                    AbortSignal.timeout(5000),
-                    () => exited,
-                  ).catch(() => undefined);
-                }
-                if (service) {
-                  await protectScratch(root, () =>
-                    stopGroup(service?.pgid, groupEvidence),
-                  );
-                  report({ kind: "server-exit", ...(await service.exited) });
-                  saveSanitizedLogs({
-                    name: "server",
-                    child: service,
-                    driverOutput,
-                    passphrase,
-                    write,
-                  });
-                }
-              },
-              async () => {
-                copyDiagnosticRecordings({
-                  homeDir: env.HOME,
-                  outDir: out,
-                  report,
-                });
-              },
-            );
-            await delay(250);
+            await drainBenchProcesses({
+              root,
+              homeDir: env.HOME,
+              outDir: out,
+              caller,
+              service,
+              driverOutput,
+              passphrase,
+              groupEvidence,
+              report,
+              write,
+            });
           },
           snapshot: () => ({
             notification: classify().notification,

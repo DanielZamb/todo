@@ -112,7 +112,22 @@ class MockElement {
   }
 
   querySelectorAll(selector: string): MockElement[] {
-    const parts = selector.trim().split(/\s+/u).filter(Boolean);
+    const parts: string[] = [];
+    let current = "";
+    let depth = 0;
+    for (const ch of selector.trim()) {
+      if (ch === "[") depth += 1;
+      else if (ch === "]" && depth > 0) depth -= 1;
+      if (/\s/u.test(ch) && depth === 0) {
+        if (current) {
+          parts.push(current);
+          current = "";
+        }
+      } else {
+        current += ch;
+      }
+    }
+    if (current) parts.push(current);
     let candidates: MockElement[] = [this];
     for (const part of parts) {
       const next: MockElement[] = [];
