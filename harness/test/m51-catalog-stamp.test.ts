@@ -14,6 +14,9 @@ const upgrade = await loadScenario(
 const upgradeV9 = await loadScenario(
   new URL("../scenarios/http-m63-catalog-stamp-upgrade.json", import.meta.url),
 );
+const upgradeV10 = await loadScenario(
+  new URL("../scenarios/http-m66-catalog-stamp-upgrade.json", import.meta.url),
+);
 const catalog = ordinary.steps.find((step) => step.id === "catalog");
 const repeat = ordinary.steps.find((step) => step.id === "unchanged");
 if (!catalog || !repeat) throw new Error("Missing conditional Catalog steps");
@@ -21,6 +24,7 @@ const source = catalog;
 const v7 = "173f94c6b17886fcf7755bf94ba804375d6eeddb7dea97d5eb0d1a8609b0bb2f";
 const v8 = "cf9749bd948f0791996bd399aa2714b5b14b194fb3d38eb1ad846b186a0396db";
 const v9 = "326cb13bf61bc7e97f5e678f4353a41d3398c21b7803cf507392a058c1c99704";
+const v10 = "fd86dd03c0ab562d339df5adedcca2b8f97d69d1339355984d588b427b705517";
 const stampPath = "/body/stamp";
 const work = {
   id: "work",
@@ -88,7 +92,7 @@ const focused = {
 };
 
 it("captures the first Catalog stamp and round-trips each build's own tuple", async () => {
-  for (const version of [7, 8, 9, 23]) {
+  for (const version of [7, 8, 9, 10, 23]) {
     const left: URLSearchParams[] = [];
     const right: URLSearchParams[] = [];
     const result = await runOracle(focused, {
@@ -197,7 +201,12 @@ it("requires the v7 tuple to miss on v8 and the returned v8 tuple to hit", async
 });
 
 it("derives each witness literal from the formula", () => {
-  expect([stampFor(7), stampFor(8), stampFor(9)]).toEqual([v7, v8, v9]);
+  expect([stampFor(7), stampFor(8), stampFor(9), stampFor(10)]).toEqual([
+    v7,
+    v8,
+    v9,
+    v10,
+  ]);
 });
 
 it("requires the v8 tuple to miss on v9 and the returned v9 tuple to hit", async () => {
@@ -207,6 +216,17 @@ it("requires the v8 tuple to miss on v9 and the returned v9 tuple to hit", async
   expect(requests.map((q) => q.get("known_stamp"))).toEqual([v8, v9]);
   for (const version of [7, 8]) {
     const stale = await runScenario(upgradeV9, catalogBuild(version, []));
+    expect(stale.kind === "failed" && stale.failure.kind).toBe("assertion");
+  }
+});
+
+it("requires the v9 tuple to miss on v10 and the returned v10 tuple to hit", async () => {
+  const requests: URLSearchParams[] = [];
+  const result = await runScenario(upgradeV10, catalogBuild(10, requests));
+  expect(result.kind).toBe("passed");
+  expect(requests.map((q) => q.get("known_stamp"))).toEqual([v9, v10]);
+  for (const version of [7, 8, 9]) {
+    const stale = await runScenario(upgradeV10, catalogBuild(version, []));
     expect(stale.kind === "failed" && stale.failure.kind).toBe("assertion");
   }
 });

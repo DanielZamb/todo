@@ -50,6 +50,8 @@ The committed repeat used v7 `9eb8c06441d9a7cf6ec44f020971e4ecbd023a80` and v8 `
 
 Ordinary Scenarios carry no literal stamp. Each Store migration that changes `user_version` adds exactly one explicit witness on the same ordinary fixture, run on the migrated server before any further writes. `harness/scenarios/http-m54-catalog-stamp-upgrade.json` covers v7 to v8. `harness/scenarios/http-m63-catalog-stamp-upgrade.json` covers v8 to v9, for M6-3. Its first request presents the complete v8 tuple with known stamp `cf9749bd948f0791996bd399aa2714b5b14b194fb3d38eb1ad846b186a0396db`. It requires a changed Catalog with the v9 stamp `326cb13bf61bc7e97f5e678f4353a41d3398c21b7803cf507392a058c1c99704`. The second request echoes all four returned values and requires the same four-field unchanged body. The formula reproduces the v7, v8 and v9 literals, and a test asserts that. The genuine v8 and v9 same-cut HTTP pair comes from PLATFORM's M6-3 committed build.
 
+`harness/scenarios/http-m66-catalog-stamp-upgrade.json` covers v9 to v10, for P2 d2546c83 (migration `0010`, which adds the actor columns to the Operation log). Its first request presents the complete v9 tuple with known stamp `326cb13bf61bc7e97f5e678f4353a41d3398c21b7803cf507392a058c1c99704`. It requires a changed Catalog with the v10 stamp `fd86dd03c0ab562d339df5adedcca2b8f97d69d1339355984d588b427b705517`. The second request echoes all four returned values and requires the same four-field unchanged body. The formula reproduces the v7, v8, v9 and v10 literals, and a test asserts that. The Scenario is one-sided like its two predecessors: it reads one migrated database, so there is no candidate 15 side.
+
 PLATFORM ran it on one scratch database with the `work`-scoped read-only Token, under §5. The packet is `m63b-v8v9` in PLATFORM's line worktree `.scratch/l2/`. It has 34 files, and its manifest has SHA-256 `5ffa33733c7e955a9d394ed25e1aa050198c63a303991fa932ad0dc9fdde35f3`. SURFACES verified all 34 members against the manifest.
 
 - **Servers.** The v8 stock server is build `ec91035d`, SHA-256 `6c3ceea4674f13d58f4a9756df6808acefb25881706ca41917ed9f00c538097d`. The v9 server was built at M6-3 merge commit `11a1cfa3f06389ffbe2b90bebd14f17ece3c30e6`, SHA-256 `f108d4685d2f8955552d6745756f5ed4610988ba3f5b161a2067f3a3541f2818`. Both use SQLite Engine 3.54.1.
@@ -65,6 +67,24 @@ Five GETs ran with the M5-1 query (`view=today`, `tasks=matching`, `now=2026-06-
 5. The unconditional v9 read is byte-identical to request 3.
 
 SURFACES recomputed both stamps from the raw bodies and the closed-file `user_version`. Each equals the SHA-256 of `[user_version, Profile tuples]`, and the v9 value equals the witness literal. Requests 3 and 4 are exactly the two steps of `http-m63-catalog-stamp-upgrade.json`, and every expectation in that file holds on these replies. The receipts contain no credentials.
+
+### The v9 to v10 packet (P2 d2546c83)
+
+PLATFORM ran the same five-request shape on one scratch database with the `work`-scoped read-only Token, under §5. The packet is `d2546c83-v9v10` in PLATFORM's line worktree `.scratch/l2/`. It has 38 files, and its manifest has SHA-256 `5a1296f65a3f7e5f3ab99529a84e44f917cac9d3caa67f3298040ee9408cdde3`. The L2 verified all 38 members against the manifest on 2026-11-22.
+
+- **Servers.** The v9 server was built at main `66bc59dc6a0d88cd1d06cb1ee720117d3be3a831`, SHA-256 `a9a8bf4817e6ef2b4e3849833079a377368a7e65f36f4b47e7c99a9460f61c2e`. The v10 server was built at `064d0eea33aa26ad5937a10fe7b5509911b59a6c` (P2 d2546c83's branch at that time), SHA-256 `ac36c4c542ae839e42a13f02db26f32e33d7c50eabdbc89b5f439b67a0245102`. Both use SQLite Engine 3.54.1, SHA-256 `30f339f1b3d751830fb5dc9c56bbf0961e32ae0e3770d32c28ad9367f5bde4ff`.
+- **Seed.** The seeded v9 cut has SHA-256 `0ca32d8a5c4b298108ee65c171f512d788dc2cf02479f05ffaea3dd65f828708`. It holds a second Profile, `foreign`, which the `work` reader's Catalog does not show.
+- **Closed-file receipts.** These were read through a query-only handle after each server exited. The v9 server's file shows `user_version` 9 and the v10 server's shows 10, both at operation seq 9.
+
+Five GETs ran with the M5-1 query. All returned 200 `application/json`.
+
+1. The unconditional v9 read returned the v9 stamp, position `initial:9`, day `2026-06-01` and one Task (body `7305f282…`).
+2. Echoing that tuple to v9 returned the four-field unchanged body (`82c0b896…`, the bytes of request 4 in the v8 to v9 packet above).
+3. Presenting the v9 tuple to the migrated v10 server returned a changed Catalog with stamp `fd86dd03c0ab562d339df5adedcca2b8f97d69d1339355984d588b427b705517` (body `b82ec5e0…`). Parsed, it equals the v9 body everywhere except `stamp`.
+4. Echoing the v10 tuple returned exactly `unchanged`, `position`, `day` and `stamp` (`2396291a…`).
+5. The unconditional v10 read is byte-identical to request 3.
+
+The formula reproduces the v10 literal from request 3's own Profile tuple: the SHA-256 of `[10, [["work", "work", "2026-06-01T00:00:00Z", "2026-06-01T00:00:00Z"]]]`. Requests 3 and 4 are exactly the two steps of `http-m66-catalog-stamp-upgrade.json`: a replay of the two reply bodies through the real runner against that file (`.scratch/evidence/M64-M65/work/replay-v10.ts`, no server and no port) passes every expectation, the second request presenting the v10 stamp bound from the first reply. The receipts contain no credentials.
 
 ## Catalog error precedence
 

@@ -33,7 +33,7 @@ A step can match several. Two cases the brief did not name turned up: `seqOffset
 `position`. Three sets are pinned by name in `position-scenarios.test.ts`, and a Scenario file in none of them fails it:
 
 - **one-sided** (no candidate 15 side, so not two-sided; each has its reason in `oneSided`): `http-m63-purge-contract` (rewrite alone, its
-  boundary says so), `http-m54-catalog-stamp-upgrade` and `http-m63-catalog-stamp-upgrade` (one migrated database),
+  boundary says so), `http-m54-catalog-stamp-upgrade`, `http-m63-catalog-stamp-upgrade` and `http-m66-catalog-stamp-upgrade` (one migrated database each),
   `m48-electron-task-history` (the Electron harness, one build). PLATFORM's 26 is the 23 plus the first three.
 - **position-free** (two-sided, compares no position): `http-m53-quick-add`, `m2-9-scoped-token`, `m6-5-profile-list`.
 - **listed**: the 24, as literals; both full listings are pinned in `harness/fixtures/position-scenarios/` (`list.txt`, `why.txt`).

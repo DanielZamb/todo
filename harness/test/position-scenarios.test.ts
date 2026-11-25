@@ -59,6 +59,7 @@ const onlyRewrite = [
   "http-m54-catalog-stamp-upgrade",
   "http-m63-catalog-stamp-upgrade",
   "http-m63-purge-contract",
+  "http-m66-catalog-stamp-upgrade",
   "m48-electron-task-history",
 ];
 

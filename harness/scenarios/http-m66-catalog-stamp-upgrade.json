@@ -1,0 +1,147 @@
+{
+  "id": "http-m66-catalog-stamp-upgrade",
+  "boundary": "Run on the same populated work database immediately after its v9-to-v10 migration, with the existing scoped reader and no intervening writes. The migration is 0010 of P2 d2546c83 (the Operation log records its actor's kind and a Token's name); the genuine v9 and v10 replies are PLATFORM's packet d2546c83-v9v10, manifest SHA-256 5a1296f65a3f7e5f3ab99529a84e44f917cac9d3caa67f3298040ee9408cdde3.",
+  "steps": [
+    {
+      "id": "old-stamp",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "work", "catalog"],
+        "bearer": "ordinary-read",
+        "query": {
+          "view": "today",
+          "tasks": "matching",
+          "now": "2026-06-01T12:00:00Z",
+          "time_zone": "UTC",
+          "known_generation": "initial",
+          "known_seq": "9",
+          "known_day": "2026-06-01",
+          "known_stamp": "326cb13bf61bc7e97f5e678f4353a41d3398c21b7803cf507392a058c1c99704"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/unchanged",
+          "value": false
+        },
+        {
+          "path": "/body/position",
+          "value": {
+            "generation": "initial",
+            "seq": 9
+          }
+        },
+        {
+          "path": "/body/day",
+          "value": "2026-06-01"
+        },
+        {
+          "path": "/body/stamp",
+          "value": "fd86dd03c0ab562d339df5adedcca2b8f97d69d1339355984d588b427b705517"
+        },
+        {
+          "path": "/body/tasks",
+          "arrayLength": 1
+        }
+      ]
+    },
+    {
+      "id": "returned-stamp",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "work", "catalog"],
+        "bearer": "ordinary-read",
+        "query": {
+          "view": "today",
+          "tasks": "matching",
+          "now": "2026-06-01T12:00:00Z",
+          "time_zone": "UTC",
+          "known_generation": null,
+          "known_seq": null,
+          "known_day": null,
+          "known_stamp": null
+        }
+      },
+      "bindings": [
+        {
+          "inputPath": "/query/known_generation",
+          "step": "old-stamp",
+          "path": "/body/position/generation"
+        },
+        {
+          "inputPath": "/query/known_seq",
+          "step": "old-stamp",
+          "path": "/body/position/seq",
+          "format": "decimal"
+        },
+        {
+          "inputPath": "/query/known_day",
+          "step": "old-stamp",
+          "path": "/body/day"
+        },
+        {
+          "inputPath": "/query/known_stamp",
+          "step": "old-stamp",
+          "path": "/body/stamp"
+        }
+      ],
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": {
+            "unchanged": true,
+            "position": {
+              "generation": null,
+              "seq": null
+            },
+            "day": null,
+            "stamp": null
+          },
+          "bindings": [
+            {
+              "valuePath": "/position/generation",
+              "step": "old-stamp",
+              "path": "/body/position/generation"
+            },
+            {
+              "valuePath": "/position/seq",
+              "step": "old-stamp",
+              "path": "/body/position/seq"
+            },
+            {
+              "valuePath": "/day",
+              "step": "old-stamp",
+              "path": "/body/day"
+            },
+            {
+              "valuePath": "/stamp",
+              "step": "old-stamp",
+              "path": "/body/stamp"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "normalize": []
+}
