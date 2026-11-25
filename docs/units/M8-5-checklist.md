@@ -3,9 +3,10 @@
 **Rulings & Scope:**
 - `decisions.md#owner answer RW-2 (batch 5, 25 open Ledger rows)`
 - `decision:L3-2026-11-25-surfaces-wave6-esc-batch1` (`L3-ESC-01`, `L3-ESC-02`, `L3-ESC-03`, `L3-ESC-04`, Wave 7 Task `107ff633`)
+- Landed Wave 7 (`107ff633` / merge `d15054fc`, unit report `docs/units/P2-107ff633.md`) & Wave 8 (`257c072e`, unit report `docs/units/M7-6-surfaces.md`, `UI REVIEWER` `14/14` PASS + `1,710/1,710` Capability Ledger green)
 - Target candidate reference commit: `d9a9ef9a`
 
-This checklist covers every real macOS verification required at **M8-5** in the separate macOS test account (per `M4-8`), exercising the **stock packaged rewrite Electron build** (never `--scratch`, never `TODO_STUB_OS_SHELL`, and never pointing at personal `.todo` data).
+This checklist covers every real macOS verification required at **M8-5** in the separate macOS test account (per `M4-8`), exercising the **stock packaged rewrite Electron build** (never `--scratch`, never `TODO_STUB_OS_SHELL`, and never pointing at personal Todo data). Programmatic unit tests and §5 sandboxed visual proofs are green across Sections 1–3 (`d15054fc` and Wave 8 `257c072e`), while all `[ ]` owner hands-on checkboxes remain open for the owner's dedicated macOS test-account pass.
 
 ---
 
@@ -21,7 +22,7 @@ This checklist covers every real macOS verification required at **M8-5** in the 
 
 ## Section 1 — 12 Implemented Native `parity` Rows (`Bucket C`)
 
-Under `decision:L3-2026-11-25-surfaces-wave6-esc-batch1` (`L3-ESC-01`), these 12 rows carry `RW-2` `d9a9ef9a` source anchors plus M8-5 real-OS verification. Eight (`8`) have verified passing desktop-main unit tests (`bucket-c-evidence.json`); four (`4`) partial code+test gaps remain held alongside the 7 unimplemented rows (`11/19` Bucket C deferred pending Wave 7 Task `107ff633` / L3 Batch #3 confirmation).
+Under `decision:L3-2026-11-25-surfaces-wave6-esc-batch1` (`L3-ESC-01`), these 12 rows carry `RW-2` `d9a9ef9a` source anchors plus M8-5 real-OS verification. Eight (`8`) shipped initial passing desktop-main unit tests (`bucket-c-evidence.json`) and the remaining four (`4`) items (`9–12`) landed in Wave 7 (`107ff633` / `d15054fc`, verified via `docs/units/P2-107ff633.md`, `apps/electron/test/desktop-native-wave7.test.ts`, and `apps/electron/test/desktop-wave7-glue.test.ts`), alongside Wave 8 structural & visual re-verification (`257c072e`, `UI REVIEWER` `14/14` PASS). All `12/12` programmatic checks are now verified; real macOS hands-on checks remain `[ ]` below.
 
 | # | Capability ID | Candidate `d9a9ef9a` Anchor | Programmatic Status | Stock macOS Hands-On Check | Pass |
 | --- | --- | --- | --- | --- | :---: |
@@ -33,10 +34,10 @@ Under `decision:L3-2026-11-25-surfaces-wave6-esc-batch1` (`L3-ESC-01`), these 12
 | 6 | `electron.native.menu-edit` | `apps/electron/src/main.ts:462` | **Verified** (`apps/electron/test/diagnostics-window.test.ts`) | Verify native Edit menu roles (`Undo`, `Redo`, `Cut`, `Copy`, `Paste`, `Select All`) and `Cmd+Z`/`Cmd+X`/`Cmd+C`/`Cmd+V`/`Cmd+A` work inside Task title, description, and Quick add inputs. | [ ] |
 | 7 | `electron.native.menu-window` | `apps/electron/src/main.ts:501` | **Verified** (`apps/electron/test/diagnostics-window.test.ts`) | With Main + Diagnostics windows open, verify native Window menu `Minimize` (`Cmd+M`), `Zoom`, and `Bring All to Front` reorder and minimize windows accurately. | [ ] |
 | 8 | `electron.native.navigation-guard` | `apps/electron/src/main.ts:351` | **Verified** (`apps/electron/test/desktop.test.ts` `installBrowserPolicy`) | Confirm attempting an external `window.open(...)` popup or main-frame navigation away from `dist/renderer/index.html` is denied cleanly with zero external Electron renderer windows opened. | [ ] |
-| 9 | `electron.native.safe-storage` | `apps/electron/src/main.ts:253` | *Awaiting Wave 7 / L3 Batch #3* (`credentials.ts` misses corrupt-ciphertext restart recovery) | Sign in with real Keychain/`safeStorage`; quit & relaunch -> session stays signed in via encrypted credential file (`0600`); sign out -> file removed; corrupt ciphertext on disk -> relaunch recovers cleanly to signed-out form. | [ ] |
-| 10 | `electron.native.clipboard-copy` | `apps/electron/src/attachment-native.ts:18` | *Awaiting Wave 7 / L3 Batch #3* (`ipc.ts:468` lacks control-char / `>128` UTF-16 validation & IPC copy unit test) | Copy Mermaid diagram from Graph view and Copy full Task id from row/editor; verify `pbpaste` matches exact strings, and verify ids with control characters or length > 128 UTF-16 code units are refused. | [ ] |
-| 11 | `electron.native.clipboard-paste` | `apps/electron/src/attachment-native.ts:42` | *Awaiting Wave 7 / L3 Batch #3* (no desktop main clipboard image IPC or explicit `onPaste` handler + test yet) | Copy PNG/JPEG/GIF/WebP image data to macOS clipboard, focus Task Attachments, press `Cmd+V`; verify supported image bytes and MIME type upload and render preview cleanly. | [ ] |
-| 12 | `electron.native.file-chooser` | `apps/electron/src/attachment-native.ts:49` | *Awaiting Wave 7 / L3 Batch #3* (no multi-file native dialog IPC in main; `FileInput` currently `maxFiles={1}`) | Trigger the OS file picker for attachments; select multiple files and confirm all selected paths are returned; trigger again and press **Cancel** to confirm an empty list is returned cleanly. | [ ] |
+| 9 | `electron.native.safe-storage` | `apps/electron/src/main.ts:253` | **Verified — Wave 7** (`107ff633` / `d15054fc`: `desktop/credentials.ts`, `docs/units/P2-107ff633.md`, `apps/electron/test/desktop-native-wave7.test.ts`, `desktop-wave7-glue.test.ts`) | Sign in with real Keychain/`safeStorage`; quit & relaunch -> session stays signed in via encrypted credential file (`0600`); sign out -> file removed; corrupt ciphertext on disk -> relaunch recovers cleanly to signed-out form. | [ ] |
+| 10 | `electron.native.clipboard-copy` | `apps/electron/src/attachment-native.ts:18` | **Verified — Wave 7** (`107ff633` / `d15054fc`: `desktop/clipboard-native.ts`, `desktop/ipc-native.ts`, `docs/units/P2-107ff633.md`, `apps/electron/test/desktop-native-wave7.test.ts`, `desktop-wave7-glue.test.ts`) | Copy Mermaid diagram from Graph view and Copy full Task id from row/editor; verify `pbpaste` matches exact strings, and verify ids with control characters or length > 128 UTF-16 code units are refused. | [ ] |
+| 11 | `electron.native.clipboard-paste` | `apps/electron/src/attachment-native.ts:42` | **Verified — Wave 7** (`107ff633` / `d15054fc`: `desktop/clipboard-native.ts`, `desktop/ipc-native.ts`, `docs/units/P2-107ff633.md`, `apps/electron/test/desktop-native-wave7.test.ts`, `desktop-wave7-glue.test.ts`) | Copy PNG/JPEG/GIF/WebP image data to macOS clipboard, focus Task Attachments, press `Cmd+V`; verify supported image bytes and MIME type upload and render preview cleanly. | [ ] |
+| 12 | `electron.native.file-chooser` | `apps/electron/src/attachment-native.ts:49` | **Verified — Wave 7** (`107ff633` / `d15054fc`: `desktop/native-runtime.ts`, `desktop/ipc-native.ts`, `docs/units/P2-107ff633.md`, `apps/electron/test/desktop-native-wave7.test.ts`, `desktop-wave7-glue.test.ts`) | Trigger the OS file picker for attachments; select multiple files and confirm all selected paths are returned; trigger again and press **Cancel** to confirm an empty list is returned cleanly. | [ ] |
 
 ---
 
@@ -64,16 +65,16 @@ Candidate reference: `d9a9ef9a:apps/electron/src/main.ts:150` | Rewrite proof: `
 
 ---
 
-## Section 3 — Wave 7 (`107ff633`) Unimplemented Native Desktop Items (`10` Rows)
+## Section 3 — Wave 7 (`107ff633`) Landed Native Desktop Items (`10` Rows — Programmatic & §5 Visual Verified; Owner Hands-On Pending)
 
-These 10 `electron.native.*` rows are currently held open for Wave 7 Task `107ff633` (`3` Track 1 `approved-difference` + `7` Bucket C `parity`). Once Wave 7 lands, complete these real-OS checks at M8-5:
+All `10` `electron.native.*` rows (`3` Track 1 `approved-difference` + `7` Bucket C `parity`) **landed in Wave 7 (`107ff633` / `d15054fc`, `docs/units/P2-107ff633.md`)** with programmatic unit tests (`apps/electron/test/desktop-native-wave7.test.ts`, `desktop-wave7-glue.test.ts`, `settings-window.test.ts`, `tray-composer.test.ts`, `packages/client-core/test/profile-sync-cursor.test.ts`), §5 sandboxed visual sign-off (`UI REVIEWER` `11/11` `2×` Retina PASS), and Wave 8 visual/structural re-verification (`257c072e`, `UI REVIEWER` `14/14` PASS). Complete these real-OS hands-on checks at M8-5:
 
-### 3.1 Track 1 Held `approved-difference` Items (`3` Rows)
+### 3.1 Track 1 Landed `approved-difference` Items (`3` Rows)
 - [ ] **Settings window (`electron.native.menu-settings`, `RW-1` item 13):** Select `Todo > Settings` and press `Cmd+,`; confirm Settings opens in its own dedicated `BrowserWindow` while the main Task window stays open and interactive.
 - [ ] **Menu bar Tray composer (`electron.native.tray`, `RW-1` item 2):** Click the macOS menu bar Tray icon (`+`, tooltip `Todo quick add`); verify the standalone menu bar Quick add composer accepts Task creation while the main window stays hidden, and displays sign-in guidance when signed out.
 - [ ] **On-disk Patch Cursor persistence (`electron.native.cursor-persistence`, `RW-2` row 5):** Save per-Profile Patch Cursor and generation in stock `state.json`; relaunch with matching materialized view -> resumes from saved cut without duplicate ops; relaunch without matching view -> requests clean Bootstrap once.
 
-### 3.2 Bucket C Held `parity` Items (`7` Rows)
+### 3.2 Bucket C Landed `parity` Items (`7` Rows)
 - [ ] **Session Quick add draft persistence (`electron.native.session-draft-persistence`, `L3-ESC-04`, `main.ts:296`):** Type unsaved text into Quick add, quit cleanly (`Cmd+Q`), relaunch stock app -> verify per-Profile Quick add draft text restores accurately from `state.json`.
 - [ ] **App menu Compact mode (`electron.native.menu-compact`, `L3-ESC-03`, `main.ts:470`):** Toggle `View > Compact mode` and press `Cmd+Shift+M` -> verify menu checkbox state tracks window Compact mode cleanly.
 - [ ] **App menu Quick add (`electron.native.menu-quick-add`, `L3-ESC-03`, `main.ts:446`):** Choose `Todo > Quick add` and press `Cmd+Shift+N` -> verify main window shows/focuses and opens Quick add.
