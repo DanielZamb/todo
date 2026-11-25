@@ -34,11 +34,11 @@ import { taskLookup } from "./task-lookup.ts";
 
 export function createAuthority(store: Store, options: AuthorityOptions = {}) {
   const now = options.now ?? Date.now;
-  const signIn = signInFor(store, now);
+  const signIn = signInFor(store, now, options.onCredentialIssued);
   const grants = profileGrants();
   const files = attachmentFilesOf(store);
   return {
-    ...ownerOperations(store, now, options.observe),
+    ...ownerOperations(store, now, options.observe, options.onCredentialIssued),
     ...diagnosticsOperations(store, now, options.observe),
     ...snapshotOperations(store, now, options.observe),
     ...profileReads(store, now, grants, files, options.observe),
