@@ -156,6 +156,8 @@ it("renders TransferDialog Move/Copy previews, empty destination guard, and Open
       onOpenTransferredTask={() => {}}
     />,
   );
+  expect(noDestHtml).toContain("Move Task to Profile");
+  expect(noDestHtml).not.toContain("Move task to Profile");
   expect(noDestHtml).toContain(
     "Create another Profile before moving or copying Tasks.",
   );
@@ -192,6 +194,15 @@ it("renders TransferDialog Move/Copy previews, empty destination guard, and Open
     />,
   );
   expect(previewHtml).toContain('data-testid="transfer-dialog"');
+  expect(previewHtml).toContain("Copy Task to Profile");
+  expect(previewHtml).toContain(">Copy Task<");
+  expect(previewHtml).toContain('class="lifecycle-body"');
+  const triggerMatch =
+    previewHtml.match(
+      /<button[^>]*data-testid="transfer-destination-select"[\s\S]*?<\/button>/,
+    )?.[0] ?? "";
+  expect(triggerMatch).toContain("m6 9 6 6 6-6");
+  expect(triggerMatch).not.toContain("<circle");
   expect(previewHtml).toContain('data-testid="transfer-preview-impact"');
   expect(previewHtml).toContain("1 managed image(s), 2.0 KB duplicated");
   expect(previewHtml).not.toMatch(

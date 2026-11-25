@@ -1,6 +1,15 @@
 import type { RequestOptions } from "@todo/client-core";
 import { Button } from "@ui-sdk/react/button";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectItemIndicator,
+  SelectItemText,
+  SelectTrigger,
+  SelectValue,
+} from "@ui-sdk/react/select";
+import {
   useEffect,
   useId,
   useRef,
@@ -20,7 +29,9 @@ import {
 } from "./reachability-state.ts";
 import "./reachability-settings.css";
 
-function profileDisplayLabel(
+const AUTO_DEFAULT_PROFILE = "__auto__";
+
+export function profileDisplayLabel(
   profiles: readonly Profile[],
   profile: Profile,
 ): string {
@@ -118,11 +129,13 @@ export function ReachabilitySettings({
     controller.getState,
     controller.getState,
   );
-  const selectedDefaultProfile = profiles.some(
+  const selectedProfile = profiles.find(
     (profile) => profile.id === state.defaultProfileId,
-  )
-    ? state.defaultProfileId
-    : "";
+  );
+  const selectedDefaultProfile = selectedProfile ? selectedProfile.id : "";
+  const selectedProfileLabel = selectedProfile
+    ? profileDisplayLabel(profiles, selectedProfile)
+    : "Ask or choose automatically";
 
   useEffect(() => () => controller.dispose(), [controller]);
 
@@ -166,7 +179,7 @@ export function ReachabilitySettings({
             />
             <Button
               type="submit"
-              className="shell-control"
+              data-variant="solid"
               data-testid="settings-server-url-save"
               disabled={signingOut}
             >
@@ -175,7 +188,7 @@ export function ReachabilitySettings({
             {state.savedServerUrl !== "" && (
               <Button
                 type="button"
-                className="shell-control"
+                data-variant="outline"
                 data-testid="settings-server-url-reset"
                 disabled={signingOut}
                 onClick={(event) =>
@@ -206,27 +219,61 @@ export function ReachabilitySettings({
             Default Profile
           </label>
           <div className="reachability-controls">
-            <select
-              id={defaultProfileId}
-              className="reachability-select"
-              aria-label="Default profile"
-              data-testid="settings-default-profile"
-              value={selectedDefaultProfile}
-              disabled={signingOut}
-              onChange={(event) =>
-                controller.selectDefaultProfile(
-                  event.currentTarget.value,
-                  event.nativeEvent,
-                )
+            <Select
+              value={
+                selectedDefaultProfile === ""
+                  ? AUTO_DEFAULT_PROFILE
+                  : selectedDefaultProfile
               }
+              disabled={signingOut}
+              onValueChange={(next, details) => {
+                const profileId =
+                  next === AUTO_DEFAULT_PROFILE
+                    ? ""
+                    : typeof next === "string"
+                      ? next
+                      : "";
+                controller.selectDefaultProfile(profileId, details.event);
+              }}
             >
-              <option value="">Ask or choose automatically</option>
-              {profiles.map((profile) => (
-                <option key={profile.id} value={profile.id}>
-                  {profileDisplayLabel(profiles, profile)}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger
+                id={defaultProfileId}
+                className="reachability-select-trigger"
+                aria-label="Default profile"
+                data-testid="settings-default-profile"
+                disabled={signingOut}
+              >
+                <SelectValue placeholder="Ask or choose automatically">
+                  {selectedProfileLabel}
+                </SelectValue>
+                <Icon name="chevronDown" />
+              </SelectTrigger>
+              <SelectContent className="reachability-select-content">
+                <SelectItem
+                  value={AUTO_DEFAULT_PROFILE}
+                  className="reachability-select-item"
+                >
+                  <SelectItemText>Ask or choose automatically</SelectItemText>
+                  <SelectItemIndicator>
+                    <Icon name="check" />
+                  </SelectItemIndicator>
+                </SelectItem>
+                {profiles.map((profile) => (
+                  <SelectItem
+                    key={profile.id}
+                    value={profile.id}
+                    className="reachability-select-item"
+                  >
+                    <SelectItemText>
+                      {profileDisplayLabel(profiles, profile)}
+                    </SelectItemText>
+                    <SelectItemIndicator>
+                      <Icon name="check" />
+                    </SelectItemIndicator>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
@@ -234,7 +281,7 @@ export function ReachabilitySettings({
           <div className="reachability-controls">
             <Button
               type="button"
-              className="shell-control"
+              data-variant="outline"
               data-testid="settings-check-compatibility"
               disabled={signingOut || state.checking || !resolvedCheck}
               onClick={(event) =>

@@ -334,3 +334,50 @@ it("renders ManagedServerSection cleanly without DOM during initial read", () =>
   expect(html).toContain('<h2 id="server-title">Managed local server</h2>');
   expect(html).toContain("Reading server lifecycle…");
 });
+
+it("sanitizes raw ENOENT, POSIX codes, and filesystem paths in renderer state and catch paths", async () => {
+  const applied = applyManagedServerResult(
+    { kind: "reading" },
+    {
+      ok: false,
+      code: "managed_server_failed",
+      message:
+        "spawn /scratch/App.app/Contents/Resources/bin/todo-server ENOENT",
+    },
+  );
+  expect(applied).toEqual({
+    kind: "unavailable",
+    message:
+      "The bundled local server is not available in this desktop build. Reinstall Todo or configure a Server URL above.",
+  });
+
+  let state: ServerSettingsState = { kind: "reading" };
+  const throwingBridge: ManagedServerBridge = {
+    status: async () => {
+      throw Object.assign(
+        new Error("spawn /var/tmp/todo-server ECONNREFUSED"),
+        {
+          code: "ECONNREFUSED",
+        },
+      );
+    },
+    install: async () => ({ ok: true, report: uninstalledReport }),
+    update: async () => ({ ok: true, report: uninstalledReport }),
+    repair: async () => ({ ok: true, report: uninstalledReport }),
+    restart: async () => ({ ok: true, report: uninstalledReport }),
+    uninstall: async () => ({ ok: true, report: uninstalledReport }),
+  };
+
+  const ctrl = createManagedServerController({
+    managedServer: throwingBridge,
+    onChange(next) {
+      state = next;
+    },
+  });
+  await ctrl.refreshInitial();
+  expect(state).toEqual({
+    kind: "unavailable",
+    message:
+      "Could not reach the managed local server. Try refreshing or check your Server URL above.",
+  });
+});

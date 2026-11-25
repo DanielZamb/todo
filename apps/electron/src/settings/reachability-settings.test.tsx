@@ -14,7 +14,10 @@ import {
 import { createAdminScopeStore } from "../session/session-diagnostics.ts";
 import type { Profile, View } from "../session/session-types.ts";
 import type { ShellProfiler } from "../shell/interaction.ts";
-import { ReachabilitySettings } from "./reachability-settings.tsx";
+import {
+  profileDisplayLabel,
+  ReachabilitySettings,
+} from "./reachability-settings.tsx";
 import {
   createReachabilityController,
   DEFAULT_PROFILE_STORAGE_KEY,
@@ -497,9 +500,11 @@ it("verifies I28 checkCompatibility over in-memory createClient (compatible, inc
 });
 
 it("renders ReachabilitySettings inside StrictMode with duplicate profile disambiguation and disabled guards", () => {
+  const firstDuplicate: Profile = { id: "p-1" as Profile["id"], name: "Work" };
+  const secondDuplicate: Profile = { id: "p-2" as Profile["id"], name: "Work" };
   const duplicateProfiles: readonly Profile[] = [
-    { id: "p-1" as Profile["id"], name: "Work" },
-    { id: "p-2" as Profile["id"], name: "Work" },
+    firstDuplicate,
+    secondDuplicate,
   ];
   const mockSession = {
     getEndpointOrigin: () => origin,
@@ -526,10 +531,19 @@ it("renders ReachabilitySettings inside StrictMode with duplicate profile disamb
       />
     </StrictMode>,
   );
+  expect(profileDisplayLabel(duplicateProfiles, firstDuplicate)).toBe(
+    "Work (p-1)",
+  );
+  expect(profileDisplayLabel(duplicateProfiles, secondDuplicate)).toBe(
+    "Work (p-2)",
+  );
   expect(html).toContain('data-testid="reachability-settings"');
   expect(html).toContain('data-testid="settings-server-url-save"');
   expect(html).toContain('data-testid="settings-server-url-reset"');
-  expect(html).toContain("Work (p-1)");
+  expect(html).toContain('data-slot="select-trigger"');
+  expect(html).toContain('data-testid="settings-default-profile"');
+  expect(html).not.toContain("<select");
+  expect(html).not.toContain("shell-control");
   expect(html).toContain("Work (p-2)");
   expect(html).toContain('data-testid="settings-compatibility-status"');
   expect(html).toContain(`contract v${CONTRACT_MAJOR}`);

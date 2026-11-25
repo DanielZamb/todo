@@ -46,6 +46,7 @@ export function WorkspaceSettings({
         reconnecting={reconnecting}
         signingOut={signingOut}
         connectionError={connectionError}
+        copyText={bridge.copyText}
       />
       <ReachabilitySettings
         session={session}

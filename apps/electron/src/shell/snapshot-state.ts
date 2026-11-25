@@ -53,7 +53,13 @@ export function formatByteSize(bytes: number): string {
 export function formatSnapshotTimestamp(iso: string): string {
   const ms = Date.parse(iso);
   if (!Number.isFinite(ms)) return iso;
-  return new Date(ms).toISOString().replace("T", " ").replace(".000Z", " UTC");
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(ms));
 }
 
 export function totalSnapshotTasks(

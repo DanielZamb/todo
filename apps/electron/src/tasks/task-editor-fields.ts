@@ -56,7 +56,7 @@ const options = {
 >;
 
 // The fields the renderer can write today. Every other option opens read only.
-// Recurrence writes through the Series dialog (Create, Save and Skip).
+// Recurrence writes through the Series dialog (Create, Save and Skip), and Attachments writes through the Attachments panel.
 export const writableFields: ReadonlySet<CompactField> = new Set([
   "title",
   "description",
@@ -68,6 +68,7 @@ export const writableFields: ReadonlySet<CompactField> = new Set([
   "energy",
   "estimate",
   "external_id",
+  "attachments",
 ]);
 
 export const compactOptions = (Object.keys(options) as CompactField[]).map(

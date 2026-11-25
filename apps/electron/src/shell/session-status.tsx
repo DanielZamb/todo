@@ -28,6 +28,7 @@ export function SessionStatusSection({
   reconnecting,
   signingOut = false,
   connectionError,
+  copyText,
   initial,
   nowMs,
 }: {
@@ -37,6 +38,7 @@ export function SessionStatusSection({
   readonly reconnecting: boolean;
   readonly signingOut?: boolean;
   readonly connectionError?: string;
+  readonly copyText?: (text: string) => Promise<void> | void;
   readonly initial?: SessionStatusInitialState;
   readonly nowMs?: number;
 }) {
@@ -53,6 +55,10 @@ export function SessionStatusSection({
 
   const readWhoamiRef = useRef(readWhoami);
   readWhoamiRef.current = readWhoami;
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  const [copiedId, setCopiedId] = useState(false);
 
   const [controller] = useState(() =>
     createSessionStatusController({
@@ -85,6 +91,50 @@ export function SessionStatusSection({
   useEffect(() => () => controller.dispose(), [controller]);
 
   const info = state.credential;
+  const credentialId = info?.id;
+  useEffect(() => {
+    if (credentialId === undefined) return;
+    setCopiedId(false);
+    if (copiedTimerRef.current !== undefined) {
+      clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = undefined;
+    }
+  }, [credentialId]);
+
+  useEffect(
+    () => () => {
+      if (copiedTimerRef.current !== undefined) {
+        clearTimeout(copiedTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  async function handleCopyId(id: string) {
+    try {
+      if (copyText) {
+        await copyText(id);
+      } else if (
+        typeof navigator !== "undefined" &&
+        navigator.clipboard?.writeText
+      ) {
+        await navigator.clipboard.writeText(id);
+      } else {
+        return;
+      }
+      setCopiedId(true);
+      if (copiedTimerRef.current !== undefined) {
+        clearTimeout(copiedTimerRef.current);
+      }
+      copiedTimerRef.current = setTimeout(() => {
+        copiedTimerRef.current = undefined;
+        setCopiedId(false);
+      }, 1800);
+    } catch {
+      // Ignore clipboard failures cleanly.
+    }
+  }
+
   const credStatus = info ? tokenStatus(info, nowMs) : undefined;
   const busy = state.refreshing || state.status === "loading";
 
@@ -103,7 +153,7 @@ export function SessionStatusSection({
         </div>
         <Button
           type="button"
-          className="shell-control"
+          data-variant="outline"
           data-testid="session-status-refresh"
           disabled={blocked !== undefined || busy || !readWhoami}
           onClick={() => void controller.refresh()}
@@ -171,7 +221,26 @@ export function SessionStatusSection({
           </div>
           <div className="session-status-field">
             <dt>ID</dt>
-            <dd className="session-status-mono">{info.id}</dd>
+            <dd className="session-status-id-row">
+              <code
+                className="session-status-id session-status-mono"
+                title={info.id}
+                data-testid="session-status-id"
+              >
+                {info.id}
+              </code>
+              <Button
+                type="button"
+                className="session-status-copy"
+                data-variant="outline"
+                data-testid="session-status-copy-id"
+                aria-label={copiedId ? "Copied session ID" : "Copy session ID"}
+                title={copiedId ? "Copied" : "Copy session ID"}
+                onClick={() => void handleCopyId(info.id)}
+              >
+                <Icon name={copiedId ? "check" : "copy"} />
+              </Button>
+            </dd>
           </div>
           <div className="session-status-field">
             <dt>Created</dt>
