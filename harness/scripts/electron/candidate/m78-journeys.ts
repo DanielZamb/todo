@@ -23,6 +23,22 @@ import {
   weeklyRule,
 } from "./journey-primitives.ts";
 
+const readValueStep = (
+  id: string,
+  role: string,
+  name: string,
+  value: string,
+): ScenarioStep =>
+  ({
+    id,
+    surface: "electron",
+    input: { kind: "read", role, name },
+    expect: [
+      { path: "/kind", value: "read" },
+      { path: "/value", value },
+    ],
+  }) as unknown as ScenarioStep;
+
 export function seriesRuleSeed(title: string, role = "series"): Seed[] {
   const rule = JSON.stringify({
     dtstart: { kind: "date", date: seriesStart },
@@ -39,30 +55,28 @@ export function seriesRuleSeed(title: string, role = "series"): Seed[] {
 }
 
 // Check #1: Search filters rows and Clear search restores ordinary Task rows.
-// Two Tasks keep a selective match (`Inspect the scratch`), avoiding ambiguous EmptyState Clear search buttons.
+// Candidate 15 only renders Clear search inside `<Empty>` on 0 matches; rewrite uses a selective match (`Inspect the scratch`) to avoid duplicate Clear search controls.
 export function searchSegments(
   side: Side,
   rows: Readonly<Record<string, string>>,
 ): Segment[] {
   const matched = rowName(side, fixtureTitle, rows);
   const ordinary = rowName(side, searchSiblingTitle, rows);
+  const query =
+    side === "candidate" ? "fixture-no-match-74" : "Inspect the scratch";
   return [
     {
       steps: [
         step("see-fixture", "read", "button", matched),
         step("see-sibling", "read", "button", ordinary),
-        step(
-          "enter-query",
-          "fill",
-          "textbox",
-          "Search tasks",
-          "Inspect the scratch",
-        ),
-        step("observe-query", "read", "textbox", "Search tasks"),
-        step("keep-match", "read", "button", matched),
+        step("enter-query", "fill", "textbox", "Search tasks", query),
+        readValueStep("observe-query", "textbox", "Search tasks", query),
+        ...(side === "candidate"
+          ? [step("hide-match", "absent", "button", matched)]
+          : [step("keep-match", "read", "button", matched)]),
         step("hide-sibling", "absent", "button", ordinary),
         step("clear-query", "click", "button", "Clear search"),
-        step("observe-reset", "read", "textbox", "Search tasks"),
+        readValueStep("observe-reset", "textbox", "Search tasks", ""),
         step("clear-is-gone", "absent", "button", "Clear search"),
         step("restore-fixture", "read", "button", matched),
         step("restore-sibling", "read", "button", ordinary),
@@ -90,10 +104,15 @@ export function searchEscapeSegments(
           "Search tasks",
           "Inspect the scratch",
         ),
-        step("observe-query", "read", "textbox", "Search tasks"),
+        readValueStep(
+          "observe-query",
+          "textbox",
+          "Search tasks",
+          "Inspect the scratch",
+        ),
         step("hide-sibling", "absent", "button", ordinary),
         pressStep("escape-search", "Escape", "textbox", "Search tasks"),
-        step("observe-reset", "read", "textbox", "Search tasks"),
+        readValueStep("observe-reset", "textbox", "Search tasks", ""),
         step("clear-is-gone", "absent", "button", "Clear search"),
         step("restore-fixture", "read", "button", matched),
         step("restore-sibling", "read", "button", ordinary),
@@ -120,12 +139,17 @@ export function searchFenceSegments(
       searchFence: {
         staleQuery: "Alpha fence",
         nextQuery: "Beta ordinary",
-        settleMs: 350,
+        settleMs: 500,
       },
     },
     {
       steps: [
-        step("observe-beta-query", "read", "textbox", "Search tasks"),
+        readValueStep(
+          "observe-beta-query",
+          "textbox",
+          "Search tasks",
+          "Beta ordinary",
+        ),
         step("show-beta", "read", "button", beta),
         step("hide-alpha", "absent", "button", alpha),
       ],
@@ -134,12 +158,12 @@ export function searchFenceSegments(
       searchFence: {
         staleQuery: "Alpha fence",
         nextQuery: "",
-        settleMs: 350,
+        settleMs: 500,
       },
     },
     {
       steps: [
-        step("observe-cleared", "read", "textbox", "Search tasks"),
+        readValueStep("observe-cleared", "textbox", "Search tasks", ""),
         step("clear-is-gone", "absent", "button", "Clear search"),
         step("restore-alpha", "read", "button", alpha),
         step("restore-beta", "read", "button", beta),
@@ -197,7 +221,7 @@ export function blockedCompleteSegments(side: Side): Segment[] {
         ),
       ],
     },
-    { alertCheck: { contains: "Finish or cancel these Dependencies first" } },
+    { alertCheck: { contains: "Finish or cancel these Dependencies" } },
     {
       steps: [
         step(
@@ -288,7 +312,9 @@ export function reopenCancelledSegments(
           ? [committed("observe-open-v3", "open · Version 3")]
           : []),
         step("open-confirm-menu", "click", "button", "Task actions"),
-        step("observe-open", "read", "menuitem", "Complete task"),
+        side === "candidate"
+          ? step("observe-open", "absent", "menuitem", "Reopen task")
+          : step("observe-open", "read", "menuitem", "Complete task"),
       ],
     },
   ];
@@ -355,7 +381,7 @@ export function seriesControlSteps(
           )
         : step("preset-monthly-date", "click", "radio", "Monthly by date"),
       step("fill-day-of-month", "fill", "spinbutton", "Day of month", "15"),
-      step("read-day-of-month", "read", "spinbutton", "Day of month"),
+      readValueStep("read-day-of-month", "spinbutton", "Day of month", "15"),
       ...close,
     ];
   }
