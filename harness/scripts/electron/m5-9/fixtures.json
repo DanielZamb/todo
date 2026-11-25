@@ -1,0 +1,19 @@
+{
+  "ordinary": {
+    "tasks": 40,
+    "projectCount": 4,
+    "tagCount": 8,
+    "graphChainLength": 4
+  },
+  "large": {
+    "tasks": 480,
+    "projectCount": 12,
+    "tagCount": 24,
+    "graphChainLength": 5
+  },
+  "budgets": {
+    "median_ms": 20,
+    "p99_ms": 300
+  },
+  "recipe": "Wave 1 anchors for Spotlight (due today, energy 5, blocker unblocking 2 open leaves), Series (daily anchor), Dependency Dialog (root with initial anchor plus non-hex Wave Dep Candidate), and Dependency Graph chain (4 ordinary / 5 large nodes), padded with cycle fillers matching M4-9 distribution."
+}

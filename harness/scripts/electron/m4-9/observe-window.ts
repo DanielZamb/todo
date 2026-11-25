@@ -6,11 +6,13 @@ import {
 } from "../../../src/electron/chromium.ts";
 import { evaluate } from "../rewrite-history-observation.ts";
 
+const axValue = Schema.Struct({ value: Schema.optionalKey(Schema.Json) });
 const axNamedNode = Schema.decodeUnknownSync(
   Schema.Struct({
     nodes: Schema.Array(
       Schema.Struct({
         ignored: Schema.Boolean,
+        name: Schema.optionalKey(axValue),
         backendDOMNodeId: Schema.optionalKey(Schema.Int),
       }),
     ),
@@ -22,6 +24,11 @@ const documentNode = Schema.decodeUnknownSync(
   }),
 );
 const domNode = Schema.decodeUnknownSync(Schema.Struct({ nodeId: Schema.Int }));
+const describedNode = Schema.decodeUnknownSync(
+  Schema.Struct({
+    node: Schema.Struct({ backendDOMNodeId: Schema.Int }),
+  }),
+);
 const enter = { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 };
 export const interactions = {
   open: "task.selection.pointer",
@@ -32,6 +39,15 @@ export const interactions = {
   query: "search",
   back: "closeInspector",
 } as const;
+
+export function matchesNamePrefix(actual: string, prefix: string): boolean {
+  return (
+    actual === prefix ||
+    actual.startsWith(`${prefix} `) ||
+    actual.startsWith(`${prefix} ·`) ||
+    actual.startsWith(`${prefix},`)
+  );
+}
 
 export async function observeWindow(
   send: ChromiumCommands,
@@ -82,11 +98,66 @@ export async function observeWindow(
     );
     return fullNode;
   }
+
+  async function findPrefix(role: string, prefix: string, scope?: string) {
+    const nodeId = scope
+      ? domNode(
+          await command(
+            "DOM.querySelector",
+            { nodeId: root.nodeId, selector: scope },
+            signal,
+          ),
+        ).nodeId
+      : root.nodeId;
+    if (!nodeId) throw new Error(`Missing AX search region ${scope}`);
+    const { nodes } = axNamedNode(
+      await command("Accessibility.queryAXTree", { nodeId, role }, signal),
+    );
+    const matches = nodes.filter(
+      ({ ignored, name, backendDOMNodeId }) =>
+        !ignored &&
+        backendDOMNodeId !== undefined &&
+        typeof name?.value === "string" &&
+        matchesNamePrefix(name.value, prefix),
+    );
+    const scopedNode = matches[0]?.backendDOMNodeId;
+    if (matches.length === 1 && scopedNode !== undefined) return scopedNode;
+    const fullMatches = (await browser.elements(signal)).filter(
+      (element) =>
+        element.role === role &&
+        matchesNamePrefix(element.name, prefix) &&
+        element.node !== undefined,
+    );
+    const fullNode = fullMatches[0]?.node;
+    assert.ok(
+      fullMatches.length === 1 && fullNode !== undefined,
+      `Expected one ${role} starting with "${prefix}": scoped ${matches.length}, full ${fullMatches.length}`,
+    );
+    return fullNode;
+  }
+
   return {
     query,
     elements: () => browser.elements(signal),
     async click(role: string, name: string, scope?: string) {
       await browser.click(await find(role, name, scope), signal);
+    },
+    async clickPrefix(role: string, prefix: string, scope?: string) {
+      await browser.click(await findPrefix(role, prefix, scope), signal);
+    },
+    async clickSelector(selector: string) {
+      const { nodeId } = domNode(
+        await command(
+          "DOM.querySelector",
+          { nodeId: root.nodeId, selector },
+          signal,
+        ),
+      );
+      if (!nodeId) throw new Error(`Missing DOM selector ${selector}`);
+      const { node } = describedNode(
+        await command("DOM.describeNode", { nodeId }, signal),
+      );
+      await browser.click(node.backendDOMNodeId, signal);
     },
     async fill(name: string, text: string, scope?: string) {
       await browser.fill(await find("textbox", name, scope), text, signal);
@@ -123,18 +194,25 @@ export async function observeWindow(
             });
           }, { capture: true });
         }
+        const waitForEnd = predicate => {
+          const existing = events.find(predicate);
+          if (existing) return existing;
+          return new Promise(resolve => {
+            const finish = value => { clearTimeout(timer); onEvent = undefined; resolve(value); };
+            const timer = setTimeout(() => finish(null), 3500);
+            onEvent = event => { if (predicate(event)) finish(event); };
+          });
+        };
         window.m49 = {
           events, input,
           wait(subtype, after) {
-            const isEnd = event => event.sequence > after &&
-              event.category.subtype === subtype && event.name === "ui.action.ended";
-            const existing = events.find(isEnd);
-            if (existing) return existing;
-            return new Promise(resolve => {
-              const finish = value => { clearTimeout(timer); onEvent = undefined; resolve(value); };
-              const timer = setTimeout(() => finish(null), 3500);
-              onEvent = event => { if (isEnd(event)) finish(event); };
-            });
+            return waitForEnd(event => event.sequence > after &&
+              event.category.subtype === subtype && event.name === "ui.action.ended");
+          },
+          waitCategory(inventoryId, subtype, after) {
+            return waitForEnd(event => event.sequence > after &&
+              event.category.inventory_id === inventoryId &&
+              event.category.subtype === subtype && event.name === "ui.action.ended");
           }
         };
         return { width: innerWidth, height: innerHeight, scale: devicePixelRatio,
@@ -147,6 +225,22 @@ export async function observeWindow(
         "Runtime.evaluate",
         {
           expression: `window.m49.wait(${JSON.stringify(subtype)}, ${after})`,
+          returnByValue: true,
+          awaitPromise: true,
+        },
+        signal,
+      );
+      return Schema.decodeUnknownSync(
+        Schema.Struct({
+          result: Schema.Struct({ value: Schema.Json }),
+        }),
+      )(reply).result.value;
+    },
+    async waitCategory(inventoryId: string, subtype: string, after: number) {
+      const reply = await command(
+        "Runtime.evaluate",
+        {
+          expression: `window.m49.waitCategory(${JSON.stringify(inventoryId)}, ${JSON.stringify(subtype)}, ${after})`,
           returnByValue: true,
           awaitPromise: true,
         },
@@ -180,14 +274,14 @@ export const listExpression = `(() => {
     busy: region?.getAttribute("aria-busy") ?? null,
     alert: region?.querySelector('[role="alert"]')?.textContent ?? null,
     rows: Array.from(region?.querySelectorAll(".task-row") ?? [], row => {
-      const closedLabel = row.querySelector(".task-row-meta .sr-only")?.textContent?.trim();
+      const statusText = row.querySelector(".task-row-meta .task-status")?.textContent?.trim();
       return {
         id: row.querySelector(".task-row-identity code").textContent,
         title: row.querySelector(".task-open").getAttribute("aria-label").slice(5),
         status:
-          closedLabel === "Completed"
+          statusText === "done"
             ? "done"
-            : closedLabel === "Cancelled"
+            : statusText === "cancelled"
               ? "cancelled"
               : "open",
       };
