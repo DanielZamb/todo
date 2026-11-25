@@ -14,13 +14,12 @@ function collectTaskSnapshotsAtVersions(
     const event = entry.event as Record<string, unknown> | undefined;
     if (!event) continue;
     for (const key of ["task", "before", "after"]) {
-      const snap = event[key] as { version?: unknown } | undefined;
-      if (
-        snap &&
-        typeof snap.version === "number" &&
-        Number.isInteger(snap.version)
-      ) {
-        versions.push(snap.version);
+      const snap = event[key] as
+        | { version?: unknown; row_version?: unknown }
+        | undefined;
+      const ver = snap?.version ?? snap?.row_version;
+      if (typeof ver === "number" && Number.isInteger(ver)) {
+        versions.push(ver);
       }
     }
   }
@@ -33,7 +32,7 @@ function schemaContainsVersionField(schemaNode: unknown): boolean {
   }
   if (schemaNode !== null && typeof schemaNode === "object") {
     const obj = schemaNode as Record<string, unknown>;
-    if (obj.version !== undefined) return true;
+    if (obj.version !== undefined || obj.row_version !== undefined) return true;
     for (const value of Object.values(obj)) {
       if (schemaContainsVersionField(value)) return true;
     }

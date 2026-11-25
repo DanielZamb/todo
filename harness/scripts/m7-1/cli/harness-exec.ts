@@ -241,6 +241,23 @@ export async function withCliPairSession<T>(
         `${side} init failed: ${initRes.stderr} / ${initRes.stdout}`,
       );
 
+      const loginRes = await runCli(
+        [
+          "login",
+          "--profile",
+          profileName,
+          "--password-stdin",
+          "--format",
+          "json",
+        ],
+        { stdin: `${passphrase}\n`, includeServerFlag: false },
+      );
+      assert.equal(
+        loginRes.exitCode,
+        0,
+        `${side} login failed: ${loginRes.stderr} / ${loginRes.stdout}`,
+      );
+
       return {
         server,
         runner: {

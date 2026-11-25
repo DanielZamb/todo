@@ -56,16 +56,20 @@ async function seedPairTask(
     );
   }
   const cTask = (
-    parseJsonStdout(c) as { task: { id: string; version: number } }
+    parseJsonStdout(c) as {
+      task: { id: string; version?: number; row_version?: number };
+    }
   ).task;
   const rTask = (
-    parseJsonStdout(r) as { task: { id: string; version: number } }
+    parseJsonStdout(r) as {
+      task: { id: string; version?: number; row_version?: number };
+    }
   ).task;
   return {
     candidateId: cTask.id,
-    candidateVersion: cTask.version,
+    candidateVersion: cTask.version ?? cTask.row_version ?? 1,
     rewriteId: rTask.id,
-    rewriteVersion: rTask.version,
+    rewriteVersion: rTask.version ?? rTask.row_version ?? 1,
   };
 }
 
