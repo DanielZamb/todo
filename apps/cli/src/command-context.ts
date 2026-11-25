@@ -1,5 +1,4 @@
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
 import {
   createManagedServer,
   type ManagedServer,
@@ -13,7 +12,11 @@ import { readConfig } from "./config.ts";
 import { nodeManagedServerPorts } from "./managed-server-ports.ts";
 import type { CliFailure } from "./output.ts";
 import { withGuide } from "./reference.ts";
-import { localServer, resolveDatabase } from "./server-host.ts";
+import {
+  localServer,
+  resolveDatabase,
+  resolveSiblingServer,
+} from "./server-host.ts";
 import { sessionFile } from "./session-files.ts";
 import type { cliTrace } from "./trace.ts";
 
@@ -48,6 +51,7 @@ export type CommandHost = {
 export function createManagedServerTarget(
   home: string,
   label?: string,
+  execPath: string = process.execPath,
 ): ManagedServerTarget {
   return {
     home,
@@ -55,7 +59,7 @@ export function createManagedServerTarget(
     server: createManagedServer(
       nodeManagedServerPorts({
         home,
-        bundled: join(dirname(process.execPath), "todo-server"),
+        bundled: resolveSiblingServer(execPath),
         environment: process.env,
       }),
       label === undefined ? {} : { label },

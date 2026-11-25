@@ -1,5 +1,5 @@
 import { Database } from "bun:sqlite";
-import { statSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Schema } from "effect";
 import sqlite from "../../../../vendor/sqlite/manifest.json";
@@ -10,9 +10,26 @@ let verifiedEngine: Readonly<EngineIdentity> | undefined;
 /** The Engine's file name: it must sit in the same folder as the server binary. */
 export const engineSidecarName = "libtodo-sqlite3.dylib";
 
+/**
+ * Resolves the canonical directory holding `execPath` so symlinked binaries still
+ * find sibling artifacts beside the real executable, falling back safely if missing.
+ */
+export function resolveExecutableDir(execPath: string): string {
+  try {
+    return dirname(realpathSync(execPath));
+  } catch {
+    return dirname(execPath);
+  }
+}
+
+/** Returns the expected path to `libtodo-sqlite3.dylib` beside the resolved `execPath`. */
+export function engineSidecarPath(execPath: string): string {
+  return join(resolveExecutableDir(execPath), engineSidecarName);
+}
+
 export function loadPackagedEngine(): Readonly<EngineIdentity> {
   if (verifiedEngine) return verifiedEngine;
-  const path = join(dirname(process.execPath), engineSidecarName);
+  const path = engineSidecarPath(process.execPath);
   if (!statSync(path, { throwIfNoEntry: false })?.isFile()) {
     throw new Error(
       `SQLite Engine sidecar must be a file beside the server: ${path}`,

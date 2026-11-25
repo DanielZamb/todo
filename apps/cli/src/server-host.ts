@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import {
   ClientFailure,
@@ -9,6 +10,23 @@ import {
   serverRequired,
 } from "@todo/client-core";
 import { unixExchange } from "./unix-exchange.ts";
+
+/**
+ * Resolves the canonical directory holding `execPath` so symlinked CLI executables
+ * locate their sibling `todo-server`, falling back safely when unresolvable.
+ */
+export function resolveExecutableDir(execPath: string): string {
+  try {
+    return dirname(realpathSync(execPath));
+  } catch {
+    return dirname(execPath);
+  }
+}
+
+/** Resolves the sibling `todo-server` binary path beside the canonical executable. */
+export function resolveSiblingServer(execPath: string): string {
+  return join(resolveExecutableDir(execPath), "todo-server");
+}
 
 export function resolveDatabase(
   db: string | undefined,
@@ -36,7 +54,7 @@ export function siblingServer(
 ): StartServer {
   return async (signal) => {
     signal.throwIfAborted();
-    const child = spawn(join(dirname(executable), "todo-server"), [], {
+    const child = spawn(resolveSiblingServer(executable), [], {
       detached: true,
       env: {
         HOME: env.HOME,
