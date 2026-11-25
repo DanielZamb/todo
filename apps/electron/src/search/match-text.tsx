@@ -1,5 +1,5 @@
 import type { TaskQueryRow } from "@todo/client-core";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 
 type Match = NonNullable<TaskQueryRow["search_matches"]>[number];
 
@@ -14,19 +14,21 @@ export function MatchText({
   matches: TaskQueryRow["search_matches"];
   startAt?: number;
 }) {
-  let offset = startAt;
-  const parts = matches
-    ?.filter((range) => range.field === field)
-    .map(({ start, end }) => {
-      const prefix = text.slice(offset, start);
-      offset = end;
-      return (
-        <Fragment key={start}>
-          {prefix}
-          <mark className="task-search-match">{text.slice(start, end)}</mark>
-        </Fragment>
-      );
-    });
+  let offset = Math.max(0, Math.min(startAt, text.length));
+  const parts: ReactNode[] = [];
+  for (const range of matches ?? []) {
+    if (range.field !== field) continue;
+    const start = Math.max(offset, Math.min(range.start, text.length));
+    const end = Math.max(start, Math.min(range.end, text.length));
+    if (end <= start) continue;
+    parts.push(
+      <Fragment key={`${start}-${end}`}>
+        {text.slice(offset, start)}
+        <mark className="task-search-match">{text.slice(start, end)}</mark>
+      </Fragment>,
+    );
+    offset = end;
+  }
   return (
     <>
       {parts}

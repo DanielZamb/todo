@@ -1,4 +1,8 @@
-import type { ProfileSnapshot, TaskQueryRow } from "@todo/client-core";
+import {
+  ClientFailure,
+  type ProfileSnapshot,
+  type TaskQueryRow,
+} from "@todo/client-core";
 import {
   type MutableRefObject,
   useCallback,
@@ -109,10 +113,12 @@ export function useDependencySearch({
 
     const shouldObserveSearch = query.trim().length > 0 || hasSearched.current;
     if (query.trim().length > 0) hasSearched.current = true;
+    const life = new AbortController();
     let activeInteraction: ShellInteraction | undefined;
 
     const run = setTimeout(
       () => {
+        if (!current || life.signal.aborted) return;
         activeInteraction = shouldObserveSearch
           ? taskInteraction(
               profiler,
@@ -126,35 +132,57 @@ export function useDependencySearch({
             view: { kind: "list" },
             ...(query ? { input: { kind: "text", text: query } } : {}),
           },
-          activeInteraction?.request() ?? {},
+          {
+            ...(activeInteraction?.request(life.signal) ?? {}),
+            signal: life.signal,
+            lane: "dependency-search",
+          },
         );
         if (!result) {
           activeInteraction?.end("superseded");
           activeInteraction = undefined;
           return;
         }
-        void result.then((answer) => {
-          if (!current) {
-            activeInteraction?.end("superseded");
+        void result.then(
+          (answer) => {
+            if (!current || life.signal.aborted) {
+              activeInteraction?.end("superseded");
+              activeInteraction = undefined;
+              return;
+            }
+            const finished = activeInteraction;
             activeInteraction = undefined;
-            return;
-          }
-          const finished = activeInteraction;
-          activeInteraction = undefined;
-          if (answer.kind === "list") {
-            const projected = projectDrawnCandidates(answer.tasks, drawn);
-            setCandidates(projected.tasks);
-            setMatches(projected.matches);
-            setSearchFailure(undefined);
-            queueReceipt(finished, "completed");
-          } else if (answer.kind === "too_broad") {
-            setSearchFailure(answer.error.message);
-            queueReceipt(finished, "failed");
-          } else {
+            if (answer.kind === "list") {
+              const projected = projectDrawnCandidates(answer.tasks, drawn);
+              setCandidates(projected.tasks);
+              setMatches(projected.matches);
+              setSearchFailure(undefined);
+              queueReceipt(finished, "completed");
+            } else if (answer.kind === "too_broad") {
+              setSearchFailure(answer.error.message);
+              queueReceipt(finished, "failed");
+            } else {
+              setSearchFailure("Couldn't search Tasks. Try again.");
+              queueReceipt(finished, "failed");
+            }
+          },
+          (error: unknown) => {
+            if (
+              !current ||
+              life.signal.aborted ||
+              (error instanceof ClientFailure &&
+                (error.code === "cancelled" || error.code === "stale_scope"))
+            ) {
+              activeInteraction?.end("superseded");
+              activeInteraction = undefined;
+              return;
+            }
+            const finished = activeInteraction;
+            activeInteraction = undefined;
             setSearchFailure("Couldn't search Tasks. Try again.");
             queueReceipt(finished, "failed");
-          }
-        });
+          },
+        );
       },
       query ? 250 : 0,
     );
@@ -162,6 +190,7 @@ export function useDependencySearch({
     return () => {
       current = false;
       clearTimeout(run);
+      life.abort();
       activeInteraction?.end("superseded");
       receipt.current?.interaction.end("superseded");
       receipt.current = null;

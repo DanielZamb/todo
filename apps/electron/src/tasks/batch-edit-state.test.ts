@@ -532,5 +532,90 @@ it("computes deterministic quickDueDates from todayDay, excludes Keep as is in F
     const merged = mergeStepReports(previewReport, step1Report, false);
     expect(merged.dry_run).toBe(false);
     expect(merged.items).toHaveLength(1);
+
+    // P2-4: Step 1 dry-run rejection stays sticky across step 2 preview
+    const dryStep1Rejected: BatchEditReport = {
+      generated_at: at as BatchEditReport["generated_at"],
+      dry_run: true,
+      items: [{ ...conflictRow, task_id: task2.id }],
+      totals: { updated: 0, rejected: 1 },
+    };
+    expect(
+      advanceBatchItems(multiReq.requests, 1, dryStep1Rejected, true),
+    ).toEqual({
+      ...multiReq.requests[1],
+      items: [{ task_id: task1.id, from_version: 2 }],
+      dry_run: true,
+    });
+    const dryStep2UpdatedAll: BatchEditReport = {
+      generated_at: at as BatchEditReport["generated_at"],
+      dry_run: true,
+      items: [
+        {
+          task_id: task1.id,
+          from_version: Task.fields.version.make(2),
+          current_version: Task.fields.version.make(2),
+          outcome: "updated",
+        },
+        {
+          task_id: task2.id,
+          from_version: Task.fields.version.make(5),
+          current_version: Task.fields.version.make(5),
+          outcome: "updated",
+        },
+      ],
+      totals: { updated: 2, rejected: 0 },
+    };
+    const mergedDry = mergeStepReports(
+      dryStep1Rejected,
+      dryStep2UpdatedAll,
+      true,
+    );
+    expect(mergedDry.totals).toEqual({ updated: 1, rejected: 1 });
+    expect(batchRowsById(mergedDry).get(task2.id)?.outcome).toBe("rejected");
+
+    // P2-4: Step 2 non-dry-run failure annotates that earlier step changes already committed
+    const step1UpdatedOnly: BatchEditReport = {
+      generated_at: at as BatchEditReport["generated_at"],
+      dry_run: false,
+      items: [
+        {
+          task_id: task1.id,
+          from_version: Task.fields.version.make(2),
+          current_version: Task.fields.version.make(3),
+          outcome: "updated",
+        },
+      ],
+      totals: { updated: 1, rejected: 0 },
+    };
+    const applyStep2Failed: BatchEditReport = {
+      generated_at: at as BatchEditReport["generated_at"],
+      dry_run: false,
+      items: [
+        {
+          task_id: task1.id,
+          from_version: Task.fields.version.make(3),
+          current_version: Task.fields.version.make(9),
+          outcome: "rejected",
+          error: {
+            ...conflictRow.error,
+            message: "Conflict on step 2",
+          },
+        },
+      ],
+      totals: { updated: 0, rejected: 1 },
+    };
+    const mergedPartialApply = mergeStepReports(
+      step1UpdatedOnly,
+      applyStep2Failed,
+      false,
+    );
+    const step1FailRow = batchRowsById(mergedPartialApply).get(task1.id);
+    expect(step1FailRow?.outcome).toBe("rejected");
+    if (step1FailRow?.outcome === "rejected") {
+      expect(step1FailRow.error.message).toContain(
+        "Earlier field changes saved; later step failed:",
+      );
+    }
   }
 });

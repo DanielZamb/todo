@@ -1,4 +1,8 @@
-import { ClientFailure, type ProfileSnapshot } from "@todo/client-core";
+import {
+  ClientFailure,
+  type ProfileSnapshot,
+  type ProfileSync,
+} from "@todo/client-core";
 import type { InteractionCategory } from "@todo/profiler";
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import { wideWindowWidth } from "../../desktop/bridge.ts";
@@ -8,7 +12,7 @@ import {
   type ShellInteraction,
   type ShellProfiler,
 } from "../shell/interaction.ts";
-import { sessionError } from "./connection.ts";
+import { rejectedCredential, sessionError } from "./connection.ts";
 import {
   canSettleHistory,
   type History,
@@ -219,6 +223,45 @@ export async function readInitialStoredSession(
   const saved = await readCredential();
   signal.throwIfAborted();
   return saved === null ? null : { value: saved, stored: true };
+}
+
+/** Builds the signed-out failure view when removing a stored credential fails. */
+export function clearLocalFailureView(): View {
+  return {
+    kind: "signedOut",
+    error: "Could not remove the saved credential. Retry sign-out.",
+    clearRequired: true,
+  };
+}
+
+/** Returns true when an external sign-out notice finds no active session state. */
+export function isExternalSignOutNoop(
+  view: View,
+  hasActiveState: boolean,
+): boolean {
+  return view.kind === "signedOut" && !hasActiveState;
+}
+
+/** Subscribes a ProfileSync instance and forwards terminal rejections or failures while active. */
+export function attachSyncLifecycle(
+  sync: ProfileSync,
+  update: () => void,
+  isActive: () => boolean,
+  onRejected: () => Promise<void>,
+  onFailure: (error: unknown) => void,
+): () => void {
+  const offStore = sync.subscribe(update);
+  const offConn = sync.subscribeConnection?.(update);
+  if (sync.getSnapshot()) update();
+  void sync.done.catch(async (error: unknown) => {
+    if (!isActive()) return;
+    if (rejectedCredential(error)) await onRejected();
+    else onFailure(error);
+  });
+  return () => {
+    offStore();
+    offConn?.();
+  };
 }
 
 /** Returns the active selection ID if connected with a session and matching profile entry. */

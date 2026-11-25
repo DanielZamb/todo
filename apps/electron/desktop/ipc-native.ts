@@ -1,5 +1,5 @@
 import type { WebContents } from "electron";
-import { channels } from "./bridge.ts";
+import { channels, type HttpExchange } from "./bridge.ts";
 import {
   type ClipboardImagePayload,
   validateMermaidCopy,
@@ -16,6 +16,7 @@ import {
   type DiagnosticsWindowBridgeHost,
   validateDesktopAppearance,
 } from "./diagnostics-window.ts";
+import type { desktopTransport } from "./endpoint.ts";
 import type { SettingsWindowBridgeHost } from "./settings-window.ts";
 import {
   type TrayComposerBridgeHost,
@@ -276,5 +277,70 @@ export function installDiagnosticsAndNativeBridge({
   return () => {
     for (const cleanup of cleanups) cleanup();
     cleanups.length = 0;
+  };
+}
+
+/** Installs owned HTTP/SSE exchange IPC handlers and returns a frame-close canceller. */
+export function installHttpBridge({
+  pipe,
+  handle,
+}: {
+  pipe: ReturnType<typeof desktopTransport>["http"];
+  handle: (channel: string, operation: (value: unknown) => unknown) => void;
+}): () => void {
+  const ownedExchanges = new Map<string, HttpExchange>();
+  handle(channels.httpOpen, async (value) => {
+    const exchange =
+      typeof value === "object" &&
+      value !== null &&
+      "id" in value &&
+      "pin" in value &&
+      typeof value.id === "string" &&
+      typeof value.pin === "string"
+        ? { id: value.id, pin: value.pin }
+        : undefined;
+    if (exchange) ownedExchanges.set(exchange.id, exchange);
+    try {
+      const reply = await pipe.open(value);
+      if (exchange && (reply.kind !== "response" || !reply.streaming)) {
+        ownedExchanges.delete(exchange.id);
+      }
+      return reply;
+    } catch (error) {
+      if (exchange) ownedExchanges.delete(exchange.id);
+      throw error;
+    }
+  });
+  handle(channels.httpRead, async (value) => {
+    const id =
+      typeof value === "object" &&
+      value !== null &&
+      "id" in value &&
+      typeof value.id === "string"
+        ? value.id
+        : undefined;
+    try {
+      const chunk = await pipe.read(value);
+      if (id && chunk === null) ownedExchanges.delete(id);
+      return chunk;
+    } catch (error) {
+      if (id) ownedExchanges.delete(id);
+      throw error;
+    }
+  });
+  handle(channels.httpCancel, (value) => {
+    if (
+      typeof value === "object" &&
+      value !== null &&
+      "id" in value &&
+      typeof value.id === "string"
+    ) {
+      ownedExchanges.delete(value.id);
+    }
+    return pipe.cancel(value);
+  });
+  return () => {
+    for (const exchange of ownedExchanges.values()) pipe.cancel(exchange);
+    ownedExchanges.clear();
   };
 }

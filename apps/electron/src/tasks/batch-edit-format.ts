@@ -345,7 +345,24 @@ export function mergeStepReports(
   if (!previous) return next;
   const byId = new Map<Task["id"], BatchEditRow>();
   for (const row of previous.items) byId.set(row.task_id, row);
-  for (const row of next.items) byId.set(row.task_id, row);
+  for (const row of next.items) {
+    const prior = byId.get(row.task_id);
+    if (dryRun && prior?.outcome === "rejected" && row.outcome === "updated") {
+      continue;
+    }
+    if (!dryRun && prior?.outcome === "updated" && row.outcome === "rejected") {
+      const prefix = "Earlier field changes saved; later step failed: ";
+      const message = row.error.message.startsWith(prefix)
+        ? row.error.message
+        : `${prefix}${row.error.message}`;
+      byId.set(row.task_id, {
+        ...row,
+        error: { ...row.error, message },
+      });
+      continue;
+    }
+    byId.set(row.task_id, row);
+  }
   const items = [...byId.values()];
   const updated = items.filter((row) => row.outcome === "updated").length;
   const rejected = items.length - updated;
@@ -365,7 +382,16 @@ export function advanceBatchItems(
 ): BatchEditRequest | undefined {
   const next = requests[stepIndex];
   if (!next) return undefined;
-  if (dryRun) return next;
+  if (dryRun) {
+    const rejectedIds = new Set(
+      report.items
+        .filter((row) => row.outcome === "rejected")
+        .map((row) => row.task_id),
+    );
+    const items = next.items.filter((item) => !rejectedIds.has(item.task_id));
+    if (items.length === 0) return undefined;
+    return { ...next, items, dry_run: true };
+  }
   const updatedRows = new Map(
     report.items
       .filter((row) => row.outcome === "updated")

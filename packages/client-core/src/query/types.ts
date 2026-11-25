@@ -72,4 +72,6 @@ export type TaskQueryResult =
 export type TaskQueryOptions = RequestOptions & {
   /** Publish inside the current-cut fence. Render endpoints are observed by the host. */
   readonly publish?: (result: TaskQueryResult) => void;
+  /** Independent query cancellation lane (defaults to `"default"`). */
+  readonly lane?: string;
 };

@@ -91,13 +91,22 @@ export function siblingServer(
   };
 }
 
+export function serverSpawnEnv(
+  env: NodeJS.ProcessEnv,
+  home?: string,
+): NodeJS.ProcessEnv {
+  return home === undefined ? env : { ...env, HOME: home };
+}
+
 export function localServer({
   database,
+  home,
   options,
   observe,
   startSpan,
 }: {
   database: string;
+  home?: string;
   options: RequestOptions;
   observe: SpanObserver | undefined;
   startSpan: () => (outcome: "completed" | "failed") => void;
@@ -118,7 +127,7 @@ export function localServer({
       const launch = siblingServer(
         database,
         process.execPath,
-        process.env,
+        serverSpawnEnv(process.env, home),
         (close) => {
           release = close;
         },
