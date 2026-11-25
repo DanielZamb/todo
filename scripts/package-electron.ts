@@ -372,9 +372,15 @@ function verifySignedBundle(
     join(stagedBin, SIDECAR_NAME),
     join(stagedBin, CLI_BINARY_NAME),
   ];
-  verifyDylibOtool(dylib);
-  verifyBinaryOtool(srv, "todo-server");
-  verifyBinaryOtool(cli, "todo");
+  verifyDylibOtool(runCmd("/usr/bin/otool", ["-L", dylib], repo), SIDECAR_NAME);
+  verifyBinaryOtool(
+    runCmd("/usr/bin/otool", ["-L", srv], repo),
+    SERVER_BINARY_NAME,
+  );
+  verifyBinaryOtool(
+    runCmd("/usr/bin/otool", ["-L", cli], repo),
+    CLI_BINARY_NAME,
+  );
   for (const target of [appPath, srv, cli, dylib])
     runCmd("/usr/bin/codesign", buildCodesignVerifyArgs(target), repo);
   const vHome = join(scratchPath, "verify-home");

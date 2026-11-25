@@ -431,4 +431,20 @@ describe("M7-5 Part B Electron packaging helpers (port-free)", () => {
       scratch.remove();
     }
   });
+
+  it("passes /usr/bin/otool -L stdout rather than binary file paths into otool verifiers", () => {
+    const entrypointSource = readFileSync(
+      join(REPO_ROOT, "scripts", "package-electron.ts"),
+      "utf8",
+    );
+    expect(entrypointSource).toContain(
+      'runCmd("/usr/bin/otool", ["-L", dylib], repo)',
+    );
+    expect(entrypointSource).toContain(
+      'runCmd("/usr/bin/otool", ["-L", srv], repo)',
+    );
+    expect(entrypointSource).toContain(
+      'runCmd("/usr/bin/otool", ["-L", cli], repo)',
+    );
+  });
 });
