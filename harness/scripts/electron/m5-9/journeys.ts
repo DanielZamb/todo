@@ -155,7 +155,19 @@ export async function runWave1Iteration(
     return Boolean(modal?.open);
   }, "Filter dialog did not open");
   await win.click("button", "Show all filters", s.filterDialog);
+  await waitForCondition(async () => {
+    const modal = (await win.query(filterDialogExpression)) as {
+      showingAll: boolean;
+    } | null;
+    return Boolean(modal?.showingAll);
+  }, "Filter dialog did not show all filters");
   await win.clickPrefix("button", "More filters", s.filterDialog);
+  await waitForCondition(async () => {
+    const modal = (await win.query(filterDialogExpression)) as {
+      moreExpanded: boolean;
+    } | null;
+    return Boolean(modal?.moreExpanded);
+  }, "Filter dialog did not expand More filters");
   await interactCategory("filter-modal", sample, w.tagFilter, () =>
     win.click("button", `#${fixture.filterTag}`, s.filterDialog),
   );
