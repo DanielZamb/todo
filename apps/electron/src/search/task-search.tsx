@@ -278,12 +278,13 @@ function ProfileTaskSearch({
     setEdit(undefined);
     controller.focus();
   }
-  function clearSearchText(event: Event) {
+  function clearSearchText(event: Event, deferFocus = false) {
     const applied = commitChips(value);
     controller.setValue(applied ? searchInput(applied).chips : draft.chips, {
       event,
     });
-    controller.focus();
+    if (deferFocus) queueMicrotask(() => controller.focus());
+    else controller.focus();
   }
 
   function applyFilters(filters: readonly Token[], event: Event) {
@@ -410,7 +411,7 @@ function ProfileTaskSearch({
               className="shell-control task-search-clear"
               aria-label="Clear search"
               title="Clear search"
-              onClick={(event) => clearSearchText(event.nativeEvent)}
+              onClick={(event) => clearSearchText(event.nativeEvent, true)}
             >
               ×
             </Button>
@@ -437,7 +438,7 @@ function ProfileTaskSearch({
           className="shell-control task-clear-filters"
           onClick={(event) => {
             applyFilters([], event.nativeEvent);
-            controller.focus();
+            queueMicrotask(() => controller.focus());
           }}
         >
           <Icon name="close" />
@@ -500,10 +501,10 @@ function ProfileTaskSearch({
               ctaVariant={displayedHasText ? "solid" : "outline"}
               compact={compact}
               onAction={(event) => {
-                if (displayedHasText) clearSearchText(event);
+                if (displayedHasText) clearSearchText(event, true);
                 else {
                   applyFilters([], event);
-                  controller.focus();
+                  queueMicrotask(() => controller.focus());
                 }
               }}
             />

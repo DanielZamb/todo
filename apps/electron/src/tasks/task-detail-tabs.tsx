@@ -1,7 +1,7 @@
 import { type Task as ContractTask, taskDisplayFields } from "@todo/contract";
 import { Button } from "@ui-sdk/react/button";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
-import type { Ref } from "react";
+import { memo, type Ref } from "react";
 import type { DesktopBridge } from "../../desktop/bridge.ts";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
@@ -15,7 +15,7 @@ import {
 import { DependencySummary, type OpenGraph } from "./dependency-summary.tsx";
 import { HistoryPanel } from "./history-panel.tsx";
 import type { HistoryContext } from "./history-record.tsx";
-import { TaskDetailsValue } from "./task-details-values.tsx";
+import { sameEditing, TaskDetailsValue } from "./task-details-values.tsx";
 import type { HistoryRevertControl } from "./use-history-revert.ts";
 import type { History } from "./use-task-history.ts";
 import "./task-detail-tabs.css";
@@ -67,19 +67,7 @@ export type HistoryTab = {
 // Attachments, Dependencies with the number of relations, and History. The arrow at the end opens the History view on
 // the History tab and the Dependency graph on the Dependencies tab; it is not on Attachments. The graph is not built
 // yet, so its arrow is drawn disabled with the reason.
-export function TaskDetailTabs({
-  task,
-  catalog,
-  tab,
-  onTab,
-  relations,
-  history,
-  openNeighbour,
-  openGraph,
-  copyText,
-  profiler,
-  dependencyEditing,
-}: {
+type TaskDetailTabsProps = {
   task: Task;
   catalog: Parameters<typeof TaskDetailsValue>[0]["catalog"];
   tab: DetailTab;
@@ -91,7 +79,55 @@ export function TaskDetailTabs({
   copyText: DesktopBridge["copyText"];
   profiler?: ShellProfiler;
   dependencyEditing?: DependencyEditing;
-}) {
+  attachmentsEditing?: DependencyEditing;
+};
+
+function sameDetailTabsProps(
+  prev: TaskDetailTabsProps,
+  next: TaskDetailTabsProps,
+): boolean {
+  if (
+    prev.task !== next.task ||
+    prev.catalog !== next.catalog ||
+    prev.tab !== next.tab ||
+    prev.relations !== next.relations ||
+    prev.history.allowed !== next.history.allowed ||
+    prev.history.entries !== next.history.entries ||
+    prev.history.context !== next.history.context ||
+    prev.history.viewOpen !== next.history.viewOpen ||
+    prev.history.revert !== next.history.revert ||
+    prev.copyText !== next.copyText ||
+    prev.profiler !== next.profiler ||
+    Boolean(prev.openGraph) !== Boolean(next.openGraph)
+  ) {
+    return false;
+  }
+  if (next.tab === "attachments") {
+    return sameEditing(
+      prev.attachmentsEditing ?? prev.dependencyEditing,
+      next.attachmentsEditing ?? next.dependencyEditing,
+    );
+  }
+  if (next.tab === "dependencies") {
+    return sameEditing(prev.dependencyEditing, next.dependencyEditing);
+  }
+  return true;
+}
+
+export const TaskDetailTabs = memo(function TaskDetailTabs({
+  task,
+  catalog,
+  tab,
+  onTab,
+  relations,
+  history,
+  openNeighbour,
+  openGraph,
+  copyText,
+  profiler,
+  dependencyEditing,
+  attachmentsEditing,
+}: TaskDetailTabsProps) {
   const attached = task.attachments?.length ?? 0;
   const related = relationCount(relations);
   return (
@@ -159,7 +195,7 @@ export function TaskDetailTabs({
               task={task as ContractTask}
               catalog={catalog}
               profiler={profiler}
-              attachments={dependencyEditing}
+              attachments={attachmentsEditing ?? dependencyEditing}
               returnRecurrenceFocus={() => null}
             />
           )}
@@ -188,4 +224,4 @@ export function TaskDetailTabs({
       </TabsPanel>
     </Tabs>
   );
-}
+}, sameDetailTabsProps);

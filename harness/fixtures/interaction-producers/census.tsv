@@ -21,11 +21,11 @@ I06	pasteSearch	claimed	electron.renderer	apps/electron/src/search/task-search.t
 I06	clearSearch	claimed	electron.renderer	apps/electron/src/search/task-search.tsx	pair	-	-	-	-	-
 I06	focusSearch	claimed	electron.renderer	apps/electron/src/search/search-interactions.ts	pair	-	-	-	-	-
 I06	retrySearch	claimed	electron.renderer	apps/electron/src/search/task-search.tsx	pair	-	-	-	-	-
-I07	task.selection.pointer	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	near	inventory_id: "I07", subtype: inputKind(event) === "keyboard" ? "task.selection.keyboard" : "task.selection.pointer",	-	-	-	-
-I07	task.selection.keyboard	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	near	inventory_id: "I07", subtype: inputKind(event) === "keyboard" ? "task.selection.keyboard" : "task.selection.pointer",	-	-	-	-
+I07	task.selection.pointer	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	near	const subtype = inputKind(event) === "keyboard" ? "task.selection.keyboard" : "task.selection.pointer"; recordTask({ inventory_id: "I07", subtype }, event);	-	-	-	-
+I07	task.selection.keyboard	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	near	const subtype = inputKind(event) === "keyboard" ? "task.selection.keyboard" : "task.selection.pointer"; recordTask({ inventory_id: "I07", subtype }, event);	-	-	-	-
 I07	openInspector	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
-I07	closeInspector	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	near	inventory_id: "I07", subtype: compactNow() ? "compactBack" : "closeInspector",	-	-	-	-
-I07	compactBack	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	near	inventory_id: "I07", subtype: compactNow() ? "compactBack" : "closeInspector",	-	-	-	-
+I07	closeInspector	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	near	const subtype = compactNow() ? "compactBack" : "closeInspector"; recordTask({ inventory_id: "I07", subtype }, event);	-	-	-	-
+I07	compactBack	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	near	const subtype = compactNow() ? "compactBack" : "closeInspector"; recordTask({ inventory_id: "I07", subtype }, event);	-	-	-	-
 I08	scrollFrame	claimed	electron.renderer	apps/electron/src/shell/layout-interactions.ts	pair	-	-	-	-	-
 I08	scrollSettled	claimed	electron.renderer	apps/electron/src/shell/layout-interactions.ts	pair	-	-	-	-	-
 I08	resizeFrame	claimed	electron.renderer	apps/electron/src/shell/layout-interactions.ts	pair	-	-	-	-	-
@@ -64,11 +64,11 @@ I11	parseQuickAdd	claimed	electron.renderer	apps/electron/src/tasks/quick-add-in
 I11	removeChip	claimed	electron.renderer	apps/electron/src/tasks/quick-add-interactions.ts	pair	-	-	-	-	-
 I11	adjustQuickAdd	claimed	electron.renderer	apps/electron/src/tasks/quick-add-interactions.ts	pair	-	-	-	-	-
 I11	addAndEdit	claimed	electron.renderer	apps/electron/src/tasks/quick-add-interactions.ts	pair	-	-	-	-	-
-I12	save	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	pair	-	-	-	-	-
+I12	save	claimed	electron.renderer	apps/electron/src/tasks/use-task-editor-actions.ts	pair	-	-	-	-	-
 I12	taskTransition	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
-I12	complete	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	var:action	function transition(action: Transition, event: Event) { setSeriesWriting(false); setAttemptedTransition(action); write.submit( transitionTask(task, action), task.id, { inventory_id: "I12", subtype: action },	packages/contract/src/task/intents.ts	action: Schema.Literals(["complete", "cancel", "reopen"]),	-	-
-I12	cancel	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	var:action	function transition(action: Transition, event: Event) { setSeriesWriting(false); setAttemptedTransition(action); write.submit( transitionTask(task, action), task.id, { inventory_id: "I12", subtype: action },	packages/contract/src/task/intents.ts	action: Schema.Literals(["complete", "cancel", "reopen"]),	-	-
-I12	reopen	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	var:action	function transition(action: Transition, event: Event) { setSeriesWriting(false); setAttemptedTransition(action); write.submit( transitionTask(task, action), task.id, { inventory_id: "I12", subtype: action },	packages/contract/src/task/intents.ts	action: Schema.Literals(["complete", "cancel", "reopen"]),	-	-
+I12	complete	claimed	electron.renderer	apps/electron/src/tasks/use-task-editor-actions.ts	var:action	function transition(action: Transition, event: Event) { setSeriesWriting(false); setAttemptedTransition(action); write.submit( transitionTask(task, action), task.id, { inventory_id: "I12", subtype: action },	packages/contract/src/task/intents.ts	action: Schema.Literals(["complete", "cancel", "reopen"]),	-	-
+I12	cancel	claimed	electron.renderer	apps/electron/src/tasks/use-task-editor-actions.ts	var:action	function transition(action: Transition, event: Event) { setSeriesWriting(false); setAttemptedTransition(action); write.submit( transitionTask(task, action), task.id, { inventory_id: "I12", subtype: action },	packages/contract/src/task/intents.ts	action: Schema.Literals(["complete", "cancel", "reopen"]),	-	-
+I12	reopen	claimed	electron.renderer	apps/electron/src/tasks/use-task-editor-actions.ts	var:action	function transition(action: Transition, event: Event) { setSeriesWriting(false); setAttemptedTransition(action); write.submit( transitionTask(task, action), task.id, { inventory_id: "I12", subtype: action },	packages/contract/src/task/intents.ts	action: Schema.Literals(["complete", "cancel", "reopen"]),	-	-
 I12	snooze	excluded	electron.renderer	-	-	-	-	-	decision:L3-2026-11-24-i12-snooze	docs/units/M6-7-reminders.md Finding F1: candidate 15 has no snooze UI control, CLI verb, or server command; inventing one would add an un-targeted capability outside parity
 I12	saveDates	claimed	electron.renderer	apps/electron/src/tasks/task-editor-field-interactions.ts	pair	-	-	-	-	-
 I13	openMove	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
@@ -92,7 +92,7 @@ I15	revertRefusal	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-in
 I16	openLatest	claimed	electron.renderer	apps/electron/src/tasks/conflict-interactions.ts	pair	-	-	-	-	-
 I16	resolveField	claimed	electron.renderer	apps/electron/src/tasks/conflict-interactions.ts	pair	-	-	-	-	-
 I16	saveResolution	claimed	electron.renderer	apps/electron/src/tasks/conflict-interactions.ts	pair	-	-	-	-	-
-I16	retryAction	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	pair	-	-	-	-	-
+I16	retryAction	claimed	electron.renderer	apps/electron/src/tasks/use-task-editor-actions.ts	pair	-	-	-	-	-
 I16	cancelConflict	claimed	electron.renderer	apps/electron/src/tasks/conflict-interactions.ts	pair	-	-	-	-	-
 I17	openSeries	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
 I17	editRule	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-

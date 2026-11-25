@@ -3,6 +3,7 @@ import {
   CollapsiblePanel,
   CollapsibleTrigger,
 } from "@ui-sdk/react/collapsible";
+import { memo } from "react";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import type { Task, TaskDraft } from "./commands.ts";
@@ -10,20 +11,34 @@ import type { EditField } from "./task-details-values.tsx";
 import { ExternalIdField, SourceField } from "./task-editor-metadata.tsx";
 import "./task-pickers.css";
 
-/** Renders Source and empty-state External ID behind a closed disclosure below tabs. */
-export function TaskExtraMetadata({
-  task,
-  values,
-  locked,
-  profiler,
-  onEdit,
-}: {
+type TaskExtraMetadataProps = {
   readonly task: Task;
   readonly values: TaskDraft;
   readonly locked: boolean;
   readonly profiler?: ShellProfiler;
   readonly onEdit: EditField;
-}) {
+};
+
+function sameExtraMetadataProps(
+  prev: TaskExtraMetadataProps,
+  next: TaskExtraMetadataProps,
+): boolean {
+  return (
+    prev.task === next.task &&
+    prev.values === next.values &&
+    prev.locked === next.locked &&
+    prev.profiler === next.profiler
+  );
+}
+
+/** Renders Source and empty-state External ID behind a closed disclosure below tabs. */
+export const TaskExtraMetadata = memo(function TaskExtraMetadata({
+  task,
+  values,
+  locked,
+  profiler,
+  onEdit,
+}: TaskExtraMetadataProps) {
   const hasExternalId = Boolean(task.external_id || values.external_id);
   const externalValue =
     values.external_id !== undefined ? values.external_id : task.external_id;
@@ -67,4 +82,4 @@ export function TaskExtraMetadata({
       </CollapsiblePanel>
     </Collapsible>
   );
-}
+}, sameExtraMetadataProps);

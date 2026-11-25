@@ -125,6 +125,11 @@ export type {
   TaskQueryRow,
 } from "./query/types.ts";
 export { requestOutcome } from "./request-events.ts";
+export {
+  attachRequestBytes,
+  attachResponseBytes,
+  takeRequestBytes,
+} from "./response-body.ts";
 export { knownRoutes, routeOperation } from "./route-operation.ts";
 export {
   calendarDateOf,

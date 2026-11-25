@@ -1,7 +1,9 @@
 import {
+  attachResponseBytes,
   type HttpHost,
   RequestNotSent,
   type SpanObserver,
+  takeRequestBytes,
 } from "@todo/client-core";
 import { decodeSpanSample, readTraceJoins } from "@todo/profiler";
 import {
@@ -12,7 +14,7 @@ import {
 
 const tooLarge = Symbol("Todo Desktop request body exceeded its IPC limit");
 
-async function requestBody(request: Request) {
+async function readRequestBody(request: Request) {
   if (!request.body) return null;
   const reader = request.body.getReader();
   const cancel = () => {
@@ -55,8 +57,16 @@ export function createDesktopHttpHost(
     const url = new URL(request.url);
     if (url.origin !== origin || url.hash || url.username || url.password)
       throw new RequestNotSent();
-    const body = await requestBody(request);
     const { signal } = request;
+    const attached = takeRequestBytes(request);
+    const body =
+      attached !== undefined
+        ? attached.byteLength > maxRequestBytes
+          ? tooLarge
+          : attached
+        : request.body
+          ? await readRequestBody(request)
+          : null;
     signal.throwIfAborted();
     if (body === tooLarge)
       return new Response(null, {
@@ -123,6 +133,9 @@ export function createDesktopHttpHost(
       }
     }
 
+    const inline = !(
+      request.headers.get("accept")?.toLowerCase() ?? ""
+    ).includes("text/event-stream");
     signal.addEventListener("abort", abort, { once: true });
     try {
       const reply = await measure(
@@ -133,6 +146,7 @@ export function createDesktopHttpHost(
             method: request.method,
             headers,
             body,
+            inline,
           }),
         (result) => result.kind !== "response",
       );
@@ -140,6 +154,12 @@ export function createDesktopHttpHost(
       if (reply.kind === "refused") throw new RequestNotSent();
       if (reply.kind === "failed")
         throw new Error("Todo HTTP transport failed.");
+      if (!reply.streaming && reply.body !== undefined) {
+        close();
+        const response = new Response(reply.body, reply);
+        attachResponseBytes(response, reply.body);
+        return response;
+      }
       const responseBody = reply.streaming
         ? new ReadableStream<Uint8Array<ArrayBuffer>>(
             {

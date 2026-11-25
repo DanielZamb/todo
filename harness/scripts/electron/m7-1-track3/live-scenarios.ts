@@ -79,14 +79,14 @@ export const TRACK3_LIVE_BATCHES: readonly Track3LiveBatchMeta[] = [
     1,
     "m71-t3-signin-and-window",
     "Sign-in errors, preload isolation, appearance, compact/expand, sign out",
-    "session/access.tsx|shell/navigation.tsx|shell/appearance.tsx|shell/shell.tsx|tasks/task-editor-compact.tsx|tasks/task-editor.tsx|App.tsx",
+    "session/access.tsx|shell/navigation.tsx|shell/appearance.tsx|shell/shell.tsx|tasks/task-editor-compact.tsx|tasks/task-editor.tsx|tasks/task-editor-header.tsx|App.tsx",
     "Sign in to Todo|Passphrase|Sign in|All tasks|Settings|Appearance|Dark appearance|Light appearance|Compact mode|What do you want to change?|Back to tasks|Navigate tasks|Expand window|Sign out",
   ),
   batch(
     2,
     "m71-t3-quick-add-and-list",
     "Quick add draft/dependencies/create/add-edit, task id copy, views, project nav",
-    "tasks/workspace-dialogs.tsx|tasks/add-task.tsx|tasks/quick-add-line.tsx|tasks/quick-add-depends.tsx|tasks/task-editor.tsx|tasks/task-editor-menu.tsx|shell/empty-state.tsx|tasks/task-list.tsx",
+    "tasks/workspace-dialogs.tsx|tasks/add-task.tsx|tasks/quick-add-line.tsx|tasks/quick-add-depends.tsx|tasks/task-editor.tsx|tasks/task-editor-header.tsx|tasks/task-editor-menu.tsx|shell/empty-state.tsx|tasks/task-list.tsx",
     "Quick add|Title|Depends on|Search dependencies|Add task|Add and edit|Edit task|Task actions|Copy Task id|Back to tasks|Today|Nothing planned for today|task-group",
   ),
   batch(
@@ -100,7 +100,7 @@ export const TRACK3_LIVE_BATCHES: readonly Track3LiveBatchMeta[] = [
     4,
     "m71-t3-editor-fields",
     "Editor title, description, priority, energy, estimate, Save changes, conflict discard",
-    "packages/contract/src/task/display-fields.ts|tasks/task-editor.tsx|tasks/task-details-values.tsx|tasks/task-editor-metadata.tsx|tasks/task-editor-menu.tsx|tasks/task-conflict.tsx",
+    "packages/contract/src/task/display-fields.ts|tasks/task-editor.tsx|tasks/task-editor-header.tsx|tasks/task-details-values.tsx|tasks/task-editor-metadata.tsx|tasks/task-editor-menu.tsx|tasks/task-conflict.tsx",
     "Edit task|Title|Description|P1|Energy |Estimate (minutes)|Save changes|Review conflict|Task actions|Discard changes",
   ),
   batch(

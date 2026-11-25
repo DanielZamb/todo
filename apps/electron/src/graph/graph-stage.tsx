@@ -34,6 +34,7 @@ import {
   cleanupGraphStage,
   type GraphStageRefs,
   loadGraphReport,
+  type PrefetchedGraphFetch,
 } from "./graph-stage-controller.ts";
 import {
   cameraMoved,
@@ -54,6 +55,12 @@ import { GraphStageView } from "./graph-stage-view.tsx";
 
 type Id = Task["id"];
 
+export type ResolvedGraphOpen = {
+  readonly load: GraphLoadState;
+  readonly observation?: ShellInteraction | undefined;
+  readonly outcome: "completed" | "failed";
+};
+
 /**
  * Full-window Dependency graph stage combining fetched `tasks.graph` HTTP
  * reports with live SSE snapshot patches and full I23 diagnostics receipts.
@@ -69,6 +76,8 @@ export function GraphStage({
   pendingTasks,
   profiler,
   takeInitialObservation,
+  takePrefetched,
+  takeResolvedOpen,
   close,
   openTask,
   copyText,
@@ -86,12 +95,18 @@ export function GraphStage({
   pendingTasks?: ReadonlySet<Id>;
   profiler?: ShellProfiler;
   takeInitialObservation?: () => ShellInteraction | undefined;
+  takePrefetched?: () => PrefetchedGraphFetch | undefined;
+  takeResolvedOpen?: () => ResolvedGraphOpen | undefined;
   close: (event?: Event) => void;
   openTask: (task: Task) => void;
   copyText: DesktopBridge["copyText"];
 }) {
   const [state, setState] = useState(() => openStage(root));
-  const [load, setLoad] = useState<GraphLoadState>({ kind: "idle", root });
+  const [initialResolved] = useState(() => takeResolvedOpen?.());
+  const [load, setLoad] = useState<GraphLoadState>(
+    () => initialResolved?.load ?? { kind: "idle", root },
+  );
+  const consumedInitialRoot = useRef(initialResolved ? root : undefined);
   const [diagram, setDiagram] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [editTarget, setEditTarget] = useState<Task | null>(null);
@@ -115,6 +130,7 @@ export function GraphStage({
 
   const suppressZoomChange = useRef(false);
   const takeInitialRef = useRef(takeInitialObservation);
+  const takePrefetchedRef = useRef(takePrefetched);
   const prevOnline = useRef(online);
   const latestSession = useRef(session);
   latestSession.current = session;
@@ -149,12 +165,17 @@ export function GraphStage({
   };
 
   const loadGraph = useCallback(
-    (targetRoot: Id, observation?: ShellInteraction) => {
+    (
+      targetRoot: Id,
+      observation?: ShellInteraction,
+      prefetched?: PrefetchedGraphFetch,
+    ) => {
       void loadGraphReport({
         session: latestSession.current,
         refs: refs.current,
         targetRoot,
         observation,
+        prefetched,
         setLoad,
         queueReceipt,
       });
@@ -162,13 +183,25 @@ export function GraphStage({
     [queueReceipt],
   );
 
+  const usesServerReport =
+    load.kind === "ready" &&
+    load.root === state.root &&
+    load.tasksRef === snapshot.tasks &&
+    load.dependenciesRef === snapshot.dependencies;
   const snapshotGraph = useMemo(
-    () => dependencyGraph(snapshot, state.root),
-    [snapshot, state.root],
+    () => (usesServerReport ? null : dependencyGraph(snapshot, state.root)),
+    [usesServerReport, snapshot, state.root],
   );
   const graph = useMemo(
     () => resolveActiveGraph(load, snapshotGraph, snapshot, state.root),
     [load, snapshotGraph, snapshot, state.root],
+  );
+  const projects = useMemo(
+    () =>
+      new Map(
+        snapshot.catalog.projects.map(({ id, name }) => [id as string, name]),
+      ),
+    [snapshot.catalog.projects],
   );
   const report = graph?.report ?? null;
   const chain = graph?.chain ?? [];
@@ -187,14 +220,27 @@ export function GraphStage({
   const rootNode = report?.nodes.find((entry) => entry.task.id === state.root);
   if (rootNode) title.current = rootNode.task.title;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     host.current
       ?.querySelector<HTMLElement>('[data-testid="dependency-graph-close"]')
       ?.focus();
+    if (consumedInitialRoot.current === root && initialResolved) {
+      consumedInitialRoot.current = undefined;
+      if (initialResolved.observation) {
+        refs.current.pendingReceipts.current.push({
+          interaction: initialResolved.observation,
+          outcome: initialResolved.outcome,
+        });
+        flushGraphReceipts(host.current, refs.current.pendingReceipts.current);
+      }
+      return;
+    }
+    const prefetched = takePrefetchedRef.current?.();
+    takePrefetchedRef.current = undefined;
     const obs = takeInitialRef.current?.();
     takeInitialRef.current = undefined;
-    loadGraph(root, obs);
-  }, [loadGraph, root]);
+    loadGraph(root, obs, prefetched);
+  }, [loadGraph, root, initialResolved]);
 
   useEffect(() => {
     const cameOnline = !prevOnline.current && online;
@@ -421,9 +467,7 @@ export function GraphStage({
         diagram={compact ? diagram : true}
         online={online}
         loadError={loadError}
-        projects={
-          new Map(snapshot.catalog.projects.map(({ id, name }) => [id, name]))
-        }
+        projects={projects}
         handle={handle}
         menuOpen={menuOpen}
         copied={copied}

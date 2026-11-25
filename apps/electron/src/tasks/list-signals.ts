@@ -67,7 +67,7 @@ export function listSignals(snapshot: ProfileSnapshot) {
       unblocks,
       project:
         task.project_id === null ? undefined : projects.get(task.project_id),
-      date: rowDate(task, snapshot.view_clock, todayForZone),
+      date: cachedRowDate(task, snapshot.view_clock, todayForZone),
       tags: task.tags.flatMap((id) => {
         const name = tags.get(id);
         return name === undefined ? [] : [name];
@@ -138,7 +138,43 @@ const timeInZoneFormatter = (zone: string) =>
     minute: "2-digit",
   });
 
-function rowDate(
+type CachedTaskDate = {
+  readonly day: string;
+  readonly now: string;
+  readonly zone: string;
+  readonly date: ReturnType<typeof computeRowDate>;
+};
+
+// Cache formatted row dates per immutable Task object reference and clock instant so
+// single-Task mutations do not re-run Intl formatting for unchanged rows.
+const taskDateCache = new WeakMap<Task, CachedTaskDate>();
+
+function cachedRowDate(
+  task: Task,
+  clock: Clock | undefined,
+  todayForZone: (zone: string) => { day: string; noonMs: number },
+) {
+  if (!(task.due_at ?? task.scheduled_at) || !clock) return undefined;
+  const cached = taskDateCache.get(task);
+  if (
+    cached !== undefined &&
+    cached.day === clock.day &&
+    cached.now === clock.now &&
+    cached.zone === clock.time_zone
+  ) {
+    return cached.date;
+  }
+  const date = computeRowDate(task, clock, todayForZone);
+  taskDateCache.set(task, {
+    day: clock.day,
+    now: clock.now,
+    zone: clock.time_zone,
+    date,
+  });
+  return date;
+}
+
+function computeRowDate(
   task: Task,
   clock: Clock,
   todayForZone: (zone: string) => { day: string; noonMs: number },

@@ -4,6 +4,7 @@ import type {
   Rhythm,
   WeekColumn,
 } from "@todo/client-core";
+import { memo } from "react";
 
 const dayRows = [
   ["MO", "M"],
@@ -105,7 +106,11 @@ function NextFive({ next }: { next: readonly NextOccurrence[] }) {
 }
 
 // What a rule means over time, drawn from its real Occurrences (DESIGN.md:116-122).
-export function RhythmPanel({ rhythm }: { rhythm: Rhythm }) {
+export const RhythmPanel = memo(function RhythmPanel({
+  rhythm,
+}: {
+  rhythm: Rhythm;
+}) {
   if (rhythm.kind === "empty")
     return (
       <section className="rhythm" aria-label="Rhythm" data-empty="">
@@ -137,4 +142,4 @@ export function RhythmPanel({ rhythm }: { rhythm: Rhythm }) {
       <NextFive next={rhythm.next} />
     </section>
   );
-}
+});

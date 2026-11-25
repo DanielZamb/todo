@@ -30,6 +30,7 @@ import {
 import type { InitialDependencyCandidate } from "./series-extra-controls.tsx";
 import { seriesInteraction } from "./task-editor-interactions.ts";
 import type { ParkedRule } from "./task-editor-state.ts";
+import { localToday } from "./task-time.ts";
 import { taskInteraction } from "./task-write.ts";
 import "./series-recurrence.css";
 
@@ -103,8 +104,6 @@ export type SeriesController = {
     action?: SeriesConflict["action"],
   ) => void;
 };
-
-const localToday = () => new Date().toLocaleDateString("en-CA");
 
 // The dialog renders where it is put, and the Recurrence row sits inside the Task
 // details, whose own rules for lists, headings and sections would reach it. It is

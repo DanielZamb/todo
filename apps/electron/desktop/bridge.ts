@@ -84,6 +84,7 @@ export type HttpRequest = HttpExchange & {
   readonly path: string;
   readonly headers: HeaderPair[];
   readonly body: Uint8Array<ArrayBuffer> | null;
+  readonly inline?: boolean;
 };
 
 export type HttpReply =
@@ -95,6 +96,7 @@ export type HttpReply =
       readonly statusText: string;
       readonly headers: HeaderPair[];
       readonly streaming: boolean;
+      readonly body?: Uint8Array<ArrayBuffer>;
     };
 
 export type ProvisioningInitInput = {

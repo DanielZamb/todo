@@ -1,6 +1,10 @@
 import { createServer } from "node:http";
 import { describe, expect, it } from "@effect/vitest";
-import { createClient, type SpanObserver } from "@todo/client-core";
+import {
+  attachRequestBytes,
+  createClient,
+  type SpanObserver,
+} from "@todo/client-core";
 import {
   type DesktopBridge,
   type HttpRequest,
@@ -440,5 +444,217 @@ describe("Todo Desktop HTTP pipe", () => {
       ),
     ).rejects.toMatchObject({ code: "request_too_large", exitCode: 1 });
     expect(fixture.opened).toBe(0);
+  });
+
+  it("dispatches attached JSON writes to bridge.http.open synchronously before awaiting microtasks", () => {
+    let opened = 0;
+    const pipe = desktopHttpPipe(
+      () => endpoint,
+      async () => sendFixture(null, 204),
+    );
+    const bridge: DesktopBridge = {
+      endpoint: async () => endpoint,
+      credential: {
+        read: async () => null,
+        store: async () => {},
+        clear: async () => {},
+      },
+      copyText: async () => {},
+      setCompact: async () => {},
+      http: {
+        open: (req) => {
+          opened++;
+          return pipe.open(req);
+        },
+        read: pipe.read,
+        cancel: async (key) => pipe.cancel(key),
+      },
+    };
+    const host = createDesktopHttpHost(bridge, endpoint);
+    const bytes = new TextEncoder().encode('{"title":"Sync"}');
+    const request = new Request(`${origin}/profiles/work/tasks`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: bytes,
+    });
+    attachRequestBytes(request, bytes);
+    const pending = host(request);
+    expect(opened).toBe(1);
+    return pending.then((reply) => {
+      expect(reply.status).toBe(204);
+      pipe.close();
+    });
+  });
+
+  it("delivers bounded JSON responses inline in a single IPC open without calling httpRead", async () => {
+    const payload = JSON.stringify({
+      service: "todo-server",
+      contract:
+        "0000000000000000000000000000000000000000000000000000000000000000",
+      build: "dev",
+      contract_major: 1,
+    });
+    const payloadBytes = new TextEncoder().encode(payload);
+    const pipe = desktopHttpPipe(
+      () => endpoint,
+      async () =>
+        new Response(payloadBytes, {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Content-Length": String(payloadBytes.byteLength),
+            "X-Todo-Contract-Major": "1",
+          },
+        }),
+    );
+    let opens = 0;
+    let reads = 0;
+    const bridge: DesktopBridge = {
+      endpoint: async () => endpoint,
+      credential: {
+        read: async () => null,
+        store: async () => {},
+        clear: async () => {},
+      },
+      copyText: async () => {},
+      setCompact: async () => {},
+      http: {
+        open: (request) => {
+          opens++;
+          return pipe.open(request);
+        },
+        read: (request) => {
+          reads++;
+          return pipe.read(request);
+        },
+        cancel: async (key) => pipe.cancel(key),
+      },
+    };
+    try {
+      const host = createDesktopHttpHost(bridge, endpoint);
+      const client = createClient({ baseUrl: origin, http: host });
+      const result = await client
+        .setScope({ credential: null, profile: null })
+        .request((api) => api.system.health());
+      expect(result.build).toBe("dev");
+      expect(opens).toBe(1);
+      expect(reads).toBe(0);
+
+      // Direct pipe.open returns inline body with streaming: false.
+      const directReply = await pipe.open({ ...input, inline: true });
+      expect(directReply).toMatchObject({
+        kind: "response",
+        status: 200,
+        streaming: false,
+      });
+      if (directReply.kind === "response") {
+        expect(new TextDecoder().decode(directReply.body)).toBe(payload);
+      }
+    } finally {
+      pipe.close();
+    }
+  });
+
+  it("falls back to streaming when Content-Length exceeds maxChunkBytes, is missing, overflows, or Accept is SSE", async () => {
+    const oversized = new Uint8Array(maxChunkBytes + 8).fill(65);
+    let mode: "oversized-header" | "missing-length" | "overflow" | "sse" =
+      "oversized-header";
+    const pipe = desktopHttpPipe(
+      () => endpoint,
+      async () => {
+        if (mode === "oversized-header") {
+          return new Response(oversized, {
+            status: 200,
+            headers: {
+              "Content-Type": "application/json",
+              "Content-Length": String(oversized.byteLength),
+            },
+          });
+        }
+        if (mode === "missing-length") {
+          return new Response('{"ok":true}', {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        if (mode === "overflow") {
+          return new Response(
+            new ReadableStream<Uint8Array>({
+              start(c) {
+                c.enqueue(oversized);
+                c.close();
+              },
+            }),
+            {
+              status: 200,
+              headers: {
+                "Content-Type": "application/json",
+                "Content-Length": "16",
+              },
+            },
+          );
+        }
+        return new Response("data: ok\n\n", {
+          status: 200,
+          headers: {
+            "Content-Type": "text/event-stream",
+            "Content-Length": "10",
+          },
+        });
+      },
+    );
+    try {
+      const r1 = await pipe.open({ ...input, inline: true });
+      expect(r1).toMatchObject({ kind: "response", streaming: true });
+      pipe.cancel(input);
+
+      mode = "missing-length";
+      const r2 = await pipe.open({ ...input, inline: true });
+      expect(r2).toMatchObject({ kind: "response", streaming: true });
+      pipe.cancel(input);
+
+      mode = "overflow";
+      const r3 = await pipe.open({ ...input, inline: true });
+      expect(r3).toMatchObject({ kind: "response", streaming: true });
+      const chunk1 = await pipe.read(input);
+      const chunk2 = await pipe.read(input);
+      expect(chunk1?.byteLength).toBe(maxChunkBytes);
+      expect(chunk2?.byteLength).toBe(8);
+      expect(await pipe.read(input)).toBeNull();
+
+      mode = "sse";
+      const readsBefore = await (async () => {
+        let reads = 0;
+        const bridge: DesktopBridge = {
+          endpoint: async () => endpoint,
+          credential: {
+            read: async () => null,
+            store: async () => {},
+            clear: async () => {},
+          },
+          copyText: async () => {},
+          setCompact: async () => {},
+          http: {
+            open: (req) => pipe.open(req),
+            read: (req) => {
+              reads++;
+              return pipe.read(req);
+            },
+            cancel: async (key) => pipe.cancel(key),
+          },
+        };
+        const host = createDesktopHttpHost(bridge, endpoint);
+        const resp = await host(
+          new Request(`${origin}/profiles/work/patches`, {
+            headers: { Accept: "text/event-stream" },
+          }),
+        );
+        await resp.text();
+        return reads;
+      })();
+      expect(readsBefore).toBeGreaterThanOrEqual(2);
+    } finally {
+      pipe.close();
+    }
   });
 });

@@ -1,12 +1,31 @@
-import { type CSSProperties, type DragEvent, memo } from "react";
+import {
+  type CSSProperties,
+  type DragEvent,
+  memo,
+  type ReactNode,
+} from "react";
 import { DescriptionMatch, MatchText } from "../search/match-text.tsx";
-import { Icon } from "../shell/icons.tsx";
+import { iconElement } from "../shell/icons.tsx";
 import { transitionTask } from "./commands.ts";
+import { ROW_MENU_TRIGGER_ATTR } from "./row-menu-state.ts";
 import { type RowProps, sameRowProps } from "./row-props.ts";
 import { WriteFeedback } from "./task-editor.tsx";
-import { ListRowActions } from "./task-row-actions.tsx";
+import { copyFeedbackPlacement } from "./task-row-actions.tsx";
 
 const bars = [1, 2, 3, 4, 5];
+const circleIcon = iconElement("circle");
+const checkIcon = iconElement("check");
+const datesIcon = iconElement("dates");
+const copyIcon = iconElement("copy");
+const moreIcon = iconElement("more");
+
+const energyBarElements: Record<number, ReactNode> = {
+  1: bars.map((bar) => <i key={bar} data-on={bar <= 1 || undefined} />),
+  2: bars.map((bar) => <i key={bar} data-on={bar <= 2 || undefined} />),
+  3: bars.map((bar) => <i key={bar} data-on={bar <= 3 || undefined} />),
+  4: bars.map((bar) => <i key={bar} data-on={bar <= 4 || undefined} />),
+  5: bars.map((bar) => <i key={bar} data-on={bar <= 5 || undefined} />),
+};
 
 export const TaskRow = memo(function TaskRow({
   task,
@@ -36,7 +55,9 @@ export const TaskRow = memo(function TaskRow({
   const busy = pending || writeState.kind === "pending";
   const hasWriteFeedback = busy || writeState.kind !== "idle";
   const action = closed ? "reopen" : "complete";
-  const copyVisible = !menuOpen && copyMessage !== undefined;
+  const feedback = copyFeedbackPlacement(copyMessage, menuOpen);
+  const copyVisible = feedback.row !== undefined;
+  const hasMatches = Boolean(task.search_matches?.length);
   const relation =
     blocked > 0
       ? `Blocked · ${blocked}`
@@ -109,7 +130,7 @@ export const TaskRow = memo(function TaskRow({
           )
         }
       >
-        <Icon name={closed ? "check" : "circle"} />
+        {closed ? checkIcon : circleIcon}
       </button>
       <div className="task-row-content">
         <h3 className="task-row-title" aria-label={title}>
@@ -124,14 +145,18 @@ export const TaskRow = memo(function TaskRow({
             }
           >
             <span className="task-title">
-              <MatchText
-                text={title}
-                field="title"
-                matches={task.search_matches}
-              />
+              {hasMatches ? (
+                <MatchText
+                  text={title}
+                  field="title"
+                  matches={task.search_matches}
+                />
+              ) : (
+                title
+              )}
             </span>
           </button>
-          <DescriptionMatch task={task} />
+          {hasMatches && <DescriptionMatch task={task} />}
         </h3>
         <div className="task-row-meta">
           <span className="task-priority">{priority}</span>
@@ -143,9 +168,10 @@ export const TaskRow = memo(function TaskRow({
                   role="img"
                   aria-label={`Energy ${energy} of 5`}
                 >
-                  {bars.map((bar) => (
-                    <i key={bar} data-on={bar <= energy || undefined} />
-                  ))}
+                  {energyBarElements[energy] ??
+                    bars.map((bar) => (
+                      <i key={bar} data-on={bar <= energy || undefined} />
+                    ))}
                 </span>
               )}
               {estimate !== null && (
@@ -160,7 +186,7 @@ export const TaskRow = memo(function TaskRow({
               dateTime={date.dateTime}
               title={date.description}
             >
-              {task.due_at === null && <Icon name="dates" />}
+              {task.due_at === null && datesIcon}
               {date.text}
             </time>
           )}
@@ -193,15 +219,50 @@ export const TaskRow = memo(function TaskRow({
           )}
         </div>
       </div>
-      <ListRowActions
-        task={task}
-        menuOpen={menuOpen}
-        copyMessage={copyMessage}
-        copyStatus={copyStatus}
-        onCopy={copyId}
-        onMenuClick={onMenuClick}
-        onMenuKeyDown={onMenuKeyDown}
-      />
+      <div
+        className="task-row-actions"
+        data-menu-open={menuOpen ? "" : undefined}
+        data-copy-visible={copyVisible ? "" : undefined}
+      >
+        <span className="task-row-identity">
+          <code>{id}</code>
+          <button
+            type="button"
+            data-slot="button"
+            className="task-row-icon task-row-id-copy"
+            aria-label={`Copy Task id ${id}`}
+            title="Copy Task id"
+            onClick={(event) => copyId(id, event.nativeEvent)}
+          >
+            {copyIcon}
+          </button>
+        </span>
+        <button
+          type="button"
+          data-slot="menu-trigger"
+          className="task-row-icon"
+          aria-label={`Task actions for ${title}`}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          data-open={menuOpen ? "" : undefined}
+          data-closed={menuOpen ? undefined : ""}
+          {...{ [ROW_MENU_TRIGGER_ATTR]: id }}
+          onClick={(event) =>
+            onMenuClick(task, event.currentTarget, event.nativeEvent)
+          }
+          onKeyDown={(event) => onMenuKeyDown(task, event.currentTarget, event)}
+        >
+          {moreIcon}
+        </button>
+        <span
+          className="task-row-copy-status"
+          role="status"
+          ref={copyStatus}
+          data-covered={feedback.menu !== undefined || undefined}
+        >
+          {feedback.announce}
+        </span>
+      </div>
       {hasWriteFeedback && (
         <div className="task-row-write">
           {writeState.kind === "refused" && writeState.current ? (

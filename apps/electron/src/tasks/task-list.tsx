@@ -2,6 +2,7 @@ import type { ProfileSnapshot } from "@todo/client-core";
 import { Button } from "@ui-sdk/react/button";
 import { createMenuController } from "@ui-sdk/react/menu";
 import {
+  type DragEvent,
   type KeyboardEvent,
   memo,
   useLayoutEffect,
@@ -51,6 +52,7 @@ export const TaskList = memo(function TaskList({
   selected,
   pending,
   canWrite,
+  writeBlocked = false,
   bridge,
   session,
   profiler,
@@ -67,6 +69,7 @@ export const TaskList = memo(function TaskList({
   selected: Task["id"] | undefined;
   pending: ReadonlySet<Task["id"] | undefined>;
   canWrite: boolean;
+  writeBlocked?: boolean;
   bridge: DesktopBridge;
   session: DesktopSession;
   profiler?: ShellProfiler;
@@ -142,6 +145,18 @@ export const TaskList = memo(function TaskList({
     profiler,
   });
   const writes = useTaskListWrites(session, profiler, listSurface);
+  const writeBlockedRef = useRef(writeBlocked);
+  writeBlockedRef.current = writeBlocked;
+  const submitGuard = (
+    task: Task,
+    call: Parameters<typeof writes.submit>[1],
+    category: Parameters<typeof writes.submit>[2],
+    event: Event,
+    rowSurface: HTMLLIElement | null,
+  ) =>
+    writeBlockedRef.current
+      ? false
+      : writes.submit(task, call, category, event, rowSurface);
   const drag = useDependencyDrag({
     snapshot,
     byId,
@@ -149,12 +164,12 @@ export const TaskList = memo(function TaskList({
     pending,
     writeStateFor: writes.stateFor,
     profiler,
-    submitWrite: writes.submit,
+    submitWrite: submitGuard,
     listSurface,
   });
 
   const [openRow] = useState(() => latestCallback(open));
-  const [submitRowWrite] = useState(() => latestCallback(writes.submit));
+  const [submitRowWrite] = useState(() => latestCallback(submitGuard));
   const [copyRowId] = useState(() =>
     latestCallback((taskId: Task["id"], event: Event) => {
       void copy.copy(taskId, event);
@@ -176,7 +191,7 @@ export const TaskList = memo(function TaskList({
   useLayoutEffect(() => {
     byIdRef.current = byId;
     openRow.update(open);
-    submitRowWrite.update(writes.submit);
+    submitRowWrite.update(submitGuard);
     copyRowId.update((taskId, event) => {
       void copy.copy(taskId, event);
     });
@@ -189,6 +204,18 @@ export const TaskList = memo(function TaskList({
       }),
     );
   });
+
+  const canDragFor = drag.canDrag;
+
+  function rowHitFromEvent(target: EventTarget | null) {
+    const row =
+      target instanceof Element
+        ? target.closest<HTMLLIElement>(".task-row")
+        : null;
+    const id = row?.getAttribute("data-task-id") as Task["id"] | null;
+    const task = id ? byIdRef.current.get(id) : undefined;
+    return row && task ? { row, task } : undefined;
+  }
 
   const context: ListContext = {
     signals,
@@ -205,14 +232,9 @@ export const TaskList = memo(function TaskList({
     copyId: copyRowId.call,
     onMenuClick: menuClick.call,
     onMenuKeyDown: menuKeyDown.call,
-    canDragFor: drag.canDrag,
+    canDragFor,
     draggingTaskId: drag.activeDragId,
     dropTargetTaskId: drag.dropTargetId,
-    onDragStart: drag.onDragStart,
-    onDragOver: drag.onDragOver,
-    onDragLeave: drag.onDragLeave,
-    onDrop: drag.onDrop,
-    onDragEnd: drag.onDragEnd,
   };
   const dependencyTask = dependencyTaskId
     ? (byId.get(dependencyTaskId) ?? snapshot.tasks.get(dependencyTaskId))
@@ -300,7 +322,53 @@ export const TaskList = memo(function TaskList({
               </span>
             </div>
             {!collapsed && (
-              <ul>
+              <ul
+                onDragStart={(event: DragEvent<HTMLUListElement>) => {
+                  const hit = rowHitFromEvent(event.target);
+                  if (!hit) return;
+                  if (writeBlockedRef.current) {
+                    event.preventDefault();
+                    return;
+                  }
+                  drag.onDragStart(
+                    hit.task,
+                    event as unknown as DragEvent<HTMLLIElement>,
+                  );
+                }}
+                onDragOver={(event: DragEvent<HTMLUListElement>) => {
+                  if (!drag.activeDragId) return;
+                  const hit = rowHitFromEvent(event.target);
+                  if (hit)
+                    drag.onDragOver(
+                      hit.task,
+                      event as unknown as DragEvent<HTMLLIElement>,
+                    );
+                }}
+                onDragLeave={(event: DragEvent<HTMLUListElement>) => {
+                  if (!drag.activeDragId) return;
+                  const hit = rowHitFromEvent(event.target);
+                  if (!hit) return;
+                  drag.onDragLeave(hit.task, {
+                    currentTarget: hit.row,
+                    relatedTarget: event.relatedTarget,
+                  } as DragEvent<HTMLLIElement>);
+                }}
+                onDrop={(event: DragEvent<HTMLUListElement>) => {
+                  if (!drag.activeDragId) return;
+                  const hit = rowHitFromEvent(event.target);
+                  if (!hit) return;
+                  event.preventDefault();
+                  drag.dropOnTarget(
+                    hit.task,
+                    event.nativeEvent,
+                    hit.row,
+                    event.dataTransfer,
+                  );
+                }}
+                onDragEnd={() => {
+                  if (drag.activeDragId) drag.onDragEnd();
+                }}
+              >
                 {rows.map((task) => (
                   <TaskRow key={task.id} {...rowPropsFor(task, context)} />
                 ))}

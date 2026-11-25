@@ -1,3 +1,4 @@
+/* Single-concern stylesheet for the Dependency graph inspector rail, meter, and detail cards (ADR-0013). */
 .graph-meter {
   display: inline-flex;
   align-items: flex-end;

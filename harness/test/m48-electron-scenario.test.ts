@@ -487,9 +487,10 @@ describe("m48-electron-task-history Scenario contract", () => {
     expect(taskRow).toMatch(/aria-label=\{`Open \$\{title\}`\}/);
 
     const editor = read("apps/electron/src/tasks/task-editor.tsx");
+    const editorHeader = read("apps/electron/src/tasks/task-editor-header.tsx");
     expect(editor).toContain('aria-labelledby="task-editor-title"');
-    expect(editor).toContain("Edit task\n");
-    expect(editor).toContain('className="task-version"');
+    expect(editorHeader).toContain("Edit task\n");
+    expect(editorHeader).toContain('className="task-version"');
     expect(editor).toContain('label="Save changes"');
 
     const editorMenu = read("apps/electron/src/tasks/task-editor-menu.tsx");
