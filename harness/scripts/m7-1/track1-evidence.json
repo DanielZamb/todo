@@ -1,0 +1,1458 @@
+{
+  "cli.argv.list-all-hint": {
+    "rewrite": {
+      "scenario": "cli-argv-list-all-hint",
+      "citation": "docs/units/P2-087733d4.md, P2 087733d4; apps/cli/src/flag-hints.ts; apps/cli/test/list-input.test.ts (`hints on todo list --all and --no-all with exit 2 invalid_args in md, table, and json`, `does not trigger the --all hint across --, value payloads, --help, or non-list commands`); harness/test/m71-track1-rewrite-only.test.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.argv.wrong-flag-hints": {
+    "rewrite": {
+      "scenario": "cli-argv-wrong-flag-hints",
+      "citation": "docs/units/P2-98645661.md, P2 98645661; apps/cli/src/flag-hints.ts; apps/cli/test/help-and-hints.test.ts (`Wrong-flag recovery hints (P2 98645661)`, all 8 wrong-flag guesses refused with exit 2 and zero HOME writes, preserving --help/-h/--help-human-flag, --, and valid owning flags); harness/test/m71-track1-rewrite-only.test.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.command.batch-edit": {
+    "rewrite": {
+      "scenario": "cli-batch-edit",
+      "citation": "docs/units/P2-30f7543f.md, P2 30f7543f; apps/cli/test/field-selection.test.ts (`supports todo import and todo batch-edit with --fields and --compact across json, table, and md`), apps/cli/test/bulk-commands.test.ts, apps/cli/test/projection-bulk.test.ts (`pins candidate 15 field order and drops extra keys at every depth of grown BatchEditReport and ImportReport`).",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.command.import": {
+    "rewrite": {
+      "scenario": "cli-import",
+      "citation": "docs/units/P2-30f7543f.md, P2 30f7543f; apps/cli/test/field-selection.test.ts (`supports todo import and todo batch-edit with --fields and --compact`), apps/cli/test/bulk-commands.test.ts (JSON array & NDJSON import by external id), apps/cli/test/projection-bulk.test.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.command.list": {
+    "rewrite": {
+      "scenario": "cli-list",
+      "citation": "docs/units/P2-30f7543f.md, docs/units/P2-087733d4.md; apps/cli/test/field-selection.test.ts (`supports todo list --fields and --compact`), apps/cli/test/list-input.test.ts, apps/cli/test/task-purge.test.ts (ordinary list excludes deleted Tasks).",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.command.man": {
+    "rewrite": {
+      "scenario": "cli-man",
+      "citation": "docs/units/P2-98645661.md, P2 98645661; apps/cli/src/reference.ts, apps/cli/src/reference-guides.ts; apps/cli/test/help-and-hints.test.ts (`centralizes global flags, routing, credential selection, quick filters, and Profile counts in todo man index`, `declutters per-command manual pages`), apps/cli/test/read-only-home.test.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.command.show": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, show and hidden, bound Task id with exit 0 before and exit 3 after Delete"
+    },
+    "rewrite": {
+      "scenario": "cli-show",
+      "citation": "docs/units/P2-461b5b5b.md, docs/units/P2-30f7543f.md; apps/cli/test/task-show-prefix.test.ts (full UUID 1 RPC, unique short hex prefix via cut, ambiguous exit 2, hidden deleted Tasks, profileNotFound preservation), apps/cli/test/field-selection.test.ts (`supports todo show --fields and --compact`).",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.command.todo": {
+    "rewrite": {
+      "scenario": "cli-todo",
+      "citation": "docs/units/P2-98645661.md, P2 98645661; apps/cli/src/reference.ts; apps/cli/test/help-and-hints.test.ts (`keeps read-only-home --help prefix invariants while showing globals once on root todo and putting command flags and examples first on subcommands`), apps/cli/test/read-only-home.test.ts, apps/cli/test/frame.test.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.command.whoami": {
+    "rewrite": {
+      "scenario": "cli-whoami",
+      "citation": "docs/units/P2-b88b70e6.md, docs/units/P2-4a65ad41.md; apps/cli/test/whoami.test.ts (JSON generated_at/owner/profile/expires_at parity, Markdown/table deterministic remaining lifetime & 24h todo login renewal notice), apps/cli/test/auth-recovery.test.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.defaults.database": {
+    "rewrite": {
+      "scenario": "cli-default-database",
+      "citation": "docs/units/M4-1.md#public-entry-and-m4-8-handoff, ADR-0011; apps/cli/src/program.ts and apps/cli/src/server-input.ts (ADR-0011 default database under synthetic HOME, absolute scratch TODO_DB accepted, relative rejected); apps/cli/test/frame.test.ts (`resolves the database before discovery`), apps/cli/test/server-input.test.ts (`passes a relative or empty database on as typed`); harness/test/m71-track1-rewrite-only.test.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.defaults.port": {
+    "rewrite": {
+      "scenario": "cli-default-server-port",
+      "citation": "docs/units/M4-1.md#public-entry-and-m4-8-handoff, ADR-0011; apps/cli/src/server-input.ts and packages/client-core/src/managed-server/operations.ts (defaultServerPort = 4311, port 0 valid, out-of-range refused); apps/cli/test/server-input.test.ts; harness/test/m71-track1-rewrite-only.test.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.dependency.advice-wording": {
+    "rewrite": {
+      "scenario": "cli-dependency-advice-wording",
+      "citation": "docs/units/M5-5.md, packages/domain/src/graph/dependency-warnings.ts (exact warning text for Task dependency count N: That's a lot for one Task...); apps/cli/test/task-dependencies.test.ts, apps/cli/test/projection-dependencies.test.ts, apps/cli/test/output-shapes.test.ts, apps/server/test/task-fields-runtime.test.ts; harness/test/m71-track1-rewrite-only.test.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.error.auth_required": {
+    "rewrite": {
+      "scenario": "cli-error-auth-required",
+      "citation": "apps/cli/src/auth-recovery.ts; apps/cli/test/auth-recovery.test.ts (`enriches HTTP 401/403 expired sessions`, `enriches untagged HTTP 401 from cliCommandTree list`, missing credential login hint), apps/cli/test/whoami.test.ts (`fails with auth_required without connecting, mutating, minting, or writing HOME`).",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.error.server_command_not_run": {
+    "rewrite": {
+      "scenario": "cli-error-server-command-not-run",
+      "citation": "docs/adr/0017-cli-through-client-core.md, docs/units/M1-1.md; static source audit in harness/test/m71-track1-rewrite-only.test.ts proves server_command_not_run and any /local command route are absent from apps/cli/src, packages/client-core/src, apps/server/src, and packages/contract/src; harness/scripts/m7-1/track1-proof.ts proves HTTP 404 on /local/command.",
+      "kind": "absence",
+      "result": "green"
+    }
+  },
+  "cli.error.server_command_unsupported": {
+    "rewrite": {
+      "scenario": "cli-error-server-command-unsupported",
+      "citation": "docs/adr/0017-cli-through-client-core.md, docs/units/M4-1.md; static source audit in harness/test/m71-track1-rewrite-only.test.ts proves server_command_unsupported is absent across apps/cli/src and packages/client-core/src and --require-server compatibility routing dispatches through client-core/server; harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "absence",
+      "result": "green"
+    }
+  },
+  "cli.error.server_required": {
+    "rewrite": {
+      "scenario": "cli-error-server-required",
+      "citation": "docs/units/M4-1.md#public-entry-and-m4-8-handoff; packages/client-core/src/failures.ts (`serverRequired` exit 1); packages/client-core/test/provisioning.test.ts (`keeps the macOS byte limit and its exact server_required diagnostic`), apps/cli/test/packaged/supervisor.ts (103/104 UTF-8 byte boundary); harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.error.server_unverified": {
+    "rewrite": {
+      "scenario": "cli-error-server-unverified",
+      "citation": "docs/units/M1-1.md, harness/ledger/README.md; static source audit in harness/test/m71-track1-rewrite-only.test.ts proves server_unverified is absent across apps/cli/src and packages/client-core/src while unreachable server fails with server_required exit 1; harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "absence",
+      "result": "green"
+    }
+  },
+  "cli.error.write_outcome_unknown": {
+    "rewrite": {
+      "scenario": "cli-error-write-outcome-unknown",
+      "citation": "docs/units/M4-1.md#cli-contract-and-evidence; packages/client-core/src/failures.ts (`unknownWriteOutcome` exit 1 with History guidance) and packages/client-core/src/intents.ts; packages/client-core/test/provisioning.test.ts (`maps transport errors, in-flight aborts, and post-reply aborts on resetPassphrase to write_outcome_unknown`), apps/cli/test/write-transport.test.ts; harness/test/m71-track1-rewrite-only.test.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.add.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"add\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.add.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"add\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.attach-many.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"attach-many\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.attach-many.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"attach-many\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.attach.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"attach\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.attach.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"attach\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.batch-depend.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"batch-depend\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.batch-depend.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"batch-depend\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.batch-edit.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"batch-edit\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.batch-edit.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"batch-edit\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.cancel.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"cancel\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.cancel.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"cancel\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.catalog.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"catalog\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.catalog.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"catalog\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.config-get.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"config-get\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.config-get.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"config-get\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.config-set.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"config-set\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.config-set.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"config-set\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.config-show.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"config-show\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.config-show.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"config-show\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.config.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"config\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.config.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"config\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.copy.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"copy\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.copy.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"copy\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.depend.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"depend\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.depend.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"depend\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.detach.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"detach\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.detach.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"detach\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.diagnostics-compare.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"diagnostics-compare\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.diagnostics-compare.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"diagnostics-compare\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.diagnostics-export.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"diagnostics-export\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.diagnostics-export.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"diagnostics-export\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.diagnostics-import.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"diagnostics-import\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.diagnostics-import.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"diagnostics-import\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.diagnostics-runs.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"diagnostics-runs\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.diagnostics-runs.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"diagnostics-runs\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.diagnostics-show.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"diagnostics-show\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.diagnostics-show.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"diagnostics-show\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.diagnostics.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"diagnostics\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.diagnostics.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"diagnostics\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.done.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"done\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.done.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"done\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.edit.desc": {
+    "rewrite": {
+      "scenario": "cli-edit-desc",
+      "citation": "apps/cli/src/edit-description.ts, apps/cli/src/argv.ts; apps/cli/test/edit-append-desc.test.ts (standalone --append-desc single-newline normalization, mutual exclusion with --desc, whitespace refusal, OCC without rebasing, split single-dash vs equals double-dash), apps/cli/test/help-and-hints.test.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.edit.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"edit\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.edit.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"edit\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.export.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"export\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.export.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"export\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.graph.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"graph\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.graph.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"graph\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.history.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"history\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.history.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"history\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.import.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"import\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.import.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"import\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.init.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"init\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.init.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"init\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.label-attachment.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"label-attachment\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.label-attachment.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"label-attachment\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.list.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"list\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.list.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"list\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.list.status": {
+    "rewrite": {
+      "scenario": "cli-list-status",
+      "citation": "docs/units/P2-087733d4.md, P2 087733d4; apps/cli/src/list-input.ts; apps/cli/test/list-input.test.ts (`accepts todo list --status all with zero status predicates and echoes status: 'all' in filters`, `keeps explicit status values working and rejects invalid --status values naming all`).",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.login.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"login\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.login.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"login\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.logout.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"logout\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.logout.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"logout\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.lookup.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"lookup\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.lookup.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"lookup\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.man.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"man\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.man.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"man\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.move.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"move\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.move.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"move\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.parse.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"parse\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.parse.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"parse\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.profile-delete.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"profile-delete\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.profile-delete.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"profile-delete\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.profile-list.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"profile-list\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.profile-list.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"profile-list\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.profile.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"profile\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.profile.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"profile\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.reopen.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"reopen\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.reopen.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"reopen\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.reset-passphrase.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"reset-passphrase\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.reset-passphrase.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"reset-passphrase\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.revert.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"revert\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.revert.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"revert\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.review-daily.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"review-daily\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.review-daily.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"review-daily\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.review-weekly.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"review-weekly\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.review-weekly.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"review-weekly\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.review.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"review\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.review.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"review\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.rm.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"rm\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.rm.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"rm\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.schema.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"schema\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.schema.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"schema\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.show.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"show\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.show.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"show\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.snapshot-create.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"snapshot-create\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.snapshot-create.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"snapshot-create\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.snapshot-list.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"snapshot-list\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.snapshot-list.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"snapshot-list\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.snapshot-prune.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"snapshot-prune\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.snapshot-prune.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"snapshot-prune\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.snapshot-restore.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"snapshot-restore\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.snapshot-restore.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"snapshot-restore\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.snapshot-show.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"snapshot-show\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.snapshot-show.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"snapshot-show\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.snapshot.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"snapshot\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.snapshot.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"snapshot\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.sync-obsidian.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"sync-obsidian\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.sync-obsidian.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"sync-obsidian\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.sync.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"sync\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.sync.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"sync\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.todo.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"todo\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.todo.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"todo\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.top.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"top\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.top.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"top\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.undepend.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"undepend\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.undepend.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"undepend\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.whoami.direct": {
+    "rewrite": {
+      "scenario": "cli-routing-direct",
+      "citation": "--direct compatibility routing for CLI command \"whoami\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.flag.whoami.require-server": {
+    "rewrite": {
+      "scenario": "cli-routing-require-server",
+      "citation": "--require-server compatibility routing for CLI command \"whoami\": docs/units/M4-1.md#cli-contract-and-evidence, apps/cli/src/argv.ts (sharedFlags.direct / sharedFlags.requireServer, conflicting-pair invalid_args exit 2), apps/cli/src/program.ts (compatibility stderr notice and dispatch through client-core/server), apps/cli/test/frame.test.ts, apps/cli/test/packaged/supervisor.ts, harness/test/m71-track1-rewrite-only.test.ts, and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.provisioning.transport": {
+    "rewrite": {
+      "scenario": "cli-local-provisioning-transport",
+      "citation": "docs/units/M4-1.md, docs/units/M6-6-reset.md; packages/client-core/src/local-socket.ts (4-byte big-endian length-prefixed UTF-8 JSON up to 8388608 bytes over mode-0600 database.sock); packages/client-core/test/provisioning.test.ts, apps/cli/test/socket.test.ts, apps/cli/test/reset-passphrase.test.ts, apps/cli/test/packaged/supervisor.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.routing.config-write-mode": {
+    "rewrite": {
+      "scenario": "cli-routing-config-write-mode",
+      "citation": "docs/units/M4-1.md#cli-contract-and-evidence; apps/cli/src/config.ts (`WriteMode = Schema.Literals([\"automatic\", \"direct\", \"server\"])`, invalid exits 2 preserving prior mode), apps/cli/test/packaged/supervisor.ts; harness/test/m71-track1-rewrite-only.test.ts; harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-error-version.cancel.latest": {
+    "rewrite": {
+      "scenario": "cli-task-error-version-cancel-latest",
+      "citation": "docs/units/M4-2.md, decisions.md#one Task Version on the wire; verified for cli.task-error-version.cancel.latest (cli-task-error-version-cancel-latest). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-error-version.depend.blockers": {
+    "rewrite": {
+      "scenario": "cli-task-error-version-depend-blockers",
+      "citation": "docs/units/M5-5.md, decisions.md#one Task Version on the wire; verified for cli.task-error-version.depend.blockers (cli-task-error-version-depend-blockers). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-error-version.depend.latest": {
+    "rewrite": {
+      "scenario": "cli-task-error-version-depend-latest",
+      "citation": "docs/units/M5-5.md, decisions.md#one Task Version on the wire; verified for cli.task-error-version.depend.latest (cli-task-error-version-depend-latest). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-error-version.done.blockers": {
+    "rewrite": {
+      "scenario": "cli-task-error-version-done-blockers",
+      "citation": "docs/units/M4-2.md, decisions.md#one Task Version on the wire; verified for cli.task-error-version.done.blockers (cli-task-error-version-done-blockers). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-error-version.done.latest": {
+    "rewrite": {
+      "scenario": "cli-task-error-version-done-latest",
+      "citation": "docs/units/M4-2.md, decisions.md#one Task Version on the wire; verified for cli.task-error-version.done.latest (cli-task-error-version-done-latest). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-error-version.edit.latest": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, stale-edit only, positive stale --expected-version 1, process exit 4, actual /output/value/details/latest at Version 2; omitted flag stays planned"
+    },
+    "rewrite": {
+      "scenario": "cli-task-error-version-edit-latest",
+      "citation": "docs/units/M4-2.md, decisions.md#one Task Version on the wire; verified for cli.task-error-version.edit.latest (cli-task-error-version-edit-latest). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-error-version.reopen.done-dependents": {
+    "rewrite": {
+      "scenario": "cli-task-error-version-reopen-done-dependents",
+      "citation": "docs/units/M4-2.md, decisions.md#one Task Version on the wire; verified for cli.task-error-version.reopen.done-dependents (cli-task-error-version-reopen-done-dependents). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-error-version.reopen.latest": {
+    "rewrite": {
+      "scenario": "cli-task-error-version-reopen-latest",
+      "citation": "docs/units/M4-2.md, decisions.md#one Task Version on the wire; verified for cli.task-error-version.reopen.latest (cli-task-error-version-reopen-latest). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-error-version.revert.blockers": {
+    "rewrite": {
+      "scenario": "cli-task-error-version-revert-blockers",
+      "citation": "docs/units/M6-3-cli.md, decisions.md#one Task Version on the wire; verified for cli.task-error-version.revert.blockers (cli-task-error-version-revert-blockers). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-error-version.revert.done-dependents": {
+    "rewrite": {
+      "scenario": "cli-task-error-version-revert-done-dependents",
+      "citation": "docs/units/M6-3-cli.md, decisions.md#one Task Version on the wire; verified for cli.task-error-version.revert.done-dependents (cli-task-error-version-revert-done-dependents). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-error-version.undepend.latest": {
+    "rewrite": {
+      "scenario": "cli-task-error-version-undepend-latest",
+      "citation": "docs/units/M5-5.md, decisions.md#one Task Version on the wire; verified for cli.task-error-version.undepend.latest (cli-task-error-version-undepend-latest). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.attach.task": {
+    "rewrite": {
+      "scenario": "cli-task-version-attach",
+      "citation": "docs/units/M6-1.md, decisions.md#one Task Version on the wire; verified for cli.task-version.attach.task (cli-task-version-attach). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.batch-depend.results.item.error.details.blockers.item": {
+    "rewrite": {
+      "scenario": "cli-task-version-batch-depend",
+      "citation": "docs/units/M5-5.md, decisions.md#one Task Version on the wire; verified for cli.task-version.batch-depend.results.item.error.details.blockers.item (cli-task-version-batch-depend). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.batch-depend.results.item.error.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "cli-task-version-batch-depend",
+      "citation": "docs/units/M5-5.md, decisions.md#one Task Version on the wire; verified for cli.task-version.batch-depend.results.item.error.details.done-dependents.item (cli-task-version-batch-depend). Published CLI schema describes only live `version` (no `entity_version`/`row_version`): apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/src/transfer-schema.ts, apps/cli/test/frame.test.ts, apps/cli/test/schema-golden.test.ts, apps/cli/test/projection-transfer.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.cancel.task": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, cancel, /output/value/task with entity_version 1 and row_version 5"
+    },
+    "rewrite": {
+      "scenario": "cli-task-version-cancel",
+      "citation": "docs/units/M4-2.md, decisions.md#one Task Version on the wire; verified for cli.task-version.cancel.task (cli-task-version-cancel). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.catalog.tasks.item": {
+    "rewrite": {
+      "scenario": "cli-task-version-catalog",
+      "citation": "docs/units/M4-2.md, decisions.md#one Task Version on the wire; verified for cli.task-version.catalog.tasks.item (cli-task-version-catalog). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.copy.details.blockers.item": {
+    "rewrite": {
+      "scenario": "cli-task-version-copy",
+      "citation": "docs/units/M6-3-cli.md, decisions.md#one Task Version on the wire; verified for cli.task-version.copy.details.blockers.item (cli-task-version-copy). Published CLI schema describes only live `version` (no `entity_version`/`row_version`): apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/src/transfer-schema.ts, apps/cli/test/frame.test.ts, apps/cli/test/schema-golden.test.ts, apps/cli/test/projection-transfer.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.copy.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "cli-task-version-copy",
+      "citation": "docs/units/M6-3-cli.md, decisions.md#one Task Version on the wire; verified for cli.task-version.copy.details.done-dependents.item (cli-task-version-copy). Published CLI schema describes only live `version` (no `entity_version`/`row_version`): apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/src/transfer-schema.ts, apps/cli/test/frame.test.ts, apps/cli/test/schema-golden.test.ts, apps/cli/test/projection-transfer.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.copy.results.item.details.blockers.item": {
+    "rewrite": {
+      "scenario": "cli-task-version-copy",
+      "citation": "docs/units/M6-3-cli.md, decisions.md#one Task Version on the wire; verified for cli.task-version.copy.results.item.details.blockers.item (cli-task-version-copy). Published CLI schema describes only live `version` (no `entity_version`/`row_version`): apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/src/transfer-schema.ts, apps/cli/test/frame.test.ts, apps/cli/test/schema-golden.test.ts, apps/cli/test/projection-transfer.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.copy.results.item.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "cli-task-version-copy",
+      "citation": "docs/units/M6-3-cli.md, decisions.md#one Task Version on the wire; verified for cli.task-version.copy.results.item.details.done-dependents.item (cli-task-version-copy). Published CLI schema describes only live `version` (no `entity_version`/`row_version`): apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/src/transfer-schema.ts, apps/cli/test/frame.test.ts, apps/cli/test/schema-golden.test.ts, apps/cli/test/projection-transfer.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.detach.task": {
+    "rewrite": {
+      "scenario": "cli-task-version-detach",
+      "citation": "docs/units/M6-1.md, decisions.md#one Task Version on the wire; verified for cli.task-version.detach.task (cli-task-version-detach). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.error.details.blockers.item": {
+    "rewrite": {
+      "scenario": "cli-task-version-error",
+      "citation": "docs/units/M4-2.md, decisions.md#one Task Version on the wire; verified for cli.task-version.error.details.blockers.item (cli-task-version-error). Published CLI schema describes only live `version` (no `entity_version`/`row_version`): apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/src/transfer-schema.ts, apps/cli/test/frame.test.ts, apps/cli/test/schema-golden.test.ts, apps/cli/test/projection-transfer.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.error.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "cli-task-version-error",
+      "citation": "docs/units/M4-2.md, decisions.md#one Task Version on the wire; verified for cli.task-version.error.details.done-dependents.item (cli-task-version-error). Published CLI schema describes only live `version` (no `entity_version`/`row_version`): apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/src/transfer-schema.ts, apps/cli/test/frame.test.ts, apps/cli/test/schema-golden.test.ts, apps/cli/test/projection-transfer.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.error.details.latest": {
+    "rewrite": {
+      "scenario": "cli-task-version-error",
+      "citation": "docs/units/M4-2.md, decisions.md#one Task Version on the wire; verified for cli.task-version.error.details.latest (cli-task-version-error). Published CLI schema describes only live `version` (no `entity_version`/`row_version`): apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/src/transfer-schema.ts, apps/cli/test/frame.test.ts, apps/cli/test/schema-golden.test.ts, apps/cli/test/projection-transfer.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.graph.nodes.item.task": {
+    "rewrite": {
+      "scenario": "cli-task-version-graph",
+      "citation": "docs/units/M5-5.md, decisions.md#one Task Version on the wire; verified for cli.task-version.graph.nodes.item.task (cli-task-version-graph). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.import.items.item.error.details.dependency-error.details.blockers.item": {
+    "rewrite": {
+      "scenario": "cli-task-version-import",
+      "citation": "docs/units/M6-2.md, decisions.md#one Task Version on the wire; verified for cli.task-version.import.items.item.error.details.dependency-error.details.blockers.item (cli-task-version-import). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.import.items.item.error.details.dependency-error.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "cli-task-version-import",
+      "citation": "docs/units/M6-2.md, decisions.md#one Task Version on the wire; verified for cli.task-version.import.items.item.error.details.dependency-error.details.done-dependents.item (cli-task-version-import). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.label-attachment.task": {
+    "rewrite": {
+      "scenario": "cli-task-version-label-attachment",
+      "citation": "docs/units/M6-1.md, decisions.md#one Task Version on the wire; verified for cli.task-version.label-attachment.task (cli-task-version-label-attachment). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.list.tasks.item": {
+    "rewrite": {
+      "scenario": "cli-task-version-list",
+      "citation": "docs/units/M4-2.md, decisions.md#one Task Version on the wire; verified for cli.task-version.list.tasks.item (cli-task-version-list). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.move.details.blockers.item": {
+    "rewrite": {
+      "scenario": "cli-task-version-move",
+      "citation": "docs/units/M6-3-cli.md, decisions.md#one Task Version on the wire; verified for cli.task-version.move.details.blockers.item (cli-task-version-move). Published CLI schema describes only live `version` (no `entity_version`/`row_version`): apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/src/transfer-schema.ts, apps/cli/test/frame.test.ts, apps/cli/test/schema-golden.test.ts, apps/cli/test/projection-transfer.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.move.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "cli-task-version-move",
+      "citation": "docs/units/M6-3-cli.md, decisions.md#one Task Version on the wire; verified for cli.task-version.move.details.done-dependents.item (cli-task-version-move). Published CLI schema describes only live `version` (no `entity_version`/`row_version`): apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/src/transfer-schema.ts, apps/cli/test/frame.test.ts, apps/cli/test/schema-golden.test.ts, apps/cli/test/projection-transfer.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.move.results.item.details.blockers.item": {
+    "rewrite": {
+      "scenario": "cli-task-version-move",
+      "citation": "docs/units/M6-3-cli.md, decisions.md#one Task Version on the wire; verified for cli.task-version.move.results.item.details.blockers.item (cli-task-version-move). Published CLI schema describes only live `version` (no `entity_version`/`row_version`): apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/src/transfer-schema.ts, apps/cli/test/frame.test.ts, apps/cli/test/schema-golden.test.ts, apps/cli/test/projection-transfer.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.move.results.item.details.done-dependents.item": {
+    "rewrite": {
+      "scenario": "cli-task-version-move",
+      "citation": "docs/units/M6-3-cli.md, decisions.md#one Task Version on the wire; verified for cli.task-version.move.results.item.details.done-dependents.item (cli-task-version-move). Published CLI schema describes only live `version` (no `entity_version`/`row_version`): apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/src/transfer-schema.ts, apps/cli/test/frame.test.ts, apps/cli/test/schema-golden.test.ts, apps/cli/test/projection-transfer.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.reopen.task": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, reopen, /output/value/task with entity_version 1 and row_version 4"
+    },
+    "rewrite": {
+      "scenario": "cli-task-version-reopen",
+      "citation": "docs/units/M4-2.md, decisions.md#one Task Version on the wire; verified for cli.task-version.reopen.task (cli-task-version-reopen). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.rm.task": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, rm, /output/value/task with entity_version 1 and row_version 6"
+    },
+    "rewrite": {
+      "scenario": "cli-task-version-rm",
+      "citation": "docs/units/M4-2.md, decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review; verified for cli.task-version.rm.task (cli-task-version-rm). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.show.task": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, show, /output/value/task with entity_version 1 and row_version 1"
+    },
+    "rewrite": {
+      "scenario": "cli-task-version-show",
+      "citation": "docs/units/M4-2.md, decisions.md#one Task Version on the wire; verified for cli.task-version.show.task (cli-task-version-show). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "electron.native.notification-show": {
+    "rewrite": {
+      "scenario": "electron-native-notification-show",
+      "citation": "docs/units/P2-6f089683.md, docs/units/M6-9.md (m69-notifications live packaged scenario passed); apps/electron/desktop/bridge.ts (`Due now` reminder body formatting); apps/electron/test/desktop-notifications.test.ts (`delivers ReminderFired once per sequence with Task title, Due now + Profile body`), apps/electron/src/shell/notification-settings.test.tsx, apps/electron/src/session/session-reminders.test.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "electron.search.debounce": {
+    "rewrite": {
+      "scenario": "electron-search-debounce",
+      "citation": "docs/units/M5-2.md, docs/units/M5-9.md; local synced-Profile search executes without a 250ms debounce timer or per-input server round trip and retains/replaces superseded cuts cleanly: apps/electron/src/search/use-search-results.test.tsx, apps/electron/src/search/task-search-cut.test.tsx, apps/electron/test/search-input.test.ts; harness/test/m71-track1-rewrite-only.test.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "electron.series.rule-conflict": {
+    "rewrite": {
+      "scenario": "electron-series-rule-conflict",
+      "citation": "docs/units/P1-6886134b.md (native Series conflict journey passed on build f0360466); apps/electron/src/tasks/conflict-merge.ts, apps/electron/src/tasks/conflict-merge.test.ts (`finds every overlap at once, in the order of the fields, the rule last`), apps/electron/src/tasks/series-dialog-state.test.ts, apps/electron/src/tasks/conflict-view.test.tsx; harness/test/m71-track1-rewrite-only.test.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  }
+}
