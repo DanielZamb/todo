@@ -1,6 +1,19 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { type Journey, journeys, seriesStart, weeklyRule } from "./journeys.ts";
+import {
+  blockedBlockerTitle,
+  blockedDependentTitle,
+  cancelledTitle,
+  type Journey,
+  journeys,
+  seriesInitialDependencyTitle,
+  seriesMonthlyDateTitle,
+  seriesMonthlyPositionTitle,
+  seriesPickDay,
+  seriesStart,
+  seriesStartDateTitle,
+  weeklyRule,
+} from "./journeys.ts";
 import { type ArmProjection, compareProjections } from "./projection.ts";
 
 // The literals a journey must leave in either build's Store (from the M5-4 Scenario http-m54-series-occurrences,
@@ -181,6 +194,148 @@ export function expectedProjection(
             "TaskCompleted 1>2 committed",
             "TaskReopened 2>3 committed",
           ],
+        },
+      };
+    case "blocked-complete":
+      return {
+        tasks: {
+          blocker: {
+            title: blockedBlockerTitle,
+            status: "done",
+            version: 2,
+            occurrence: null,
+            rrule: null,
+            depends_on: [],
+          },
+          dependent: {
+            title: blockedDependentTitle,
+            status: "done",
+            version: 2,
+            occurrence: null,
+            rrule: null,
+            depends_on: [blockedBlockerTitle],
+          },
+        },
+        history: {
+          blocker: [
+            "TaskCreated none>1 committed",
+            "TaskCompleted 1>2 committed",
+          ],
+          dependent: [
+            "TaskCreated none>1 committed",
+            "TaskCompleted 1>2 committed",
+            "TaskAttemptRejected 1>none rejected",
+          ],
+        },
+      };
+    case "reopen-cancelled":
+      return {
+        tasks: {
+          cancelled: {
+            title: cancelledTitle,
+            status: "open",
+            version: 3,
+            occurrence: null,
+            rrule: null,
+          },
+        },
+        history: {
+          cancelled: [
+            "TaskCreated none>1 committed",
+            "TaskCancelled 1>2 committed",
+            "TaskReopened 2>3 committed",
+          ],
+        },
+      };
+    case "series-monthly-date":
+      return {
+        tasks: {
+          saved: {
+            title: seriesMonthlyDateTitle,
+            status: "open",
+            version: 3,
+            occurrence: seriesStart,
+            rrule: "FREQ=MONTHLY;BYMONTHDAY=15",
+          },
+        },
+        history: {
+          saved: [
+            "TaskCreated none>1 committed",
+            "TaskEdited 1>2 committed",
+            "TaskEdited 2>3 committed",
+          ],
+        },
+      };
+    case "series-monthly-position":
+      return {
+        tasks: {
+          saved: {
+            title: seriesMonthlyPositionTitle,
+            status: "open",
+            version: 3,
+            occurrence: seriesStart,
+            rrule: "FREQ=MONTHLY;BYDAY=2WE",
+          },
+        },
+        history: {
+          saved: [
+            "TaskCreated none>1 committed",
+            "TaskEdited 1>2 committed",
+            "TaskEdited 2>3 committed",
+          ],
+        },
+      };
+    case "series-start-date":
+      return {
+        tasks: {
+          saved: {
+            title: seriesStartDateTitle,
+            status: "open",
+            version: 3,
+            occurrence: seriesPickDay,
+            rrule: weeklyRule,
+          },
+        },
+        history: {
+          saved: [
+            "TaskCreated none>1 committed",
+            "TaskEdited 1>2 committed",
+            "TaskEdited 2>3 committed",
+          ],
+        },
+      };
+    case "series-initial-dependency":
+      return {
+        tasks: {
+          original: {
+            title: seriesInitialDependencyTitle,
+            status: "open",
+            version: 1,
+            occurrence: null,
+            rrule: null,
+            depends_on: [],
+          },
+          created: {
+            title: seriesInitialDependencyTitle,
+            status: "open",
+            version: 1,
+            occurrence: seriesStart,
+            rrule: "FREQ=DAILY",
+            depends_on: [blockedBlockerTitle],
+          },
+          blocker: {
+            title: blockedBlockerTitle,
+            status: "open",
+            version: 1,
+            occurrence: null,
+            rrule: null,
+            depends_on: [],
+          },
+        },
+        history: {
+          original: createdStep,
+          created: createdStep,
+          blocker: createdStep,
         },
       };
     default:

@@ -1,13 +1,21 @@
 import { expect, it } from "@effect/vitest";
 import {
+  blockedCompleteSegments,
   boundaries,
   checkboxStep,
   completeSteps,
   conflictSegments,
   dependencySegments,
+  expectedTitlesFor,
+  isSegmentedJourney,
   journeys,
+  reopenCancelledSegments,
   rowName,
+  searchEscapeSegments,
+  searchFenceSegments,
+  searchSegments,
   seeds,
+  segmentsFor,
   seriesConflictSegments,
   seriesSteps,
   signIn,
@@ -29,14 +37,22 @@ it("decodes every Series journey for both builds as Driver steps", () => {
       "series-create",
       "series-save",
       "series-skip",
+      "series-monthly-date",
+      "series-monthly-position",
+      "series-start-date",
     ] as const)
       expect(
         scenario(side, seriesSteps(side, journey, rows)).steps.length,
       ).toBeGreaterThanOrEqual(4);
-  expect(scenario("rewrite", signIn).steps).toHaveLength(3);
   expect(
-    scenario("rewrite", completeSteps({}, "rewrite") ?? []).steps,
-  ).toHaveLength(11);
+    scenario(
+      "rewrite",
+      seriesSteps("rewrite", "series-initial-dependency", rows),
+    ).steps.length,
+  ).toBeGreaterThanOrEqual(6);
+  expect(scenario("rewrite", signIn).steps).toHaveLength(3);
+  for (const side of ["candidate", "rewrite"] as const)
+    expect(scenario(side, completeSteps({}, side)).steps).toHaveLength(5);
 });
 
 it("names a row by its own label on the rewrite and by its resolved content on candidate 15", () => {
@@ -484,4 +500,100 @@ it("decodes every step of the Dependency journey as Driver steps for both builds
       name: "Write the release checklist open",
     },
   });
+});
+
+it("covers all 6 M7-8 parity checks across search, escape, search fencing, row complete/reopen, blocked refusal, and cancelled reopen", () => {
+  for (const side of ["candidate", "rewrite"] as const) {
+    for (const journey of [
+      "search",
+      "search-escape",
+      "search-fence",
+      "blocked-complete",
+      "reopen-cancelled",
+    ] as const) {
+      expect(isSegmentedJourney(journey)).toBe(true);
+      const segments = segmentsFor(journey, side, {});
+      for (const segment of segments)
+        if ("steps" in segment)
+          expect(() => scenario(side, segment.steps)).not.toThrow();
+    }
+  }
+
+  expect(
+    stepsOf(searchSegments("rewrite", {})[0] as never).map((s) => s.id),
+  ).toContain("restore-sibling");
+  const escSteps = stepsOf(searchEscapeSegments("rewrite", {})[0] as never);
+  expect(escSteps.find((s) => s.id === "escape-search")?.input).toEqual({
+    kind: "press",
+    key: "Escape",
+    role: "textbox",
+    name: "Search tasks",
+  });
+  expect(
+    searchFenceSegments("candidate", {}).map((s) => Object.keys(s)[0]),
+  ).toEqual(["steps", "searchFence", "steps", "searchFence", "steps"]);
+  expect(
+    blockedCompleteSegments("rewrite").map((s) => Object.keys(s)[0]),
+  ).toEqual([
+    "groupCheck",
+    "steps",
+    "alertCheck",
+    "steps",
+    "groupCheck",
+    "steps",
+    "groupCheck",
+  ]);
+  expect(
+    stepsOf(reopenCancelledSegments("candidate", {})[0] as never).map(
+      (s) => s.id,
+    ),
+  ).toEqual([
+    "open-cancelled",
+    "open-reopen-menu",
+    "observe-reopen",
+    "reopen-task",
+    "open-confirm-menu",
+    "observe-open",
+  ]);
+  expect(
+    stepsOf(reopenCancelledSegments("rewrite", {})[0] as never).map(
+      (s) => s.id,
+    ),
+  ).toContain("observe-cancelled-v2");
+  expect(expectedTitlesFor("blocked-complete")).toEqual([
+    "Finish prerequisite blocker",
+    "Ship blocked release",
+  ]);
+});
+
+it("encodes all Series Driver extensions (combobox, spinbutton, gridcell, and initial dependency) cleanly per side", () => {
+  const cDate = seriesSteps("candidate", "series-monthly-date", rows);
+  const rDate = seriesSteps("rewrite", "series-monthly-date", rows);
+  expect(cDate.find((s) => s.id === "preset-monthly-date")?.input).toEqual({
+    kind: "select",
+    role: "combobox",
+    name: "Repeat",
+    value: "Monthly by date",
+  });
+  expect(rDate.find((s) => s.id === "preset-monthly-date")?.input).toEqual({
+    kind: "click",
+    role: "radio",
+    name: "Monthly by date",
+  });
+  expect(rDate.find((s) => s.id === "fill-day-of-month")?.input).toEqual({
+    kind: "fill",
+    role: "spinbutton",
+    name: "Day of month",
+    text: "15",
+  });
+
+  const startRewrite = seriesSteps("rewrite", "series-start-date", rows);
+  expect(startRewrite.find((s) => s.id === "pick-day")?.input).toEqual({
+    kind: "click",
+    role: "gridcell",
+    name: "Monday, December 14, 2026",
+  });
+  expect(() =>
+    seriesSteps("candidate", "series-initial-dependency", rows),
+  ).toThrow(/no candidate 15 arm/);
 });

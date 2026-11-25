@@ -1,113 +1,142 @@
 import type { ScenarioStep } from "../../../src/index.ts";
-import type { Focus } from "./focus-check.ts";
+import {
+  blockedBlockerTitle,
+  blockedDependentTitle,
+  blockerTitle,
+  cancelledTitle,
+  conflictMine,
+  conflictTheirs,
+  conflictTitle,
+  dependentTitle,
+  fenceAlphaTitle,
+  fenceBetaTitle,
+  fixtureTitle,
+  otherTitle,
+  passphrase,
+  rowName,
+  type Seed,
+  type Segment,
+  type Side,
+  searchSiblingTitle,
+  seriesConflictTheirs,
+  seriesConflictTitle,
+  seriesInitialDependencyTitle,
+  seriesMonthlyDateTitle,
+  seriesMonthlyPositionTitle,
+  seriesStart,
+  seriesStartDateTitle,
+  step,
+} from "./journey-primitives.ts";
+import {
+  blockedCompleteSegments,
+  reopenCancelledSegments,
+  rowCompleteSteps,
+  type SeriesControlJourney,
+  searchEscapeSegments,
+  searchFenceSegments,
+  searchSegments,
+  seriesControlSteps,
+  seriesRuleSeed,
+} from "./m78-journeys.ts";
 
-// The journeys both builds run through the same Driver (exact role and name, read/click/fill/absent), as
-// Scenario steps. A control the Driver cannot reach on a build (a select, a spinbutton, a gridcell) has no
-// step here; it is an M7-8 row (docs/units/M5-7.md), never a silent skip.
-export type Side = "candidate" | "rewrite";
+export * from "./journey-primitives.ts";
+export {
+  blockedCompleteSegments,
+  reopenCancelledSegments,
+  rowCompleteSteps,
+  type SeriesControlJourney,
+  searchEscapeSegments,
+  searchFenceSegments,
+  searchSegments,
+  seriesControlSteps,
+} from "./m78-journeys.ts";
+
 export const journeys = [
   "search",
+  "search-escape",
+  "search-fence",
   "complete",
+  "blocked-complete",
+  "reopen-cancelled",
   "series-create",
   "series-save",
   "series-skip",
+  "series-monthly-date",
+  "series-monthly-position",
+  "series-start-date",
+  "series-initial-dependency",
   "conflict",
   "conflict-series",
   "dependency",
 ] as const;
 export type Journey = (typeof journeys)[number];
 
-export const passphrase = "scratch verification passphrase";
-export const boundaries: Readonly<Record<Side, string>> = {
-  candidate: "candidate 15 verification host: in-memory credential, host main",
-  rewrite:
-    "rewrite Electron harness test mode: stock main, preload and renderer under §5; scratch HOME/userData; in-memory credential and clipboard",
-};
-export const fixtureTitle = "Inspect the scratch fixture";
-// A fixed date: a Series starts from the Task's scheduled date, so the comparison never depends on today.
-export const seriesStart = "2026-12-07";
-export const weeklyRule = "FREQ=WEEKLY;BYDAY=MO,WE,FR";
-
-// The conflict journey's strings are candidate 16's conflict fixture (design/reference/c16/conflict/), so the
-// rewrite's boards compare one to one with its captures: the person retitles the Task while another client
-// retitles it too.
-export const conflictTitle = "Prepare launch notes";
-export const conflictMine = "Prepare launch notes for the pilot group";
-export const conflictTheirs = "Prepare release notes";
-
-// The Series conflict journey (rewrite arm only: candidate 15's `conflicts` has no Series rule): a weekly Series; the dialog's
-// draft adds Tuesday; another client sets Sunday in its place through the CLI; the stale Save Series opens the Conflict
-// resolution view in the dialog, where the rule is a choice.
-export const seriesConflictTitle = "Review the release metrics";
-export const seriesConflictMine = "FREQ=WEEKLY;BYDAY=MO,TU,WE,FR";
-export const seriesConflictTheirs = "FREQ=WEEKLY;BYDAY=MO,WE,FR,SU";
-
-// The Dependency journey (P1 8ee817a3): the dialog adds two Dependencies to "Prepare launch notes", removes one, and is refused a
-// loop. The titles are candidate 16's fixture (design/reference/c16/dependencies/).
-export const dependentTitle = "Prepare launch notes";
-export const blockerTitle = "Write the release checklist";
-export const otherTitle = "Publish the launch post";
-
 export const sessionLabels = {
   title: (journey: Journey) =>
     ({
+      "search-escape": fixtureTitle,
+      "search-fence": fenceAlphaTitle,
+      "blocked-complete": blockedDependentTitle,
+      "reopen-cancelled": cancelledTitle,
       "series-create": "Parity create",
       "series-save": "Parity save",
       "series-skip": "Parity skip",
+      "series-monthly-date": seriesMonthlyDateTitle,
+      "series-monthly-position": seriesMonthlyPositionTitle,
+      "series-start-date": seriesStartDateTitle,
+      "series-initial-dependency": seriesInitialDependencyTitle,
       conflict: conflictTitle,
       "conflict-series": seriesConflictTitle,
       dependency: dependentTitle,
     })[journey as "series-create"] ?? fixtureTitle,
 } as const;
 
-const step = (
-  id: string,
-  kind: "read" | "click" | "fill" | "absent",
-  role: string,
-  name: string,
-  text?: string,
-): ScenarioStep =>
-  ({
-    id,
-    surface: "electron",
-    input: { kind, role, name, ...(text === undefined ? {} : { text }) },
-    expect: [{ path: "/kind", value: kind }],
-  }) as unknown as ScenarioStep;
-const committed = (id: string, text: string): ScenarioStep =>
-  ({
-    id,
-    surface: "electron",
-    input: { kind: "editor-version", text },
-    expect: [
-      { path: "/text", value: text },
-      { path: "/enabled", value: true },
-    ],
-  }) as unknown as ScenarioStep;
+/** All Task titles seeded for a journey so candidate 15 row resolution finds every interactive row up front. */
+export function expectedTitlesFor(journey: Journey): string[] {
+  switch (journey) {
+    case "search":
+    case "search-escape":
+      return [fixtureTitle, searchSiblingTitle];
+    case "search-fence":
+      return [fenceAlphaTitle, fenceBetaTitle];
+    case "blocked-complete":
+      return [blockedBlockerTitle, blockedDependentTitle];
+    case "reopen-cancelled":
+      return [cancelledTitle];
+    case "dependency":
+      return [blockerTitle, otherTitle, dependentTitle];
+    case "series-initial-dependency":
+      return [blockedBlockerTitle, seriesInitialDependencyTitle];
+    default:
+      return [sessionLabels.title(journey)];
+  }
+}
 
-// The Scenario that signs the rewrite in; the candidate host signs in with its in-memory credential.
 export const signIn: readonly ScenarioStep[] = [
   step("sign-in-title", "read", "heading", "Sign in to Todo"),
   step("passphrase", "fill", "textbox", "Passphrase", passphrase),
   step("sign-in", "click", "button", "Sign in"),
 ];
 
-// The accessible name of a Task's row button: the rewrite names it `Open <title>`; candidate 15's has no
-// label, so its name is its content (priority, title, metadata), which the client resolves from the
-// accessibility tree by the title before the steps run (`rows`).
-export const rowName = (
-  side: Side,
-  title: string,
-  rows: Readonly<Record<string, string>>,
-) => (side === "rewrite" ? `Open ${title}` : (rows[title] ?? title));
+export type SeriesJourney =
+  | "series-create"
+  | "series-save"
+  | "series-skip"
+  | "dependency"
+  | SeriesControlJourney;
 
 export function seriesSteps(
   side: Side,
-  journey: Exclude<
-    Journey,
-    "search" | "complete" | "conflict" | "conflict-series"
-  >,
+  journey: SeriesJourney,
   rows: Readonly<Record<string, string>>,
 ): ScenarioStep[] {
+  if (
+    journey === "series-monthly-date" ||
+    journey === "series-monthly-position" ||
+    journey === "series-start-date" ||
+    journey === "series-initial-dependency"
+  )
+    return seriesControlSteps(side, journey, rows);
   const title = sessionLabels.title(journey);
   const open = [
     step("open-task", "click", "button", rowName(side, title, rows)),
@@ -140,22 +169,6 @@ export function seriesSteps(
   ];
 }
 
-// A journey that needs the world to change between two Driver steps is a list of segments: Driver steps, and a
-// public CLI call the supervisor runs for the client (the client runs in the sandbox with no access to the
-// Store). `{id}` is the Task the seed made.
-export type Segment =
-  | { readonly steps: readonly ScenarioStep[] }
-  | { readonly cli: readonly string[] }
-  // Keyboard focus, asserted (focus-check.ts), and a key pressed in the window.
-  | { readonly focus: Focus }
-  | { readonly key: "Escape" }
-  // A click on the checkbox whose accessible name starts with this title, found when it is drawn (the Dependency dialog's rows:
-  // candidate 15 names a box by its label's whole text, the Status after the title).
-  | { readonly checkbox: string };
-
-// The stale write: open the Task, retitle it, let another client retitle it (Version 2), then Save. Candidate 15
-// opens its "Resolve task conflict" dialog at once; the rewrite says so in the Task details and opens the view
-// from Review conflict (a documented row: dialog against heading). Both resolve by keeping "Your change".
 export function conflictSegments(
   side: Side,
   rows: Readonly<Record<string, string>>,
@@ -196,8 +209,6 @@ export function conflictSegments(
         ],
       },
     ];
-  // The rewrite: the view opens from Review conflict and takes focus on its heading; Escape and Back to the Task
-  // each close it and give focus back to the control that opened it; the third opening resolves.
   const heading = { role: "heading", name: "Resolve task conflict" } as const;
   const opener = { role: "button", name: "Review conflict" } as const;
   const open = (id: string) => [
@@ -234,15 +245,9 @@ export function conflictSegments(
   ];
 }
 
-// The step that checks or unchecks a Dependency row once its accessible name is known.
 export const checkboxStep = (id: string, name: string) =>
   step(id, "click", "checkbox", name);
 
-// The Dependency dialog, one run on each build: open the Task, open the dialog (the rewrite through its Dependencies tab, candidate 15
-// from the editor's own button), search and check the release checklist (a Dependency added, Version 2), search and check the launch
-// post (Version 3), uncheck the checklist (removed, Version 4), then, in the Blocks direction, check the launch post: it would make a loop,
-// and is refused with the reason. Dismiss, Close. The two Dependencies the Task keeps are read back through the public CLI. The
-// rewrite's direction is a radio group and candidate 15's a pair of toggle buttons (a documented row); the rewrite alone asserts focus.
 export function dependencySegments(
   side: Side,
   rows: Readonly<Record<string, string>>,
@@ -288,7 +293,6 @@ export function dependencySegments(
     },
     { checkbox: otherTitle },
     { steps: [noticed("added-post", "Dependency added")] },
-    // The checklist is linked, so it is listed whatever the search says; unchecking it removes the Dependency.
     { checkbox: blockerTitle },
     {
       steps: [
@@ -355,44 +359,107 @@ export function seriesConflictSegments(
   ];
 }
 
-// Complete and Reopen: candidate 15 has row buttons, the rewrite the Task actions menu (M7-8).
+/** Complete and Reopen list row controls (`Complete <title>` / `Reopen <title>`) shared by both builds. */
 export function completeSteps(
-  rows: Readonly<Record<string, string>>,
-  side: Side,
-): ScenarioStep[] | undefined {
-  if (side === "candidate") return undefined; // the checked-in harness/fixtures/m1-7/complete.json
-  return [
-    step("open-fixture", "click", "button", rowName(side, fixtureTitle, rows)),
-    committed("observe-open-v1", "open · Version 1"),
-    step("open-complete-menu", "click", "button", "Task actions"),
-    step("complete-task", "click", "menuitem", "Complete task"),
-    committed("observe-done-v2", "done · Version 2"),
-    step("open-reopen-menu", "click", "button", "Task actions"),
-    step("observe-done", "read", "menuitem", "Reopen task"),
-    step("reopen-task", "click", "menuitem", "Reopen task"),
-    committed("observe-open-v3", "open · Version 3"),
-    step("open-confirm-menu", "click", "button", "Task actions"),
-    step("observe-open", "read", "menuitem", "Complete task"),
-  ];
+  _rows: Readonly<Record<string, string>>,
+  _side: Side,
+): ScenarioStep[] {
+  return rowCompleteSteps();
 }
 
-// The seeds, as CLI arguments (the profile and format flags are added by the supervisor). `{id}` is the
-// Task the preceding call returned. Both builds are seeded through the same public CLI: add, then attach a
-// Series through the ordinary edit (the route cli-m54-set-recurrence proves on both).
-export type Seed = { readonly role: string; readonly argv: readonly string[] };
-export function seeds(journey: Journey): Seed[] {
-  const rule = JSON.stringify({
-    dtstart: { kind: "date", date: seriesStart },
-    rrule: weeklyRule,
-    exdate: [],
-  });
+export type SegmentedJourney =
+  | "search"
+  | "search-escape"
+  | "search-fence"
+  | "blocked-complete"
+  | "reopen-cancelled"
+  | "conflict"
+  | "conflict-series"
+  | "dependency";
+
+export function isSegmentedJourney(
+  journey: Journey,
+): journey is SegmentedJourney {
+  return (
+    journey === "search" ||
+    journey === "search-escape" ||
+    journey === "search-fence" ||
+    journey === "blocked-complete" ||
+    journey === "reopen-cancelled" ||
+    journey === "conflict" ||
+    journey === "conflict-series" ||
+    journey === "dependency"
+  );
+}
+
+export function segmentsFor(
+  journey: SegmentedJourney,
+  side: Side,
+  rows: Readonly<Record<string, string>>,
+): Segment[] {
   switch (journey) {
     case "search":
+      return searchSegments(side, rows);
+    case "search-escape":
+      return searchEscapeSegments(side, rows);
+    case "search-fence":
+      return searchFenceSegments(side, rows);
+    case "blocked-complete":
+      return blockedCompleteSegments(side);
+    case "reopen-cancelled":
+      return reopenCancelledSegments(side, rows);
+    case "conflict":
+      return conflictSegments(side, rows);
+    case "conflict-series":
+      return seriesConflictSegments(side, rows);
+    case "dependency":
+      return dependencySegments(side, rows);
+  }
+}
+
+export function seeds(journey: Journey): Seed[] {
+  switch (journey) {
     case "complete":
       return [{ role: "fixture", argv: ["add", fixtureTitle] }];
+    case "search":
+    case "search-escape":
+      return [
+        { role: "fixture", argv: ["add", fixtureTitle] },
+        { role: "sibling", argv: ["add", searchSiblingTitle] },
+      ];
+    case "search-fence":
+      return [
+        { role: "alpha", argv: ["add", fenceAlphaTitle] },
+        { role: "beta", argv: ["add", fenceBetaTitle] },
+      ];
+    case "blocked-complete":
+      return [
+        {
+          role: "blocker",
+          argv: ["add", blockedBlockerTitle, "--priority", "P1"],
+        },
+        {
+          role: "dependent",
+          argv: [
+            "add",
+            blockedDependentTitle,
+            "--priority",
+            "P2",
+            "--depends-on",
+            "{blocker}",
+          ],
+        },
+      ];
+    case "reopen-cancelled":
+      return [
+        { role: "cancelled", argv: ["add", cancelledTitle] },
+        {
+          role: "cancelled",
+          argv: ["cancel", "{id}", "--expected-version", "1"],
+        },
+      ];
     case "conflict":
       return [{ role: "conflict", argv: ["add", conflictTitle] }];
-    // Three Tasks at Version 1; the last is the one the journey opens (the supervisor's seed id).
     case "dependency":
       return [
         { role: "blocker", argv: ["add", blockerTitle] },
@@ -400,27 +467,7 @@ export function seeds(journey: Journey): Seed[] {
         { role: "dependent", argv: ["add", dependentTitle] },
       ];
     case "conflict-series":
-      return [
-        {
-          role: "series",
-          argv: ["add", seriesConflictTitle, "--scheduled", seriesStart],
-        },
-        {
-          role: "series",
-          argv: [
-            "edit",
-            "{id}",
-            "--expected-version",
-            "1",
-            "--recurrence",
-            JSON.stringify({
-              dtstart: { kind: "date", date: seriesStart },
-              rrule: weeklyRule,
-              exdate: [],
-            }),
-          ],
-        },
-      ];
+      return seriesRuleSeed(seriesConflictTitle);
     case "series-create":
       return [
         {
@@ -435,29 +482,32 @@ export function seeds(journey: Journey): Seed[] {
           ],
         },
       ];
-    case "series-save":
-    case "series-skip":
+    case "series-initial-dependency":
       return [
         {
-          role: "series",
+          role: "blocker",
+          argv: ["add", blockedBlockerTitle, "--priority", "P1"],
+        },
+        {
+          role: "original",
           argv: [
             "add",
-            sessionLabels.title(journey),
+            seriesInitialDependencyTitle,
+            "--priority",
+            "P2",
             "--scheduled",
             seriesStart,
           ],
         },
-        {
-          role: "series",
-          argv: [
-            "edit",
-            "{id}",
-            "--expected-version",
-            "1",
-            "--recurrence",
-            rule,
-          ],
-        },
       ];
+    case "series-save":
+    case "series-skip":
+      return seriesRuleSeed(sessionLabels.title(journey));
+    case "series-monthly-date":
+      return seriesRuleSeed(seriesMonthlyDateTitle);
+    case "series-monthly-position":
+      return seriesRuleSeed(seriesMonthlyPositionTitle);
+    case "series-start-date":
+      return seriesRuleSeed(seriesStartDateTitle);
   }
 }

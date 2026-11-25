@@ -21,22 +21,15 @@ import { withRewriteSession } from "../../../src/rewrite/session.ts";
 import { protectScratch, withScratch } from "../../../src/scratch.ts";
 import { openControlLease, waitFor } from "../control-lease.ts";
 import { readProcessTable, watchMatches } from "../keychain-attribution.ts";
+import {
+  collectArmProjection,
+  isRewriteOnlyJourney,
+  type Json,
+  seedJourneyTasks,
+} from "./arm-store.ts";
 import { cliDone, newRequests, withTask } from "./cli-requests.ts";
-import {
-  type Journey,
-  journeys,
-  passphrase,
-  type Seed,
-  type Side,
-  seeds,
-} from "./journeys.ts";
+import { type Journey, journeys, passphrase, type Side } from "./journeys.ts";
 import { assertGuardedLoad, readReceipts } from "./launch-order.ts";
-import {
-  type ArmProjection,
-  ownSteps,
-  projectTask,
-  rejectedSteps,
-} from "./projection.ts";
 import { withKeychainWatch } from "./watch.ts";
 
 // One arm: one build, one journey, in a fresh Profile, database and port-0 server, under the §5 controls and the
@@ -55,8 +48,8 @@ const [side, root, buildPath, output, retained, journey] = process.argv.slice(
 assert.ok(side === "candidate" || side === "rewrite");
 assert.ok(journeys.includes(journey));
 assert.ok(
-  !(side === "candidate" && journey === "conflict-series"),
-  "The Series conflict journey has no candidate 15 arm",
+  !(side === "candidate" && isRewriteOnlyJourney(journey)),
+  `Journey ${journey} has no candidate 15 arm`,
 );
 // The journey client runs in the app's scratch directory: every path it is given must be absolute.
 for (const path of [root, buildPath, output, retained])
@@ -136,7 +129,6 @@ type Session = {
   }>;
 };
 
-type Json = Record<string, unknown>;
 async function drive(
   session: Session,
   owned: Set<number>,
@@ -160,19 +152,8 @@ async function drive(
   };
   if (candidate) await call(["init", "--password-stdin"], `${passphrase}\n`);
   await call(["login", "--password-stdin"], `${passphrase}\n`);
-  // Seed: each call may use `{id}` for the Task the previous call of the same role returned.
-  const ids: Record<string, string> = {};
-  const taskOf = (reply: Json) => (reply.task ?? reply) as Json;
-  for (const seed of seeds(journey) as readonly Seed[]) {
-    const argv = seed.argv.map((arg) =>
-      arg === "{id}" ? (ids[seed.role] as string) : arg,
-    );
-    const reply = taskOf(await call(argv));
-    assert.equal(typeof reply.id, "string");
-    ids[seed.role] = reply.id as string;
-  }
+  const { ids, seedId } = await seedJourneyTasks(call, journey);
   report({ kind: "fixture", roles: Object.keys(ids) });
-  const seedId = Object.values(ids).at(-1) as string;
   const versionKey = candidate ? "row_version" : "version";
   const readAll = async () => {
     // Candidate 15 and the rewrite both list every status without a flag; `--all` is a usage error on c15.
@@ -378,121 +359,14 @@ require("./dist/desktop/main.cjs");
   });
   // Read back through the same public CLI: every Task by title and its Task-scoped History.
   const after = await readAll();
-  const history = async (id: string) =>
-    ((await call(["history", id])) as Json).entries as Json[];
-  const arm: {
-    tasks: Record<string, ReturnType<typeof projectTask>>;
-    history: Record<string, string[]>;
-  } = { tasks: {}, history: {} };
-  const record = async (role: string, task: Json) => {
-    const shown = taskOf(await call(["show", String(task.id)]));
-    const recurrence = (shown.recurrence ??
-      (shown.series as Json | undefined)?.recurrence) as Json | undefined;
-    arm.tasks[role] = projectTask(
-      shown,
-      versionKey,
-      recurrence ? String(recurrence.rrule) : null,
-      journey === "dependency"
-        ? ((shown.depends_on ?? []) as readonly string[]).map(
-            (id) =>
-              (after.find((each) => each.id === id)?.title as
-                | string
-                | undefined) ?? id,
-          )
-        : undefined,
-    );
-    const entries = await history(String(task.id));
-    arm.history[role] = [
-      ...ownSteps(entries, String(task.id)),
-      ...rejectedSteps(entries, String(task.id)),
-    ];
-  };
-  // A stray duplicate Task must fail the arm, not pass unnoticed: the Store holds exactly the Tasks the
-  // journey is expected to leave, and each Task a role names is found exactly once.
-  const added =
-    { "series-create": 1, "series-skip": 1 }[journey as string] ?? 0;
-  assert.equal(
-    after.length,
-    before.length + added,
-    `${journey} must leave ${before.length + added} Tasks, not ${after.length}`,
-  );
-  const byTitle = (title: string) =>
-    after.filter((task) => task.title === title);
-  const only = <T>(found: readonly T[], what: string): T => {
-    assert.equal(
-      found.length,
-      1,
-      `Expected exactly one ${what}, found ${found.length}`,
-    );
-    return found[0] as T;
-  };
-  if (journey === "series-create") {
-    const same = byTitle("Parity create");
-    assert.equal(
-      same.length,
-      2,
-      "Expected the Task and the one Create Series made",
-    );
-    const original = only(
-      same.filter((task) => !task.occurrence),
-      "Task outside the Series",
-    );
-    const created = only(
-      same.filter((task) => task.occurrence),
-      "Task in the Series",
-    );
-    await record("original", original);
-    await record("created", created);
-  } else if (journey === "series-save") {
-    await record(
-      "saved",
-      only(byTitle("Parity save"), "Task titled Parity save"),
-    );
-  } else if (journey === "dependency") {
-    // The Task the dialog was opened on keeps its two edits and the one Dependency; the other two are untouched, and the one the
-    // loop was refused on has its rejection in History.
-    for (const [role, title] of [
-      ["dependent", "Prepare launch notes"],
-      ["blocker", "Write the release checklist"],
-      ["other", "Publish the launch post"],
-    ] as const)
-      await record(role, only(byTitle(title), `Task titled ${title}`));
-  } else if (journey === "conflict" || journey === "conflict-series") {
-    // The Task keeps its id; its title (or its rule) is whichever side the person kept.
-    await record(
-      "conflict",
-      only(
-        after.filter((task) => task.id === seedId),
-        "Task the conflict was resolved on",
-      ),
-    );
-  } else if (journey === "series-skip") {
-    const same = byTitle("Parity skip");
-    assert.equal(
-      same.length,
-      2,
-      "Expected the cancelled Task and its one successor",
-    );
-    const skipped = only(
-      same.filter((task) => task.id === seedId),
-      "cancelled Task",
-    );
-    const successor = only(
-      same.filter((task) => task.id !== seedId),
-      "successor Task",
-    );
-    await record("skipped", skipped);
-    await record("successor", successor);
-  } else {
-    await record(
-      "fixture",
-      only(
-        after.filter((task) => task.id === seedId),
-        "fixture Task",
-      ),
-    );
-  }
-  const projection: ArmProjection = arm;
+  const projection = await collectArmProjection({
+    call,
+    journey,
+    versionKey,
+    beforeCount: before.length,
+    after,
+    seedId,
+  });
   writeFileSync(
     join(output, "projection.json"),
     `${JSON.stringify(projection, null, 2)}\n`,
