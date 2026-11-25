@@ -243,7 +243,14 @@ export function projectDrawnCandidates(
     const drawnTask = drawnSnapshot.tasks.get(row.id);
     if (!drawnTask) continue;
     tasks.push(drawnTask);
-    matches.set(row.id, row.search_matches);
+    const filtered = row.search_matches?.filter((range) =>
+      range.field === "title"
+        ? row.title === drawnTask.title
+        : range.field === "description"
+          ? row.description === drawnTask.description
+          : true,
+    );
+    if (filtered && filtered.length > 0) matches.set(row.id, filtered);
   }
   return { tasks, matches };
 }
@@ -294,7 +301,7 @@ export async function searchDrawnCandidates(
       view: { kind: "list" },
       ...(query ? { input: { kind: "text", text: query } } : {}),
     },
-    {},
+    { lane: "dependency-search" },
   );
   if (!answer) return undefined;
   if (answer.kind === "list") {

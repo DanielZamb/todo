@@ -322,3 +322,14 @@ The overall verdict is **`FIX REQUIRED`** due to **3 confirmed P1 findings**:
   - `P3-6`: Stripped trailing slashes safely before `[ -L "$dir" ]` in `scripts/remove-scratch.sh`.
 - **Tests Added/Updated:** `apps/electron/test/m8-4-remediation.test.ts`, `apps/electron/src/tasks/batch-edit-state.test.ts`, `apps/cli/test/m8-4-cli-remediation.test.ts`, `harness/test/remove-scratch.test.ts`.
 - **Queued for Batch 2 (Post W1+W2 Formal Merge so `formal/*/MAPPING.md` Hashes Stay Clean):** `P2-2` (`task-query.ts` + `dependency-search.ts`), `P2-3` (`dependency-dialog-state.ts` + `match-text.tsx`), and `P3-2` (cross-window notification dedupe), followed by focused `UI REVIEWER` verification under the serialized `PORT 14310` lease.
+
+---
+
+## Remediation Applied (Batch 2 — Lease-Free, `surfaces/m8-staging`)
+
+- **Closed in Batch 2 (`P2-2`, `P2-3`, `P3-2` — `17 / 17` Total `M8-4` Findings Remediated):**
+  - `P2-2`: Scoped `createTaskQueries` cancellation lifetimes per caller `lane` (`packages/client-core/src/query/types.ts`, `packages/client-core/src/query/task-query.ts`, defaulting to `"default"` while `suspend()` closes all lanes cleanly), wired `AbortController` + `{ lane: "dependency-search" }` + rejection handling into `apps/electron/src/tasks/dependency-search.ts`, and forwarded `{ lane: "dependency-search" }` from `searchDrawnCandidates` (`apps/electron/src/tasks/dependency-dialog-state.ts`).
+  - `P2-3`: Updated `projectDrawnCandidates` (`apps/electron/src/tasks/dependency-dialog-state.ts`) to omit field `search_matches` whenever the live `title` or `description` drifted from `drawnTask`, and clamped `MatchText` slices monotonically inside `[0, text.length]` (`apps/electron/src/search/match-text.tsx`).
+  - `P3-2`: Set `syncActiveWindow: false` on `createSettingsWindowController` and `createTrayComposerController` inside `apps/electron/desktop/native-runtime.ts` so `ipc-native.ts` is the sole cross-window IPC broadcaster (preventing duplicate `appearanceChanged` and `authCleared` pushes).
+- **Tests & Formal Mapping Hashes Refreshed:** Added `packages/client-core/test/m8-4-query-lanes.test.ts` and new tests in `apps/electron/src/tasks/dependency-dialog-state.test.ts`, `apps/electron/test/fixtures/search/search-match.test.tsx`, and `apps/electron/test/m8-4-remediation.test.ts`; updated `packages/client-core/src/query/task-query.ts` SHA-256 digests and line references in `formal/client-sync/MAPPING.md` and `formal/search-order/MAPPING.md`.
+- **Remaining Pre-Merge Gate (Under Exclusive `PORT 14310` Lease):** `UI REVIEWER` visual regression pass covering `apps/electron/src/` `M8-4` edits alongside live `verify-cli` and `verify-electron`.

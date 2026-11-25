@@ -503,3 +503,156 @@ it("P3-3 & P3-4 & P2-1 index.html: atomic 0600 bounds persistence, explicit webP
     scratch.remove();
   }
 });
+
+it("P3-2: delivers cross-window appearance and authCleared broadcasts once per window when wired through nativeRuntime", async () => {
+  const scratch = createScratchDirectory("m8-4-broadcast-dedupe-");
+  try {
+    const appDir = join(scratch.path, "app");
+    const userData = join(scratch.path, "user-data");
+    mkdirSync(appDir, { recursive: true });
+    mkdirSync(userData, { recursive: true });
+    const entry = pathToFileURL(join(appDir, "index.html")).href;
+    const policy = assetPolicy(entry, () => undefined);
+    const transport = {
+      current: () => undefined,
+      http: {
+        open: async () => {
+          throw new Error("unused");
+        },
+        read: async () => null,
+        cancel: () => {},
+        close: () => {},
+      },
+    };
+
+    const wrapWindow = (wcWrapper: ReturnType<typeof fakeWebContents>) => {
+      let destroyed = false;
+      const onceListeners = new Map<string, Array<() => void>>();
+      return {
+        id: wcWrapper.contents.id,
+        isDestroyed: () => destroyed,
+        isMinimized: () => false,
+        isVisible: () => true,
+        show: () => {},
+        focus: () => {},
+        restore: () => {},
+        hide: () => {},
+        on: () => {},
+        once(event: string, fn: () => void) {
+          const list = onceListeners.get(event) ?? [];
+          list.push(fn);
+          onceListeners.set(event, list);
+        },
+        close() {
+          destroyed = true;
+          wcWrapper.emitContent("destroyed");
+          const once = onceListeners.get("closed");
+          if (once) {
+            onceListeners.delete("closed");
+            for (const fn of once) fn();
+          }
+        },
+        getBounds: () => ({ x: 0, y: 0, width: 880, height: 680 }),
+        setBounds: () => {},
+        loadFile: async () => {
+          wcWrapper.emitContent("did-finish-load");
+        },
+        webContents: wcWrapper.contents,
+      };
+    };
+
+    const mainWc = fakeWebContents(1, entry);
+    const settingsWc = fakeWebContents(2, `${entry}#settings`, mainWc.session);
+    const mainWin = wrapWindow(mainWc);
+    let runtime!: ReturnType<typeof createDesktopNativeRuntime>;
+
+    runtime = createDesktopNativeRuntime({
+      app: {
+        on: () => {},
+        removeListener: () => {},
+        quit: () => {},
+      },
+      appName: "Todo",
+      clipboard: {
+        availableFormats: () => [],
+        readBuffer: () => new Uint8Array(0),
+      },
+      dialog: {
+        showOpenDialog: async () => ({ canceled: true, filePaths: [] }),
+      },
+      menuApi: { buildFromTemplate: () => ({}), setApplicationMenu: () => {} },
+      platform: "darwin",
+      entry,
+      preload: join(appDir, "preload.cjs"),
+      userData,
+      scratch: false,
+      writeText: () => {},
+      mainWindow: mainWin as never,
+      setMainCompact: () => {},
+      createWindow: () => wrapWindow(settingsWc) as never,
+      onChildWindowCreated: (win) => {
+        const w = win as ReturnType<typeof wrapWindow>;
+        const childWc =
+          w.webContents === settingsWc.contents ? settingsWc : mainWc;
+        installBridge({
+          contents: childWc.contents as never,
+          policy,
+          transport: transport as never,
+          credentials: memoryCredentials(),
+          copyText: () => {},
+          setCompact: () => {},
+          native: runtime.native,
+          ownsTransport: false,
+          observe: () => {},
+        });
+      },
+      diagnosticsWindow: {
+        getWindow: () => undefined,
+        open: async () => {},
+        getAppearance: () => undefined,
+        setAppearance: () => {},
+        subscribeAppearance: () => () => {},
+        notifyAuthCleared: () => {},
+        subscribeAuthCleared: () => () => {},
+        dispose: () => {},
+      },
+      notifications: { dispose: () => {} },
+    });
+
+    try {
+      installBridge({
+        contents: mainWc.contents as never,
+        policy,
+        transport: transport as never,
+        credentials: memoryCredentials(),
+        copyText: () => {},
+        setCompact: () => {},
+        native: runtime.native,
+        observe: () => {},
+      });
+
+      await runtime.native.settingsWindow?.open();
+      settingsWc.sent.length = 0;
+
+      await mainWc.invoke(channels.settingsAppearanceSet, "dark");
+      await mainWc.invoke(channels.settingsAuthCleared);
+
+      expect(
+        settingsWc.sent.filter(
+          (m) => m.channel === channels.settingsAppearanceChanged,
+        ),
+      ).toEqual([
+        { channel: channels.settingsAppearanceChanged, args: ["dark"] },
+      ]);
+      expect(
+        settingsWc.sent.filter(
+          (m) => m.channel === channels.settingsAuthCleared,
+        ),
+      ).toEqual([{ channel: channels.settingsAuthCleared, args: [] }]);
+    } finally {
+      runtime.dispose();
+    }
+  } finally {
+    scratch.remove();
+  }
+});

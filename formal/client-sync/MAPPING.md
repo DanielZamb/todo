@@ -19,7 +19,7 @@ TLA2TOOLS_JAR=<path-to-tla2tools-1.7.4.jar> bun formal/client-sync/check.ts
 | `packages/client-core/src/profile-store.ts` | `06e377e793c9983e321773fc11eae54253f2489a4851c09efb73d1a0404e6d7a` |
 | `packages/client-core/src/intents.ts` | `b0f287237dce5a150e888e92c32de9172878faa10acf0cf2f5e5726d1449c1cd` |
 | `packages/client-core/src/patch-feed.ts` | `ba9fa012b8c1fe12a86ddc93bb1e8abac2bfed95d10b07286f88f8195b4d40a0` |
-| `packages/client-core/src/query/task-query.ts` | `6ffd03dee13d2ddad6a2492d599fa95f1c85e33f87b30e1ee165278c6c7e92c1` |
+| `packages/client-core/src/query/task-query.ts` | `0f4c81b5ab931d2c98f827801e9f81709f5260736f6e4d44ed82b340d54315e9` |
 
 ---
 
@@ -38,7 +38,7 @@ TLA2TOOLS_JAR=<path-to-tla2tools-1.7.4.jar> bun formal/client-sync/check.ts
 | `sync.snap`, `sync.prepSnap`, `sync.hasBootstrapped` | L120-122 | `store.getSnapshot()` (`state.snapshot` in `createProfileStore`), in-flight prepared `next`, non-null Bootstrap check (`profile-store.ts`, `profile-sync.ts`) | `profile-store.ts:140-177`, `profile-sync.ts:168, 200-204, 212-238, 254` |
 | `sync.transferring` | L123 | `transferring: boolean` in `createIntents` (`intents.ts`) | `intents.ts:141, 172, 219, 228-229` |
 | `stalePrepare` | L27, L289 | Unresolved async `queries.prepare(...)` or `selectProfile(...)` after `signal` aborts (`profile-sync.ts`) | `profile-sync.ts:157-165, 195-199, 226-234, 287-294` |
-| `queryCut` | L28, L290 | `current` (`ProfileSnapshot \| null`) and `suspend()` / `clear()` / `setCut()` / `queryTasks()` cut fence in `createTaskQueries` (`query/task-query.ts`) | `query/task-query.ts:82, 215-277` |
+| `queryCut` | L28, L290 | `current` (`ProfileSnapshot \| null`) and `suspend()` / `clear()` / `setCut()` / `queryTasks()` cut fence in `createTaskQueries` (`query/task-query.ts`) | `query/task-query.ts:82, 215-279` |
 | `intents`, `nextIntent` | L29-30, L291-292 | `nextId`, `pending` (`Map<number, Intent>`), `visible` (`PendingIntent[]`) in `createIntents` (`intents.ts`) | `intents.ts:136-154, 170-196` |
 | `serverGen`, `serverSeq`, `profileAlive`, `credValid` | L17-20, L279-282 | Server database Generation, per-Profile `op_log` sequence, Profile existence (`404`/delete), Session/Token validity (`401`) | Contract `SyncEnvelope`, `patch-feed.ts:40-59` |
 | `disruptions` | L21, L283 | Shared bounded disruption budget (`MaxDisruptions = 1`: Gaps, Resets, EOFs, `server_required`, Restores, Profile deletions, credential revocations; terminal-fail probes `ReceivePatchWithoutBootstrap` and `ConnectProbingEOF` need no budget) | Bounded TLC exploration parameter (`ClientSync.cfg`) |

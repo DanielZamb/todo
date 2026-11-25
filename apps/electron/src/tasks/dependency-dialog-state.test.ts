@@ -461,3 +461,74 @@ it("queries the live snapshot (not the frozen drawnSnapshot) and writes at drawn
     ],
   ]);
 });
+
+it("P2-2 & P2-3: drops mismatched search_matches when live title/description drifted and runs dependency search on its own lane", async () => {
+  const drawnPost = fixtureTask({
+    id: id("post"),
+    title: "Publish the launch post",
+    description: "Original notes",
+    version: 4 as never,
+  });
+  const drawnKeep = fixtureTask({
+    id: id("keep"),
+    title: "Same title task",
+    description: "Unchanged notes",
+    version: 2 as never,
+  });
+  const drawnSnapshot = {
+    tasks: new Map([
+      [drawnPost.id, drawnPost],
+      [drawnKeep.id, drawnKeep],
+    ]),
+  };
+  const liveRows = [
+    {
+      ...drawnPost,
+      title: "Completely renamed",
+      description: "Edited notes",
+      version: 9 as never,
+      search_matches: [
+        { field: "title" as const, start: 11, end: 18 },
+        { field: "description" as const, start: 0, end: 6 },
+      ],
+    },
+    {
+      ...drawnKeep,
+      version: 5 as never,
+      search_matches: [
+        { field: "title" as const, start: 0, end: 4 },
+        { field: "description" as const, start: 0, end: 9 },
+      ],
+    },
+  ] as never;
+
+  const projected = projectDrawnCandidates(liveRows, drawnSnapshot);
+  expect(projected.tasks.map((t) => [t.id, t.title, t.version])).toEqual([
+    ["post", "Publish the launch post", 4],
+    ["keep", "Same title task", 2],
+  ]);
+  expect(projected.matches.get(drawnPost.id)).toBeUndefined();
+  expect(projected.matches.get(drawnKeep.id)).toEqual([
+    { field: "title", start: 0, end: 4 },
+    { field: "description", start: 0, end: 9 },
+  ]);
+
+  const seenOptions: unknown[] = [];
+  const bridgeSession = {
+    queryTasks: (_snap: unknown, _query: unknown, options: unknown) => {
+      seenOptions.push(options);
+      return Promise.resolve({
+        kind: "list" as const,
+        through: { generation: "g1", seq: 2 },
+        tasks: [],
+      }) as never;
+    },
+  };
+  await searchDrawnCandidates(
+    bridgeSession,
+    { through: { generation: "g1", seq: 2 }, tasks: new Map() } as never,
+    drawnSnapshot,
+    "Same",
+  );
+  expect(seenOptions).toEqual([{ lane: "dependency-search" }]);
+});
