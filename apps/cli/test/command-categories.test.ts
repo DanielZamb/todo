@@ -124,6 +124,16 @@ const outsideVocabulary: Record<string, string> = {
     "P2 36eba94c manages local LaunchAgent server without C01-C08 vocabulary rows",
   "server.uninstall":
     "P2 36eba94c manages local LaunchAgent server without C01-C08 vocabulary rows",
+  "diagnostics.import":
+    "Wave 6 exposes recording import under diagnostics subcommands without modifying packages/profiler or command-names.ts",
+  "diagnostics.runs":
+    "Wave 6 exposes recording runs under diagnostics subcommands without modifying packages/profiler or command-names.ts",
+  "diagnostics.show":
+    "Wave 6 exposes recording show under diagnostics subcommands without modifying packages/profiler or command-names.ts",
+  "diagnostics.export":
+    "Wave 6 exposes recording export under diagnostics subcommands without modifying packages/profiler or command-names.ts",
+  "diagnostics.compare":
+    "Wave 6 exposes recording compare under diagnostics subcommands without modifying packages/profiler or command-names.ts",
   "profiler.ingest":
     "P2 b05112f4 covers HTTP profiler.ingest under M6-8 without changing packages/profiler or command-names.ts",
   "profiler.runs":
@@ -145,9 +155,9 @@ const clientSubtypes = interactionCategories
 it("registers exactly the commands the trace names", () => {
   const names = registered.map((path) => prepareArgv(path).command ?? "(none)");
   expect(names).toEqual(registered.map((path) => path.join(".")));
-  expect(new Set([...names, "purge", "diagnostics.follow"])).toEqual(
-    new Set([...commandNames, ...Object.keys(outsideVocabulary)]),
-  );
+  expect(
+    new Set([...names, "purge", "diagnostics", "diagnostics.follow"]),
+  ).toEqual(new Set([...commandNames, ...Object.keys(outsideVocabulary)]));
   expect(new Set(commandNames).size).toBe(commandNames.length);
   expect(new Set(extraCommandNames).size).toBe(extraCommandNames.length);
   expect(new Set(extraCommandNames)).toEqual(
@@ -164,6 +174,18 @@ it("registers exactly the commands the trace names", () => {
   expect(prepareArgv(["diagnostics", "--follow=false"]).command).toBe(
     "diagnostics",
   );
+  expect(
+    prepareArgv(["diagnostics", "--server", "http://127.0.0.1:9"]).command,
+  ).toBe("diagnostics");
+  expect(prepareArgv(["diagnostics", "runs"]).command).toBe("diagnostics.runs");
+  expect(
+    prepareArgv(["diagnostics", "--server", "http://127.0.0.1:9", "runs"])
+      .command,
+  ).toBe("diagnostics.runs");
+  expect(
+    prepareArgv(["diagnostics", "compare", "--before", "a", "--after", "b"])
+      .command,
+  ).toBe("diagnostics.compare");
   expect(prepareArgv(["profiler", "runs"]).command).toBe("profiler.runs");
   expect(
     prepareArgv(["profiler", "compare", "--before", "a", "--after", "b"])

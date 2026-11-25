@@ -1,4 +1,11 @@
-import { HttpRefusal } from "@todo/client-core";
+import {
+  ClientFailure,
+  createClient,
+  HttpRefusal,
+  isWriteMethod,
+  RequestNotSent,
+  type SpanObserver,
+} from "@todo/client-core";
 import {
   BadRequest,
   Forbidden,
@@ -22,7 +29,8 @@ import {
   renderDiagnostics,
   renderTop,
 } from "./diagnostics-shape.ts";
-import { asCliFailure, CliFailure, invalidArgs } from "./output.ts";
+import { asCliFailure, CliFailure } from "./output.ts";
+import { diagnosticsRecordingSubcommands } from "./profiler-commands.ts";
 import { withGuide } from "./reference.ts";
 
 export type DiagnosticsRuntime = {
@@ -56,7 +64,62 @@ const defaultDiagnosticsRuntime: DiagnosticsRuntime = {
   sleep: defaultSleep,
 };
 
-export function diagnosticsFailure(error: unknown): CliFailure {
+const RETRYABLE_CONNECT_CODES = new Set([
+  "ECONNREFUSED",
+  "ConnectionRefused",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+  "EADDRNOTAVAIL",
+]);
+
+function networkErrorCode(error: unknown): string | undefined {
+  if (typeof error !== "object" || error === null) return undefined;
+  const direct = (error as { code?: unknown }).code;
+  if (typeof direct === "string") return direct;
+  const nested = (error as { cause?: { code?: unknown } }).cause?.code;
+  return typeof nested === "string" ? nested : undefined;
+}
+
+function directDiagnosticsClient(
+  baseUrl: string,
+  observe: SpanObserver | undefined,
+) {
+  return createClient({
+    baseUrl,
+    ...(observe && { observe }),
+    async http(request) {
+      const write = isWriteMethod(request.method);
+      try {
+        return await fetch(request, {
+          credentials: "omit",
+          ...(write && { keepalive: false, protocol: "http1.1" }),
+        });
+      } catch (error) {
+        const code = networkErrorCode(error);
+        if (code !== undefined && RETRYABLE_CONNECT_CODES.has(code)) {
+          throw new RequestNotSent(
+            error instanceof Error ? error.message : String(error),
+          );
+        }
+        throw error;
+      }
+    },
+  });
+}
+
+export function diagnosticsFailure(
+  error: unknown,
+  serverUrl?: string,
+): CliFailure {
+  if (error instanceof ClientFailure && error.code === "server_required") {
+    return new CliFailure(
+      1,
+      "server_unavailable",
+      serverUrl
+        ? `Could not reach the Todo server at ${serverUrl}.`
+        : error.message,
+    );
+  }
   if (error instanceof HttpRefusal) {
     if (error.status === 400) {
       const recordingBad = Schema.decodeUnknownOption(RecordingBadRequest)(
@@ -70,9 +133,11 @@ export function diagnosticsFailure(error: unknown): CliFailure {
         );
       }
       const rejected = Schema.decodeUnknownOption(QueryRejected)(error.body);
-      if (Option.isSome(rejected)) return invalidArgs(rejected.value.message);
+      if (Option.isSome(rejected))
+        return new CliFailure(2, "invalid_args", rejected.value.message);
       const bad = Schema.decodeUnknownOption(BadRequest)(error.body);
-      if (Option.isSome(bad)) return invalidArgs(bad.value.message);
+      if (Option.isSome(bad))
+        return new CliFailure(2, "invalid_args", bad.value.message);
     }
     if (error.status === 403) {
       const forbidden = Schema.decodeUnknownOption(Forbidden)(error.body);
@@ -116,7 +181,11 @@ export function diagnosticsFailure(error: unknown): CliFailure {
       }
     }
     if (error.status === 413) {
-      return invalidArgs("Recording batch exceeds the 128 KiB limit.");
+      return new CliFailure(
+        2,
+        "invalid_args",
+        "Recording batch exceeds the 128 KiB limit.",
+      );
     }
     if (error.status === 503) {
       const unavailable = Schema.decodeUnknownOption(ServiceUnavailable)(
@@ -147,15 +216,21 @@ export async function scopedDiagnosticsOwner<A>(
   host: CommandHost,
   cfg: DiagnosticsSettings,
   run: (scope: DiagnosticsOwnerScope) => Promise<A>,
+  serverUrl?: string,
 ): Promise<A> {
   const local = host.local(cfg);
   const credential = selectedSession(local.database, cfg).read();
-  const { client } = await local.connect();
+  const client =
+    serverUrl !== undefined
+      ? host.connectServer
+        ? host.connectServer(serverUrl)
+        : directDiagnosticsClient(serverUrl, host.trace.observe)
+      : (await local.connect()).client;
   const scope = client.setScope({ credential, profile: null });
   try {
     return await run(scope);
   } catch (error) {
-    throw diagnosticsFailure(error);
+    throw diagnosticsFailure(error, serverUrl);
   } finally {
     client.signOut();
   }
@@ -183,6 +258,7 @@ async function runPollLoop(
   options: {
     readonly detail: boolean;
     readonly intervalMs: number;
+    readonly serverUrl: string | undefined;
     readonly render: (
       snapshot: Awaited<ReturnType<typeof readDiagnosticsSnapshot>>,
       tick: number,
@@ -196,34 +272,58 @@ async function runPollLoop(
   runtime.signal?.addEventListener("abort", onExternalAbort, { once: true });
   process.on("SIGINT", onStopSignal);
   process.on("SIGTERM", onStopSignal);
+  let wroteAny = false;
   try {
     if (runtime.signal?.aborted) return;
-    await scopedDiagnosticsOwner(host, cfg, async (scope) => {
-      for (let tick = 0; ; tick++) {
-        if (controller.signal.aborted) break;
-        const snapshot = await readDiagnosticsSnapshot(
-          host,
-          scope,
-          options.detail,
-          controller.signal,
-        ).catch((error) => {
-          if (controller.signal.aborted) return undefined;
-          throw error;
-        });
-        if (!snapshot) break;
-        await Effect.runPromise(
-          host.write(options.render(snapshot, tick), process.stdout, false),
-        );
-        if (runtime.maxTicks !== undefined && tick + 1 >= runtime.maxTicks)
-          break;
-        try {
-          await runtime.sleep(options.intervalMs, controller.signal);
-        } catch {
+    await scopedDiagnosticsOwner(
+      host,
+      cfg,
+      async (scope) => {
+        for (let tick = 0; ; tick++) {
           if (controller.signal.aborted) break;
-          throw new Error("sleep interrupted");
+          const snapshot = await readDiagnosticsSnapshot(
+            host,
+            scope,
+            options.detail,
+            controller.signal,
+          ).catch((error) => {
+            if (controller.signal.aborted) return undefined;
+            throw error;
+          });
+          if (!snapshot) break;
+          await Effect.runPromise(
+            host.write(options.render(snapshot, tick), process.stdout, false),
+          );
+          wroteAny = true;
+          if (runtime.maxTicks !== undefined && tick + 1 >= runtime.maxTicks)
+            break;
+          try {
+            await runtime.sleep(options.intervalMs, controller.signal);
+          } catch {
+            if (controller.signal.aborted) break;
+            throw new Error("sleep interrupted");
+          }
         }
+        await Effect.runPromise(host.write("", process.stdout, true));
+      },
+      options.serverUrl,
+    ).catch((error) => {
+      if (
+        wroteAny &&
+        error instanceof CliFailure &&
+        error.stream === undefined
+      ) {
+        throw new CliFailure(
+          error.exitCode,
+          error.code,
+          error.message,
+          error.details,
+          error.humanDetails,
+          error.expiredSession,
+          "stderr",
+        );
       }
-      await Effect.runPromise(host.write("", process.stdout, true));
+      throw error;
     });
   } finally {
     runtime.signal?.removeEventListener("abort", onExternalAbort);
@@ -236,15 +336,20 @@ async function runPollLoop(
 export function diagnosticsCommands(
   host: CommandHost,
   runtime: DiagnosticsRuntime = defaultDiagnosticsRuntime,
+  readText?: (file: string) => string,
 ) {
-  const diagnostics = Command.make(
-    "diagnostics",
-    {
-      detail: booleanFlag("detail"),
-      follow: booleanFlag("follow"),
-      interval: Flag.String("interval").pipe(Flag.optional),
-    },
-    (input) =>
+  const diagnosticsBase = Command.make("diagnostics", {
+    detail: booleanFlag("detail"),
+    follow: booleanFlag("follow"),
+    interval: Flag.String("interval").pipe(Flag.optional),
+  }).pipe(
+    Command.withSharedFlags({
+      server: Flag.String("server").pipe(Flag.optional),
+    }),
+  );
+
+  const diagnostics = diagnosticsBase.pipe(
+    Command.withHandler((input) =>
       Effect.gen(function* () {
         const cfg = yield* cliRoot;
         const opts = yield* Effect.try({
@@ -254,8 +359,11 @@ export function diagnosticsCommands(
         if (!opts.follow) {
           const snapshot = yield* Effect.tryPromise({
             try: () =>
-              scopedDiagnosticsOwner(host, cfg, (scope) =>
-                readDiagnosticsSnapshot(host, scope, opts.detail),
+              scopedDiagnosticsOwner(
+                host,
+                cfg,
+                (scope) => readDiagnosticsSnapshot(host, scope, opts.detail),
+                opts.serverUrl,
               ),
             catch: asCliFailure,
           });
@@ -270,6 +378,7 @@ export function diagnosticsCommands(
               {
                 detail: opts.detail,
                 intervalMs: opts.intervalMs,
+                serverUrl: opts.serverUrl,
                 render: (snapshot) =>
                   renderDiagnostics(snapshot, cfg.format, true),
               },
@@ -278,13 +387,23 @@ export function diagnosticsCommands(
           catch: asCliFailure,
         });
       }),
-  ).pipe(withGuide("diagnostics"));
+    ),
+    Command.withSubcommands(
+      diagnosticsRecordingSubcommands(
+        host,
+        Effect.map(diagnosticsBase, ({ server }) => server),
+        readText,
+      ),
+    ),
+    withGuide("diagnostics"),
+  );
 
   const top = Command.make(
     "top",
     {
       detail: booleanFlag("detail"),
       interval: Flag.String("interval").pipe(Flag.optional),
+      server: Flag.String("server").pipe(Flag.optional),
     },
     (input) =>
       Effect.gen(function* () {
@@ -301,6 +420,7 @@ export function diagnosticsCommands(
               {
                 detail: opts.detail,
                 intervalMs: opts.intervalMs,
+                serverUrl: opts.serverUrl,
                 render: (snapshot, tick) =>
                   renderTop(snapshot, cfg.format, tick),
               },

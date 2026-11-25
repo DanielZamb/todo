@@ -93,8 +93,17 @@ export function isReadOnlyInvocation(facts: {
     command === "man" ||
     command === "completion" ||
     command === "whoami" ||
-    command === "diagnostics" ||
     command === "top"
+  ) {
+    return true;
+  }
+  if (
+    command === "diagnostics" &&
+    (subcommand === undefined ||
+      subcommand === "runs" ||
+      subcommand === "show" ||
+      subcommand === "export" ||
+      subcommand === "compare")
   ) {
     return true;
   }
