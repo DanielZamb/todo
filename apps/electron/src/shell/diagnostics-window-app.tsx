@@ -100,7 +100,7 @@ export function DiagnosticsWindowApp({
       ? blockedDiagnosticsReason({
           offline: false,
           reconnecting: sessionState.reconnecting,
-          signingOut: sessionState.signingOut,
+          signingOut: Boolean(sessionState.signingOut),
         })
       : undefined;
 

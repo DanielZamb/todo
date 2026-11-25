@@ -37,7 +37,7 @@ export interface DiagnosticsWindowWebContents {
   readonly id: number;
   isDestroyed(): boolean;
   send(channel: string, ...args: unknown[]): void;
-  on(event: string, listener: (...args: never[]) => void): unknown;
+  on(event: "did-finish-load", listener: () => void): unknown;
 }
 
 export interface DiagnosticsBrowserWindow {
@@ -146,7 +146,9 @@ export function diagnosticsWindowWebPreferences(
   };
 }
 
-export function createDiagnosticsWindowController({
+export function createDiagnosticsWindowController<
+  W extends DiagnosticsBrowserWindow = DiagnosticsBrowserWindow,
+>({
   entry,
   preload,
   userData,
@@ -160,19 +162,13 @@ export function createDiagnosticsWindowController({
   preload: string;
   userData: string;
   scratch: boolean;
-  createWindow(
-    options: BrowserWindowConstructorOptions,
-  ): DiagnosticsBrowserWindow;
-  loadWindow?: (
-    window: DiagnosticsBrowserWindow,
-    filePath: string,
-    hash: string,
-  ) => Promise<void>;
-  onWindowCreated(window: DiagnosticsBrowserWindow): void;
-  observe?: (event: string, data?: object) => void;
+  createWindow(options: BrowserWindowConstructorOptions): W;
+  loadWindow?: (window: W, filePath: string, hash: string) => Promise<void>;
+  onWindowCreated(window: W): void;
+  observe?: (event: string, data?: Record<string, unknown>) => void;
 }) {
   const boundsFile = join(userData, DIAGNOSTICS_WINDOW_BOUNDS_FILE);
-  let activeWindow: DiagnosticsBrowserWindow | undefined;
+  let activeWindow: W | undefined;
   let opening: Promise<void> | undefined;
   let disposed = false;
   let appearance: DesktopAppearance | undefined;
@@ -185,14 +181,14 @@ export function createDiagnosticsWindowController({
   >();
   const authClearedListeners = new Set<(sourceId?: number) => void>();
 
-  function focusExisting(window: DiagnosticsBrowserWindow) {
+  function focusExisting(window: W) {
     if (window.isDestroyed()) return;
     if (window.isMinimized()) window.restore();
     window.show();
     window.focus();
   }
 
-  function persistWindowBounds(window: DiagnosticsBrowserWindow) {
+  function persistWindowBounds(window: W) {
     if (window.isDestroyed() || window.isMinimized()) return;
     const next = clampBoundsForSave(window.getBounds());
     memoryBounds = next;
@@ -256,7 +252,8 @@ export function createDiagnosticsWindowController({
         ? loadWindow(win, filePath, "diagnostics")
         : win.loadFile(filePath, { hash: "diagnostics" });
 
-    const run = (async () => {
+    let run!: Promise<void>;
+    run = (async () => {
       try {
         const result = await loadDesktopWindow({ load, closed });
         if (result === "loaded" && !disposed && !win.isDestroyed()) {

@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import { expect, it } from "@effect/vitest";
 import type { DiagnosticsSnapshot } from "@todo/profiler";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -18,7 +17,17 @@ import {
 } from "./diagnostics-charts-model.ts";
 
 async function loadLocalText(relativePath: string): Promise<string> {
-  return readFile(new URL(relativePath, import.meta.url), "utf8");
+  const url = new URL(relativePath, import.meta.url);
+  const mod = (
+    globalThis as {
+      readonly process?: {
+        readonly getBuiltinModule?: (id: string) => {
+          readFileSync(u: URL, enc: "utf8"): string;
+        };
+      };
+    }
+  ).process?.getBuiltinModule?.("node:fs");
+  return mod ? mod.readFileSync(url, "utf8") : (await fetch(url)).text();
 }
 
 function assertCleanSvgPath(path: string) {
@@ -28,54 +37,62 @@ function assertCleanSvgPath(path: string) {
 
 function makeSnapshot(): DiagnosticsSnapshot {
   return {
-    captured_at: "2026-11-24T12:00:00.000Z",
-    uptime_seconds: 120,
-    pid: 4242,
-    node: "v22.0.0",
-    memory: {
-      rss_bytes: 52_000_000,
-      heap_used_bytes: 22_000_000,
-      heap_total_bytes: 34_000_000,
-      external_bytes: 2_000_000,
+    generated_at: "2026-11-24T12:00:00.000Z" as never,
+    poll_interval_ms: 1000,
+    runtime: {
+      version: "0.9.4",
+      started_at: "2026-11-24T10:00:00.000Z" as never,
+      uptime_seconds: 120,
+      memory_bytes: 52_000_000,
     },
-    database: {
-      path: "memory://todo.db",
-      size_bytes: 1_048_576,
+    profiles: [{ id: "work" as never, name: "Work" }],
+    deleted_profiles: [],
+    storage: {
+      database_bytes: 1_048_576,
       wal_bytes: 4096,
-      page_count: 256,
-      page_size: 4096,
-      freelist_count: 2,
-      tasks: 18,
-      events: 42,
-      snapshots: 4,
-      schedules: 2,
-      journal_mode: "wal",
+      snapshot_bytes: 65_536,
+      external_id_tasks: 5,
+      attachments: 3,
+      attachment_store_bytes: 24_576,
+      last_snapshot: null,
+      restore_generation: "gen-1",
+      journal_pending: false,
+      tables: [{ name: "operations", count: 99 }],
+      entities: [
+        {
+          profile: "work" as never,
+          tasks: 18,
+          projects: 3,
+          tags: 4,
+          series: 2,
+          occurrences: 8,
+        },
+      ],
     },
     operations: {
       total: 320,
-      per_second: 3.5,
+      committed: 310,
+      rejected: 10,
       window_seconds: 60,
+      per_second: 3.5,
       samples: [1, 4, 2],
-      counts: { "task.list": 220, "task.create": 100 },
+      recent: [],
     },
-    streams: {
-      active_sse: 1,
-      active_http: 0,
-      total_sse: 4,
-      total_events_emitted: 29,
-      subscribers_by_profile: { work: 1 },
-    },
+    clients: [],
+    credentials: [],
+    errors: [],
     latency: {
-      count: 3,
-      min_ms: 1.2,
-      max_ms: 25.4,
-      mean_ms: 10.366,
-      p99_ms: 25.4,
       window_seconds: 300,
       capacity: 2048,
+      routes: [],
       samples: [1.2, 4.5, 25.4],
     },
-    detail: undefined,
+    scheduler: {
+      next_wake_at: null,
+      pending_reminders: 0,
+      last_reminder_fired: null,
+    },
+    omitted: {},
   };
 }
 

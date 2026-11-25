@@ -121,7 +121,7 @@ function fakeBrowserWindow(
   let bounds = { ...initialBounds };
   const listeners = new Map<string, Set<() => void>>();
   const onceListeners = new Map<string, Set<() => void>>();
-  const loads: Array<{ filePath: string; hash?: string }> = [];
+  const loads: Array<{ filePath: string; hash?: string | undefined }> = [];
 
   function emitWindow(event: string) {
     for (const fn of [...(listeners.get(event) ?? [])]) fn();
@@ -330,6 +330,7 @@ it("manages single-instance Diagnostics BrowserWindow, bounds persistence, scrat
     await controller.open();
     expect(windows).toHaveLength(1);
     const first = windows[0];
+    if (!first) throw new Error("expected first window");
     expect(createdHooks).toEqual([10]);
     expect(first.loads).toEqual([{ filePath: entryFile, hash: "diagnostics" }]);
     expect(first.shown).toBe(true);
@@ -364,7 +365,9 @@ it("manages single-instance Diagnostics BrowserWindow, bounds persistence, scrat
 
     await controller.open();
     expect(windows).toHaveLength(2);
-    expect(windows[1].win.getBounds()).toEqual({
+    const second = windows[1];
+    if (!second) throw new Error("expected second window");
+    expect(second.win.getBounds()).toEqual({
       width: 1120,
       height: 820,
       x: 180,
@@ -488,14 +491,23 @@ it("builds Window > Diagnostics menu with CmdOrCtrl+Shift+D and skips menu in sc
 });
 
 it("allows #diagnostics and ?window=diagnostics in assetPolicy while rejecting foreign search or hosts", () => {
-  const entry = "file:///app/index.html";
-  const policy = assetPolicy(entry, () => "http://127.0.0.1:49999");
+  const scratch = createScratchDirectory("diag-policy-");
+  try {
+    const appDir = join(scratch.path, "app");
+    mkdirSync(appDir, { recursive: true });
+    const entryFile = join(appDir, "index.html");
+    writeFileSync(entryFile, "<!doctype html>");
+    const entry = pathToFileURL(entryFile).href;
+    const policy = assetPolicy(entry, () => "http://127.0.0.1:49999");
 
-  expect(policy.entryPage(entry)).toBe(true);
-  expect(policy.entryPage(`${entry}#diagnostics`)).toBe(true);
-  expect(policy.entryPage(`${entry}?window=diagnostics`)).toBe(true);
-  expect(policy.entryPage(`${entry}?window=other`)).toBe(false);
-  expect(policy.entryPage("https://example.com/#diagnostics")).toBe(false);
+    expect(policy.entryPage(entry)).toBe(true);
+    expect(policy.entryPage(`${entry}#diagnostics`)).toBe(true);
+    expect(policy.entryPage(`${entry}?window=diagnostics`)).toBe(true);
+    expect(policy.entryPage(`${entry}?window=other`)).toBe(false);
+    expect(policy.entryPage("https://example.com/#diagnostics")).toBe(false);
+  } finally {
+    scratch.remove();
+  }
 });
 
 it("wires diagnostics IPC channels without closing shared transport on secondary window destruction", async () => {
@@ -592,7 +604,8 @@ it("wires diagnostics IPC channels without closing shared transport on secondary
         trustedMain,
         "sepia",
       ),
-    ).rejects.toThrow("Todo bridge received an invalid appearance.");
+    ).rejects.toThrow("Todo bridge operation failed.");
+    expect(currentAppearance).toBeUndefined();
 
     await mainWc.handlers.get(channels.diagnosticsAppearanceSet)?.(
       trustedMain,

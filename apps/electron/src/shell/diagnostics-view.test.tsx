@@ -533,7 +533,7 @@ function fakeWindowSession(
 }
 
 const fakeWindowBridge = {
-  copyText() {},
+  copyText: async () => {},
   diagnostics: {
     openWindow: async () => {},
     setAppearance() {},
@@ -547,7 +547,7 @@ it("renders DiagnosticsSection with a dedicated window trigger when onOpenWindow
   const windowTriggerHtml = renderToStaticMarkup(
     <DiagnosticsSection
       readDiagnostics={async () => ({ kind: "ok", snapshot: fullSnapshot() })}
-      copyText={() => {}}
+      copyText={async () => {}}
       offline={false}
       reconnecting={false}
       signingOut={false}
@@ -561,7 +561,7 @@ it("renders DiagnosticsSection with a dedicated window trigger when onOpenWindow
   const fallbackHtml = renderToStaticMarkup(
     <DiagnosticsSection
       readDiagnostics={async () => ({ kind: "ok", snapshot: fullSnapshot() })}
-      copyText={() => {}}
+      copyText={async () => {}}
       offline={false}
       reconnecting={false}
       signingOut={false}
@@ -597,11 +597,13 @@ it("renders DiagnosticsSurface in window variant with SVG charts on Overview, Op
         variant="window"
         state={controller.getState()}
         profilerApi={fakeWindowSession({ kind: "signedOut" })}
-        copyText={() => {}}
+        copyText={async () => {}}
         actions={actions}
       />,
     );
-    expect(overviewHtml).toContain('class="diagnostics-surface"');
+    expect(overviewHtml).toContain(
+      'class="diagnostics-surface diagnostics-surface-window"',
+    );
     expect(overviewHtml).toContain('class="diagnostics-charts-grid"');
     expect(overviewHtml).toContain("Request latency trend");
     expect(overviewHtml).toContain("Operation load");
@@ -614,7 +616,7 @@ it("renders DiagnosticsSurface in window variant with SVG charts on Overview, Op
         variant="window"
         state={controller.getState()}
         profilerApi={fakeWindowSession({ kind: "signedOut" })}
-        copyText={() => {}}
+        copyText={async () => {}}
         actions={actions}
       />,
     );
@@ -627,7 +629,7 @@ it("renders DiagnosticsSurface in window variant with SVG charts on Overview, Op
         variant="window"
         state={controller.getState()}
         profilerApi={fakeWindowSession({ kind: "signedOut" })}
-        copyText={() => {}}
+        copyText={async () => {}}
         actions={actions}
       />,
     );
@@ -699,5 +701,7 @@ it("detects diagnostics window locations and renders DiagnosticsWindowApp across
       } as never)}
     />,
   );
-  expect(choosingHtml).toContain('class="diagnostics-surface"');
+  expect(choosingHtml).toContain(
+    'class="diagnostics-surface diagnostics-surface-window"',
+  );
 });
