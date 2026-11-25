@@ -20,8 +20,10 @@ const candidate = {
   from_version: 1,
 };
 
-// Candidate 15 and the rewrite gave the same facts for every step below
-// (stock-c15/c15-import-facts.json against stock-rewrite/rewrite-import-facts.json).
+// M8-4-PLAT-04 (decision:L3-2026-11-25-m84-platform-q1-q2, Option 4A):
+// Approved difference from Candidate 15: absent-profile and empty-work imports
+// never create 30-day-retained Owner Snapshots; only live-profile imports with
+// committed work create a pre-import Snapshot.
 describe.skipIf(!binary)(
   "packaged Snapshots of refused and empty Imports",
   { timeout: 30_000 },
@@ -35,7 +37,7 @@ describe.skipIf(!binary)(
     const newer = (after: Manifest[], before: Manifest[]) =>
       after.filter(({ id }) => !before.some((known) => known.id === id));
 
-    it("lists and shows the Snapshot an Import took before it was refused, at the admitted cut", async () => {
+    it("skips Snapshots on refused absent-profile Imports and takes one at the admitted cut for live work", async () => {
       await snapshotFixture(async ({ http, database }) => {
         for (const title of ["one", "two"])
           await http.write("POST", "/profiles/work/tasks", { title });
@@ -55,24 +57,11 @@ describe.skipIf(!binary)(
         });
         expect(preview.body).toEqual(refused);
         expect(await list(http)).toEqual(before);
-        const apply = await http.call("POST", `${ghost}/import`, 500, {
+        const absentApply = await http.call("POST", `${ghost}/import`, 500, {
           payload: { items, dry_run: false },
         });
-        expect(apply.content).toBe(preview.content);
-        const after = await list(http);
-        const [taken, ...others] = newer(after, before);
-        expect(others).toEqual([]);
-        expect(taken).toMatchObject({
-          reason: "before import request",
-          seq: cut,
-          task_counts: [
-            { profile: "play", name: "play", count: 0 },
-            { profile: "work", name: "work", count: 2 },
-          ],
-        });
-        expect(
-          (await http.call("GET", `/snapshots/${taken?.id}`, 200)).body,
-        ).toEqual(taken);
+        expect(absentApply.content).toBe(preview.content);
+        expect(await list(http)).toEqual(before);
         // The absent Profile has no Task or History row, and nothing moved the position.
         const db = sqlite(database);
         expect(
@@ -99,17 +88,31 @@ describe.skipIf(!binary)(
             }
           ).seq,
         ).toBe(cut);
+
+        // Live-profile apply with work takes its pre-import Snapshot at the admitted cut.
+        await http.call("POST", "/profiles/work/import", 200, {
+          payload: { items, dry_run: false },
+        });
+        const after = await list(http);
+        const [taken, ...others] = newer(after, before);
+        expect(others).toEqual([]);
+        expect(taken).toMatchObject({
+          reason: "before import request",
+          seq: cut,
+          task_counts: [
+            { profile: "play", name: "play", count: 0 },
+            { profile: "work", name: "work", count: 2 },
+          ],
+        });
+        expect(
+          (await http.call("GET", `/snapshots/${taken?.id}`, 200)).body,
+        ).toEqual(taken);
       });
     });
 
-    it("takes a Snapshot for every apply, even an empty one, and none for a preview", async () => {
-      await snapshotFixture(async ({ http, database }) => {
+    it("takes zero Snapshots for empty Imports, preview or apply", async () => {
+      await snapshotFixture(async ({ http }) => {
         await http.write("POST", "/profiles/work/tasks", { title: "one" });
-        const cut = (
-          sqlite(database)
-            .query("SELECT max(seq) AS seq FROM op_log")
-            .get() as { seq: number }
-        ).seq;
         const before = await list(http);
         const preview = await http.call("POST", `${ghost}/import`, 200, {
           payload: { items: [], dry_run: true },
@@ -123,19 +126,21 @@ describe.skipIf(!binary)(
                 payload: { items: [], dry_run: false },
               })
             ).body,
-            `empty apply ${attempt}`,
+            `empty absent apply ${attempt}`,
           ).toMatchObject({ dry_run: false, items: [] });
-        const empties = newer(await list(http), before);
-        // Two applies at the same cut: distinct ids, the same sequence.
-        expect(empties.map(({ reason, seq }) => [reason, seq])).toEqual([
-          ["before import request", cut],
-          ["before import request", cut],
-        ]);
-        expect(new Set(empties.map(({ id }) => id)).size).toBe(2);
+        for (const dry_run of [true, false])
+          expect(
+            (
+              await http.call("POST", "/profiles/work/import", 200, {
+                payload: { items: [], dry_run },
+              })
+            ).body,
+          ).toMatchObject({ dry_run, items: [] });
+        expect(newer(await list(http), before)).toEqual([]);
       });
     });
 
-    it("counts a reviewed cancellation as work only with close_missing, and a refused batch edit takes no Snapshot", async () => {
+    it("takes zero Snapshots for absent-profile reviewed cancellations or refused batch edits", async () => {
       await snapshotFixture(async ({ http, database }) => {
         await http.write("POST", "/profiles/work/tasks", { title: "one" });
         const cut = (
@@ -144,7 +149,6 @@ describe.skipIf(!binary)(
             .get() as { seq: number }
         ).seq;
         const base = await list(http);
-        // Candidates without close_missing are not work: an empty apply that still takes its Snapshot.
         await http.call("POST", `${ghost}/import`, 200, {
           payload: {
             items: [],
@@ -152,32 +156,21 @@ describe.skipIf(!binary)(
             dry_run: false,
           },
         });
-        const afterOnly = await list(http);
-        expect(afterOnly).toHaveLength(base.length + 1);
+        expect(await list(http)).toEqual(base);
         const request = {
           items: [],
           close_missing: true,
           close_missing_candidates: [candidate],
         };
-        expect(
-          (
-            await http.call("POST", `${ghost}/import`, 500, {
-              payload: { ...request, dry_run: true },
-            })
-          ).body,
-        ).toEqual(refused);
-        expect(await list(http)).toEqual(afterOnly);
-        expect(
-          (
-            await http.call("POST", `${ghost}/import`, 500, {
-              payload: { ...request, dry_run: false },
-            })
-          ).body,
-        ).toEqual(refused);
-        const afterApply = await list(http);
-        expect(
-          newer(afterApply, afterOnly).map(({ reason, seq }) => [reason, seq]),
-        ).toEqual([["before import request", cut]]);
+        for (const dry_run of [true, false])
+          expect(
+            (
+              await http.call("POST", `${ghost}/import`, 500, {
+                payload: { ...request, dry_run },
+              })
+            ).body,
+          ).toEqual(refused);
+        expect(await list(http)).toEqual(base);
         const batch = {
           items: [{ task_id: "missing-task", from_version: 1 }],
           changes: { title: "x" },
@@ -190,7 +183,7 @@ describe.skipIf(!binary)(
               })
             ).body,
           ).toEqual(refused);
-        expect(await list(http)).toEqual(afterApply);
+        expect(await list(http)).toEqual(base);
         expect(
           (
             sqlite(database)

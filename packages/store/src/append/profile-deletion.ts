@@ -256,8 +256,8 @@ export async function appendProfileDeletion(
   } catch (cause) {
     if (snapshot) {
       try {
-        unlinkSync(snapshot.path.replace(/\.sqlite$/u, ".json"));
         unlinkSync(snapshot.path);
+        unlinkSync(snapshot.path.replace(/\.sqlite$/u, ".json"));
       } catch (cleanup) {
         throw new AggregateError(
           [cause, cleanup],

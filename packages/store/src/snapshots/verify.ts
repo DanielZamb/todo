@@ -1,4 +1,5 @@
 import { Database } from "bun:sqlite";
+import { lstatSync } from "node:fs";
 import type { SnapshotManifest } from "@todo/domain";
 import { currentVersion } from "../migrations/migrate.ts";
 import {
@@ -6,6 +7,8 @@ import {
   checksum,
   readCopiedFacts,
 } from "../sqlite/owner-snapshot.ts";
+import { privateFile, privatePath } from "../sqlite/paths.ts";
+import { assertNoSnapshotSidecars } from "./files.ts";
 import { SnapshotRefusal } from "./refusal.ts";
 
 const damaged = (cause: unknown) =>
@@ -28,14 +31,24 @@ export interface VerifiedSnapshot {
  * clean current-schema Restores can skip staging copies.
  */
 export function verifySnapshot(source: SnapshotManifest): VerifiedSnapshot {
-  if (checksum(source.path) !== source.sha256)
+  const path = privatePath(source.path);
+  const entry = lstatSync(path, { throwIfNoEntry: false });
+  if (!entry) throw new Error("Snapshot database file is missing");
+  if (!entry.isFile() || entry.isSymbolicLink())
+    throw new SnapshotRefusal(
+      "invalid_snapshot",
+      "Snapshot must be a regular file",
+    );
+  if (!privateFile(path)) throw new Error("Snapshot database file is missing");
+  assertNoSnapshotSidecars(path);
+  if (checksum(path) !== source.sha256)
     throw new SnapshotRefusal(
       "invalid_snapshot",
       "Snapshot checksum mismatch; choose another Snapshot",
     );
   let original: Database | undefined;
   try {
-    original = new Database(source.path, { readonly: true, strict: true });
+    original = new Database(path, { readonly: true, strict: true });
     const [check] = original.query("PRAGMA integrity_check").values()[0] ?? [];
     if (check !== "ok")
       throw new SnapshotRefusal(

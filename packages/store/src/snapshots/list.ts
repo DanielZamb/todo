@@ -1,10 +1,14 @@
-import { existsSync } from "node:fs";
-import { loadManifests, readManifest, snapshotDirectory } from "./files.ts";
+import {
+  existingSnapshotDirectory,
+  loadManifests,
+  readManifest,
+  snapshotDirectory,
+} from "./files.ts";
 
 /** Newest first. A database that never took a Snapshot has no directory. */
 export function listSnapshots(databasePath: string) {
   const directory = snapshotDirectory(databasePath);
-  if (!existsSync(directory))
+  if (!existingSnapshotDirectory(directory))
     return { snapshots: [], last_snapshot_at: null } as const;
   const snapshots = loadManifests(directory).map(({ value }) => value);
   return {

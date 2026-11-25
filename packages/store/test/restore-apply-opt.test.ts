@@ -320,7 +320,8 @@ describe("restoreSnapshot & replaceContent optimizations (P1 fae65182)", () => {
           expect(writer.all("SELECT * FROM attachment_cleanup")).toEqual([]);
         });
 
-        // Convert snapClean file cleanly to WAL mode without sidecars & update manifest
+        // (d) M8-4-PLAT-01: switching snapClean to WAL leaves -wal/-shm sidecars on disk;
+        // readManifest and restoreSnapshot now refuse sidecars up front before prepareStage.
         const walDb = new Database(snapClean.path, {
           readwrite: true,
           strict: true,
@@ -339,18 +340,13 @@ describe("restoreSnapshot & replaceContent optimizations (P1 fae65182)", () => {
         expect(modeAfterSwitch).toBe("wal");
         syncFile(snapClean.path);
         const dir = snapshotDirectory(dbB);
-        const manifest = readManifest(dir, snapClean.id);
-        replaceManifest(manifest.manifest, {
-          ...manifest.value,
-          sha256: checksum(snapClean.path),
-          size: statSync(snapClean.path).size,
-        });
+        expect(() => readManifest(dir, snapClean.id)).toThrow(SnapshotRefusal);
 
         prepareSpy.mockClear();
         expect(() =>
           restoreSnapshot(store, snapClean.id, { dryRun: false, now }),
-        ).toThrow(/expected delete/u);
-        expect(prepareSpy).toHaveBeenCalledTimes(1);
+        ).toThrow("Snapshot has unexpected SQLite sidecars");
+        expect(prepareSpy).not.toHaveBeenCalled();
 
         // (e) Non-current schema version returns facts: null in verifySnapshot
         const snapV9 = createSnapshot(store, "v9-cand", now);

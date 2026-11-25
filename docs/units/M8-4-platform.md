@@ -1,11 +1,13 @@
 # M8-4 Whole-Tree Correctness & Security Review — PLATFORM Half
 
-- **Unit ID:** `e1addf38-2a19-4c94-b0d0-96d1acb9985e` (PLATFORM review seat, Stage 1 read-only audit)
+- **Unit ID:** `e1addf38-2a19-4c94-b0d0-96d1acb9985e` (PLATFORM review seat, Stage 1 audit + Round 2 remediation)
 - **Branch:** `platform/m8-4-platform-review-seat`
-- **Audited Commit:** `9edb15d79f78d497c05ce5213e74315b2fa9786b` (`line/platform`)
-- **Audit Date (UTC):** `2026-11-25T16:10:49Z`
-- **Executive Seat Verdict:** **`CONDITIONAL — P0/P1 REMEDIATION REQUIRED`**
-- **Finding Totals:** `0 P0` | `4 P1` | `5 P2` | `5 P3`
+- **Stage 1 Audited Commit:** `9edb15d79f78d497c05ce5213e74315b2fa9786b` (`line/platform`)
+- **Stage 1 Audit Date (UTC):** `2026-11-25T16:10:49Z`
+- **Round 2 Remediation Date (UTC):** `2026-11-25T16:45:01Z`
+- **Executive Seat Verdict:** **`PASS (after Round 2 P1/P2 remediation)`**
+- **Stage 1 Finding Totals:** `0 P0` | `4 P1` | `5 P2` | `5 P3`
+- **Round 2 Disposition:** **`3 P1` + `3 P2` + `2 P3` remediated & verified (`8` fixes)**; **`1 P1` (`M8-4-PLAT-02`) formally deferred to M9 Task `cb47cbfa-cbb6-4129-97d8-a258d9a0854a` (`decision:L3-2026-11-25-m84-platform-q1-q2`)**; **`2 P2` + `3 P3` deferred to M9 triage per L2**.
 
 ---
 
@@ -40,22 +42,22 @@ None of the four P1 fixes require an OpenAPI contract change. Five P2 findings a
 
 ## 2. Ranked Findings Table
 
-| ID | Sev | Location (`path:line`) | Summary | OpenAPI Impact |
-|---|---|---|---|---|
-| `M8-4-PLAT-01` | **P1** | `packages/store/src/snapshots/files.ts:185-217`, `restore.ts:69-70,125-162`, `verify.ts:30-89`, `stage.ts:35-36`, `list.ts:7`, `prune.ts:15,27,32`, `daily.ts:23`, `reconcile.ts:31` | Snapshot `readManifest` & zero-copy `restoreSnapshot` skip `privatePath`/`privateFile`/sidecar checks and have a pre-Writer TOCTOU before `ATTACH DATABASE` (+ `ENOENT` 500 on missing `.sqlite`) | None |
-| `M8-4-PLAT-02` | **P1** | `packages/store/src/authority/initialize.ts:44-97`, `packages/contract/src/provisioning.ts:11-16` | Non-atomic `initializeOwnerAndProfile` commits `owner` before validating `profile`, leaving 0 Profiles and blocking retries with `owner_exists` | None (provisioning socket only) |
-| `M8-4-PLAT-03` | **P1** | `packages/domain/src/task-input/series.ts:18-21`, `packages/store/src/append/resolve.ts:291-302`, `resolve-series.ts:98-104`, `packages/domain/src/rules/recurrence.ts:40-72` | Unbounded `exdate` on `EditSeries`/`SetRecurrence` runs full `RRuleTemporal` evaluation under exclusive SQLite Writer lock before `inputLimits.exdates` check | None |
-| `M8-4-PLAT-04` | **P1** | `packages/store/src/append/import.ts:58-76`, `packages/domain/src/snapshots/retention.ts:22-25,51-52` | `appendImport` creates 30-day-retained full-DB Owner Snapshot before checking `profile_absent` or `hasWork`, allowing `read-write` tokens to spam unprunable snapshots with `{ items: [] }` | None |
-| `M8-4-PLAT-05` | **P2** | `packages/store/src/sqlite/snapshot.ts:11-16`, `owner-snapshot.ts:106-188`, `replace-content.ts:12` | Owner Snapshots retain `owner` (`passphrase_hash`) and `credentials` (`secret_hash`) rows on disk despite Restore never restoring them | None |
-| `M8-4-PLAT-06` | **P2** | `packages/store/src/snapshots/reconcile.ts:47-58`, `packages/store/src/queries/catalog.ts:47-65,80-89`, `packages/store/src/sqlite/generation.ts:25-36` | Open-time `reconcilePurgedIds` redacts purged tasks in place without advancing `generation` or rotating `public_generation`, allowing cached `/catalog` `unchanged: true` or quiet `/events` resume to retain purged tasks after DB swap | None |
-| `M8-4-PLAT-07` | **P2** | `packages/store/src/sqlite/replace-content.ts:208-211`, `packages/store/src/authority/profiles.ts:10-13` | `replaceContent` deletes credentials for absent `profiles` rows but leaves active Tokens unrevoked when scoped to a Profile deleted (`ProfileDeleted` tombstone) in the restored Snapshot | None |
-| `M8-4-PLAT-08` | **P2** | `packages/store/src/append/purge.ts:72-93` | `appendPurge` (`dry_run: true`) skips `auditReadRefusal` on auth denial, leaving unauthorized purge dry-run probes unaudited in `op_log` | None |
-| `M8-4-PLAT-09` | **P2** | `packages/store/src/migrator/verify-store.ts:264-301` | `verifyMigratedStore` parses baseline snapshot manifest without `lstatSync`/`privateFile`, Schema decode, or `name === `${id}.json`` check (path traversal on crafted `manifest.id`) | None |
-| `M8-4-PLAT-10` | **P3** | `packages/store/src/migrations/0001.ts:31-35` | `store_state` table lacks `domain_write_allowed()` BEFORE INSERT/UPDATE/DELETE triggers present on all other tables | None |
-| `M8-4-PLAT-11` | **P3** | `packages/store/src/snapshots/prune.ts:36-39`, `append/purge.ts:196-197`, `append/profile-deletion.ts:259-260`, `snapshots/files.ts:160-180` | Unlinking `.json` before `.sqlite` lets a crash between unlinks resurrect pruned/rolled-back `.sqlite` copies as `"interrupted Snapshot"` | None |
-| `M8-4-PLAT-12` | **P3** | `packages/store/src/sqlite/store.ts:430` | `managedAttachments` receives raw `options.path` instead of canonical `connection.path`, risking `/var` vs `/private/var` symlink mismatches on macOS | None |
-| `M8-4-PLAT-13` | **P3** | `packages/store/src/migrator/migrate.ts:234-264` vs `verify.ts:400-410`; `packages/store/src/append/attachments.ts:176-212` | Migrator journal-heal misses witness-only `op_log` refs (fail-closed false failure); image upload writes up to 20 MiB to disk before checking `attachmentsPerTask` limit | None |
-| `M8-4-PLAT-14` | **P3** | `apps/server/src/http/task-writes.ts:77` (and `attachments.ts:71`, `dependency-writes.ts:262`, `purge.ts:47`, `transfer.ts:55`); `packages/domain/src/quick-add.ts:78` | Architectural note: HTTP v1 writes stamp live server `generation` (c15 wire parity omits client `generation`); minor DST fold vs gap error-string mismatch in `quick-add.ts:78` | Note only |
+| ID | Sev | Location (`path:line`) | Summary | OpenAPI Impact | Round 2 Status |
+|---|---|---|---|---|---|
+| `M8-4-PLAT-01` | **P1** | `packages/store/src/snapshots/files.ts:185-217`, `restore.ts:69-70,125-162`, `verify.ts:30-89`, `stage.ts:35-36`, `list.ts:7`, `prune.ts:15,27,32`, `daily.ts:23`, `reconcile.ts:31` | Snapshot `readManifest` & zero-copy `restoreSnapshot` skip `privatePath`/`privateFile`/sidecar checks and have a pre-Writer TOCTOU before `ATTACH DATABASE` (+ `ENOENT` 500 on missing `.sqlite`) | None | **`REMEDIATED (Round 2)`** (`1A`/`1B`/`1C`) |
+| `M8-4-PLAT-02` | **P1** | `packages/store/src/authority/initialize.ts:44-97`, `packages/contract/src/provisioning.ts:11-16` | Non-atomic `initializeOwnerAndProfile` commits `owner` before validating `profile`, leaving 0 Profiles and blocking retries with `owner_exists` | None (provisioning socket only) | **`DEFERRED TO M9 (L3 Option 2B)`** (`cb47cbfa-cbb6-4129-97d8-a258d9a0854a`, `P3`, `seq: 2575`) |
+| `M8-4-PLAT-03` | **P1** | `packages/domain/src/task-input/series.ts:18-21`, `packages/store/src/append/resolve.ts:291-302`, `resolve-series.ts:98-104`, `packages/domain/src/rules/recurrence.ts:40-72` | Unbounded `exdate` on `EditSeries`/`SetRecurrence` runs full `RRuleTemporal` evaluation under exclusive SQLite Writer lock before `inputLimits.exdates` check | None | **`REMEDIATED (Round 2)`** |
+| `M8-4-PLAT-04` | **P1** | `packages/store/src/append/import.ts:58-76`, `packages/domain/src/snapshots/retention.ts:22-25,51-52` | `appendImport` creates 30-day-retained full-DB Owner Snapshot before checking `profile_absent` or `hasWork`, allowing `read-write` tokens to spam unprunable snapshots with `{ items: [] }` | None | **`REMEDIATED (Round 2, L3 Option 4A)`** |
+| `M8-4-PLAT-05` | **P2** | `packages/store/src/sqlite/snapshot.ts:11-16`, `owner-snapshot.ts:106-188`, `replace-content.ts:12` | Owner Snapshots retain `owner` (`passphrase_hash`) and `credentials` (`secret_hash`) rows on disk despite Restore never restoring them | None | **`DEFERRED TO M9 (per L2)`** |
+| `M8-4-PLAT-06` | **P2** | `packages/store/src/snapshots/reconcile.ts:47-58`, `packages/store/src/queries/catalog.ts:47-65,80-89`, `packages/store/src/sqlite/generation.ts:25-36` | Open-time `reconcilePurgedIds` redacts purged tasks in place without advancing `generation` or rotating `public_generation`, allowing cached `/catalog` `unchanged: true` or quiet `/events` resume to retain purged tasks after DB swap | None | **`REMEDIATED (Round 2)`** |
+| `M8-4-PLAT-07` | **P2** | `packages/store/src/sqlite/replace-content.ts:208-211`, `packages/store/src/authority/profiles.ts:10-13` | `replaceContent` deletes credentials for absent `profiles` rows but leaves active Tokens unrevoked when scoped to a Profile deleted (`ProfileDeleted` tombstone) in the restored Snapshot | None | **`REMEDIATED (Round 2)`** |
+| `M8-4-PLAT-08` | **P2** | `packages/store/src/append/purge.ts:72-93` | `appendPurge` (`dry_run: true`) skips `auditReadRefusal` on auth denial, leaving unauthorized purge dry-run probes unaudited in `op_log` | None | **`DEFERRED TO M9 (per L2)`** |
+| `M8-4-PLAT-09` | **P2** | `packages/store/src/migrator/verify-store.ts:264-301` | `verifyMigratedStore` parses baseline snapshot manifest without `lstatSync`/`privateFile`, Schema decode, or `name === `${id}.json`` check (path traversal on crafted `manifest.id`) | None | **`REMEDIATED (Round 2)`** |
+| `M8-4-PLAT-10` | **P3** | `packages/store/src/migrations/0001.ts:31-35` | `store_state` table lacks `domain_write_allowed()` BEFORE INSERT/UPDATE/DELETE triggers present on all other tables | None | **`DEFERRED TO M9 (per L2)`** |
+| `M8-4-PLAT-11` | **P3** | `packages/store/src/snapshots/prune.ts:36-39`, `append/purge.ts:196-197`, `append/profile-deletion.ts:259-260`, `snapshots/files.ts:160-180` | Unlinking `.json` before `.sqlite` lets a crash between unlinks resurrect pruned/rolled-back `.sqlite` copies as `"interrupted Snapshot"` | None | **`REMEDIATED (Round 2)`** |
+| `M8-4-PLAT-12` | **P3** | `packages/store/src/sqlite/store.ts:430` | `managedAttachments` receives raw `options.path` instead of canonical `connection.path`, risking `/var` vs `/private/var` symlink mismatches on macOS | None | **`REMEDIATED (Round 2)`** |
+| `M8-4-PLAT-13` | **P3** | `packages/store/src/migrator/migrate.ts:234-264` vs `verify.ts:400-410`; `packages/store/src/append/attachments.ts:176-212` | Migrator journal-heal misses witness-only `op_log` refs (fail-closed false failure); image upload writes up to 20 MiB to disk before checking `attachmentsPerTask` limit | None | **`DEFERRED TO M9 (per L2)`** |
+| `M8-4-PLAT-14` | **P3** | `apps/server/src/http/task-writes.ts:77` (and `attachments.ts:71`, `dependency-writes.ts:262`, `purge.ts:47`, `transfer.ts:55`); `packages/domain/src/quick-add.ts:78` | Architectural note: HTTP v1 writes stamp live server `generation` (c15 wire parity omits client `generation`); minor DST fold vs gap error-string mismatch in `quick-add.ts:78` | Note only | **`DEFERRED TO M9 (per L2)`** |
 
 ---
 
@@ -340,3 +342,51 @@ A full line-count scan across all 400 `.ts` files in the six PLATFORM packages c
 2. **Batch B (Correctness & Hygiene P2s — zero OpenAPI changes):**
    - `M8-4-PLAT-05` (strip `owner`/`credentials` rows in staged Owner Snapshots), `M8-4-PLAT-06` (bump `generation` & rotate `public_generation` in `reconcilePurgedIds`), `M8-4-PLAT-07` (revoke/remove deleted-profile tokens in `replaceContent`), `M8-4-PLAT-08` (`auditReadRefusal` on `appendPurge` dry-run denial), `M8-4-PLAT-09` (strict manifest validation in `verifyMigratedStore`).
 3. **Batch C (Optional P3 cleanups):** `M8-4-PLAT-11` (unlink `.sqlite` before `.json`), `M8-4-PLAT-12` (`connection.path` in `store.ts:430`), `M8-4-PLAT-13`, `M8-4-PLAT-14` (`quick-add.ts:78`), and defer `M8-4-PLAT-10` to the next schema migration.
+
+---
+
+## 9. Round 2 Remediation Receipts (`2026-11-25T16:45:01Z`)
+
+### 9.1 Implemented Fixes (`8` Authorized Remediations)
+
+| Finding | Sev | Files Modified | Summary & Parity-Safe Design Notes |
+|---|---|---|---|
+| `M8-4-PLAT-01` | **P1** | `packages/store/src/snapshots/files.ts`, `verify.ts`, `restore.ts`, `stage.ts`, `list.ts`, `prune.ts`, `daily.ts`, `reconcile.ts`, `packages/store/test/restore-apply-opt.test.ts` | Enforced `existingSnapshotDirectory` (`lstatSync` non-symlink + `privatePath`), `privateFile` (`0o600`, `nlink === 1`, owner uid), and `assertNoSnapshotSidecars` (`-wal`/`-shm`/`-journal`) in `readManifest` & `verifySnapshot`; re-verified inside `withRestoreWriter` before zero-copy `lease.replace` and staged restore; eliminated `stage.ts` `umask` race via `O_WRONLY \| O_CREAT \| O_EXCL \| O_NOFOLLOW` `0o600` fd copy; applied L2-confirmed **`1A`** (missing `.sqlite` returns manifest on `showSnapshot` and throws storage `Error("Snapshot database file is missing")` in `verifySnapshot`), **`1B`** (`retention.json` enforces non-symlink regular file, `nlink === 1`, owner uid, `(mode & 0o022n) === 0n` for `0o644` compatibility), and **`1C`** (`reconcile.ts` checks `lstatSync(directory)?.isDirectory()` to preserve `sweep-symlink`). Updated `restore-apply-opt.test.ts` case `(d)` where Bun SQLite `WAL` switch leaves `-wal`/`-shm` sidecars on disk so sidecar refusal before `prepareStage` is asserted cleanly. |
+| `M8-4-PLAT-03` | **P1** | `packages/store/src/append/resolve.ts` | Guarded `recurrence.exdate.length > Math.max(inputLimits.exdates, seriesBefore?.recurrence.exdate.length ?? 0)` inside `edit()` immediately after loading `seriesBefore` and **before** `firstSeriesTime(recurrence)`. Kept `export function resolveTask(` signature verbatim (`M8-1` anchor). |
+| `M8-4-PLAT-04` | **P1** | `packages/store/src/append/import.ts`, `apps/server/test/packaged-snapshots-import.test.ts`, `apps/server/test/packaged-bulk-http.test.ts` | **Per `decision:L3-2026-11-25-m84-platform-q1-q2` (Option 4A approved):** Checked `access.kind === "profile_absent"` before `createOwnerSnapshot`, and gated live-profile snapshot creation on `hasWork` or actual live open/snoozed `external_id` targets for `close_missing: true`. Updated PLATFORM-owned `packaged-snapshots-import.test.ts` and `packaged-bulk-http.test.ts:535-545`; left Ledger `.tsv` and SURFACES files untouched. |
+| `M8-4-PLAT-06` | **P2** | `packages/store/src/snapshots/reconcile.ts` | Inside `withPurgeWriter` when `reconcilePurgedIds` actually redacts history or inserts missing `purged_tasks`, atomically advances `store_state.generation = generation + 1` and rotates `public_generation = randomUUID()`. |
+| `M8-4-PLAT-07` | **P2** | `packages/store/src/sqlite/replace-content.ts` | Deletes credentials scoped to deleted/tombstoned profiles (`profile NOT IN (SELECT id FROM profiles WHERE ${liveProfile})`) upon Snapshot restore. |
+| `M8-4-PLAT-09` | **P2** | `packages/store/src/migrator/verify-store.ts` | Validates `targetSnapshotsDir` with `lstatSync` + `privatePath`, requires `manifestName` regex + `privateFile`, decodes via `SnapshotManifest`, asserts `name === `${manifest.id}.json``, and validates `privatePath`/`privateFile` on `${manifest.id}.sqlite` before `verifySnapshot`. |
+| `M8-4-PLAT-11` | **P3** | `packages/store/src/snapshots/prune.ts`, `append/purge.ts`, `append/profile-deletion.ts` | Unlinks `.sqlite` before `.json` at all three deletion/rollback cleanup sites. |
+| `M8-4-PLAT-12` | **P3** | `packages/store/src/sqlite/store.ts` | Passes canonicalized `connection.path` to `managedAttachments(...)` at line 430 while keeping `withWriter`, `writerLeased`, `withPurgeWriter`, and `withRestoreWriter` (`M8-1` anchors) untouched verbatim. |
+
+### 9.2 L3 Parity Rulings & M9 Deferrals
+
+- **`decision:L3-2026-11-25-m84-platform-q1-q2`:**
+  - **Q1 (`M8-4-PLAT-04`) -> Option 4A Approved:** Eliminating empty/absent-profile pre-import Owner Snapshots approved as an intentional safety deviation from Candidate 15 parity; `append/import.ts` and PLATFORM tests (`apps/server/test/packaged-snapshots-import.test.ts`, `apps/server/test/packaged-bulk-http.test.ts`) updated cleanly with zero OpenAPI/Ledger/SURFACES changes.
+  - **Q2 (`M8-4-PLAT-02`) -> Option 2B Approved (Deferred):** Preserved locked `harness/ledger/data/cli-commands.tsv:28` (`cli.command.init`) parity in `packages/store/src/authority/initialize.ts` (file untouched); remediation tracked in **M9 Task `cb47cbfa-cbb6-4129-97d8-a258d9a0854a`** (`P3`, `seq: 2575`, *Make initializeOwnerAndProfile atomic across owner setup and initial Profile validation (M8-4-PLAT-02)*).
+- **L2 M9 Triage Deferrals (Untouched in M8):** `M8-4-PLAT-05` (`owner`/`credentials` stripping in staged Snapshots), `M8-4-PLAT-08` (dry-run purge denial audit), `M8-4-PLAT-10` (`store_state` triggers), `M8-4-PLAT-13`, `M8-4-PLAT-14`.
+
+### 9.3 P1 Mutant-Red Proof Receipts (`STANDING-ORDERS.md` §8)
+
+Each P1 remediation rule was temporarily reverted one at a time against `packages/store/test/m8-4-security-remediation.test.ts`, confirmed to fail red (`rc=1`), and restored to byte-identical SHA-256 before continuing:
+
+| Mutant | Rule Reverted (`path`) | Mutated SHA-256 Prefix | Vitest Exit | Failing Assertion Observed |
+|---|---|---|---:|---|
+| `M1` | Bypass in-lock `verifySnapshot(current)` before zero-copy `lease.replace` (`packages/store/src/snapshots/restore.ts`) | `d7f1d541baeb` | **1** | `M8-4-PLAT-01 (TOCTOU)`: `AssertionError: expected undefined to be an instance of SnapshotRefusal` |
+| `M2` | Remove `privateFile` and `assertNoSnapshotSidecars` in `readManifest` (`packages/store/src/snapshots/files.ts`) | `b1beec04fdac` | **1** | `M8-4-PLAT-01 (1A/1B/1C)`: `AssertionError: expected [Function] to throw an error` |
+| `M3` | Remove `recurrence.exdate.length > ...` guard before `firstSeriesTime` (`packages/store/src/append/resolve.ts`) | `aea2e70c2981` | **1** | `M8-4-PLAT-03`: `AssertionError: expected 2 to be +0 // Object.is equality` |
+| `M4` | Move `createOwnerSnapshot` before `profile_absent` without `hasWork` guard (`packages/store/src/append/import.ts`) | `3335d028f7f8` | **1** | `M8-4-PLAT-04 (Option 4A)`: `AssertionError: expected 4 to be +0 // Object.is equality` |
+
+### 9.4 Verification Matrix & Proof Levels (Stage 1 Lease-Free)
+
+| Check | Command / Scope | Exit Code | Result & Proof Level (`SO-8`) |
+|---|---|---:|---|
+| Disk guard & offline install | `sh scripts/disk-guard.sh && pnpm install --offline --frozen-lockfile` | `0` / `0` | `62.2 GiB free`; offline workspace install clean (`command-checked`) |
+| Round 2 regression suite (post-mutant restore) | `bun --no-install --bun packages/store/node_modules/vitest/vitest.mjs run --root packages/store --maxWorkers=1 packages/store/test/m8-4-security-remediation.test.ts` | `0` | **`8/8` passed** (`unit-verified`, lease-free) |
+| Affected port-free `@todo/store` suites | `bun --no-install --bun packages/store/node_modules/vitest/vitest.mjs run --root packages/store --maxWorkers=1` across `m8-4-security-remediation.test.ts` (8), `restore-apply-opt.test.ts` (5), `redact-history-many.test.ts` (4), `snapshot-faults.test.ts` (2), `snapshot-copy-fault.test.ts` (2), `migrator.test.ts` (14), `migrator-open-store.test.ts` (2), `profile-deletion-set.test.ts` (6), `catalog-latency.test.ts` (7) | `0` | **`9/9` files, `50/50` tests passed** (`unit-verified`, lease-free) |
+| TypeScript typecheck | `pnpm --filter @todo/store --filter @todo/server typecheck` | `0` | 0 errors across `@todo/store` & `@todo/server` (`static-checked`) |
+| Formatter & lint | `pnpm exec biome check` on all 19 modified/added `.ts` files | `0` | `Checked 19 files in 17ms` (`static-checked`) |
+| Repository structure & path guard | `bun --no-install scripts/check-structure.ts` | `0` | `check-structure ok: 9 workspaces, harness, 3111 tracked files` (`command-checked`) |
+| `M8-1` anchors & scope invariants | `rg` on `resolveTask`, `withWriter`, `withPurgeWriter`, `withRestoreWriter`, `writerLeased`; `git status --short` | `0` | All anchors intact verbatim; `initialize.ts`, Ledger `.tsv`, and SURFACES untouched (`code-read` / `command-checked`) |
+| Packaged HTTP import tests (Stage 2 handoff) | `apps/server/test/packaged-snapshots-import.test.ts`, `apps/server/test/packaged-bulk-http.test.ts` | — | Updated & typechecked/linted (`static-checked`); live packaged execution intentionally deferred to L2 under Stage 2 `PORT 14310` lease per Stage 1 lease-free boundary |
