@@ -5,7 +5,6 @@ import {
   channels,
   type DesktopShellActionResult,
   type DesktopShellBridge,
-  type HttpExchange,
   type ManagedServerBridge,
   type ManagedServerBridgeResult,
   type ManagedServerInstallInput,
@@ -27,6 +26,7 @@ import type { DiagnosticsWindowBridgeHost } from "./diagnostics-window.ts";
 import type { desktopTransport } from "./endpoint.ts";
 import {
   installDiagnosticsAndNativeBridge,
+  installHttpBridge,
   type NativeBridgeHost,
 } from "./ipc-native.ts";
 import { MAX_ACCOUNT_PASSWORD_BYTES } from "./macos-password.ts";
@@ -391,13 +391,21 @@ export function installBridge({
   ownsTransport?: boolean | undefined;
 }) {
   const pipe = transport.http;
-  const ownedExchanges = new Map<string, HttpExchange>();
+  let cancelOwnedExchanges: (() => void) | undefined;
   let frame = new AbortController();
   function closeFrame() {
     frame.abort();
-    for (const exchange of ownedExchanges.values()) pipe.cancel(exchange);
-    ownedExchanges.clear();
+    cancelOwnedExchanges?.();
     if (ownsTransport) notifications?.clear();
+  }
+  function clearCredentialsAndNotify() {
+    credentials.clear();
+    native?.stateStore?.clearAll();
+    if (diagnostics) diagnostics.notifyAuthCleared(contents.id);
+    else {
+      native?.settingsWindow?.notifyAuthCleared(contents.id);
+      native?.trayComposer?.notifyAuthCleared(contents.id);
+    }
   }
 
   let unsubOpened: (() => void) | undefined;
@@ -449,13 +457,7 @@ export function installBridge({
     );
     if (result.ok) {
       try {
-        credentials.clear();
-        native?.stateStore?.clearAll();
-        if (diagnostics) diagnostics.notifyAuthCleared(contents.id);
-        else {
-          native?.settingsWindow?.notifyAuthCleared(contents.id);
-          native?.trayComposer?.notifyAuthCleared(contents.id);
-        }
+        clearCredentialsAndNotify();
       } catch {}
     }
     return result;
@@ -464,15 +466,7 @@ export function installBridge({
   handle(channels.storeCredential, (value) =>
     credentials.store(textInput(value, 16 * 1024, false)),
   );
-  handle(channels.clearCredential, () => {
-    credentials.clear();
-    native?.stateStore?.clearAll();
-    if (diagnostics) diagnostics.notifyAuthCleared(contents.id);
-    else {
-      native?.settingsWindow?.notifyAuthCleared(contents.id);
-      native?.trayComposer?.notifyAuthCleared(contents.id);
-    }
-  });
+  handle(channels.clearCredential, clearCredentialsAndNotify);
   handle(channels.copyText, (value) =>
     copyText(validateClipboardCopyText(textInput(value, 1024 * 1024, true))),
   );
@@ -481,56 +475,7 @@ export function installBridge({
       throw new Error("Todo bridge received an invalid window mode.");
     setCompact(value);
   });
-  handle(channels.httpOpen, async (value) => {
-    const exchange =
-      typeof value === "object" &&
-      value !== null &&
-      "id" in value &&
-      "pin" in value &&
-      typeof value.id === "string" &&
-      typeof value.pin === "string"
-        ? { id: value.id, pin: value.pin }
-        : undefined;
-    if (exchange) ownedExchanges.set(exchange.id, exchange);
-    try {
-      const reply = await pipe.open(value);
-      if (exchange && (reply.kind !== "response" || !reply.streaming)) {
-        ownedExchanges.delete(exchange.id);
-      }
-      return reply;
-    } catch (error) {
-      if (exchange) ownedExchanges.delete(exchange.id);
-      throw error;
-    }
-  });
-  handle(channels.httpRead, async (value) => {
-    const id =
-      typeof value === "object" &&
-      value !== null &&
-      "id" in value &&
-      typeof value.id === "string"
-        ? value.id
-        : undefined;
-    try {
-      const chunk = await pipe.read(value);
-      if (id && chunk === null) ownedExchanges.delete(id);
-      return chunk;
-    } catch (error) {
-      if (id) ownedExchanges.delete(id);
-      throw error;
-    }
-  });
-  handle(channels.httpCancel, (value) => {
-    if (
-      typeof value === "object" &&
-      value !== null &&
-      "id" in value &&
-      typeof value.id === "string"
-    ) {
-      ownedExchanges.delete(value.id);
-    }
-    return pipe.cancel(value);
-  });
+  cancelOwnedExchanges = installHttpBridge({ pipe, handle });
   handle(channels.serverStatus, () =>
     managedServer ? managedServer.status() : unavailableServer,
   );

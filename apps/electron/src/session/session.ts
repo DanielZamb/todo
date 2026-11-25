@@ -14,18 +14,7 @@ import {
   rejectedCredential,
   sessionError,
 } from "./connection.ts";
-import {
-  canRetryLoad,
-  carryProfileState,
-  commitHistoryResult,
-  findRestorableProfile,
-  readInitialStoredSession,
-  recoveryInteraction,
-  resolveUnknownRecoveryUpdate,
-  signingOutView,
-  syncFailureView,
-  unavailableView,
-} from "./recovery-interactions.ts";
+import * as recoveryUi from "./recovery-interactions.ts";
 import {
   buildSyncOptions,
   createSessionBridges,
@@ -129,7 +118,7 @@ export function createDesktopSession(
       }
       const conn = sync.getConnectionState?.() ?? "connected";
       const canWrite = sync.getScope() !== null && conn === "connected";
-      const carried = carryProfileState(
+      const carried = recoveryUi.carryProfileState(
         view,
         snapshot,
         recovery,
@@ -151,21 +140,14 @@ export function createDesktopSession(
         carried.outcome,
       );
     };
-    const offStore = sync.subscribe(update);
-    const offConn = sync.subscribeConnection?.(update);
-    unsubscribe = () => {
-      offStore();
-      offConn?.();
-    };
-    if (sync.getSnapshot()) update();
-    void sync.done.catch(async (error: unknown) => {
-      if (active !== sync) return;
-      if (rejectedCredential(error)) {
-        await expireSession();
-        return;
-      }
-      publish(syncFailureView(view, profiles, error), "failed");
-    });
+    unsubscribe = recoveryUi.attachSyncLifecycle(
+      sync,
+      update,
+      () => active === sync,
+      expireSession,
+      (error) =>
+        publish(recoveryUi.syncFailureView(view, profiles, error), "failed"),
+    );
   }
 
   function syncOptions(current: NonNullable<typeof connection>, value: string) {
@@ -219,14 +201,7 @@ export function createDesktopSession(
     try {
       await bridge.credential.clear();
     } catch {
-      publish(
-        {
-          kind: "signedOut",
-          error: "Could not remove the saved credential. Retry sign-out.",
-          clearRequired: true,
-        },
-        "failed",
-      );
+      publish(recoveryUi.clearLocalFailureView(), "failed");
       return false;
     }
     publish(
@@ -252,7 +227,7 @@ export function createDesktopSession(
     const hadSaved = session !== undefined;
     try {
       if (!input && !session) {
-        const loaded = await readInitialStoredSession(
+        const loaded = await recoveryUi.readInitialStoredSession(
           () => bridge.credential.read(),
           signal,
         );
@@ -309,7 +284,7 @@ export function createDesktopSession(
         publish({ kind: "signedOut", error: sessionError(error) }, "failed");
       } else {
         publish(
-          unavailableView(error, hadSaved || session !== undefined),
+          recoveryUi.unavailableView(error, hadSaved || session !== undefined),
           "failed",
         );
       }
@@ -329,7 +304,7 @@ export function createDesktopSession(
     void intent.result.then((result) => {
       if (result.kind !== "unknown" || version !== accessVersion) return;
       recovery = { result, profile: scope.profile, databaseIdentity };
-      const updated = resolveUnknownRecoveryUpdate(
+      const updated = recoveryUi.resolveUnknownRecoveryUpdate(
         view,
         recovery,
         databaseIdentity,
@@ -359,14 +334,10 @@ export function createDesktopSession(
       );
     },
     handleExternalSignOut() {
-      if (
-        view.kind === "signedOut" &&
-        !session &&
-        !connection &&
-        !active &&
-        profiles.length === 0
-      )
-        return;
+      const hasState = Boolean(
+        session || connection || active || profiles.length,
+      );
+      if (recoveryUi.isExternalSignOutNoop(view, hasState)) return;
       begin();
       profiles = [];
       selection = undefined;
@@ -395,9 +366,9 @@ export function createDesktopSession(
       return authorize(signal);
     },
     retryLoad(input: Input) {
-      if (!canRetryLoad(view)) return;
-      const signal = begin(recoveryInteraction.retryLoad, input);
-      const saved = findRestorableProfile(
+      if (!recoveryUi.canRetryLoad(view)) return;
+      const signal = begin(recoveryUi.recoveryInteraction.retryLoad, input);
+      const saved = recoveryUi.findRestorableProfile(
         Boolean(connection && session),
         selection,
         profiles,
@@ -435,7 +406,7 @@ export function createDesktopSession(
       adminScope.clear();
       recovery = retainedRecovery;
       const version = accessVersion;
-      const profileView = signingOutView(before);
+      const profileView = recoveryUi.signingOutView(before);
       publish({ ...profileView, signingOut: true });
       const stillCurrent = () =>
         !signal.aborted && session === saved && accessVersion === version;
@@ -536,7 +507,7 @@ export function createDesktopSession(
         if (rejectedCredential(error)) await clearRejected();
         else {
           retireConnection();
-          publish(unavailableView(error, true), "failed");
+          publish(recoveryUi.unavailableView(error, true), "failed");
         }
       }
     },
@@ -568,7 +539,7 @@ export function createDesktopSession(
         const entries = await readHistory(scope, task, options);
         result = { kind: "loaded", entries };
       } catch {}
-      commitHistoryResult(
+      recoveryUi.commitHistoryResult(
         scope,
         () => view,
         publish,
