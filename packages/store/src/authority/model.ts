@@ -27,6 +27,30 @@ export interface ProfileAccess {
 export interface AuthorityOptions {
   readonly now?: () => number;
   readonly observe?: (sample: AuthObservation) => void;
+  /**
+   * Called strictly after a new Session or Access Token commits, with its
+   * parsed expiry timestamp in milliseconds. Must be synchronous and cheap;
+   * a throw is contained and cannot alter the committed issuance.
+   */
+  readonly onCredentialIssued?: ((expiresAtMs: number) => void) | undefined;
+}
+
+/**
+ * Invokes `listener` strictly post-commit when `expiresAt` parses to a finite
+ * millisecond timestamp. Contained so a failing wake never fails issuance.
+ */
+export function notifyCredentialIssued(
+  listener: ((expiresAtMs: number) => void) | undefined,
+  expiresAt: string,
+): void {
+  if (!listener) return;
+  const at = Date.parse(expiresAt);
+  if (!Number.isFinite(at)) return;
+  try {
+    listener(at);
+  } catch {
+    // A cleanup wake listener cannot alter a committed credential issuance.
+  }
 }
 
 export interface AuthObservation {

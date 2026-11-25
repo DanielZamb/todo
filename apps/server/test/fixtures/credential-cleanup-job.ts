@@ -24,17 +24,33 @@ const start = Date.parse("2026-11-21T12:00:00.000Z");
 const day = 86_400_000;
 let time = start;
 const slept: number[] = [];
-const sleepers: { at: number; wake: () => void }[] = [];
+const sleepers: { at: number; wake: () => void; active: boolean }[] = [];
+let activeSleepers = 0;
 const clock: JobClock = {
   now: () => time,
   sleep: (ms) =>
-    Effect.promise(
-      () =>
-        new Promise<void>((resolve) => {
-          slept.push(ms);
-          sleepers.push({ at: time + ms, wake: resolve });
-        }),
-    ),
+    Effect.callback<void>((resume) => {
+      slept.push(ms);
+      const entry = {
+        at: time + ms,
+        active: true,
+        wake: () => {
+          if (!entry.active) return;
+          entry.active = false;
+          activeSleepers--;
+          resume(Effect.void);
+        },
+      };
+      sleepers.push(entry);
+      activeSleepers++;
+      return Effect.sync(() => {
+        if (!entry.active) return;
+        entry.active = false;
+        activeSleepers--;
+        const index = sleepers.indexOf(entry);
+        if (index >= 0) sleepers.splice(index, 1);
+      });
+    }),
 };
 async function advance(ms: number) {
   time += ms;
@@ -61,8 +77,14 @@ function use<A>(body: (store: Store) => Promise<A>) {
   );
 }
 
-const authorityOf = (store: Store) =>
-  createAuthority(store, { now: () => time });
+const authorityOf = (
+  store: Store,
+  onCredentialIssued?: (expiresAtMs: number) => void,
+) =>
+  createAuthority(store, {
+    now: () => time,
+    ...(onCredentialIssued ? { onCredentialIssued } : {}),
+  });
 const bearer = (store: Store, secret: string) => {
   const answer = authorityOf(store).authenticateProfile({
     credential: secret,
@@ -83,14 +105,14 @@ const expiring = (offset: number) =>
 const result: Record<string, unknown> = {};
 const secrets: Record<string, string> = {};
 
-// 1: a store with no credentials waits a second and records nothing.
+// 1: a store with no credentials parks (`null`) and records nothing.
 await use(async (store) => {
   const cleanup = credentialCleanup(store, observe, clock);
   result.beforeInit = { delay: cleanup.tick(), outcomes: outcomes().length };
 });
 
-// 2: the job wakes at the next expiry, never later than a second, and prunes
-// a credential issued while it sleeps within a second of its expiry.
+// 2: the job sleeps until the exact next expiry with zero intermediate polls,
+// ignores non-sooner tokens, and wakes immediately when a sooner credential is issued.
 await use(async (store) => {
   const initialized = await initializeOwnerAndProfile(
     store,
@@ -98,7 +120,8 @@ await use(async (store) => {
     () => time,
   );
   if (initialized.kind !== "initialized") throw new Error("Expected an Owner");
-  const authority = authorityOf(store);
+  const cleanup = credentialCleanup(store, observe, clock);
+  const authority = authorityOf(store, cleanup.wake);
   const signedIn = await authority.signIn(passphrase);
   if (signedIn.kind !== "issued") throw new Error("Expected a Session");
   secrets.session = signedIn.issued.credential;
@@ -113,7 +136,6 @@ await use(async (store) => {
     return issued.issued.credential;
   };
   const first = issue("first", 2_500);
-  const cleanup = credentialCleanup(store, observe, clock);
   const delay = cleanup.tick();
   const fiber = Effect.runFork(cleanup.follow(delay));
   await new Promise((resolve) => setTimeout(resolve, 50));
@@ -122,26 +144,31 @@ await use(async (store) => {
     timeline.push({
       at: time - start,
       sleeps: slept.length,
+      active: activeSleepers,
       wait: slept.at(-1),
       outcomes: outcomes().length,
       ...extra,
     });
   note({ first: bearer(store, first) });
-  await advance(1_000);
+  await advance(2_499);
   note({ first: bearer(store, first) });
-  await advance(1_000);
-  note({ first: bearer(store, first) });
-  await advance(500);
-  note({ first: bearer(store, first) });
-  // Issued at 2.6 s while the job sleeps until 3.5 s, to expire at 2.9 s.
-  await advance(100);
-  const mid = issue("mid", 2_900);
-  await advance(899);
-  note({ mid: bearer(store, mid) });
   await advance(1);
-  note({ mid: bearer(store, mid) });
+  note({ first: bearer(store, first) });
+  // Issued at 2.6 s while the job sleeps until the 7 d Session:
+  // a 90 d Token is NOT sooner (does not wake), while a 2.9 s Token wakes and prunes at 2.9 s.
+  await advance(100);
+  const far = issue("far", 90 * day);
+  await new Promise((resolve) => setTimeout(resolve, 25));
+  const sleepsAfterFar = slept.length;
+  const mid = issue("mid", 2_900);
+  await new Promise((resolve) => setTimeout(resolve, 25));
+  await advance(299);
+  note({ mid: bearer(store, mid), sleepsAfterFar });
+  await advance(1);
+  note({ mid: bearer(store, mid), far: bearer(store, far) });
   result.firstDelay = delay;
   result.timeline = timeline;
+  secrets.far = far;
   secrets.late = issue("late", 4_000);
   fiber.interruptUnsafe();
 });
@@ -178,7 +205,7 @@ await use(async (store) => {
     clock,
   );
   const recordedAt: number[] = [];
-  const delays = new Set<number>();
+  const delays = new Set<number | null>();
   let seen = 0;
   for (let pass = 0; pass <= 120; pass++) {
     time = start + 5_000 + pass * 1_000;
@@ -200,12 +227,12 @@ await use(async (store) => {
   };
 });
 
-// 4: a restarted job prunes what expired while it was down, a Session too,
-// in one pass with one row.
+// 4: a restarted job prunes what expired while it was down, a Session and
+// 90 d Token too, in one pass with one row, then parks (`delay: null`).
 controlDatabase(database, (sqlite) =>
   sqlite.exec("DROP TRIGGER deny_cleanup;"),
 );
-time = start + 8 * day;
+time = start + 91 * day;
 await use(async (store) => {
   const cleanup = credentialCleanup(store, observe, clock);
   const delay = cleanup.tick();
@@ -213,6 +240,7 @@ await use(async (store) => {
     delay,
     late: bearer(store, secrets.late ?? ""),
     session: bearer(store, secrets.session ?? ""),
+    far: bearer(store, secrets.far ?? ""),
     rows: rows(store),
     outcomes: outcomes().slice(-1),
   };

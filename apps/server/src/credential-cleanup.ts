@@ -1,34 +1,36 @@
 import type { SpanSample } from "@todo/profiler";
-import {
-  nextCredentialExpiry,
-  pruneExpiredCredentials,
-  type Store,
-} from "@todo/store";
-import { type JobClock, job, systemClock, waitUpTo } from "./job.ts";
+import { runCredentialCleanup, type Store } from "@todo/store";
+import { type JobClock, job, systemClock } from "./job.ts";
 
-// Candidate 15's scheduler woke at the next expiry and never slept longer than
-// a second, so a credential issued while it slept is pruned within a second of
-// expiring. A failed pass is tried again after the same second.
+// A failed pass is tried again after a second.
 const second = 1_000;
 
 /**
- * The server's credential cleanup. `tick` prunes every expired credential,
- * records the pass in Diagnostics as completed when it deleted any or failed
- * when it threw, and returns how long to wait before the next pass: until the
- * next expiry, at least a millisecond and at most a second. It shares the
- * other jobs' clock and recording (`job`), so a test moves time by hand.
+ * The server's credential cleanup. `tick` prunes every expired credential and
+ * observes the earliest remaining expiry in one cut, records the pass in
+ * Diagnostics as completed when it deleted any or failed when it threw, and
+ * returns how long to sleep before the next pass: until the next expiry (at
+ * least a millisecond), or `null` to park until `wake()` is signalled when a
+ * sooner-expiring credential is issued.
  */
 export function credentialCleanup(
   store: Store,
   observe: (sample: SpanSample) => void,
   clock: JobClock = systemClock,
 ) {
-  return job({
+  let nextExpiry: number | null = null;
+  return job<number | null>({
     operation: "credentials",
     observe,
     clock,
-    run: () => pruneExpiredCredentials(store, clock.now) > 0,
-    wait: () => waitUpTo(nextCredentialExpiry(store), clock.now()),
+    run: () => {
+      nextExpiry = null;
+      const pass = runCredentialCleanup(store, clock.now);
+      nextExpiry = pass.nextExpiry;
+      return pass.deleted > 0;
+    },
+    wait: () =>
+      nextExpiry === null ? null : Math.max(1, nextExpiry - clock.now()),
     retry: second,
   });
 }

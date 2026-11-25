@@ -5,7 +5,7 @@ import type { ReadLease } from "../sqlite/transactions.ts";
 import { anonymousActor, ownerActor } from "./actor.ts";
 import { authChanged, authRejected } from "./audit.ts";
 import { insertCredential } from "./credentials.ts";
-import { instant, refused } from "./model.ts";
+import { instant, notifyCredentialIssued, refused } from "./model.ts";
 
 const maxAdmissions = 4;
 const failureLimit = 10;
@@ -64,7 +64,11 @@ function lockedUntil(reader: ReadLease, time: number): number | null {
   return until !== null && time < until ? until : null;
 }
 
-export function signInFor(store: Store, now: () => number) {
+export function signInFor(
+  store: Store,
+  now: () => number,
+  onCredentialIssued?: (expiresAtMs: number) => void,
+) {
   let queue: Promise<unknown> = Promise.resolve();
   let admitted = 0;
 
@@ -93,7 +97,7 @@ export function signInFor(store: Store, now: () => number) {
         current.until === null &&
         current.hash !== null &&
         (await Bun.password.verify(passphrase, current.hash));
-      return withWriter(store, (writer) => {
+      const result = withWriter(store, (writer) => {
         const until = lockedUntil(writer, time);
         if (until !== null) {
           authRejected(writer, attempt, "sign_in_locked");
@@ -117,6 +121,9 @@ export function signInFor(store: Store, now: () => number) {
         authChanged(writer, { ...attempt, actor: ownerActor }, issued.id);
         return { kind: "issued", issued } as const;
       });
+      if (result.kind === "issued")
+        notifyCredentialIssued(onCredentialIssued, result.issued.expires_at);
+      return result;
     });
     queue = verification.catch(() => undefined);
     try {

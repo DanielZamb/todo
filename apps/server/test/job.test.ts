@@ -420,3 +420,276 @@ it("is null, not a stale time, when the clock cannot be read", () => {
   tick();
   expect(nextWakeAt()).toBeNull();
 });
+
+function interruptibleSetup<W extends number | null = number>(
+  behaviour: {
+    run?: () => boolean;
+    wait?: () => W;
+    observe?: (sample: SpanSample) => void;
+    now?: () => number;
+  } = {},
+) {
+  let time = 1_700_000_000_000;
+  const samples: SpanSample[] = [];
+  const sleeps: { ms: number; resolve: () => void; active: boolean }[] = [];
+  let cancelled = 0;
+  let activeSleepers = 0;
+
+  const clock: JobClock = {
+    now: behaviour.now ?? (() => time),
+    sleep: (ms) =>
+      Effect.callback<void>((resume) => {
+        const entry = {
+          ms,
+          active: true,
+          resolve: () => {
+            if (!entry.active) return;
+            entry.active = false;
+            activeSleepers--;
+            resume(Effect.void);
+          },
+        };
+        sleeps.push(entry);
+        activeSleepers++;
+        return Effect.sync(() => {
+          if (!entry.active) return;
+          entry.active = false;
+          activeSleepers--;
+          cancelled++;
+        });
+      }),
+  };
+
+  const made = job({
+    operation: "credentials",
+    observe:
+      behaviour.observe ??
+      ((sample) => {
+        samples.push(sample);
+      }),
+    clock,
+    run: behaviour.run ?? (() => false),
+    wait: behaviour.wait ?? ((() => null) as () => W),
+    retry: 1_000,
+  });
+
+  return {
+    ...made,
+    samples,
+    sleeps,
+    getCancelled: () => cancelled,
+    getActiveSleepers: () => activeSleepers,
+    advance: (ms: number) => {
+      time += ms;
+    },
+    set: (value: number) => {
+      time = value;
+    },
+  };
+}
+
+it("parks with zero sleeps and null nextWakeAt when wait returns null", async () => {
+  const { tick, follow, nextWakeAt, sleeps, getActiveSleepers } =
+    interruptibleSetup({
+      wait: () => null,
+    });
+  const delay = tick();
+  expect(delay).toBeNull();
+  expect(nextWakeAt()).toBeNull();
+  const fiber = Effect.runFork(follow(delay));
+  await flush();
+  expect(sleeps).toEqual([]);
+  expect(getActiveSleepers()).toBe(0);
+  fiber.interruptUnsafe();
+});
+
+it("wakes immediately when wake() fires after tick() and before follow() starts, for null and timed waits", async () => {
+  // Case A: parked (null wait) woken before follow()
+  let runsA = 0;
+  let waitA: number | null = null;
+  const parked = interruptibleSetup({
+    run: () => {
+      runsA++;
+      return false;
+    },
+    wait: () => waitA,
+  });
+  const dA = parked.tick();
+  expect(dA).toBeNull();
+  expect(runsA).toBe(1);
+  waitA = 500;
+  expect(parked.wake(1_700_000_000_250)).toBe(true);
+  const fiberA = Effect.runFork(parked.follow(dA));
+  await flush();
+  expect(runsA).toBe(2);
+  expect(parked.sleeps.map(({ ms }) => ms)).toEqual([500]);
+  expect(parked.nextWakeAt()).toBe(1_700_000_000_500);
+  fiberA.interruptUnsafe();
+
+  // Case B: timed wait woken before follow() runs without allocating the stale sleep
+  let runsB = 0;
+  const waitsB = [10_000, 300];
+  const timed = interruptibleSetup({
+    run: () => {
+      runsB++;
+      return false;
+    },
+    wait: () => waitsB.shift() ?? 300,
+  });
+  const dB = timed.tick();
+  expect(dB).toBe(10_000);
+  expect(timed.wake(1_700_000_000_300)).toBe(true);
+  const fiberB = Effect.runFork(timed.follow(dB));
+  await flush();
+  expect(runsB).toBe(2);
+  expect(timed.sleeps.map(({ ms }) => ms)).toEqual([300]);
+  fiberB.interruptUnsafe();
+});
+
+it("cancels an in-flight sleeper when woken sooner and deregisters cleanly on natural completion", async () => {
+  let runs = 0;
+  const waits = [10_000, 200, 5_000];
+  const { tick, follow, wake, sleeps, getCancelled, getActiveSleepers } =
+    interruptibleSetup({
+      run: () => {
+        runs++;
+        return false;
+      },
+      wait: () => waits.shift() ?? 5_000,
+    });
+  const fiber = Effect.runFork(follow(tick()));
+  await flush();
+  expect(runs).toBe(1);
+  expect(sleeps.map(({ ms }) => ms)).toEqual([10_000]);
+  expect(getActiveSleepers()).toBe(1);
+
+  expect(wake(1_700_000_000_200)).toBe(true);
+  await flush();
+  expect(runs).toBe(2);
+  expect(getCancelled()).toBe(1);
+  expect(getActiveSleepers()).toBe(1);
+  expect(sleeps.map(({ ms }) => ms)).toEqual([10_000, 200]);
+
+  sleeps[1]?.resolve();
+  await flush();
+  expect(runs).toBe(3);
+  expect(getCancelled()).toBe(1);
+  expect(getActiveSleepers()).toBe(1);
+  expect(sleeps.map(({ ms }) => ms)).toEqual([10_000, 200, 5_000]);
+  fiber.interruptUnsafe();
+});
+
+it("filters non-sooner and non-finite wake timestamps while honoring unconditional and coalesced wakes", async () => {
+  // 1. Pre-follow back-to-back synchronous wakes both return true (wakeAt stays
+  // owned by planned) and coalesce into a single tick when follow starts.
+  let preRuns = 0;
+  const pre = interruptibleSetup({
+    run: () => {
+      preRuns++;
+      return false;
+    },
+    wait: () => 1_000,
+  });
+  const preDelay = pre.tick();
+  const prePlanned = pre.nextWakeAt() ?? 0;
+  expect(preRuns).toBe(1);
+  expect(pre.wake(prePlanned - 200)).toBe(true);
+  expect(pre.wake(prePlanned - 500)).toBe(true);
+  const preFiber = Effect.runFork(pre.follow(preDelay));
+  await flush();
+  expect(preRuns).toBe(2);
+  expect(pre.sleeps.map(({ ms }) => ms)).toEqual([1_000]);
+  preFiber.interruptUnsafe();
+
+  // 2. In-flight wake validation, immediate rescheduling, and unconditional wake().
+  let runs = 0;
+  const waits = [1_000, 250, 9_000];
+  const { tick, follow, wake, nextWakeAt, sleeps, getCancelled } =
+    interruptibleSetup({
+      run: () => {
+        runs++;
+        return false;
+      },
+      wait: () => waits.shift() ?? 9_000,
+    });
+  const fiber = Effect.runFork(follow(tick()));
+  await flush();
+  const planned = nextWakeAt();
+  expect(planned).toBe(1_700_000_001_000);
+
+  expect(wake(Number.NaN)).toBe(false);
+  expect(wake(Number.POSITIVE_INFINITY)).toBe(false);
+  expect(wake(Number.NEGATIVE_INFINITY)).toBe(false);
+  expect(wake(planned ?? 0)).toBe(false);
+  expect(wake((planned ?? 0) + 1)).toBe(false);
+  await flush();
+  expect(runs).toBe(1);
+  expect(getCancelled()).toBe(0);
+
+  // Sooner wake interrupts the 1,000 ms sleep and immediately re-plans to +250 ms;
+  // a subsequent wake for +500 ms is now rejected because +250 ms is already sooner.
+  expect(wake((planned ?? 0) - 200)).toBe(true);
+  expect(wake((planned ?? 0) - 500)).toBe(false);
+  await flush();
+  expect(runs).toBe(2);
+  expect(getCancelled()).toBe(1);
+  expect(sleeps.map(({ ms }) => ms)).toEqual([1_000, 250]);
+
+  // Unconditional wake() with no argument always wakes.
+  expect(wake()).toBe(true);
+  await flush();
+  expect(runs).toBe(3);
+  expect(getCancelled()).toBe(2);
+  expect(sleeps.map(({ ms }) => ms)).toEqual([1_000, 250, 9_000]);
+  fiber.interruptUnsafe();
+});
+
+it("resets wakeAt to null at the start of tick so a re-entrant wake during observe is not missed", async () => {
+  let runs = 0;
+  const waits = [100, 60_000, 60_000];
+  const holder: {
+    job?: ReturnType<typeof interruptibleSetup<number>>;
+  } = {};
+  let observedWakeAtDuringPass2: number | null | undefined = 123;
+  let reentrantWakeResult: boolean | undefined;
+
+  const jobHandle = interruptibleSetup<number>({
+    run: () => {
+      runs++;
+      if (runs === 2) {
+        observedWakeAtDuringPass2 = holder.job?.nextWakeAt();
+        return true;
+      }
+      return false;
+    },
+    observe: () => {
+      if (runs === 2) {
+        // Simulates an issuance firing while pass 2 is already running after pass 1
+        // planned +100 ms: wakeAt must have been reset to null, so even a timestamp
+        // past pass 1's wakeAt wakes instead of being ignored.
+        reentrantWakeResult = holder.job?.wake(1_700_000_500_000);
+      }
+    },
+    wait: () => waits.shift() ?? 60_000,
+  });
+  holder.job = jobHandle;
+
+  // Pass 1 plans +100 ms so wakeAt is non-null before pass 2 starts.
+  const firstDelay = jobHandle.tick();
+  expect(firstDelay).toBe(100);
+  expect(jobHandle.nextWakeAt()).toBe(1_700_000_000_100);
+
+  const fiber = Effect.runFork(jobHandle.follow(firstDelay));
+  await flush();
+  jobHandle.advance(100);
+  jobHandle.sleeps[0]?.resolve();
+  await flush();
+
+  expect(observedWakeAtDuringPass2).toBeNull();
+  expect(reentrantWakeResult).toBe(true);
+  // Because the re-entrant wake incremented wakeRevision after pass 2 started,
+  // follow immediately ran pass 3 instead of sleeping the 60s wait from pass 2.
+  expect(runs).toBe(3);
+  expect(jobHandle.sleeps.map(({ ms }) => ms)).toEqual([100, 60_000]);
+  fiber.interruptUnsafe();
+});
