@@ -1,4 +1,12 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import {
+  closeSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { BrowserWindowConstructorOptions } from "electron";
@@ -124,9 +132,18 @@ export function saveDiagnosticsBounds(
 ): void {
   const valid = parseDiagnosticsBounds(bounds);
   if (!valid) return;
+  const temporary = `${filePath}.${randomUUID()}`;
   try {
-    writeFileSync(filePath, `${JSON.stringify(valid)}\n`, { mode: 0o600 });
-  } catch {}
+    const fd = openSync(temporary, "wx", 0o600);
+    try {
+      writeFileSync(fd, `${JSON.stringify(valid)}\n`, "utf8");
+    } finally {
+      closeSync(fd);
+    }
+    renameSync(temporary, filePath);
+  } catch {
+    rmSync(temporary, { force: true });
+  }
 }
 
 export function diagnosticsWindowWebPreferences(
@@ -140,6 +157,8 @@ export function diagnosticsWindowWebPreferences(
     sandbox: true,
     nodeIntegration: false,
     webSecurity: true,
+    webviewTag: false,
+    allowRunningInsecureContent: false,
     devTools: !scratch,
     spellcheck: !scratch,
     navigateOnDragDrop: false,

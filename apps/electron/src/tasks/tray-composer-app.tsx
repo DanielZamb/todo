@@ -469,7 +469,7 @@ export function TrayComposerApp({
     const apply = (appearance: DesktopAppearance) => {
       document.documentElement.dataset.appearance = appearance;
     };
-    const refreshAuth = () => void session.restore();
+    const refreshAuth = () => session.handleExternalSignOut();
     const onFocus = () => {
       if (session.getView().kind === "signedOut") void session.restore();
     };

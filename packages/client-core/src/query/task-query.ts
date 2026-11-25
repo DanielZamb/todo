@@ -80,7 +80,7 @@ type CutIndex = {
 export function createTaskQueries(observe: SpanObserver | undefined) {
   const prepared = createPreparedFields();
   let current: ProfileSnapshot | null = null;
-  let active: ReturnType<typeof operationLifetime> | undefined;
+  const activeByLane = new Map<string, ReturnType<typeof operationLifetime>>();
   let indexed: CutIndex | undefined;
 
   function indexFor(cut: ProfileSnapshot): CutIndex {
@@ -214,7 +214,8 @@ export function createTaskQueries(observe: SpanObserver | undefined) {
   return {
     suspend() {
       current = null;
-      active?.close();
+      for (const lifetime of activeByLane.values()) lifetime.close();
+      activeByLane.clear();
     },
     clear() {
       prepared.clear();
@@ -250,9 +251,10 @@ export function createTaskQueries(observe: SpanObserver | undefined) {
     async queryTasks(query: TaskQuery, options: TaskQueryOptions = {}) {
       const cut = current;
       if (cut === null) throw staleCut();
-      active?.close();
+      const lane = options.lane ?? "default";
+      activeByLane.get(lane)?.close();
       const lifetime = operationLifetime(undefined, options.signal);
-      active = lifetime;
+      activeByLane.set(lane, lifetime);
       try {
         await nextQueryTurn(lifetime.signal);
         const result = await evaluate(cut, query, {
@@ -260,7 +262,7 @@ export function createTaskQueries(observe: SpanObserver | undefined) {
           signal: lifetime.signal,
         });
         if (cut !== current) throw staleCut();
-        if (active !== lifetime || lifetime.signal.aborted)
+        if (activeByLane.get(lane) !== lifetime || lifetime.signal.aborted)
           throw runtimeFailure(
             "cancelled",
             "The Todo Task query was cancelled.",
@@ -271,7 +273,7 @@ export function createTaskQueries(observe: SpanObserver | undefined) {
         if (cut !== current) throw staleCut();
         throw error;
       } finally {
-        if (active === lifetime) active = undefined;
+        if (activeByLane.get(lane) === lifetime) activeByLane.delete(lane);
         lifetime.close();
       }
     },

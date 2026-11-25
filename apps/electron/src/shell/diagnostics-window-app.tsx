@@ -77,7 +77,7 @@ export function DiagnosticsWindowApp({
   useEffect(() => {
     const unsubAuth = bridge.diagnostics?.onAuthCleared(() => {
       controller.close();
-      void session.restore();
+      session.handleExternalSignOut();
     });
     const onFocus = () => {
       if (session.getView().kind === "signedOut") {

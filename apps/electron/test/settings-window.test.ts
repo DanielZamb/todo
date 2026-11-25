@@ -202,6 +202,8 @@ it("validates, clamps, persists bounds and builds webPreferences", () => {
       sandbox: true,
       nodeIntegration: false,
       webSecurity: true,
+      webviewTag: false,
+      allowRunningInsecureContent: false,
       devTools: true,
       spellcheck: true,
       navigateOnDragDrop: false,

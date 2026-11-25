@@ -265,6 +265,8 @@ it("validates, persists, and clamps Diagnostics window bounds and webPreferences
       sandbox: true,
       nodeIntegration: false,
       webSecurity: true,
+      webviewTag: false,
+      allowRunningInsecureContent: false,
       devTools: true,
       spellcheck: true,
       navigateOnDragDrop: false,

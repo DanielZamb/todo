@@ -95,15 +95,19 @@ export function DesktopApp({
     const cleanups: Array<() => void> = [];
     if (diagnostics) {
       cleanups.push(diagnostics.onAppearanceChanged(applyAppearance));
-      cleanups.push(diagnostics.onAuthCleared(() => void session.restore()));
+      cleanups.push(
+        diagnostics.onAuthCleared(() => session.handleExternalSignOut()),
+      );
     }
     if (settings) {
       cleanups.push(settings.onAppearanceChanged(applyAppearance));
-      cleanups.push(settings.onAuthCleared(() => void session.restore()));
+      cleanups.push(
+        settings.onAuthCleared(() => session.handleExternalSignOut()),
+      );
     }
     if (tray) {
       cleanups.push(tray.onAppearanceChanged(applyAppearance));
-      cleanups.push(tray.onAuthCleared(() => void session.restore()));
+      cleanups.push(tray.onAuthCleared(() => session.handleExternalSignOut()));
       if (tray.onMainSelectTask) {
         cleanups.push(
           tray.onMainSelectTask((target) => {

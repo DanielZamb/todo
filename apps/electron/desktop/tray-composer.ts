@@ -216,6 +216,8 @@ export function trayComposerWebPreferences(
     sandbox: true,
     nodeIntegration: false,
     webSecurity: true,
+    webviewTag: false,
+    allowRunningInsecureContent: false,
     devTools: !scratch,
     spellcheck: !scratch,
     navigateOnDragDrop: false,

@@ -48,7 +48,8 @@ export function DiscoveryDialog({
 }: {
   readonly open: boolean;
   readonly session: DesktopSession;
-  readonly bridge: Pick<DesktopBridge, "copyText">;
+  readonly bridge: Pick<DesktopBridge, "copyText"> &
+    Partial<Pick<DesktopBridge, "clipboard">>;
   readonly profiler?: ShellProfiler;
   readonly canWrite: boolean;
   readonly onClose: () => void;
@@ -193,7 +194,9 @@ export function DiscoveryDialog({
       { input_kind: inputKind(event) },
     );
     try {
-      await bridge.copyText(match.task_id);
+      await (bridge.clipboard
+        ? bridge.clipboard.copyTaskId(match.task_id)
+        : bridge.copyText(match.task_id));
       if (mountedRef.current) setCopiedKey(key);
       commitLayout(interaction, "completed");
     } catch {
