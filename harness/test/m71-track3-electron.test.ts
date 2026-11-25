@@ -276,6 +276,9 @@ describe("M7-1 Track 3 Electron parity partition, batches, and evidence emitter 
     expect(built.candidateOnlyRows).toEqual([]);
     expect(built.greenRewriteRows).toEqual([
       "electron.native.menu-diagnostics",
+      "electron.native.menu-edit",
+      "electron.native.menu-window",
+      "electron.native.navigation-guard",
       "electron.native.notification-click",
       "electron.native.notification-failure",
       "electron.native.notification-restore",
@@ -287,8 +290,8 @@ describe("M7-1 Track 3 Electron parity partition, batches, and evidence emitter 
 
     expect(BUCKET_C_IMPLEMENTED_NATIVE).toHaveLength(12);
     expect(BUCKET_C_WAVE7_UNIMPLEMENTED).toHaveLength(7);
-    expect(BUCKET_C_VERIFIED_RECEIPTS).toHaveLength(5);
-    expect(BUCKET_C_LACKING_TEST_GAPS).toHaveLength(7);
+    expect(BUCKET_C_VERIFIED_RECEIPTS).toHaveLength(8);
+    expect(BUCKET_C_LACKING_TEST_GAPS).toHaveLength(4);
 
     const implementedSet = new Set<string>(BUCKET_C_IMPLEMENTED_NATIVE);
     const wave7Set = new Set<string>(BUCKET_C_WAVE7_UNIMPLEMENTED);
@@ -312,7 +315,7 @@ describe("M7-1 Track 3 Electron parity partition, batches, and evidence emitter 
       ...built.entries,
     };
     const ledger = readLedger(ALL_ROWS, JSON.stringify(merged));
-    expect(ledger.filter((r) => r.proof === "green-rewrite")).toHaveLength(421);
+    expect(ledger.filter((r) => r.proof === "green-rewrite")).toHaveLength(424);
 
     const pathPattern =
       /\b(?:docs|apps|packages|harness)\/[a-zA-Z0-9._/-]+\.(?:tsx|ts|md|json|tsv)/gu;

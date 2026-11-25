@@ -11,6 +11,42 @@
       "result": "green"
     }
   },
+  "electron.native.menu-edit": {
+    "candidate": {
+      "scenario": "electron-native-menu-edit",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:462 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-menu-edit",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; apps/electron/desktop/app-menu.ts (`{ role: \"editMenu\" }`); apps/electron/test/diagnostics-window.test.ts (`builds Window > Diagnostics menu with CmdOrCtrl+Shift+D and skips menu in scratch mode` asserting native `editMenu` role on darwin and non-darwin templates); M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.menu-window": {
+    "candidate": {
+      "scenario": "electron-native-menu-window",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:501 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-menu-window",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; apps/electron/desktop/app-menu.ts (`role: \"windowMenu\"`, `minimize`, `zoom`, `front`); apps/electron/test/diagnostics-window.test.ts (`builds Window > Diagnostics menu with CmdOrCtrl+Shift+D and skips menu in scratch mode` asserting `windowMenu`, `minimize`, `zoom`, and macOS `front` roles); M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.navigation-guard": {
+    "candidate": {
+      "scenario": "electron-native-navigation-guard",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:351 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-navigation-guard",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; apps/electron/desktop/browser-policy.ts (`installBrowserPolicy`), apps/electron/desktop/asset-policy.ts, apps/electron/desktop/ipc.ts; apps/electron/test/desktop.test.ts (`installBrowserPolicy denies external popups, blocks foreign navigation/redirects/webviews/downloads, and denies permissions`, `refuses outside files, symlink escapes, subframes and foreign network requests`); M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "electron.native.notification-click": {
     "candidate": {
       "scenario": "electron-native-notification-click",

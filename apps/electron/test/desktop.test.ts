@@ -5,6 +5,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { ClientFailure } from "@todo/client-core";
 import { withScratch } from "../../../harness/src/scratch.ts";
 import { assetPolicy } from "../desktop/asset-policy.ts";
+import { installBrowserPolicy } from "../desktop/browser-policy.ts";
 import {
   encryptedCredentials,
   memoryCredentials,
@@ -84,6 +85,147 @@ describe("desktop boundaries", () => {
       expect(policy.allowRequest("https://example.invalid/", "image")).toBe(
         false,
       );
+    });
+  });
+
+  it("installBrowserPolicy denies external popups, blocks foreign navigation/redirects/webviews/downloads, and denies permissions", async () => {
+    await withScratch("e43-browser-policy", async (root) => {
+      const directory = join(root, "app");
+      await mkdir(directory);
+      const entry = pathToFileURL(join(directory, "index.html")).href;
+      const policy = assetPolicy(entry, () => "http://127.0.0.1:49157");
+
+      const contentHandlers = new Map<string, (...args: unknown[]) => void>();
+      const sessionHandlers = new Map<string, (...args: unknown[]) => void>();
+      let windowOpenHandler:
+        | ((details: { url: string }) => unknown)
+        | undefined;
+      let beforeRequestHandler:
+        | ((
+            details: { url: string; resourceType: string },
+            callback: (res: { cancel: boolean }) => void,
+          ) => void)
+        | undefined;
+      let permCheck: (() => boolean) | undefined;
+      let permRequest:
+        | ((
+            page: unknown,
+            permission: string,
+            reply: (granted: boolean) => void,
+          ) => void)
+        | undefined;
+
+      const fakeContents = {
+        on(event: string, fn: (...args: unknown[]) => void) {
+          contentHandlers.set(event, fn);
+          return fakeContents;
+        },
+        setWindowOpenHandler(fn: (details: { url: string }) => unknown) {
+          windowOpenHandler = fn;
+        },
+        session: {
+          on(event: string, fn: (...args: unknown[]) => void) {
+            sessionHandlers.set(event, fn);
+          },
+          setPermissionCheckHandler(fn: () => boolean) {
+            permCheck = fn;
+          },
+          setPermissionRequestHandler(
+            fn: (
+              page: unknown,
+              permission: string,
+              reply: (granted: boolean) => void,
+            ) => void,
+          ) {
+            permRequest = fn;
+          },
+          webRequest: {
+            onBeforeRequest(
+              fn: (
+                details: { url: string; resourceType: string },
+                callback: (res: { cancel: boolean }) => void,
+              ) => void,
+            ) {
+              beforeRequestHandler = fn;
+            },
+          },
+        },
+      };
+
+      const decisions: Array<{ kind: string; resource: string }> = [];
+      installBrowserPolicy(fakeContents as never, policy, (d) =>
+        decisions.push(d),
+      );
+
+      expect(windowOpenHandler?.({ url: "https://example.invalid/" })).toEqual({
+        action: "deny",
+      });
+
+      let prevented = 0;
+      const navEvent = (url: string, isMainFrame = true) => ({
+        url,
+        isMainFrame,
+        preventDefault() {
+          prevented++;
+        },
+      });
+      contentHandlers.get("will-frame-navigate")?.(navEvent(entry, true));
+      expect(prevented).toBe(0);
+      contentHandlers.get("will-frame-navigate")?.(
+        navEvent("https://example.invalid/", true),
+      );
+      expect(prevented).toBe(1);
+      contentHandlers.get("will-frame-navigate")?.(navEvent(entry, false));
+      expect(prevented).toBe(2);
+
+      contentHandlers.get("will-redirect")?.(navEvent(entry, true));
+      expect(prevented).toBe(2);
+      contentHandlers.get("will-redirect")?.(
+        navEvent("https://example.invalid/", true),
+      );
+      expect(prevented).toBe(3);
+
+      contentHandlers.get("will-attach-webview")?.({
+        preventDefault: () => {
+          prevented++;
+        },
+      });
+      sessionHandlers.get("will-download")?.({
+        preventDefault: () => {
+          prevented++;
+        },
+      });
+      expect(prevented).toBe(5);
+
+      const reqResults: boolean[] = [];
+      beforeRequestHandler?.({ url: entry, resourceType: "mainFrame" }, (r) =>
+        reqResults.push(r.cancel),
+      );
+      beforeRequestHandler?.(
+        { url: "https://example.invalid/", resourceType: "image" },
+        (r) => reqResults.push(r.cancel),
+      );
+      expect(reqResults).toEqual([false, true]);
+
+      expect(permCheck?.()).toBe(false);
+      let granted: boolean | undefined;
+      permRequest?.({}, "notifications", (ok) => {
+        granted = ok;
+      });
+      expect(granted).toBe(false);
+
+      expect(decisions).toEqual([
+        { kind: "blocked", resource: "popup" },
+        { kind: "allowed", resource: "navigation" },
+        { kind: "blocked", resource: "navigation" },
+        { kind: "blocked", resource: "navigation" },
+        { kind: "allowed", resource: "redirect" },
+        { kind: "blocked", resource: "redirect" },
+        { kind: "blocked", resource: "webview" },
+        { kind: "blocked", resource: "download" },
+        { kind: "allowed", resource: "mainFrame" },
+        { kind: "blocked", resource: "image" },
+      ]);
     });
   });
 

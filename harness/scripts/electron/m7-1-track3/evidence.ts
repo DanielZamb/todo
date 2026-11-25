@@ -177,7 +177,7 @@ export type BucketCLackingTestGap = {
 };
 
 /**
- * Five implemented native `parity` rows with verified passing desktop-main unit tests on `07fdff01`,
+ * Eight implemented native `parity` rows with verified passing desktop-main unit tests,
  * eligible for M7-1 closure via `decision:L3-2026-11-25-surfaces-wave6-esc-batch1`.
  */
 export const BUCKET_C_VERIFIED_RECEIPTS: readonly BucketCVerifiedSpec[] = [
@@ -185,6 +185,21 @@ export const BUCKET_C_VERIFIED_RECEIPTS: readonly BucketCVerifiedSpec[] = [
     id: "electron.native.menu-diagnostics",
     rewriteCitation:
       "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; apps/electron/desktop/app-menu.ts (`Window > Diagnostics`, `CommandOrControl+Shift+D`), apps/electron/desktop/diagnostics-window.ts; apps/electron/test/diagnostics-window.test.ts (`builds Window > Diagnostics menu with CmdOrCtrl+Shift+D and skips menu in scratch mode`, `manages single-instance Diagnostics BrowserWindow, bounds persistence, scratch isolation, and broadcasts`, `wires diagnostics IPC channels without closing shared transport on secondary window destruction`); M8-5 stock check in docs/units/M8-5-checklist.md.",
+  },
+  {
+    id: "electron.native.menu-edit",
+    rewriteCitation:
+      'decision:L3-2026-11-25-surfaces-wave6-esc-batch1; apps/electron/desktop/app-menu.ts (`{ role: "editMenu" }`); apps/electron/test/diagnostics-window.test.ts (`builds Window > Diagnostics menu with CmdOrCtrl+Shift+D and skips menu in scratch mode` asserting native `editMenu` role on darwin and non-darwin templates); M8-5 stock check in docs/units/M8-5-checklist.md.',
+  },
+  {
+    id: "electron.native.menu-window",
+    rewriteCitation:
+      'decision:L3-2026-11-25-surfaces-wave6-esc-batch1; apps/electron/desktop/app-menu.ts (`role: "windowMenu"`, `minimize`, `zoom`, `front`); apps/electron/test/diagnostics-window.test.ts (`builds Window > Diagnostics menu with CmdOrCtrl+Shift+D and skips menu in scratch mode` asserting `windowMenu`, `minimize`, `zoom`, and macOS `front` roles); M8-5 stock check in docs/units/M8-5-checklist.md.',
+  },
+  {
+    id: "electron.native.navigation-guard",
+    rewriteCitation:
+      "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; apps/electron/desktop/browser-policy.ts (`installBrowserPolicy`), apps/electron/desktop/asset-policy.ts, apps/electron/desktop/ipc.ts; apps/electron/test/desktop.test.ts (`installBrowserPolicy denies external popups, blocks foreign navigation/redirects/webviews/downloads, and denies permissions`, `refuses outside files, symlink escapes, subframes and foreign network requests`); M8-5 stock check in docs/units/M8-5-checklist.md.",
   },
   {
     id: "electron.native.notification-click",
@@ -209,28 +224,10 @@ export const BUCKET_C_VERIFIED_RECEIPTS: readonly BucketCVerifiedSpec[] = [
 ];
 
 /**
- * Seven implemented native `parity` rows honestly held out of `bucket-c-evidence.json`
- * because they lack verified desktop-main test coverage or complete parity behavior on `07fdff01`.
+ * Four implemented native `parity` rows honestly held out of `bucket-c-evidence.json`
+ * because they lack complete spec'd parity behavior and desktop-main unit test coverage.
  */
 export const BUCKET_C_LACKING_TEST_GAPS: readonly BucketCLackingTestGap[] = [
-  {
-    id: "electron.native.menu-edit",
-    gapKind: "test-only",
-    reason:
-      "apps/electron/desktop/app-menu.ts includes { role: 'editMenu' }, but apps/electron/test/diagnostics-window.test.ts has zero assertions covering editMenu.",
-  },
-  {
-    id: "electron.native.menu-window",
-    gapKind: "test-only",
-    reason:
-      "apps/electron/desktop/app-menu.ts includes windowMenu with minimize/zoom/front, but apps/electron/test/diagnostics-window.test.ts only asserts Diagnostics and appMenu.",
-  },
-  {
-    id: "electron.native.navigation-guard",
-    gapKind: "test-only",
-    reason:
-      "apps/electron/desktop/browser-policy.ts implements installBrowserPolicy (setWindowOpenHandler deny, will-frame-navigate, will-redirect), but apps/electron/test/desktop.test.ts only tests assetPolicy.allowRequest without calling installBrowserPolicy.",
-  },
   {
     id: "electron.native.clipboard-copy",
     gapKind: "partial-code-and-test",
