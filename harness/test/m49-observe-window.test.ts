@@ -7,6 +7,7 @@ import {
   editorExpression,
   interactions,
   listExpression,
+  matchesNamePrefix,
 } from "../scripts/electron/m4-9/observe-window.ts";
 import {
   assertCommitSha,
@@ -496,5 +497,30 @@ describe("m4-9 renderer source parity (ADR-0010 text scan)", () => {
 
     const app = readRepoFile("apps/electron/src/App.tsx");
     expect(app).toContain('"todo:diagnostic"');
+  });
+
+  it("matches prefixed accessible button labels for sidebar/tab/graph controls and sr-only version separator", () => {
+    expect(matchesNamePrefix("Today 4", "Today")).toBe(true);
+    expect(matchesNamePrefix("Dependencies 2", "Dependencies")).toBe(true);
+    expect(matchesNamePrefix("Filters, 1 active", "Filters")).toBe(true);
+    expect(
+      matchesNamePrefix(
+        "Show the whole graph · 5 tasks",
+        "Show the whole graph",
+      ),
+    ).toBe(true);
+    expect(matchesNamePrefix("All tasks", "All tasks")).toBe(true);
+    expect(matchesNamePrefix("TodayView", "Today")).toBe(false);
+    expect(matchesNamePrefix("FiltersExtra", "Filters")).toBe(false);
+
+    const taskVersion = new MockElement({
+      tag: "p",
+      classes: ["task-version"],
+      children: [
+        new MockElement({ tag: "span", classes: ["sr-only"], text: "open · " }),
+        new MockElement({ tag: "span", text: "Version 2" }),
+      ],
+    });
+    expect(taskVersion.textContent.split(" · Version ")).toEqual(["open", "2"]);
   });
 });
