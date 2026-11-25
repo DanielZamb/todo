@@ -4,6 +4,7 @@ import { expect, it, vi } from "vitest";
 import {
   nextCredentialExpiry,
   pruneExpiredCredentials,
+  runCredentialCleanup,
 } from "../src/authority/cleanup.ts";
 import { storageMeasurements } from "../src/sqlite/measurements.ts";
 import type { Store } from "../src/sqlite/store.ts";
@@ -73,11 +74,13 @@ function setupCleanupStore() {
   `);
   const measurements = storageMeasurements(engine);
   let writersUsed = 0;
+  let readCuts = 0;
 
   const store = {
     databasePath: ":memory:",
     engine,
     readCut(read: Parameters<Store["readCut"]>[0]) {
+      readCuts++;
       const seq = Number(
         (
           db.query("SELECT coalesce(max(seq), 0) AS seq FROM op_log").get() as {
@@ -145,6 +148,7 @@ function setupCleanupStore() {
     insertToken,
     countCredentials,
     countOpLog,
+    getReadCuts: () => readCuts,
     getWritersUsed: () => writersUsed,
     close: () => {
       writerHandlers.delete(store);
@@ -214,6 +218,79 @@ it("respects fractional millisecond expiries and deletes revoked expired credent
     expect(ctx.countCredentials()).toBe(0);
     expect(ctx.countOpLog()).toBe(1);
     expect(nextCredentialExpiry(ctx.store)).toBeNull();
+  } finally {
+    ctx.close();
+  }
+});
+
+it("runCredentialCleanup checks and computes nextExpiry in a single readCut across empty, idle, due, and fractional passes", () => {
+  const ctx = setupCleanupStore();
+  try {
+    const baseMs = Date.parse("2026-11-21T12:00:00.000Z");
+    const t1 = "2026-11-21T13:00:00.000Z";
+    const t1Ms = Date.parse(t1);
+    const t2 = "2026-11-21T14:00:00.000Z";
+    const t2Ms = Date.parse(t2);
+    const fracWhole = "2026-11-21T15:00:00Z";
+    const fracHalf = "2026-11-21T15:00:00.5Z";
+
+    // Empty store: 1 readCut, 0 writers, nextExpiry null.
+    expect(runCredentialCleanup(ctx.store, () => baseMs)).toEqual({
+      deleted: 0,
+      nextExpiry: null,
+    });
+    expect(ctx.getReadCuts()).toBe(1);
+    expect(ctx.getWritersUsed()).toBe(0);
+
+    // Non-due populated store: 1 readCut returns earliest expiry without entering Writer.
+    ctx.insertToken({ id: "cred-1", name: "t1", expiresAt: t1 });
+    ctx.insertToken({
+      id: "cred-1-rev",
+      name: "t1-rev",
+      expiresAt: t1,
+      revokedAt: "2026-11-21T11:00:00.000Z",
+    });
+    ctx.insertToken({ id: "cred-2", name: "t2", expiresAt: t2 });
+    expect(runCredentialCleanup(ctx.store, () => t1Ms - 1)).toEqual({
+      deleted: 0,
+      nextExpiry: t1Ms,
+    });
+    expect(ctx.getReadCuts()).toBe(2);
+    expect(ctx.getWritersUsed()).toBe(0);
+
+    // Due pass: prunes both expired rows in 1 Writer pass and returns t2Ms without a second readCut.
+    expect(runCredentialCleanup(ctx.store, () => t1Ms)).toEqual({
+      deleted: 2,
+      nextExpiry: t2Ms,
+    });
+    expect(ctx.getReadCuts()).toBe(3);
+    expect(ctx.getWritersUsed()).toBe(1);
+    expect(ctx.countCredentials()).toBe(1);
+    expect(ctx.countOpLog()).toBe(1);
+
+    // Pruning the final credential returns nextExpiry: null.
+    expect(runCredentialCleanup(ctx.store, () => t2Ms)).toEqual({
+      deleted: 1,
+      nextExpiry: null,
+    });
+    expect(ctx.getReadCuts()).toBe(4);
+    expect(ctx.getWritersUsed()).toBe(2);
+    expect(ctx.countCredentials()).toBe(0);
+    expect(ctx.countOpLog()).toBe(2);
+
+    // Fractional-second Instant ordering: ".5Z" sorts before "Z" as text, but expires later.
+    ctx.insertToken({ id: "cred-whole", name: "whole", expiresAt: fracWhole });
+    ctx.insertToken({ id: "cred-half", name: "half", expiresAt: fracHalf });
+    expect(
+      runCredentialCleanup(ctx.store, () =>
+        Date.parse("2026-11-21T15:00:00.200Z"),
+      ),
+    ).toEqual({
+      deleted: 1,
+      nextExpiry: Date.parse(fracHalf),
+    });
+    expect(ctx.countCredentials()).toBe(1);
+    expect(ctx.countOpLog()).toBe(3);
   } finally {
     ctx.close();
   }

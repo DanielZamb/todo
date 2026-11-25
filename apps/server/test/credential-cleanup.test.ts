@@ -7,7 +7,7 @@ const fixture = process.env.TODO_CREDENTIAL_JOB_FIXTURE;
 // The fixture drives the server's cleanup job on a clock it moves by hand, so
 // nothing here sleeps. It runs under the section 5 profile with this test.
 it.skipIf(!fixture)(
-  "wakes at the next expiry and never later than a second, prunes within a second of an expiry, records a failed pass and prunes after a restart",
+  "sleeps until the next expiry without polling, wakes when a sooner credential is issued, records failed passes and prunes after a restart",
   { timeout: 40_000 },
   () => {
     if (!fixture) throw new Error("Set TODO_CREDENTIAL_JOB_FIXTURE");
@@ -37,33 +37,57 @@ it.skipIf(!fixture)(
             ? { operation: "credentials" }
             : { operation: "credentials", error },
       });
-      // A store with no credentials waits the cap and records nothing.
-      expect(result.beforeInit).toEqual({ delay: 1000, outcomes: 0 });
-      // The next expiry is 2.5 s away, so the first wait is the 1 s cap.
-      expect(result.firstDelay).toBe(1000);
-      // The waits are 1 s, 1 s and then the 0.5 s left; the pass at the expiry
-      // prunes and records one completed Span, and the empty passes record none.
-      // A credential issued at 2.6 s, while the job sleeps until 3.5 s, to
-      // expire at 2.9 s, is still there at 3.499 s and gone at 3.5 s, within
-      // the second the cap allows.
+      const day = 86_400_000;
+      // A store with no credentials parks (`null`) and records nothing.
+      expect(result.beforeInit).toEqual({ delay: null, outcomes: 0 });
+      // The next expiry is 2.5 s away, so the first sleep is the full 2.5 s.
+      expect(result.firstDelay).toBe(2_500);
+      // Zero intermediate 1 s polls before 2.5 s. At 2.5 s `first` is pruned
+      // and the job sleeps until the 7 d Session. Issuing a 90 d Token at 2.6 s
+      // does not wake; issuing `mid` expiring at 2.9 s wakes immediately and
+      // prunes `mid` at exact 2.9 s.
       expect(result.timeline).toEqual([
-        { at: 0, sleeps: 1, wait: 1000, outcomes: 0, first: "allowed" },
-        { at: 1000, sleeps: 2, wait: 1000, outcomes: 0, first: "allowed" },
-        { at: 2000, sleeps: 3, wait: 500, outcomes: 0, first: "allowed" },
         {
-          at: 2500,
-          sleeps: 4,
-          wait: 1000,
+          at: 0,
+          sleeps: 1,
+          active: 1,
+          wait: 2_500,
+          outcomes: 0,
+          first: "allowed",
+        },
+        {
+          at: 2_499,
+          sleeps: 1,
+          active: 1,
+          wait: 2_500,
+          outcomes: 0,
+          first: "allowed",
+        },
+        {
+          at: 2_500,
+          sleeps: 2,
+          active: 1,
+          wait: 7 * day - 2_500,
           outcomes: 1,
           first: "invalid_credential",
         },
-        { at: 3499, sleeps: 4, wait: 1000, outcomes: 1, mid: "expired" },
         {
-          at: 3500,
-          sleeps: 5,
-          wait: 1000,
+          at: 2_899,
+          sleeps: 3,
+          active: 1,
+          wait: 300,
+          outcomes: 1,
+          mid: "allowed",
+          sleepsAfterFar: 2,
+        },
+        {
+          at: 2_900,
+          sleeps: 4,
+          active: 1,
+          wait: 7 * day - 2_900,
           outcomes: 2,
           mid: "invalid_credential",
+          far: "allowed",
         },
       ]);
       // A failing pass is recorded as failed, deletes nothing, writes no row
@@ -87,12 +111,13 @@ it.skipIf(!fixture)(
           job("failed", "storage"),
         ],
       });
-      // A restart prunes what expired while it was down, a Session too, in one
-      // pass with one row.
+      // A restart prunes what expired while it was down, a Session and 90 d
+      // Token too, in one pass with one row, then parks (`null`).
       expect(result.restarted).toEqual({
-        delay: 1000,
+        delay: null,
         late: "invalid_credential",
         session: "invalid_credential",
+        far: "invalid_credential",
         rows: [{ count: 3 }],
         outcomes: [job("completed")],
       });

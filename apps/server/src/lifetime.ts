@@ -131,7 +131,10 @@ export function serveTodo(
         }),
         (timer) => Effect.sync(() => clearInterval(timer)),
       );
-      const authority = createAuthority(store, { observe: spans.observe });
+      const authority = createAuthority(store, {
+        observe: spans.observe,
+        onCredentialIssued: cleanup.wake,
+      });
       const feeds = new AbortController();
       const handle = yield* webHandler({
         authority,

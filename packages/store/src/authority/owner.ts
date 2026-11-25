@@ -12,6 +12,7 @@ import {
   type AuthRefusal,
   instant,
   isExpired,
+  notifyCredentialIssued,
   refused,
 } from "./model.ts";
 import { classifyProfile } from "./profiles.ts";
@@ -35,6 +36,7 @@ export function ownerOperations(
   store: Store,
   now: () => number,
   observe?: (sample: AuthObservation) => void,
+  onCredentialIssued?: (expiresAtMs: number) => void,
 ) {
   function mutate<A>(
     action: OwnerAction,
@@ -128,7 +130,7 @@ export function ownerOperations(
       }
     },
     issueToken(secret: string, token: TokenOptions) {
-      return mutate("issueToken", secret, (writer, attempt) => {
+      const result = mutate("issueToken", secret, (writer, attempt) => {
         const expires_at =
           token.expires_at ?? instant(attempt.time + tokenDuration);
         const [existing] = writer.all(
@@ -162,6 +164,9 @@ export function ownerOperations(
           position: readPublicPosition(writer, seq),
         } as const;
       });
+      if (result.kind === "issued")
+        notifyCredentialIssued(onCredentialIssued, result.issued.expires_at);
+      return result;
     },
     revokeToken(secret: string, name: string) {
       return mutate("revokeToken", secret, (writer, attempt) => {

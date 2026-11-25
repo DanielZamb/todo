@@ -6,16 +6,14 @@ import { vi } from "vitest";
 
 type MockStore = Store & {
   onSnapshot: () => unknown;
-  onPruneCredentials: () => number;
-  onNextExpiry: () => number | null;
+  onCleanupCredentials: () => { deleted: number; nextExpiry: number | null };
   onDueWork: () => { woken: number; reminders: number };
   onNextWake: () => number | null;
 };
 
 vi.mock("@todo/store", () => ({
   runDailySnapshot: (store: MockStore) => store.onSnapshot(),
-  pruneExpiredCredentials: (store: MockStore) => store.onPruneCredentials(),
-  nextCredentialExpiry: (store: MockStore) => store.onNextExpiry(),
+  runCredentialCleanup: (store: MockStore) => store.onCleanupCredentials(),
   runDueWork: (store: MockStore) => store.onDueWork(),
   nextScheduledWake: (store: MockStore) => store.onNextWake(),
 }));
@@ -87,7 +85,7 @@ describe("scheduler pass traceJob roots", () => {
         });
         return null;
       },
-      onPruneCredentials: () => {
+      onCleanupCredentials: () => {
         spans.observeStorage({
           operation: "write",
           engine,
@@ -97,19 +95,7 @@ describe("scheduler pass traceJob roots", () => {
           outcome: "completed",
           metadata: { busy_count: 0 },
         });
-        return 1;
-      },
-      onNextExpiry: () => {
-        spans.observeStorage({
-          operation: "read",
-          engine,
-          stage: "database",
-          start_ms: 3.4,
-          duration_ms: 0.1,
-          outcome: "completed",
-          metadata: { operation: "profiles", statement: "store.read" },
-        });
-        return fixedClock.now() + 500;
+        return { deleted: 1, nextExpiry: fixedClock.now() + 500 };
       },
       onDueWork: () => {
         spans.observeStorage({
@@ -189,7 +175,7 @@ describe("scheduler pass traceJob roots", () => {
         expect(pass2[0]?.role).toBe("scheduler");
         expect(pass2[0]?.joins.request_id).toBeUndefined();
 
-        // Pass 3: credentialCleanup prunes expired credential under its own trace_id.
+        // Pass 3: credentialCleanup prunes expired credential in one cut under its own trace_id.
         const beforeCleanup = recorded.length;
         credentialCleanup(store, spans.observe, fixedClock).tick();
         const cleanupPass = recorded.slice(beforeCleanup);
@@ -197,7 +183,6 @@ describe("scheduler pass traceJob roots", () => {
           "wal.begin",
           "writer_lock_wait",
           "job",
-          "database",
         ]);
         expect(cleanupPass[2]?.sample).toMatchObject({
           stage: "job",

@@ -29,7 +29,7 @@ export function waitUpTo(next: number | null, now: number): number {
   return Math.max(1, Math.min(second, next === null ? second : next - now));
 }
 
-export interface JobOptions {
+export interface JobOptions<W extends number | null = number> {
   /** The `operation` of the job's Spans. */
   readonly operation: typeof DiagnosticJobOperation.Type;
   readonly observe: (sample: SpanSample) => void;
@@ -38,8 +38,8 @@ export interface JobOptions {
   readonly run: () => boolean;
   /** Called after a recorded write. A throw is contained. */
   readonly wrote?: () => void;
-  /** Milliseconds to wait after a pass that did not throw. */
-  readonly wait: () => number;
+  /** Milliseconds to wait after a pass that did not throw, or null to park until woken. */
+  readonly wait: () => W;
   /** Milliseconds to wait after a pass that threw. */
   readonly retry: number;
 }
@@ -47,7 +47,7 @@ export interface JobOptions {
 /**
  * A background job of the server: the clock, the Span recording and the loop
  * the three jobs share. `tick` runs one pass and returns how long to wait
- * before the next; it never throws.
+ * before the next (or null to park until `wake()` is called); it never throws.
  *
  * A pass that wrote records one `completed` Span, every time. A pass that
  * threw records one `failed` Span with the error's kind, never its message,
@@ -56,21 +56,45 @@ export interface JobOptions {
  * failures. Diagnostics cannot change what the job did: an observer that throws
  * is ignored.
  */
-export function job(options: JobOptions) {
+export function job<W extends number | null = number>(options: JobOptions<W>) {
   const { operation, observe, run, wrote, wait, retry } = options;
   const clock = options.clock ?? systemClock;
   // When each kind of failure was last recorded since the last good pass.
   const recorded = new Map<JobFailureKind, number>();
   // When the job will next run, as its last pass planned it.
   let wakeAt: number | null = null;
-  function planned(delay: number) {
+  let wakeRevision = 0;
+  let lastTickRevision = 0;
+  const waiters = new Set<() => void>();
+
+  function planned<T extends number | null>(delay: T): T {
+    if (delay === null) {
+      wakeAt = null;
+      return delay;
+    }
     const now = readClock(clock);
     wakeAt = now === undefined ? null : now + delay;
     return delay;
   }
 
-  function tick(): number {
+  function wake(at?: number): boolean {
+    if (at !== undefined) {
+      if (!Number.isFinite(at)) return false;
+      if (wakeAt !== null && at >= wakeAt) return false;
+    }
+    wakeRevision++;
+    if (waiters.size > 0) {
+      const pending = [...waiters];
+      waiters.clear();
+      for (const resume of pending) resume();
+    }
+    return true;
+  }
+
+  function tick(): W | number {
     return traceJob(() => {
+      wakeAt = null;
+      lastTickRevision = wakeRevision;
       const start_ms = performance.now();
       const record = (
         outcome: "completed" | "failed",
@@ -113,12 +137,32 @@ export function job(options: JobOptions) {
     });
   }
 
-  /** Waits `delay`, then ticks, and again after each delay it returns. */
-  const follow = (delay: number) =>
+  const sleepOrWake = (delay: number | null, seen: number) =>
+    Effect.suspend(() => {
+      if (seen !== wakeRevision) return Effect.void;
+      const woken = Effect.callback<void>((resume) => {
+        if (seen !== wakeRevision) {
+          resume(Effect.void);
+          return;
+        }
+        const signal = () => resume(Effect.void);
+        waiters.add(signal);
+        return Effect.sync(() => {
+          waiters.delete(signal);
+        });
+      });
+      return delay === null
+        ? woken
+        : Effect.raceFirst(woken, clock.sleep(delay));
+    });
+
+  /** Waits `delay` (or parks when null) until elapsed or woken, then ticks repeatedly. */
+  const follow = (delay: W | number) =>
     Effect.gen(function* () {
-      let wait = delay;
+      let wait: number | null = delay;
       for (;;) {
-        yield* clock.sleep(wait);
+        const seen = lastTickRevision;
+        yield* sleepOrWake(wait, seen);
         wait = tick();
       }
     });
@@ -126,11 +170,13 @@ export function job(options: JobOptions) {
   return {
     tick,
     follow,
+    wake,
     /**
      * When the job will next run, in the clock's milliseconds: the time of its
      * last pass plus the wait that pass returned (the retry after a failed
-     * one). Null before the first pass. Diagnostics reads it as the scheduler's
-     * next wake; the earliest across the jobs is candidate 15's `next_wake_at`.
+     * one). Null before the first pass or when parked. Diagnostics reads it as
+     * the scheduler's next wake; the earliest across the jobs is candidate 15's
+     * `next_wake_at`.
      */
     nextWakeAt: () => wakeAt,
   };
