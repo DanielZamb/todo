@@ -95,3 +95,91 @@ it("preserves required Group 4B behavioral and test anchors", () => {
   expect(tokenDialogs).toContain("onSubmit();");
   expect(tokenDialogs).toContain("onClick={onConfirm}");
 });
+
+it("prevents radio crush in batch-edit-panel.css for every Radio class used in batch edit", () => {
+  const panelCss = readSource("src/tasks/batch-edit-panel.css");
+  const radioSources = [
+    readSource("src/tasks/batch-edit-dialog.tsx"),
+    readSource("src/tasks/batch-edit-fields.tsx"),
+  ].join("\n");
+
+  const radioClasses = new Set<string>();
+  for (const match of radioSources.matchAll(
+    /<Radio\b[^>]*\bclassName="([^"]+)"/gu,
+  )) {
+    for (const token of (match[1] ?? "").split(/\s+/u)) {
+      if (token.startsWith("batch-")) radioClasses.add(token);
+    }
+  }
+  expect(radioClasses.size).toBeGreaterThanOrEqual(4);
+  for (const className of radioClasses) {
+    expect(panelCss).toContain(`.${className}[data-slot="radio"]`);
+  }
+
+  const blanketIndex = panelCss.indexOf('.batch-panel [data-slot="radio"]');
+  expect(blanketIndex).toBeGreaterThan(-1);
+  const blanketBlock = panelCss.slice(blanketIndex, blanketIndex + 400);
+  expect(blanketBlock).toContain("width: auto;");
+  expect(blanketBlock).toContain("height: auto;");
+  expect(blanketBlock).toContain("min-width: 0;");
+  expect(blanketBlock).toContain("border-radius: var(--radius);");
+
+  const choicesIndex = panelCss.indexOf(
+    '.batch-choices[data-slot="radio-group"]',
+  );
+  expect(choicesIndex).toBeGreaterThan(-1);
+  expect(panelCss.slice(choicesIndex, choicesIndex + 220)).toContain(
+    "flex-direction: row;",
+  );
+
+  const compactStripIndex = panelCss.indexOf(
+    '.batch-compact-strip[data-slot="radio-group"]',
+  );
+  expect(compactStripIndex).toBeGreaterThan(-1);
+  expect(panelCss.slice(compactStripIndex, compactStripIndex + 220)).toContain(
+    "flex-direction: row;",
+  );
+});
+
+it("keeps token dialogs pinned on compact viewports, uses solid destructive CTA, sunken wells, and ui-sdk Select", () => {
+  const css = readSource("src/shell/token-settings.css");
+  const dialogs = readSource("src/shell/token-dialogs.tsx");
+
+  const dialogIndex = css.indexOf(".token-dialog {");
+  expect(dialogIndex).toBeGreaterThan(-1);
+  const dialogBlock = css.slice(dialogIndex, dialogIndex + 360);
+  expect(dialogBlock).toContain("display: flex;");
+  expect(dialogBlock).toContain("flex-direction: column;");
+  expect(dialogBlock).toContain("max-block-size: calc(100dvh - 24px);");
+  expect(dialogBlock).toContain("overflow: hidden;");
+
+  const bodyIndex = css.indexOf(".token-form-body {");
+  expect(bodyIndex).toBeGreaterThan(-1);
+  const bodyBlock = css.slice(bodyIndex, bodyIndex + 260);
+  expect(bodyBlock).toContain("flex: 1 1 auto;");
+  expect(bodyBlock).toContain("min-block-size: 0;");
+  expect(bodyBlock).toContain("overflow-y: auto;");
+
+  const footerIndex = css.indexOf(".token-dialog-footer {");
+  expect(footerIndex).toBeGreaterThan(-1);
+  expect(css.slice(footerIndex, footerIndex + 260)).toContain(
+    "flex-shrink: 0;",
+  );
+
+  const destructiveIndex = css.indexOf(
+    ".token-dialog-footer [data-destructive]",
+  );
+  expect(destructiveIndex).toBeGreaterThan(-1);
+  const destructiveBlock = css.slice(destructiveIndex, destructiveIndex + 260);
+  expect(destructiveBlock).toContain("background: var(--destructive);");
+  expect(destructiveBlock).toContain("border-color: var(--destructive);");
+  expect(destructiveBlock).toContain("--destructive-foreground");
+
+  const rowIndex = css.indexOf(".token-row {");
+  expect(rowIndex).toBeGreaterThan(-1);
+  const rowBlock = css.slice(rowIndex, rowIndex + 260);
+  expect(rowBlock).toContain("border: 0;");
+  expect(rowBlock).toContain("background: var(--surface-sunk);");
+
+  expect(dialogs).not.toMatch(/<select\b/u);
+});

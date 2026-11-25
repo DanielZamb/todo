@@ -44,8 +44,23 @@ export type TokenSettingsInitialState = {
   readonly revokeTarget?: CredentialInfo;
   readonly revokeError?: string;
   readonly busy?: boolean;
+  readonly offlineDetected?: boolean;
   readonly nowMs?: number;
 };
+
+export function resolveTokenWriteAccess({
+  canWrite,
+  offlineDetected,
+}: {
+  readonly canWrite: boolean;
+  readonly offlineDetected: boolean;
+}): {
+  readonly offline: boolean;
+  readonly effectiveCanWrite: boolean;
+} {
+  const offline = !canWrite || offlineDetected;
+  return { offline, effectiveCanWrite: !offline };
+}
 
 export function runTokenLoadEffect(params: {
   readonly hasInitial: boolean;
@@ -130,10 +145,17 @@ export function TokenSettings({
   const [revokeError, setRevokeError] = useState<string | undefined>(
     () => initial?.revokeError,
   );
+  const [offlineDetected, setOfflineDetected] = useState(
+    () => initial?.offlineDetected ?? false,
+  );
   const [busy, setBusy] = useState(() => initial?.busy ?? false);
 
   const mountedRef = useRef(true);
   const prevProfileRef = useRef<ProfileId>(profileId);
+  const { offline, effectiveCanWrite } = resolveTokenWriteAccess({
+    canWrite,
+    offlineDetected,
+  });
 
   const loadTokens = useCallback(
     async (signal?: AbortSignal) => {
@@ -149,8 +171,15 @@ export function TokenSettings({
         return;
       }
       if (res.kind === "ok") {
+        setOfflineDetected(false);
         setForbidden(false);
         setTokens(res.value);
+        setStatus("ready");
+        return;
+      }
+      if (res.kind === "offline") {
+        setOfflineDetected(true);
+        setError(undefined);
         setStatus("ready");
         return;
       }
@@ -174,19 +203,20 @@ export function TokenSettings({
     };
   }, []);
 
-  useEffect(
-    () =>
-      runTokenLoadEffect({
-        hasInitial: initial !== undefined,
-        canWrite,
-        loadTokens: (signal) => {
-          void loadTokens(signal);
-        },
-        clearLoading: () =>
-          setStatus((prev) => (prev === "loading" ? "ready" : prev)),
-      }),
-    [initial, canWrite, loadTokens],
-  );
+  useEffect(() => {
+    if (!initial && canWrite) {
+      setOfflineDetected(false);
+    }
+    return runTokenLoadEffect({
+      hasInitial: initial !== undefined,
+      canWrite,
+      loadTokens: (signal) => {
+        void loadTokens(signal);
+      },
+      clearLoading: () =>
+        setStatus((prev) => (prev === "loading" ? "ready" : prev)),
+    });
+  }, [initial, canWrite, loadTokens]);
 
   useEffect(() => {
     if (
@@ -215,7 +245,7 @@ export function TokenSettings({
   }
 
   async function handleIssueSubmit() {
-    if (!canWrite || busy) return;
+    if (!effectiveCanWrite || busy) return;
     const existingNames = tokens
       .map((token) => token.name)
       .filter((n): n is string => n !== null);
@@ -239,9 +269,11 @@ export function TokenSettings({
     setBusy(false);
     if (res.kind !== "ok") {
       if (res.kind === "forbidden") setForbidden(true);
+      if (res.kind === "offline") setOfflineDetected(true);
       setIssueError(tokenErrorMessage(res, "issue"));
       return;
     }
+    setOfflineDetected(false);
     setIssueOpen(false);
     setRevealed(res.value);
     setCopied(false);
@@ -251,7 +283,7 @@ export function TokenSettings({
   }
 
   async function handleRevokeConfirm() {
-    if (!canWrite || busy || !revokeTarget) return;
+    if (!effectiveCanWrite || busy || !revokeTarget) return;
     const tokenName = revokeTarget.name;
     if (!tokenName) {
       setRevokeError("Only named Access Tokens can be revoked.");
@@ -264,9 +296,11 @@ export function TokenSettings({
     setBusy(false);
     if (res.kind !== "ok") {
       if (res.kind === "forbidden") setForbidden(true);
+      if (res.kind === "offline") setOfflineDetected(true);
       setRevokeError(tokenErrorMessage(res, "revoke"));
       return;
     }
+    setOfflineDetected(false);
     if (
       shouldClearRevealedSecret({
         previousProfileId: profileId,
@@ -315,16 +349,16 @@ export function TokenSettings({
           <Button
             type="button"
             data-testid="token-refresh"
-            disabled={!canWrite || busy || forbidden}
+            disabled={!effectiveCanWrite || busy || forbidden}
             onClick={() => void loadTokens()}
           >
             Refresh
           </Button>
           <Button
             type="button"
-            data-variant="solid"
+            data-variant="outline"
             data-testid="token-issue-open"
-            disabled={!canWrite || busy || forbidden}
+            disabled={!effectiveCanWrite || busy || forbidden}
             onClick={openIssueDialog}
           >
             Issue token…
@@ -332,7 +366,7 @@ export function TokenSettings({
         </div>
       </header>
 
-      {!canWrite && (
+      {offline && (
         <div
           className="token-settings-banner"
           role="status"
@@ -354,7 +388,7 @@ export function TokenSettings({
         </div>
       )}
 
-      {!forbidden && error && (
+      {!forbidden && !offline && error && (
         <div className="token-settings-alert" role="alert">
           <p>{error}</p>
         </div>
@@ -400,7 +434,7 @@ export function TokenSettings({
           <TokenListView
             tokens={tokens}
             profiles={profiles}
-            canWrite={canWrite}
+            canWrite={effectiveCanWrite}
             busy={busy}
             nowMs={initial?.nowMs}
             onSelectRevoke={(token) => {
@@ -419,7 +453,7 @@ export function TokenSettings({
         preset={presetDraft}
         customIso={customIsoDraft}
         busy={busy}
-        canWrite={canWrite}
+        canWrite={effectiveCanWrite}
         error={issueError}
         onNameChange={setNameDraft}
         onScopeChange={setScopeDraft}
@@ -435,7 +469,7 @@ export function TokenSettings({
       <TokenRevokeDialog
         target={revokeTarget}
         busy={busy}
-        canWrite={canWrite}
+        canWrite={effectiveCanWrite}
         error={revokeError}
         onConfirm={() => void handleRevokeConfirm()}
         onCancel={() => {

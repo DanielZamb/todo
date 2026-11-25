@@ -8,7 +8,11 @@ import type {
   Profile,
 } from "../session/session-tokens.ts";
 import { TokenIssueDialog, TokenRevokeDialog } from "./token-dialogs.tsx";
-import { runTokenLoadEffect, TokenSettings } from "./token-settings.tsx";
+import {
+  resolveTokenWriteAccess,
+  runTokenLoadEffect,
+  TokenSettings,
+} from "./token-settings.tsx";
 import { ALL_PROFILES_VALUE, TOKEN_OWNER_ONLY_MESSAGE } from "./token-state.ts";
 
 const nowMs = Date.parse("2026-11-24T12:00:00.000Z");
@@ -78,12 +82,18 @@ it("renders token list with Active/Expired/Revoked badges, scopes, profiles, and
   );
   expect(html).toContain('data-testid="token-list"');
   expect(html).toContain("ci-reader");
-  expect(html).toContain("All profiles");
+  expect(html).toContain("All Profiles");
   expect(html).toContain("Read only");
   expect(html).toContain("Read &amp; write");
   expect(html).toContain("Active");
   expect(html).toContain("Expired");
   expect(html).toContain("Revoked");
+  expect(html).toMatch(
+    /data-testid="token-issue-open"[^>]*data-variant="outline"|data-variant="outline"[^>]*data-testid="token-issue-open"/,
+  );
+  expect(html).not.toMatch(
+    /data-testid="token-issue-open"[^>]*data-variant="solid"|data-variant="solid"[^>]*data-testid="token-issue-open"/,
+  );
   expect(html).toMatch(
     /data-status="revoked"[\s\S]*?data-testid="token-revoke-trigger"[^>]*disabled=""/,
   );
@@ -211,6 +221,14 @@ it("renders TokenIssueDialog and TokenRevokeDialog with disabled write guards", 
     />,
   );
   expect(issueHtml).toContain('data-testid="token-issue-dialog"');
+  expect(issueHtml).toContain('data-testid="token-scope-select"');
+  expect(issueHtml).toContain('data-testid="token-profile-select"');
+  expect(issueHtml).toContain('data-testid="token-expiry-select"');
+  expect(issueHtml).toContain('data-slot="select-trigger"');
+  expect(issueHtml).not.toContain("<select");
+  expect(issueHtml).toContain("All Profiles");
+  expect(issueHtml).toContain('class="token-form-body"');
+  expect(issueHtml).toContain('class="token-dialog-footer"');
   expect(issueHtml).toContain('data-testid="token-expiry-custom-input"');
   expect(issueHtml).toContain("Enter a token name.");
   expect(issueHtml).toMatch(/data-testid="token-issue-submit"[^>]*disabled=""/);
@@ -306,4 +324,84 @@ it("does not stick on Loading when mounted offline without initial state and pre
   expect(revealedOfflineHtml).toContain('data-testid="token-reveal-card"');
   expect(revealedOfflineHtml).toContain('data-masked="true"');
   expect(revealedOfflineHtml).not.toContain("tok_secret_preserved_offline");
+});
+
+it("immediately renders offline read-only banner and disables mutations when cached-online transitions offline", () => {
+  expect(
+    resolveTokenWriteAccess({ canWrite: true, offlineDetected: false }),
+  ).toEqual({ offline: false, effectiveCanWrite: true });
+  expect(
+    resolveTokenWriteAccess({ canWrite: false, offlineDetected: false }),
+  ).toEqual({ offline: true, effectiveCanWrite: false });
+  expect(
+    resolveTokenWriteAccess({ canWrite: true, offlineDetected: true }),
+  ).toEqual({ offline: true, effectiveCanWrite: false });
+
+  const onlineCachedHtml = renderToStaticMarkup(
+    <TokenSettings
+      session={mockSession}
+      bridge={mockBridge}
+      profiles={profiles}
+      profileId={"work" as never}
+      canWrite={true}
+      initial={{
+        status: "ready",
+        tokens: sampleTokens,
+        nowMs,
+      }}
+    />,
+  );
+  expect(onlineCachedHtml).not.toContain('data-testid="token-offline-banner"');
+  expect(onlineCachedHtml).not.toMatch(
+    /data-testid="token-refresh"[^>]*disabled=""/,
+  );
+
+  const transitionedOfflineHtml = renderToStaticMarkup(
+    <TokenSettings
+      session={mockSession}
+      bridge={mockBridge}
+      profiles={profiles}
+      profileId={"work" as never}
+      canWrite={false}
+      initial={{
+        status: "ready",
+        tokens: sampleTokens,
+        nowMs,
+      }}
+    />,
+  );
+  expect(transitionedOfflineHtml).toContain(
+    'data-testid="token-offline-banner"',
+  );
+  expect(transitionedOfflineHtml).toContain("Offline (read only)");
+  expect(transitionedOfflineHtml).toContain("ci-reader");
+  expect(transitionedOfflineHtml).toMatch(
+    /data-testid="token-refresh"[^>]*disabled=""/,
+  );
+  expect(transitionedOfflineHtml).toMatch(
+    /data-testid="token-issue-open"[^>]*disabled=""/,
+  );
+  expect(transitionedOfflineHtml).toMatch(
+    /data-status="active"[\s\S]*?data-testid="token-revoke-trigger"[^>]*disabled=""/,
+  );
+
+  const offlineDetectedHtml = renderToStaticMarkup(
+    <TokenSettings
+      session={mockSession}
+      bridge={mockBridge}
+      profiles={profiles}
+      profileId={"work" as never}
+      canWrite={true}
+      initial={{
+        status: "ready",
+        tokens: sampleTokens,
+        offlineDetected: true,
+        nowMs,
+      }}
+    />,
+  );
+  expect(offlineDetectedHtml).toContain('data-testid="token-offline-banner"');
+  expect(offlineDetectedHtml).toMatch(
+    /data-testid="token-issue-open"[^>]*disabled=""/,
+  );
 });
