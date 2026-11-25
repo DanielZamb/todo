@@ -581,6 +581,10 @@
       "id": "server-packaged-bulk-http",
       "mode": "outer"
     },
+    "apps/server/test/packaged-cli-lifecycle.test.ts": {
+      "id": "server-packaged-cli-lifecycle",
+      "mode": "outer"
+    },
     "apps/server/test/packaged-closed-stderr.test.ts": {
       "id": "server-closed-stderr",
       "mode": "outer"

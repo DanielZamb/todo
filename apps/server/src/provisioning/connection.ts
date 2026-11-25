@@ -30,6 +30,11 @@ export function acceptProvisioningFrame(
     frame = undefined;
   }
 
+  // Raw socket chunk, header, and frame Buffers are zeroed here on decode/close.
+  // Once `decodeProvisioningFrame` parses JSON, any decoded passphrase string is
+  // an immutable JSC/V8 `JSString` retained until GC (shared runtime limitation
+  // across `init`, `reset-passphrase`, and HTTP `POST /auth/sessions`).
+
   function invalid() {
     finished = true;
     clear();

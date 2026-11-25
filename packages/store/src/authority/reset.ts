@@ -27,8 +27,20 @@ export type ResetResult =
  * account password first. Candidate 15 `auth.resetPassphrase` (auth.ts:875-905).
  *
  * A passphrase outside 12 to 1,024 characters, or no Owner yet, is refused with
- * one rejected `resetPassphrase` row and nothing else changed. The hash is
- * computed before the Writer is taken; the Owner is checked again inside it.
+ * one rejected `resetPassphrase` row and nothing else changed.
+ *
+ * Monotonicity invariant: once the initial `readCut(ownerHash)` confirms the
+ * singleton `owner` row exists, it cannot vanish before `withWriter` acquires:
+ * Snapshot Restore preserves `owner` (`replace-content.ts` `kept` set), no
+ * `DELETE FROM owner` statement exists in Store, and `claimDatabase` holds an
+ * exclusive owner lock for the lifetime of `openStore`.
+ *
+ * Reply vs. audit vocabulary: the socket reply returns `invalid_passphrase` or
+ * `owner_missing` for caller branching, while `AuthAttemptRejected` logs
+ * `detail: "invalid_request"` for both — matching `setupOwner` length refusals
+ * (`initialize.ts`), candidate 15, once-a-minute dedupe (`invalid_passphrase`
+ * in `audit.ts` is reserved for un-deduped wrong `signIn` attempts), and
+ * leaving `CONTRACT_ID` / `openapi.json` untouched.
  */
 export async function resetOwnerPassphrase(
   store: Store,
@@ -52,10 +64,6 @@ export async function resetOwnerPassphrase(
   if (store.readCut(ownerHash).value === null) return refuse("owner_missing");
   const hash = await hashOwnerPassphrase(passphrase);
   return withWriter(store, (writer): ResetResult => {
-    if (ownerHash(writer) === null) {
-      authRejected(writer, attempt(), "invalid_request");
-      return { kind: "refused", code: "owner_missing" };
-    }
     const record = attempt();
     writer.run(
       "UPDATE owner SET passphrase_hash = ? WHERE singleton = 1",

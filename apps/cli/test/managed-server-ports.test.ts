@@ -10,6 +10,7 @@ import {
   nodeManagedServerPorts,
   nodeProbe,
   nodeRun,
+  resolveAccountHome,
 } from "../src/managed-server-ports.ts";
 
 // The CLI's real ports for the managed-server module (P2 36eba94c), run against a scratch folder the test makes under the user temp
@@ -124,8 +125,24 @@ describe("the CLI's managed-server ports", () => {
       bundled: "/scratch/bundled",
       environment: { HOME: "/scratch/elsewhere" },
     });
-    expect(ports.realHome()).toBe(userInfo().homedir);
+    expect(ports.realHome()).toBe(resolveAccountHome());
     expect(ports.home).toBe(home);
+  });
+
+  it("keeps realHome distinct from scratch HOME even when process.env.HOME is overridden under Bun", () => {
+    const previous = process.env.HOME;
+    try {
+      process.env.HOME = home;
+      const ports = nodeManagedServerPorts({
+        home,
+        bundled: "/scratch/bundled",
+      });
+      expect(resolveAccountHome()).not.toBe(home);
+      expect(ports.realHome()).not.toBe(home);
+    } finally {
+      if (previous === undefined) delete process.env.HOME;
+      else process.env.HOME = previous;
+    }
   });
 
   it("offers the environment it was given without the variables that are not set", () => {

@@ -1,5 +1,5 @@
 import { loadPackagedEngine } from "@todo/store";
-import { controlDatabase } from "./authority-provisioning.ts";
+import { controlDatabase } from "./control-database.ts";
 
 const path = process.argv[2];
 if (!path) throw new Error("Expected a scratch database path");
