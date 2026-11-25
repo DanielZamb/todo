@@ -445,6 +445,10 @@ it("opens .md and .MD attachments in Obsidian (md.obsidian) when installed, fall
     expect(isMarkdownAttachmentPath(pdfFile)).toBe(false);
 
     let obsidianInstalled = true;
+    const openerAttempts: Array<{
+      readonly bundleId: string;
+      readonly filePath: string;
+    }> = [];
     const lookupCalls: string[] = [];
     const bundleOpenCalls: Array<{
       readonly bundleId: string;
@@ -455,17 +459,24 @@ it("opens .md and .MD attachments in Obsidian (md.obsidian) when installed, fall
     const revealed: string[] = [];
     const externalUrls: string[] = [];
 
+    const innerOpener = createBundleApplicationOpener({
+      lookupApplicationForBundleId(bundleId) {
+        lookupCalls.push(bundleId);
+        return obsidianInstalled ? "/Applications/Obsidian.app" : null;
+      },
+      openFileWithBundleId(bundleId, filePath, appPath) {
+        bundleOpenCalls.push({ bundleId, filePath, appPath });
+      },
+    });
+
     const actions = createDesktopShellActions({
       database: db,
-      bundleOpener: createBundleApplicationOpener({
-        lookupApplicationForBundleId(bundleId) {
-          lookupCalls.push(bundleId);
-          return obsidianInstalled ? "/Applications/Obsidian.app" : null;
+      bundleOpener: {
+        openWithBundleId(bundleId, filePath) {
+          openerAttempts.push({ bundleId, filePath });
+          return innerOpener.openWithBundleId(bundleId, filePath);
         },
-        openFileWithBundleId(bundleId, filePath, appPath) {
-          bundleOpenCalls.push({ bundleId, filePath, appPath });
-        },
-      }),
+      },
       openPath: async (filePath) => {
         systemOpened.push(filePath);
         return "";
@@ -499,6 +510,7 @@ it("opens .md and .MD attachments in Obsidian (md.obsidian) when installed, fall
       expect(res.ok, `${label} must refuse`).toBe(false);
       if (!res.ok) expect(res.code, label).toBe(expectedCode);
     }
+    expect(openerAttempts).toHaveLength(0);
     expect(lookupCalls).toHaveLength(0);
     expect(bundleOpenCalls).toHaveLength(0);
     expect(systemOpened).toHaveLength(0);
@@ -510,6 +522,7 @@ it("opens .md and .MD attachments in Obsidian (md.obsidian) when installed, fall
     expect(
       await actions.openAttachment({ kind: "file", path: txtFile }),
     ).toEqual({ ok: true });
+    expect(openerAttempts).toHaveLength(0);
     expect(lookupCalls).toHaveLength(0);
     expect(systemOpened).toEqual([
       realpathSync(pdfFile),
@@ -530,6 +543,7 @@ it("opens .md and .MD attachments in Obsidian (md.obsidian) when installed, fall
         url: "https://example.com/README.MD",
       }),
     ).toEqual({ ok: true });
+    expect(openerAttempts).toHaveLength(0);
     expect(lookupCalls).toHaveLength(0);
     expect(externalUrls).toEqual([
       "https://example.com/notes.md",
@@ -543,6 +557,7 @@ it("opens .md and .MD attachments in Obsidian (md.obsidian) when installed, fall
     expect(
       await actions.revealAttachment({ kind: "file", path: mdUpper }),
     ).toEqual({ ok: true });
+    expect(openerAttempts).toHaveLength(0);
     expect(lookupCalls).toHaveLength(0);
     expect(revealed).toEqual([realpathSync(mdLower), realpathSync(mdUpper)]);
 
