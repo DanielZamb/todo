@@ -103,6 +103,74 @@ function readTaskId(reply: unknown): string {
   return id;
 }
 
+/** Parses `series[].recurrence.rrule` by `series.id` from a `/patches` SSE `bootstrap` event frame. */
+export function parseBootstrapSeriesRrules(
+  sseFrame: string,
+): ReadonlyMap<string, string> {
+  const firstBlock = sseFrame.split(/\r?\n\r?\n/u)[0] ?? "";
+  const dataLines = firstBlock
+    .split(/\r?\n/u)
+    .filter((line) => line.startsWith("data:"))
+    .map((line) => line.slice(5).replace(/^ /u, ""));
+  if (dataLines.length === 0) {
+    throw new Error("Expected SSE data frame in /patches bootstrap response.");
+  }
+  const payload = JSON.parse(dataLines.join("\n")) as {
+    readonly series?: ReadonlyArray<{
+      readonly id?: unknown;
+      readonly recurrence?: { readonly rrule?: unknown };
+    }>;
+  };
+  const map = new Map<string, string>();
+  for (const entry of payload.series ?? []) {
+    if (
+      typeof entry.id === "string" &&
+      typeof entry.recurrence?.rrule === "string"
+    ) {
+      map.set(entry.id, entry.recurrence.rrule);
+    }
+  }
+  return map;
+}
+
+async function readBootstrapSeriesRrules(
+  origin: string,
+  profileId: string,
+  credential: string,
+  signal: AbortSignal,
+): Promise<ReadonlyMap<string, string>> {
+  const response = await fetch(
+    `${origin}/profiles/${encodeURIComponent(profileId)}/patches`,
+    {
+      method: "GET",
+      headers: {
+        authorization: `Bearer ${credential}`,
+        accept: "text/event-stream",
+      },
+      signal,
+    },
+  );
+  if (!response.ok || response.body === null) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(
+      `GET /profiles/${profileId}/patches failed (${response.status}): ${detail}`,
+    );
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    while (!/\r?\n\r?\n/u.test(buffer)) {
+      const { value, done } = await reader.read();
+      if (value) buffer += decoder.decode(value, { stream: true });
+      if (done) break;
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+  return parseBootstrapSeriesRrules(buffer);
+}
+
 /**
  * Seeds isolated scratch Tasks, Projects, Tag, and editable/custom live Series
  * for all 16 M7-2 Electron walkthrough checks via public HTTP routes.
@@ -265,6 +333,13 @@ export async function verifyM72SeriesReadback({
       | undefined) ?? null;
   assert.equal(createSeriesOccurrence, M72_FIXTURE_SPEC.seriesStart);
 
+  const seriesRrules = await readBootstrapSeriesRrules(
+    origin,
+    seeded.defaultProfileId,
+    seeded.credential,
+    signal,
+  );
+
   const edited = (await requestJson(
     `${origin}/profiles/${encodeURIComponent(seeded.defaultProfileId)}/tasks/${encodeURIComponent(seeded.taskIds.editableSeries)}`,
     "GET",
@@ -272,11 +347,14 @@ export async function verifyM72SeriesReadback({
     undefined,
     signal,
   )) as Record<string, unknown>;
-  const editedRec = ((edited.series as Record<string, unknown> | undefined)
-    ?.recurrence ?? edited.recurrence) as Record<string, unknown> | undefined;
+  const editableSeriesId = (
+    edited.occurrence as Record<string, unknown> | undefined
+  )?.series_id;
   const editableSeriesVersion = Number(edited.version);
   const editableSeriesRrule =
-    typeof editedRec?.rrule === "string" ? editedRec.rrule : null;
+    typeof editableSeriesId === "string"
+      ? (seriesRrules.get(editableSeriesId) ?? null)
+      : null;
   assert.ok(editableSeriesVersion >= 2);
   assert.equal(editableSeriesRrule, M72_FIXTURE_SPEC.editableUpdatedRrule);
 
@@ -307,23 +385,13 @@ export async function verifyM72SeriesReadback({
       | string
       | undefined) ?? null;
   assert.equal(customSuccessorOccurrence, M72_FIXTURE_SPEC.seriesSkippedNext);
-  const customSuccDetail =
-    typeof customSucc?.id === "string"
-      ? ((await requestJson(
-          `${origin}/profiles/${encodeURIComponent(seeded.defaultProfileId)}/tasks/${encodeURIComponent(customSucc.id)}`,
-          "GET",
-          seeded.credential,
-          undefined,
-          signal,
-        )) as Record<string, unknown>)
-      : undefined;
-  const customRec = ((
-    customSuccDetail?.series as Record<string, unknown> | undefined
-  )?.recurrence ?? customSuccDetail?.recurrence) as
-    | Record<string, unknown>
-    | undefined;
+  const customSeriesId = (
+    customSucc?.occurrence as Record<string, unknown> | undefined
+  )?.series_id;
   const customSuccessorRrule =
-    typeof customRec?.rrule === "string" ? customRec.rrule : null;
+    typeof customSeriesId === "string"
+      ? (seriesRrules.get(customSeriesId) ?? null)
+      : null;
   assert.equal(customSuccessorRrule, M72_FIXTURE_SPEC.customRrule);
 
   return {

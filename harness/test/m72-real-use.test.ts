@@ -19,7 +19,10 @@ import {
   buildSignInScenario,
   M72_CHECKBOXES,
 } from "../scripts/electron/m7-2/scenarios.ts";
-import { M72_FIXTURE_SPEC } from "../scripts/electron/m7-2/seed.ts";
+import {
+  M72_FIXTURE_SPEC,
+  parseBootstrapSeriesRrules,
+} from "../scripts/electron/m7-2/seed.ts";
 import type {
   AccessibleElement,
   ElectronWindow,
@@ -431,5 +434,18 @@ describe("M7-2 16-checkbox real-use suite & Candidate 15 parity prep", () => {
       role: "menuitem",
       name: "Reopen task",
     });
+
+    const parsedSeries = parseBootstrapSeriesRrules(
+      [
+        "event: bootstrap",
+        "id: cur_1",
+        `data: ${JSON.stringify({ kind: "bootstrap", series: [{ id: "ser_1", recurrence: { rrule: M72_FIXTURE_SPEC.editableUpdatedRrule } }] })}`,
+        "",
+        "event: patch",
+      ].join("\n"),
+    );
+    expect(parsedSeries.get("ser_1")).toBe(
+      M72_FIXTURE_SPEC.editableUpdatedRrule,
+    );
   });
 });
