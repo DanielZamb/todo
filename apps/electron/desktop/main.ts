@@ -12,6 +12,7 @@ import {
   safeStorage,
   shell,
 } from "electron";
+import { installAppMenu } from "./app-menu.ts";
 import { assetPolicy } from "./asset-policy.ts";
 import { encryptedCredentials, memoryCredentials } from "./credentials.ts";
 import { createMacLaunchServicesOpener } from "./desktop-shell-opener.ts";
@@ -19,6 +20,7 @@ import {
   createDesktopShellActions,
   isHeadlessOrTestShellEnv,
 } from "./desktop-shell-paths.ts";
+import { createDiagnosticsWindowController } from "./diagnostics-window.ts";
 import { desktopTransport } from "./endpoint.ts";
 import { installBridge } from "./ipc.ts";
 import {
@@ -149,6 +151,45 @@ async function main() {
       window.focus();
     },
   });
+  const copyText = scratch
+    ? scratchClipboard.store
+    : (value: string) => clipboard.writeText(value);
+  const observePolicy = (
+    decision: Parameters<Parameters<typeof installBridge>[0]["observe"]>[0],
+  ) => {
+    observe("browser-policy", decision);
+    if (scratch && decision.kind === "blocked") setImmediate(() => app.exit(1));
+  };
+  const diagnosticsWindow = createDiagnosticsWindowController({
+    entry,
+    preload: join(app.getAppPath(), "dist/desktop/preload.cjs"),
+    userData,
+    scratch: Boolean(scratch),
+    createWindow: (options) => new BrowserWindow(options),
+    onWindowCreated(diagWindow) {
+      installBridge({
+        contents: diagWindow.webContents,
+        credentials,
+        policy,
+        transport,
+        managedServer,
+        desktopShell,
+        copyText,
+        setCompact: () => {},
+        diagnostics: diagnosticsWindow,
+        ownsTransport: false,
+        observe: observePolicy,
+      });
+    },
+    observe,
+  });
+  installAppMenu({
+    scratch: Boolean(scratch),
+    menuApi: Menu,
+    appName: app.name,
+    platform: process.platform,
+    onOpenDiagnostics: () => diagnosticsWindow.open(),
+  });
   installBridge({
     contents: window.webContents,
     credentials,
@@ -156,16 +197,11 @@ async function main() {
     transport,
     managedServer,
     desktopShell,
-    copyText: scratch
-      ? scratchClipboard.store
-      : (value) => clipboard.writeText(value),
+    copyText,
     setCompact: windowMode(window),
     notifications,
-    observe(decision) {
-      observe("browser-policy", decision);
-      if (scratch && decision.kind === "blocked")
-        setImmediate(() => app.exit(1));
-    },
+    diagnostics: diagnosticsWindow,
+    observe: observePolicy,
   });
   window.webContents.on("did-start-loading", () =>
     observe("did-start-loading"),
@@ -227,6 +263,7 @@ async function main() {
     observe("window-closed", { phase: result });
   } finally {
     input?.close();
+    diagnosticsWindow.dispose();
     notifications.dispose();
     if (scratch) {
       credentials.clear();

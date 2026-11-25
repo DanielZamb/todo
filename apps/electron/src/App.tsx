@@ -18,6 +18,10 @@ import { createDesktopSession } from "./session/session.ts";
 import type { ProfileId } from "./session/session-profiles.ts";
 import { syncSystemAppearance } from "./shell/appearance-init.ts";
 import {
+  DiagnosticsWindowApp,
+  isDiagnosticsWindowLocation,
+} from "./shell/diagnostics-window-app.tsx";
+import {
   commitLayout,
   inputKind,
   type ShellProfiler,
@@ -50,6 +54,42 @@ export function DesktopApp({
     void session.restore();
     return session.close;
   }, [session]);
+
+  useEffect(() => {
+    const diagnostics = bridge.diagnostics;
+    if (!diagnostics) return;
+    const syncAppearance = () => {
+      const value = document.documentElement.dataset.appearance;
+      if (value === "light" || value === "dark") {
+        void diagnostics.setAppearance(value);
+      }
+    };
+    syncAppearance();
+    const observer = new MutationObserver(syncAppearance);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-appearance"],
+    });
+    const unsubAuth = diagnostics.onAuthCleared(() => {
+      void session.restore();
+    });
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.shiftKey &&
+        event.key.toLowerCase() === "d"
+      ) {
+        event.preventDefault();
+        void diagnostics.openWindow();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      observer.disconnect();
+      unsubAuth();
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [bridge, session]);
 
   useEffect(() => {
     if (state.kind === "signedOut" || state.kind === "unavailable") {
@@ -320,6 +360,15 @@ export default function App() {
     });
     return { session: createDesktopSession(window.todo, profiler), profiler };
   });
+  if (isDiagnosticsWindowLocation()) {
+    return (
+      <DiagnosticsWindowApp
+        bridge={window.todo}
+        session={session}
+        profiler={profiler}
+      />
+    );
+  }
   return (
     <DesktopApp bridge={window.todo} session={session} profiler={profiler} />
   );

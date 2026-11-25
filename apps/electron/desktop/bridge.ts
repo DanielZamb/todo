@@ -29,6 +29,10 @@ export const channels = {
   openAttachment: "todo:desktop:open-attachment",
   revealAttachment: "todo:desktop:reveal-attachment",
   revealSnapshot: "todo:desktop:reveal-snapshot",
+  diagnosticsOpen: "todo:diagnostics:open",
+  diagnosticsAppearanceSet: "todo:diagnostics:appearance-set",
+  diagnosticsAppearanceChanged: "todo:diagnostics:appearance-changed",
+  diagnosticsAuthCleared: "todo:diagnostics:auth-cleared",
 } as const;
 
 export const maxRequestBytes = 29 * 1024 * 1024;
@@ -244,6 +248,18 @@ export interface DesktopShellBridge {
   revealSnapshot(input: SnapshotRevealInput): Promise<DesktopShellActionResult>;
 }
 
+export type DesktopAppearance = "light" | "dark";
+
+export interface DesktopDiagnosticsBridge {
+  openWindow(): Promise<void>;
+  setAppearance(appearance: DesktopAppearance): Promise<void>;
+  onAppearanceChanged(
+    listener: (appearance: DesktopAppearance) => void,
+  ): () => void;
+  notifyAuthCleared(): Promise<void>;
+  onAuthCleared(listener: () => void): () => void;
+}
+
 export interface DesktopBridge {
   endpoint(): Promise<DesktopEndpoint>;
   provisioning?: {
@@ -254,6 +270,7 @@ export interface DesktopBridge {
   };
   managedServer?: ManagedServerBridge;
   desktop?: DesktopShellBridge;
+  diagnostics?: DesktopDiagnosticsBridge;
   credential: {
     read(): Promise<string | null>;
     store(value: string): Promise<void>;

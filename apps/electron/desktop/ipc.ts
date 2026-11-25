@@ -5,6 +5,7 @@ import {
   channels,
   type DesktopShellActionResult,
   type DesktopShellBridge,
+  type HttpExchange,
   type ManagedServerBridge,
   type ManagedServerBridgeResult,
   type ManagedServerInstallInput,
@@ -21,6 +22,10 @@ import {
   MAX_EXTERNAL_URL_BYTES,
   SNAPSHOT_ID_PATTERN,
 } from "./desktop-shell-paths.ts";
+import {
+  type DiagnosticsWindowBridgeHost,
+  validateDesktopAppearance,
+} from "./diagnostics-window.ts";
 import type { desktopTransport } from "./endpoint.ts";
 import { MAX_ACCOUNT_PASSWORD_BYTES } from "./macos-password.ts";
 import {
@@ -365,6 +370,8 @@ export function installBridge({
   observe,
   managedServer,
   desktopShell,
+  diagnostics,
+  ownsTransport = true,
 }: {
   contents: WebContents;
   policy: ReturnType<typeof assetPolicy>;
@@ -376,17 +383,28 @@ export function installBridge({
   observe: Parameters<typeof installBrowserPolicy>[2];
   managedServer?: ManagedServerBridge;
   desktopShell?: DesktopShellBridge;
+  diagnostics?: DiagnosticsWindowBridgeHost;
+  ownsTransport?: boolean;
 }) {
   const pipe = transport.http;
+  const ownedExchanges = ownsTransport
+    ? undefined
+    : new Map<string, HttpExchange>();
   let frame = new AbortController();
   function closeFrame() {
     frame.abort();
-    pipe.close();
+    if (ownsTransport) pipe.close();
+    else if (ownedExchanges) {
+      for (const exchange of ownedExchanges.values()) pipe.cancel(exchange);
+      ownedExchanges.clear();
+    }
     notifications?.clear();
   }
 
   let unsubOpened: (() => void) | undefined;
   let unsubStatus: (() => void) | undefined;
+  let unsubAppearance: (() => void) | undefined;
+  let unsubAuthCleared: (() => void) | undefined;
 
   contents.on("did-start-navigation", ({ isMainFrame, isSameDocument }) => {
     if (!isMainFrame || isSameDocument) return;
@@ -397,7 +415,9 @@ export function installBridge({
     closeFrame();
     unsubOpened?.();
     unsubStatus?.();
-    notifications?.dispose();
+    unsubAppearance?.();
+    unsubAuthCleared?.();
+    if (ownsTransport) notifications?.dispose();
   });
   contents.on("render-process-gone", closeFrame);
 
@@ -432,6 +452,7 @@ export function installBridge({
     if (result.ok) {
       try {
         credentials.clear();
+        diagnostics?.notifyAuthCleared(contents.id);
       } catch {}
     }
     return result;
@@ -440,7 +461,10 @@ export function installBridge({
   handle(channels.storeCredential, (value) =>
     credentials.store(textInput(value, 16 * 1024, false)),
   );
-  handle(channels.clearCredential, () => credentials.clear());
+  handle(channels.clearCredential, () => {
+    credentials.clear();
+    diagnostics?.notifyAuthCleared(contents.id);
+  });
   handle(channels.copyText, (value) =>
     copyText(textInput(value, 1024 * 1024, true)),
   );
@@ -449,9 +473,33 @@ export function installBridge({
       throw new Error("Todo bridge received an invalid window mode.");
     setCompact(value);
   });
-  handle(channels.httpOpen, pipe.open);
+  handle(channels.httpOpen, async (value) => {
+    if (
+      ownedExchanges &&
+      typeof value === "object" &&
+      value !== null &&
+      "id" in value &&
+      "pin" in value &&
+      typeof value.id === "string" &&
+      typeof value.pin === "string"
+    ) {
+      ownedExchanges.set(value.id, { id: value.id, pin: value.pin });
+    }
+    return pipe.open(value);
+  });
   handle(channels.httpRead, pipe.read);
-  handle(channels.httpCancel, pipe.cancel);
+  handle(channels.httpCancel, (value) => {
+    if (
+      ownedExchanges &&
+      typeof value === "object" &&
+      value !== null &&
+      "id" in value &&
+      typeof value.id === "string"
+    ) {
+      ownedExchanges.delete(value.id);
+    }
+    return pipe.cancel(value);
+  });
   handle(channels.serverStatus, () =>
     managedServer ? managedServer.status() : unavailableServer,
   );
@@ -474,6 +522,12 @@ export function installBridge({
   handle(channels.serverUninstall, () =>
     managedServer ? managedServer.uninstall() : unavailableServer,
   );
+  const canSend = () =>
+    !contents.isDestroyed() &&
+    !frame.signal.aborted &&
+    Boolean(contents.mainFrame) &&
+    policy.entryPage(contents.mainFrame.url);
+
   if (notifications) {
     handle(channels.notificationStatus, () => notifications.getStatus());
     handle(channels.notificationSetEnabled, (value) => {
@@ -492,17 +546,32 @@ export function installBridge({
     );
     handle(channels.notificationFocus, () => notifications.focus());
 
-    const canSend = () =>
-      !contents.isDestroyed() &&
-      !frame.signal.aborted &&
-      Boolean(contents.mainFrame) &&
-      policy.entryPage(contents.mainFrame.url);
-
     unsubOpened = notifications.subscribeOpened((event) => {
       if (canSend()) contents.send(channels.notificationOpened, event);
     });
     unsubStatus = notifications.subscribeStatusChanged((status) => {
       if (canSend()) contents.send(channels.notificationStatusChanged, status);
+    });
+  }
+  if (diagnostics) {
+    handle(channels.diagnosticsOpen, () => diagnostics.open());
+    handle(channels.diagnosticsAppearanceSet, (value) =>
+      diagnostics.setAppearance(validateDesktopAppearance(value), contents.id),
+    );
+    handle(channels.diagnosticsAuthCleared, () =>
+      diagnostics.notifyAuthCleared(contents.id),
+    );
+    unsubAppearance = diagnostics.subscribeAppearance(
+      (appearance, sourceId) => {
+        if (sourceId !== contents.id && canSend()) {
+          contents.send(channels.diagnosticsAppearanceChanged, appearance);
+        }
+      },
+    );
+    unsubAuthCleared = diagnostics.subscribeAuthCleared((sourceId) => {
+      if (sourceId !== contents.id && canSend()) {
+        contents.send(channels.diagnosticsAuthCleared);
+      }
     });
   }
   handle(channels.openAttachment, (value) => {
