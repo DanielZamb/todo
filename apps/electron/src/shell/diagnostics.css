@@ -45,6 +45,8 @@
   inline-size: min(960px, calc(100vw - 32px));
   max-inline-size: min(960px, calc(100vw - 32px));
   max-block-size: calc(100dvh - 32px);
+  min-width: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: var(--group);
@@ -130,6 +132,7 @@
 
 .diagnostics-scroll {
   flex: 1;
+  min-width: 0;
   min-block-size: 0;
   overflow-y: auto;
   display: flex;
@@ -153,6 +156,11 @@
 .diagnostics-notice[data-tone="danger"] {
   background: var(--tint-danger);
   color: var(--destructive);
+}
+
+.diagnostics-tabs {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .diagnostics-tabs [data-slot="tabs-list"] {
@@ -181,12 +189,17 @@
 
 .diagnostics-pane {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: var(--group);
   padding-block-start: var(--group);
 }
 
 .diagnostics-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
   gap: 10px;
   padding: 14px var(--group);
   border: 1px solid var(--border);
@@ -235,7 +248,13 @@
 .diagnostics-stat-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  min-width: 0;
   gap: 10px var(--group);
+}
+
+.diagnostics-stat-grid > div {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .diagnostics-stat-grid dt {
@@ -248,19 +267,79 @@
 
 .diagnostics-stat-grid dd {
   margin: 2px 0 0;
+  min-width: 0;
+  max-width: 100%;
   font-family: var(--font-mono);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
+.diagnostics-stat-copyable {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.diagnostics-stat-truncate {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.diagnostics-copy-btn[data-slot="button"] {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--muted-foreground);
+}
+
+.diagnostics-copy-btn[data-slot="button"] svg {
+  inline-size: 13px;
+  block-size: 13px;
+}
+
+.diagnostics-copy-btn[data-slot="button"]:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.diagnostics-copy-btn[data-slot="button"][data-copied] {
+  border-color: var(--primary);
+  background: var(--tint-primary);
+  color: var(--primary);
+}
+
+:root[data-appearance="dark"]
+  .diagnostics-copy-btn[data-slot="button"][data-copied] {
+  color: var(--link);
+}
+
 .diagnostics-row-detail {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  min-width: 0;
   gap: 8px var(--group);
   padding: 10px 12px;
   border-radius: var(--radius);
   background: var(--surface-well);
+}
+
+.diagnostics-row-detail > div {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .diagnostics-row-detail dt {
@@ -270,6 +349,8 @@
 
 .diagnostics-row-detail dd {
   margin: 2px 0 0;
+  min-width: 0;
+  max-width: 100%;
   font-family: var(--font-mono);
   font-size: 12px;
   overflow-wrap: anywhere;
@@ -379,4 +460,42 @@
   background: var(--muted);
   font-family: var(--font-mono);
   font-size: 12px;
+}
+
+@media (max-width: 480px) {
+  .diagnostics-dialog {
+    inline-size: calc(100vw - 16px);
+    max-inline-size: calc(100vw - 16px);
+    max-block-size: calc(100dvh - 16px);
+    gap: var(--near);
+    padding: 12px 14px;
+  }
+
+  .diagnostics-refresh[data-slot] {
+    margin-inline-start: 0;
+  }
+
+  .diagnostics-tabs [data-slot="tabs-list"] {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .diagnostics-tabs [data-slot="tabs-list"]::-webkit-scrollbar {
+    display: none;
+  }
+
+  .diagnostics-tabs [data-slot="tabs-tab"] {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .diagnostics-card {
+    padding: 12px;
+  }
+
+  .diagnostics-stat-grid,
+  .diagnostics-row-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

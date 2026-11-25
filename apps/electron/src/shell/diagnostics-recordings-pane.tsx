@@ -11,7 +11,11 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { ProfilerSessionApi } from "../session/session-profiler.ts";
-import { formatBytes } from "./diagnostics-format.ts";
+import {
+  formatBatchCount,
+  formatBytes,
+  formatEventCount,
+} from "./diagnostics-format.ts";
 import { commitLayoutReceipts } from "./diagnostics-interactions.ts";
 import {
   DiagnosticsCard,
@@ -188,7 +192,10 @@ export function RecordingsPane({
         {loadedRuns.length === 0 && state.runs.status === "ready" ? (
           <p className="diagnostics-empty">No profiler runs recorded yet.</p>
         ) : (
-          <ul className="diagnostics-rows" data-testid="recordings-run-list">
+          <ul
+            className="diagnostics-rows diagnostics-recordings-run-list"
+            data-testid="recordings-run-list"
+          >
             {loadedRuns.map((item) => (
               <li
                 key={item.run.run_id}
@@ -200,8 +207,9 @@ export function RecordingsPane({
                     {item.run.run_id}
                   </span>
                   <span className="diagnostics-recordings-meta">
-                    {item.run.app} · {item.events} events ·{" "}
-                    {formatBytes(item.bytes)} · {item.batches} batches ·{" "}
+                    {item.run.app} · {formatEventCount(item.events)} ·{" "}
+                    {formatBytes(item.bytes)} · {formatBatchCount(item.batches)}{" "}
+                    ·{" "}
                     {item.run.admission.incomplete ? "incomplete" : "complete"}
                   </span>
                 </div>
@@ -253,7 +261,7 @@ export function RecordingsPane({
         )}
       </DiagnosticsCard>
 
-      <RunSummaryPanel showState={state.show} />
+      <RunSummaryPanel showState={state.show} copyText={copyText} />
 
       <ExportPanel
         exportState={state.exportState}

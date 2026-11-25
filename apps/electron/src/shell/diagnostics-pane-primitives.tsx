@@ -1,5 +1,6 @@
 import type { DiagnosticsSnapshot } from "@todo/profiler";
-import type { ReactNode } from "react";
+import { Button } from "@ui-sdk/react/button";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { omittedSummary } from "./diagnostics-format.ts";
 import { Icon } from "./icons.tsx";
 
@@ -7,6 +8,7 @@ export type PaneProps = {
   readonly snapshot: DiagnosticsSnapshot;
   readonly selectedRow: string | null;
   readonly onSelectRow: (rowId: string, event: Event) => void;
+  readonly copyText?: (value: string) => Promise<void>;
 };
 
 type OmittedMap = Readonly<Record<string, number>>;
@@ -115,19 +117,121 @@ export function SelectableRow({
   );
 }
 
+export type StatGridObjectItem = {
+  readonly label: string;
+  readonly value: string;
+  readonly tone?: "danger" | "primary";
+  readonly truncate?: boolean;
+  readonly copyable?: boolean;
+};
+
+export type StatGridItem =
+  | readonly [string, string, ("danger" | "primary")?]
+  | StatGridObjectItem;
+
+function normalizeStatItem(raw: StatGridItem): StatGridObjectItem {
+  if (Array.isArray(raw)) {
+    const [label, value, tone] = raw as readonly [
+      string,
+      string,
+      ("danger" | "primary")?,
+    ];
+    return { label, value, tone };
+  }
+  return raw as StatGridObjectItem;
+}
+
+function CopyableStatValue({
+  label,
+  value,
+  copyText,
+}: {
+  readonly label: string;
+  readonly value: string;
+  readonly copyText?: (text: string) => Promise<void>;
+}) {
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(
+    () => () => {
+      if (timerRef.current !== undefined) clearTimeout(timerRef.current);
+    },
+    [],
+  );
+
+  function handleCopy() {
+    const performCopy =
+      copyText ??
+      (async (text: string) => {
+        if (
+          typeof navigator !== "undefined" &&
+          navigator.clipboard?.writeText
+        ) {
+          await navigator.clipboard.writeText(text);
+        }
+      });
+    void performCopy(value).then(
+      () => {
+        setCopied(true);
+        if (timerRef.current !== undefined) clearTimeout(timerRef.current);
+        timerRef.current = setTimeout(() => setCopied(false), 1800);
+      },
+      () => {},
+    );
+  }
+
+  return (
+    <div className="diagnostics-stat-copyable">
+      <span className="diagnostics-stat-truncate" title={value}>
+        {value}
+      </span>
+      <Button
+        type="button"
+        className="diagnostics-copy-btn"
+        aria-label={copied ? `Copied ${label}` : `Copy ${label}`}
+        title={copied ? "Copied" : `Copy ${label}`}
+        data-copied={copied ? "" : undefined}
+        onClick={handleCopy}
+      >
+        <Icon name={copied ? "check" : "copy"} />
+      </Button>
+    </div>
+  );
+}
+
 export function StatGrid({
   items,
+  copyText,
 }: {
-  items: readonly (readonly [string, string, ("danger" | "primary")?])[];
+  items: readonly StatGridItem[];
+  copyText?: (value: string) => Promise<void>;
 }) {
   return (
     <dl className="diagnostics-stat-grid">
-      {items.map(([label, value, tone]) => (
-        <div key={label} data-tone={tone}>
-          <dt>{label}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
+      {items.map((raw) => {
+        const item = normalizeStatItem(raw);
+        return (
+          <div key={item.label} data-tone={item.tone}>
+            <dt>{item.label}</dt>
+            <dd>
+              {item.copyable ? (
+                <CopyableStatValue
+                  label={item.label}
+                  value={item.value}
+                  copyText={copyText}
+                />
+              ) : item.truncate ? (
+                <span className="diagnostics-stat-truncate" title={item.value}>
+                  {item.value}
+                </span>
+              ) : (
+                item.value
+              )}
+            </dd>
+          </div>
+        );
+      })}
     </dl>
   );
 }

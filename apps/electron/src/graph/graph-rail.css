@@ -189,13 +189,8 @@
 }
 
 .graph-pill[data-priority="P2"] {
-  background: color-mix(in oklch, oklch(0.555 0.163 48.998) 14%, transparent);
-  color: oklch(0.555 0.163 48.998);
-}
-
-:root[data-appearance="dark"] .graph-pill[data-priority="P2"] {
-  background: color-mix(in oklch, oklch(0.828 0.189 84.429) 16%, transparent);
-  color: oklch(0.828 0.189 84.429);
+  background: var(--tint-warning);
+  color: var(--warning);
 }
 
 .graph-energy {

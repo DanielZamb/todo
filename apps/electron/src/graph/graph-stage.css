@@ -386,9 +386,5 @@
 }
 
 .graph-node[data-priority="P2"] .graph-priority {
-  background: oklch(0.555 0.163 48.998);
-}
-
-:root[data-appearance="dark"] .graph-node[data-priority="P2"] .graph-priority {
-  background: oklch(0.828 0.189 84.429);
+  background: var(--warning);
 }

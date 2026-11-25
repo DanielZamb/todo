@@ -238,8 +238,9 @@
 }
 
 .attachment-preview {
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   inline-size: 36px;
   block-size: 36px;
   flex: 0 0 36px;
@@ -256,7 +257,9 @@
 }
 
 .attachment-preview-button {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   inline-size: 100%;
   block-size: 100%;
   padding: 0;
@@ -269,6 +272,8 @@
   display: block;
   inline-size: 100%;
   block-size: 100%;
+  min-inline-size: 100%;
+  min-block-size: 100%;
   object-fit: cover;
 }
 
@@ -416,6 +421,41 @@ button.attachment-name:disabled {
   block-size: 12px;
 }
 
+.attachments-preview-frame {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin-block-start: var(--bound);
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  min-block-size: 48px;
+  max-inline-size: 100%;
+}
+
+.attachments-preview-frame-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--radius) * 0.75);
+  background: transparent;
+  cursor: zoom-in;
+  max-inline-size: 100%;
+}
+
+.attachments-preview-img {
+  display: block;
+  inline-size: auto;
+  max-inline-size: 100%;
+  min-block-size: 40px;
+  max-block-size: 160px;
+  object-fit: contain;
+  border-radius: calc(var(--radius) * 0.75);
+}
+
 .attachment-row-actions {
   display: flex;
   align-items: center;
@@ -456,6 +496,15 @@ button.attachment-name:disabled {
   margin: 0;
   color: var(--destructive);
   font-size: 12px;
+  font-weight: 550;
+  line-height: 1.4;
+}
+
+.attachments-inline-error {
+  padding: 6px 10px;
+  border: 1px solid color-mix(in oklch, var(--destructive) 42%, transparent);
+  border-radius: var(--radius);
+  background: var(--tint-danger);
 }
 
 .attachments-status {
@@ -610,16 +659,29 @@ button.attachment-name:disabled {
   overflow: auto;
 }
 
-.attach-many-row {
+.attach-many-list > li {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.attach-many-row,
+.attach-many-row[data-slot="label"] {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: var(--near);
+  inline-size: 100%;
+  min-inline-size: 0;
   padding: var(--near) 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--background);
+  text-align: start;
+}
+
+.attach-many-row [data-slot="checkbox"] {
+  flex-shrink: 0;
 }
 
 .attach-many-target-label,
@@ -627,10 +689,19 @@ button.attachment-name:disabled {
   flex: 1 1 auto;
   min-inline-size: 0;
   overflow-wrap: anywhere;
+  text-align: start;
   font-size: 13px;
 }
 
-.attach-many-row[data-state="rejected"] {
+.attach-many-row > [data-slot="button"],
+.attach-many-row > .attachments-status,
+.attach-many-row > .attachments-error {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+
+.attach-many-row[data-state="rejected"],
+.attach-many-row[data-slot="label"][data-state="rejected"] {
   border-style: dashed;
   border-color: var(--destructive);
   background: var(--tint-danger);

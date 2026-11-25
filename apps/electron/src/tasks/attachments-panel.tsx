@@ -424,6 +424,7 @@ export function AttachmentsPanel({
         canInteract={canInteract}
         busy={busy}
         unknown={unknown}
+        validationError={addOpen ? localError : undefined}
         onAddOpenChange={(open) => {
           setAddOpen(open);
           if (open) clearErrors();
@@ -513,8 +514,12 @@ export function AttachmentsPanel({
           Pending…
         </p>
       )}
-      {localError && (
-        <p className="attachments-error" role="alert">
+      {localError && !addOpen && (
+        <p
+          className="attachments-error attachments-inline-error"
+          role="alert"
+          data-testid="attachment-validation-error"
+        >
           {localError}
         </p>
       )}

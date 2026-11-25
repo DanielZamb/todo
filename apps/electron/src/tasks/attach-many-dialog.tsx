@@ -240,6 +240,11 @@ export function AttachManyDialogBody({
             <FieldLabel>{kind === "link" ? "URL" : "Absolute path"}</FieldLabel>
             <Input
               aria-label="Batch attachment target"
+              aria-invalid={
+                !draftCheck.ok && targetText.trim().length > 0
+                  ? true
+                  : undefined
+              }
               value={targetText}
               readOnly={busy || applied}
               placeholder={
@@ -269,7 +274,13 @@ export function AttachManyDialogBody({
               Add to batch
             </Button>
             {!draftCheck.ok && targetText.trim().length > 0 && (
-              <span className="attachments-error">{draftCheck.error}</span>
+              <span
+                className="attachments-error attachments-inline-error"
+                role="alert"
+                data-testid="attach-many-validation-error"
+              >
+                {draftCheck.error}
+              </span>
             )}
           </div>
 
@@ -328,7 +339,7 @@ export function AttachManyDialogBody({
                       </CheckboxIndicator>
                     </Checkbox>
                     <span className="attach-many-task-title">
-                      {candidate.title} (v{candidate.version})
+                      {candidate.title}
                     </span>
                     {row && (
                       <span

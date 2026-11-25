@@ -404,6 +404,65 @@ it("renders AttachManyDialogBody with SegmentedControl, seedItem, offline notice
   expect(html).not.toContain("error 4 -");
   expect(html).toContain("Version mismatch (v9)");
   expect(html).toContain("Preview: 1 attached, 0 unchanged, 1 rejected.");
+
+  // P3-2: Candidate Task rows omit raw "(vN)" version jargon and keep titles left-aligned.
+  expect(html).toContain(
+    '<span class="attach-many-task-title">Ship attachments</span>',
+  );
+  expect(html).toContain(
+    '<span class="attach-many-task-title">Follow-up task</span>',
+  );
+  expect(html).not.toContain("(v2)");
+  expect(html).not.toContain("(v5)");
+});
+
+it("renders P3-2 inline validation error visibly inside Popover, non-collapsed inline preview <img>, and left-aligned Batch Attach CSS", async () => {
+  const invalidHtml = renderToStaticMarkup(
+    <AttachmentsPanel
+      editing={makeEditing()}
+      reveal={false}
+      initial={{
+        targetText: "not-a-valid-url",
+        validationError: "Link URL must start with http:// or https://.",
+      }}
+    />,
+  );
+  const popoverIndex = invalidHtml.indexOf('class="attachments-add-popover"');
+  expect(popoverIndex).toBeGreaterThan(-1);
+  const errorIndex = invalidHtml.indexOf(
+    'data-testid="attachment-validation-error"',
+  );
+  expect(errorIndex).toBeGreaterThan(popoverIndex);
+  expect(invalidHtml).toContain("attachments-inline-error");
+  expect(invalidHtml).toContain(
+    "Link URL must start with http:// or https://.",
+  );
+  expect(invalidHtml).toContain('aria-invalid="true"');
+
+  const previewHtml = renderToStaticMarkup(
+    <AttachmentsPanel
+      editing={makeEditing()}
+      reveal={false}
+      initial={{
+        previews: {
+          "att-img": { mime_type: "image/png", data: "iVBORw==" },
+        },
+      }}
+    />,
+  );
+  expect(previewHtml).toContain('data-testid="preview-frame-att-img"');
+  expect(previewHtml).toContain(
+    '<img class="attachments-preview-img" src="data:image/png;base64,iVBORw=="',
+  );
+
+  const css = await loadText("./attachments.css");
+  const rowRule =
+    css.match(
+      /\.attach-many-row,\s*\.attach-many-row\[data-slot="label"\]\s*\{[^}]+\}/u,
+    )?.[0] ?? "";
+  expect(rowRule).toContain("justify-content: flex-start;");
+  expect(rowRule).toContain("text-align: start;");
+  expect(css).toContain("min-block-size: 40px;");
 });
 
 it("satisfies CSS token, ARIA role, path, and <600-line hygiene across all attachments modules", async () => {

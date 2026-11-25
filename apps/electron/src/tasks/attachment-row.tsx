@@ -237,6 +237,34 @@ export function AttachmentRow({
           </div>
         )}
 
+        {attachment.kind === "image" && previewUrl && (
+          <div
+            className="attachments-preview-frame"
+            data-testid={`preview-frame-${attachment.id}`}
+          >
+            {onOpenLightbox ? (
+              <button
+                type="button"
+                className="attachments-preview-frame-btn"
+                aria-label={`Open full preview for ${cardTitle}`}
+                onClick={onOpenLightbox}
+              >
+                <img
+                  className="attachments-preview-img"
+                  src={previewUrl}
+                  alt={`Preview of ${cardTitle}`}
+                />
+              </button>
+            ) : (
+              <img
+                className="attachments-preview-img"
+                src={previewUrl}
+                alt={`Preview of ${cardTitle}`}
+              />
+            )}
+          </div>
+        )}
+
         {isEditingLabel && (
           <div className="attachments-label-form">
             <Input

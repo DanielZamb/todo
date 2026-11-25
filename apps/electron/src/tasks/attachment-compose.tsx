@@ -44,6 +44,7 @@ export function AttachmentCompose({
   canInteract,
   busy,
   unknown,
+  validationError,
   onAddOpenChange,
   onKindChange,
   onTargetChange,
@@ -62,6 +63,7 @@ export function AttachmentCompose({
   readonly canInteract: boolean;
   readonly busy: boolean;
   readonly unknown: boolean;
+  readonly validationError?: string;
   readonly onAddOpenChange: (open: boolean) => void;
   readonly onKindChange: (next: AttachmentKind) => void;
   readonly onTargetChange: (next: string) => void;
@@ -144,6 +146,7 @@ export function AttachmentCompose({
                 aria-label={
                   kind === "link" ? "Attachment URL" : "Attachment path"
                 }
+                aria-invalid={Boolean(validationError) || undefined}
                 value={targetText}
                 readOnly={!canInteract}
                 placeholder={
@@ -178,6 +181,16 @@ export function AttachmentCompose({
                 />
               </Field>
             </div>
+
+            {validationError && (
+              <p
+                className="attachments-error attachments-inline-error"
+                role="alert"
+                data-testid="attachment-validation-error"
+              >
+                {validationError}
+              </p>
+            )}
 
             <div className="attachments-popover-actions">
               <PopoverClose type="button" disabled={busy}>

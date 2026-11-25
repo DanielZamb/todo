@@ -115,3 +115,25 @@ export function histogramBucketLabel(
   }
   return `<= ${bound} ms`;
 }
+
+export function formatDurationDeltaMs(delta: number | null) {
+  if (delta === null || !Number.isFinite(delta)) return "—";
+  const prefix = delta > 0 ? "+" : delta < 0 ? "-" : "";
+  return `${prefix}${formatDurationMs(Math.abs(delta))}`;
+}
+
+export function profileRowSecondary(id: string, name: string) {
+  const cleanId = id.trim();
+  const cleanName = name.trim();
+  if (!cleanId) return undefined;
+  if (cleanId.toLowerCase() === cleanName.toLowerCase()) return undefined;
+  return cleanId;
+}
+
+export function formatBatchCount(count: number) {
+  return count === 1 ? "1 batch" : `${count} batches`;
+}
+
+export function formatEventCount(count: number) {
+  return count === 1 ? "1 event" : `${count} events`;
+}

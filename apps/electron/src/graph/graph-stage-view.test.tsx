@@ -453,15 +453,19 @@ it("enforces Pack 2 visual & layout fixes (P2-1, P2-2, P2-4, P2-5, P2-6, P2-9)",
   expect(railCss).toContain("gap: var(--near);");
   expect(railCss).toContain("gap: var(--apart);");
 
-  // P2-4: P2 amber OKLCH without forbidden tokens, dark-mode --link energy meter, conditional card purple border.
-  expect(stageCss).toContain("oklch(0.555 0.163 48.998)");
-  expect(stageCss).toContain("oklch(0.828 0.189 84.429)");
+  // P2-4: P2 theme tokens (--warning / --tint-warning) without raw oklch literals, dark-mode --link energy meter, conditional card purple border.
   const p2NodeRule =
     stageCss.match(
       /\.graph-node\[data-priority="P2"\] \.graph-priority\s*\{[^}]+\}/u,
     )?.[0] ?? "";
+  expect(p2NodeRule).toContain("background: var(--warning);");
   expect(p2NodeRule).not.toContain("var(--primary)");
-  expect(railCss).toContain("oklch(0.555 0.163 48.998)");
+  expect(p2NodeRule).not.toContain("oklch(");
+  const p2PillRule =
+    railCss.match(/\.graph-pill\[data-priority="P2"\]\s*\{[^}]+\}/u)?.[0] ?? "";
+  expect(p2PillRule).toContain("background: var(--tint-warning);");
+  expect(p2PillRule).toContain("color: var(--warning);");
+  expect(p2PillRule).not.toContain("oklch(");
   expect(railCss).toContain(
     ':root[data-appearance="dark"] .graph-meter i[data-on]',
   );
