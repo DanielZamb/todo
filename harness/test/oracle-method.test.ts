@@ -720,6 +720,7 @@ const withoutHeader = {
   "one-sided": [
     "http-m54-catalog-stamp-upgrade",
     "http-m63-catalog-stamp-upgrade",
+    "http-m66-catalog-stamp-upgrade",
     "http-m63-purge-contract",
     "m48-electron-task-history",
   ],
@@ -728,7 +729,7 @@ const withoutHeader = {
 it("names every Scenario file that carries no header, by group; every other one carries `outcome`", () => {
   const directory = new URL("../scenarios/", import.meta.url);
   const files = readdirSync(directory).filter((name) => name.endsWith(".json"));
-  expect(files).toHaveLength(33);
+  expect(files).toHaveLength(34);
   const documents = new Map(
     files.map((name) => [
       name.replace(/\.json$/u, ""),
@@ -739,7 +740,7 @@ it("names every Scenario file that carries no header, by group; every other one 
   );
   const named = Object.values(withoutHeader).flat();
   expect(new Set(named).size).toBe(named.length);
-  expect(named).toHaveLength(11);
+  expect(named).toHaveLength(12);
   for (const id of named) expect(documents.has(id), id).toBe(true);
   for (const [id, document] of documents) {
     if (named.includes(id as never))

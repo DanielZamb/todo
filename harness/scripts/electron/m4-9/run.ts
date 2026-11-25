@@ -10,7 +10,7 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, isAbsolute, join } from "node:path";
+import { dirname, join } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { setTimeout as delay } from "node:timers/promises";
 import { withCleanup } from "../../../src/cleanup-error.mjs";
@@ -35,32 +35,16 @@ import { withFinalKeychainWatch } from "../keychain-watch.ts";
 import { packageFiles } from "../rewrite-task-package.ts";
 import { fixtureNames, profileName } from "./fixture.ts";
 import { benchInterval } from "./interval.ts";
+import { parseRunArgs, resolveRunSource, WATCH_SOURCE } from "./run-source.ts";
 
-const [
-  mode,
-  workspace = "",
-  runtime = "",
-  evidence,
-  maybeFixture,
-  batchesArg = "",
-  repetitionsArg = "",
-] = process.argv.slice(2);
-assert.ok(
-  workspace &&
-    runtime &&
-    evidence &&
-    [workspace, runtime, evidence].every(isAbsolute),
-);
+const args = parseRunArgs(process.argv.slice(2));
+const { mode, workspace, runtime, evidence, maybeFixture } = args;
+const { batchesArg, repetitionsArg } = args;
 const fixturePath = join(
   workspace,
   "harness/scripts/electron/m4-9/fixtures.json",
 );
 const driver = join(evidence, "drive.mjs");
-const dist = join(workspace, "apps/electron/dist");
-const bin = join(workspace, ".scratch/bin");
-const server = join(bin, "todo-server");
-const engine = join(bin, "libtodo-sqlite3.dylib");
-const cli = join(bin, "todo");
 const manifest = join(evidence, "manifest.json");
 const appPackage = JSON.stringify({
   name: "todo-rewrite-harness",
@@ -73,7 +57,7 @@ require("./dist/desktop/main.cjs");
 `;
 const expectedRuntime =
   "113960c9bbaeb4c45e9d7080b2f94135a4b3c2cc285de312fb337fb834e3c34c";
-const git = (args: string[]) => {
+const git = (args: readonly string[]) => {
   const result = spawnSync("/usr/bin/git", ["-C", workspace, ...args], {
     encoding: "utf8",
     timeout: 2500,
@@ -81,23 +65,18 @@ const git = (args: string[]) => {
   assert.equal(result.status, 0, result.stderr);
   return result.stdout.trim();
 };
-const source = "c5fe8dc5c207f1cb6785a0972c6a61f6b59a7f4c";
-const watchSource = "b52d9ebeac816c140493f749e1725411884a662b";
-const sourceTree = git(["rev-parse", `${source}^{tree}`]);
-const ancestor = git(["merge-base", watchSource, "HEAD"]);
-assert.equal(ancestor, watchSource);
-assert.equal(
-  git([
-    "diff",
-    source,
-    "--",
-    "apps",
-    "packages",
-    "pnpm-lock.yaml",
-    ":(exclude)apps/electron/test/keychain-attribution-cases.ts",
-  ]),
-  "",
-);
+const { source, sourceTree, dist, bin } = resolveRunSource({
+  workspace,
+  git,
+  source: args.source,
+  dist: args.dist,
+  bin: args.bin,
+});
+const server = join(bin, "todo-server");
+const engine = join(bin, "libtodo-sqlite3.dylib");
+const cli = join(bin, "todo");
+const watchSource = WATCH_SOURCE;
+assert.equal(git(["merge-base", watchSource, "HEAD"]), watchSource);
 const attribution = join(
   workspace,
   "harness/scripts/electron/keychain-attribution.ts",
@@ -112,6 +91,7 @@ function identity() {
     sourceTree,
     watchSource,
     attribution: digest(attribution),
+    runSource: digest(join(dirname(fixturePath), "run-source.ts")),
     interval: digest(join(dirname(fixturePath), "interval.ts")),
     runtime: digest(runtime),
     server: digest(server),
@@ -300,7 +280,7 @@ try {
             );
             assert.ok(service.running && !voided(), service.stderr);
             const ready = JSON.parse(service.stdout.split("\n")[0] ?? "");
-            assert.equal(ready.build, source);
+            assert.equal(ready.build, frozen.source);
             port = ready.port;
             assert.equal(loopbackPort(service.pgid), port);
             assert.equal(processText(service.pgid, "comm="), server);

@@ -85,6 +85,7 @@ export function WorkspaceSettings({
         reconnecting={reconnecting}
         signingOut={signingOut}
         profiler={profiler}
+        onOpenWindow={bridge.diagnostics?.openWindow}
       />
       <ManagedServerSection bridge={bridge} profiler={profiler} />
     </>

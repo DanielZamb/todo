@@ -1,4 +1,5 @@
-import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, it } from "@effect/vitest";
@@ -17,6 +18,7 @@ import {
   mapManagedServerError,
   resolveManagedServerHome,
 } from "../desktop/managed-server.ts";
+import { resolveAccountHome } from "../desktop/managed-server-ports.ts";
 
 it("prefers an absolute HOME override over fallbackHome for scratch packaged runs", () => {
   expect(
@@ -107,8 +109,7 @@ it("wires the six managed-server IPC channels behind trusted-frame checks and su
 
     const realLink = join(scratch.path, "real-link");
     // Point scratch home at OS realHome via symlink so createDesktopManagedServer hits real_home_refused without touching realHome.
-    const { userInfo } = await import("node:os");
-    symlinkSync(userInfo().homedir, realLink);
+    symlinkSync(resolveAccountHome(), realLink);
 
     installBridge({
       contents,
@@ -209,4 +210,34 @@ it("maps raw ENOENT, EACCES, and path-leaking server errors to path-free product
     code: "managed_server_failed",
     message: "Server repair failed (1): no",
   });
+});
+
+it("keeps realHome distinct from scratch HOME even when HOME is overridden at Bun startup", () => {
+  const scratch = createScratchDirectory("elec-real-home-");
+  try {
+    const portsModule = join(
+      import.meta.dirname,
+      "..",
+      "desktop",
+      "managed-server-ports.ts",
+    );
+    const out = execFileSync(
+      "bun",
+      [
+        "-e",
+        `import { nodeManagedServerPorts, resolveAccountHome } from ${JSON.stringify(portsModule)}; const home = process.env.HOME ?? ""; const ports = nodeManagedServerPorts({ home, bundled: home + "/todo-server" }); console.log(JSON.stringify({ direct: resolveAccountHome(), port: ports.realHome() }));`,
+      ],
+      {
+        env: { ...process.env, HOME: scratch.path },
+        encoding: "utf8",
+      },
+    ).trim();
+    const parsed = JSON.parse(out) as { direct: string; port: string };
+    const expectedReal = realpathSync(resolveAccountHome());
+    expect(realpathSync(parsed.direct)).toBe(expectedReal);
+    expect(realpathSync(parsed.port)).toBe(expectedReal);
+    expect(realpathSync(parsed.port)).not.toBe(realpathSync(scratch.path));
+  } finally {
+    scratch.remove();
+  }
 });

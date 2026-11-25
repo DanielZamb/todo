@@ -10,32 +10,27 @@ import {
   chromiumWindow,
   decodeScenario,
   electronDriver,
-  loadScenario,
   runScenario,
 } from "../../../src/index.ts";
 import { untilAborted } from "../../../src/process-group.ts";
 import { cliDone } from "./cli-requests.ts";
 import { waitForEditorCommit } from "./editor-wait.ts";
 import {
-  activeElementExpression,
-  type Focus,
-  focusMismatch,
-} from "./focus-check.ts";
-import {
   boundaries,
-  checkboxStep,
   completeSteps,
-  conflictSegments,
-  dependencySegments,
-  fixtureTitle,
+  expectedTitlesFor,
+  isSegmentedJourney,
   type Journey,
   journeys,
+  type SeriesJourney,
   type Side,
-  seriesConflictSegments,
+  segmentsFor,
   seriesSteps,
   sessionLabels,
   signIn,
 } from "./journeys.ts";
+import { runSegments } from "./run-segments.ts";
+import { adaptElectronWindow } from "./window-adapter.ts";
 
 // Drives one build's Electron window through one journey with the role-and-name Driver, inside the
 // supervisor's sandbox and after its go-ahead. Usage (the supervisor calls it):
@@ -45,7 +40,7 @@ const [
   executable,
   entry,
   renderer,
-  workspace,
+  _workspace,
   evidence,
   journey,
   taskId,
@@ -75,30 +70,21 @@ const flags = [
 const report = (event: object) =>
   console.log(JSON.stringify({ side, boundary, ...event }));
 
-const fixture = (name: string) =>
-  loadScenario(join(workspace, "harness/fixtures/m1-7", `${name}.json`));
-const scenarioFor = async (rows: Readonly<Record<string, string>>) => {
-  if (journey === "search")
-    return decodeScenario({ ...(await fixture("search")), boundary });
-  if (journey === "complete") {
-    const steps = completeSteps(rows, side);
-    return decodeScenario(
-      steps
-        ? { id: "m1-7-complete-and-reopen", boundary, normalize: [], steps }
-        : { ...(await fixture("complete")), boundary },
-    );
-  }
-  if (
-    journey === "conflict" ||
-    journey === "conflict-series" ||
-    journey === "dependency"
-  )
-    throw new Error("The conflict and dependency journeys run in segments");
+const scenarioFor = (rows: Readonly<Record<string, string>>) => {
+  if (journey === "complete")
+    return decodeScenario({
+      id: "m1-7-complete-and-reopen",
+      boundary,
+      normalize: [],
+      steps: completeSteps(rows, side),
+    });
+  if (isSegmentedJourney(journey))
+    throw new Error(`Journey ${journey} runs in segments`);
   return decodeScenario({
     id: `p1-${journey}-${side}`,
     boundary,
     normalize: [],
-    steps: seriesSteps(side, journey, rows),
+    steps: seriesSteps(side, journey as SeriesJourney, rows),
   });
 };
 const setup = candidate
@@ -141,8 +127,6 @@ createInterface({ input: child.stdout as NodeJS.ReadableStream }).on(
 );
 const permission = Promise.withResolvers<void>();
 void permission.promise.catch(() => undefined);
-// The supervisor talks to this client on its stdin, one line at a time: `go` first, then the answer to each
-// request the client made (`cli-done <n>`), so a journey can wait for the world to change between two steps.
 const lines = createInterface({ input: process.stdin });
 const inbox: string[] = [];
 const waiting: { resolve(line: string): void; reject(error: Error): void }[] =
@@ -171,7 +155,6 @@ void nextLine().then((line) => {
   else permission.reject(new Error("Driver permission withheld"));
 });
 let requests = 0;
-// Ask the supervisor to run a public CLI call and wait until it has (it stops the arm if the call fails).
 async function external(argv: readonly string[]) {
   requests += 1;
   report({ kind: "cli-request", n: requests, argv });
@@ -204,10 +187,8 @@ await withCleanup(
         AbortSignal.any([active, AbortSignal.timeout(5000)]),
         sessionId,
       );
-    const page = await chromiumWindow(
-      send as never,
-      pathToFileURL(renderer),
-      signal,
+    const page = adaptElectronWindow(
+      await chromiumWindow(send as never, pathToFileURL(renderer), signal),
     );
     const desktop = electronDriver(6000);
     const driver = (context: { input?: { kind?: string } }) =>
@@ -276,17 +257,12 @@ await withCleanup(
       process.exitCode = 2;
       return;
     }
-    // Candidate 15's row buttons have no label: their name is their content, resolved here by the Task's title.
-    // The list is drawn after the first read, so the row is waited for (candidate only; the rewrite's rows are
-    // named `Open <title>`).
-    const wanted =
-      journey === "search" || journey === "complete"
-        ? fixtureTitle
-        : sessionLabels.title(journey);
+    const expectedTitles = expectedTitlesFor(journey);
+    const wanted = sessionLabels.title(journey);
     const resolveRows = async () => {
       const elements = await page.elements(signal);
       const found: Record<string, string> = {};
-      for (const title of [fixtureTitle, sessionLabels.title(journey)]) {
+      for (const title of expectedTitles) {
         const names = elements
           .filter(
             (e) =>
@@ -302,12 +278,15 @@ await withCleanup(
     let rows = await resolveRows();
     const listed = Date.now() + 10_000;
     let polls = 1;
-    while (candidate && !rows[wanted] && Date.now() < listed) {
+    while (
+      candidate &&
+      expectedTitles.some((title) => rows[title] === undefined) &&
+      Date.now() < listed
+    ) {
       await new Promise((resolve) => setTimeout(resolve, 200));
       rows = await resolveRows();
       polls += 1;
     }
-    // When the row was found, in ms after the host's renderer-loaded receipt (the evidence for the list-renders-late reading).
     report({
       kind: "row-timing",
       wanted,
@@ -316,110 +295,22 @@ await withCleanup(
       afterRendererLoadedMs: Date.now() - loadedAt,
     });
     report({ kind: "rows", rows });
-    if (
-      journey === "conflict" ||
-      journey === "conflict-series" ||
-      journey === "dependency"
-    ) {
-      let part = 0;
-      const segments =
-        journey === "conflict-series"
-          ? seriesConflictSegments(side, rows)
-          : journey === "dependency"
-            ? dependencySegments(side, rows)
-            : conflictSegments(side, rows);
-      for (const segment of segments) {
-        if ("cli" in segment) {
-          await external(segment.cli);
-          continue;
-        }
-        if ("checkbox" in segment) {
-          // The row is drawn after a search and a render: look for it for a moment, and take the one whose name starts with the title.
-          const until = Date.now() + 4000;
-          let names: string[] = [];
-          do {
-            names = (await page.elements(signal))
-              .filter(
-                (element) =>
-                  element.role === "checkbox" &&
-                  element.name.startsWith(segment.checkbox),
-              )
-              .map((element) => element.name);
-            if (names.length !== 1)
-              await new Promise((resolve) => setTimeout(resolve, 100));
-          } while (names.length !== 1 && Date.now() < until);
-          report({ kind: "checkbox", title: segment.checkbox, names });
-          part += 1;
-          const scenario = decodeScenario({
-            id: `p1-${journey}-${side}-${part}`,
-            boundary,
-            normalize: [],
-            steps: [
-              checkboxStep(`check-${part}`, names[0] ?? segment.checkbox),
-            ],
-          });
-          if (names.length !== 1 || !(await checked(scenario))) {
-            process.exitCode = 2;
-            break;
-          }
-          continue;
-        }
-        if ("key" in segment) {
-          for (const type of ["keyDown", "keyUp"])
-            await page.command(
-              "Input.dispatchKeyEvent",
-              {
-                type,
-                key: "Escape",
-                code: "Escape",
-                windowsVirtualKeyCode: 27,
-              },
-              signal,
-            );
-          report({ kind: "key", key: segment.key });
-          continue;
-        }
-        if ("focus" in segment) {
-          // Focus lands after the render that moved it: look for it for a moment before saying it is elsewhere.
-          const until = Date.now() + 2000;
-          let actual: Focus | undefined;
-          let why: string | undefined;
-          do {
-            const read = (await page.command(
-              "Runtime.evaluate",
-              { expression: activeElementExpression, returnByValue: true },
-              signal,
-            )) as { result?: { value?: Focus } };
-            actual = read.result?.value;
-            why = focusMismatch(actual, segment.focus);
-            if (why) await new Promise((resolve) => setTimeout(resolve, 50));
-          } while (why && Date.now() < until);
-          report({
-            kind: "focus",
-            expected: segment.focus,
-            actual,
-            held: !why,
-          });
-          if (why) {
-            await capture(`p1-conflict-${side}-focus-failed`);
-            process.exitCode = 2;
-            break;
-          }
-          continue;
-        }
-        part += 1;
-        const scenario = decodeScenario({
-          id: `p1-${journey}-${side}-${part}`,
-          boundary,
-          normalize: [],
-          steps: segment.steps,
-        });
-        if (!(await checked(scenario))) {
-          process.exitCode = 2;
-          break;
-        }
-      }
-    } else if (!(await checked(await scenarioFor(rows)))) process.exitCode = 2;
+    if (isSegmentedJourney(journey)) {
+      const passed = await runSegments(segmentsFor(journey, side, rows), {
+        journey,
+        side,
+        boundary,
+        signal,
+        page,
+        report,
+        capture,
+        checked,
+        external,
+      });
+      if (!passed) process.exitCode = 2;
+    } else if (!(await checked(scenarioFor(rows)))) {
+      process.exitCode = 2;
+    }
   },
   () => pipe.close(),
   () => (child.stdio[3] as unknown as { end(): void }).end(),

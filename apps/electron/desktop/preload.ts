@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from "electron";
 import {
   channels,
+  type DesktopAppearance,
   type DesktopBridge,
   type NotificationOpenEvent,
   type NotificationStatus,
@@ -28,6 +29,34 @@ const bridge: DesktopBridge = {
       ipcRenderer.invoke(channels.revealAttachment, input),
     revealSnapshot: (input) =>
       ipcRenderer.invoke(channels.revealSnapshot, input),
+  },
+  diagnostics: {
+    openWindow: () => ipcRenderer.invoke(channels.diagnosticsOpen),
+    setAppearance: (appearance) =>
+      ipcRenderer.invoke(channels.diagnosticsAppearanceSet, appearance),
+    onAppearanceChanged(listener) {
+      const wrapped = (_event: unknown, appearance: DesktopAppearance) => {
+        listener(appearance);
+      };
+      ipcRenderer.on(channels.diagnosticsAppearanceChanged, wrapped);
+      return () => {
+        ipcRenderer.removeListener(
+          channels.diagnosticsAppearanceChanged,
+          wrapped,
+        );
+      };
+    },
+    notifyAuthCleared: () =>
+      ipcRenderer.invoke(channels.diagnosticsAuthCleared),
+    onAuthCleared(listener) {
+      const wrapped = () => {
+        listener();
+      };
+      ipcRenderer.on(channels.diagnosticsAuthCleared, wrapped);
+      return () => {
+        ipcRenderer.removeListener(channels.diagnosticsAuthCleared, wrapped);
+      };
+    },
   },
   credential: {
     read: () => ipcRenderer.invoke(channels.readCredential),

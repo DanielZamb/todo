@@ -1,4 +1,9 @@
 import {
+  DiagnosticsLiveChartsGrid,
+  LatencyChartCard,
+  ThroughputChartCard,
+} from "./diagnostics-charts.tsx";
+import {
   formatBytes,
   formatDurationMs,
   formatRate,
@@ -25,6 +30,7 @@ export function OverviewPane({
   const omittedEntries = nonZeroOmitted(snapshot);
   return (
     <div className="diagnostics-pane">
+      <DiagnosticsLiveChartsGrid snapshot={snapshot} />
       <DiagnosticsCard>
         <SectionHeading title="Runtime" />
         <StatGrid
@@ -291,6 +297,12 @@ export function OperationsPane({
         />
       </DiagnosticsCard>
 
+      <ThroughputChartCard
+        samples={operations.samples}
+        currentRate={operations.per_second}
+        windowSeconds={operations.window_seconds}
+      />
+
       <DiagnosticsCard>
         <SectionHeading
           title="Recent operations"
@@ -472,6 +484,11 @@ export function LatencyPane({ snapshot, selectedRow, onSelectRow }: PaneProps) {
           ]}
         />
       </DiagnosticsCard>
+
+      <LatencyChartCard
+        samples={latency.samples}
+        windowSeconds={latency.window_seconds}
+      />
 
       <DiagnosticsCard>
         <SectionHeading

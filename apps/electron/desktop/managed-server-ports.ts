@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import {
   chmod,
   constants,
@@ -136,6 +136,31 @@ const defined = (environment: NodeJS.ProcessEnv) =>
     ),
   );
 
+/**
+ * Resolves the account's real home directory independently of `$HOME` (under Bun,
+ * `os.userInfo().homedir` follows `process.env.HOME`, unlike Node).
+ */
+export function resolveAccountHome(): string {
+  if (process.platform === "darwin" && typeof process.getuid === "function") {
+    try {
+      const stdout = execFileSync(
+        "/usr/bin/dscacheutil",
+        ["-q", "user", "-a", "uid", String(process.getuid())],
+        {
+          encoding: "utf8",
+          timeout: 2_000,
+          stdio: ["ignore", "pipe", "ignore"],
+        },
+      );
+      const match = /^dir:\s+(\/.+)$/mu.exec(stdout);
+      if (match?.[1]) return match[1].trim();
+    } catch {
+      // Fall back to userInfo().homedir (fails closed on Bun when HOME is overridden).
+    }
+  }
+  return userInfo().homedir;
+}
+
 /** The ports for a service whose HOME is `home`, running the bundled `bundled` program. Ensures `/bin` is on PATH so `launchctl` resolves. */
 export function nodeManagedServerPorts({
   home,
@@ -150,7 +175,7 @@ export function nodeManagedServerPorts({
 }): ManagedServerPorts {
   return {
     home,
-    realHome: () => userInfo().homedir,
+    realHome: resolveAccountHome,
     bundled,
     environment: () => defined(environment),
     servicePath: servicePath ?? ensureBinInPath(environment.PATH),

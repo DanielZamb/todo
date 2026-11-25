@@ -20,6 +20,10 @@ import {
   isDiagnosticsPane,
 } from "./diagnostics-format.ts";
 import {
+  finishDiagnosticsInteraction,
+  startDiagnosticsInteraction,
+} from "./diagnostics-interactions.ts";
+import {
   LatencyPane,
   OperationsPane,
   OverviewPane,
@@ -61,18 +65,20 @@ function statusLine(state: DiagnosticsViewState) {
   return "Inspect live server storage, operations, latency, and spans.";
 }
 
-export function DiagnosticsDialogBody({
+export function DiagnosticsSurface({
   state,
   actions,
   profilerApi,
   profiler,
   copyText,
+  variant = "window",
 }: {
   readonly state: DiagnosticsViewState;
   readonly actions: DiagnosticsBodyActions;
   readonly profilerApi?: ProfilerSessionApi;
   readonly profiler?: ShellProfiler;
   readonly copyText?: (value: string) => Promise<void>;
+  readonly variant?: "window" | "dialog";
 }) {
   const blocked = state.blockedReason !== undefined;
   const forbidden = state.status.kind === "forbidden";
@@ -85,21 +91,37 @@ export function DiagnosticsDialogBody({
       : state.status.kind === "offline"
         ? state.status.snapshot
         : undefined;
+  const summary = statusLine(state);
 
   return (
-    <DialogContent className="diagnostics-dialog" initialFocus="content">
-      <header className="diagnostics-dialog-head">
-        <div>
-          <DialogTitle>Diagnostics & Profiler</DialogTitle>
-          <DialogDescription>{statusLine(state)}</DialogDescription>
-        </div>
-        <DialogClose
-          className="diagnostics-close"
-          aria-label="Close Diagnostics"
-        >
-          <Icon name="close" />
-        </DialogClose>
-      </header>
+    <div
+      className={
+        variant === "window"
+          ? "diagnostics-surface diagnostics-surface-window"
+          : "diagnostics-surface"
+      }
+    >
+      {variant === "dialog" ? (
+        <header className="diagnostics-dialog-head">
+          <div>
+            <DialogTitle>Diagnostics & Profiler</DialogTitle>
+            <DialogDescription>{summary}</DialogDescription>
+          </div>
+          <DialogClose
+            className="diagnostics-close"
+            aria-label="Close Diagnostics"
+          >
+            <Icon name="close" />
+          </DialogClose>
+        </header>
+      ) : (
+        <header className="diagnostics-window-head">
+          <div>
+            <h1 className="diagnostics-window-title">Diagnostics & Profiler</h1>
+            <p className="diagnostics-subtitle">{summary}</p>
+          </div>
+        </header>
+      )}
 
       <div className="diagnostics-toolbar">
         {state.paused ? (
@@ -276,6 +298,20 @@ export function DiagnosticsDialogBody({
           </Tabs>
         )}
       </div>
+    </div>
+  );
+}
+
+export function DiagnosticsDialogBody(props: {
+  readonly state: DiagnosticsViewState;
+  readonly actions: DiagnosticsBodyActions;
+  readonly profilerApi?: ProfilerSessionApi;
+  readonly profiler?: ShellProfiler;
+  readonly copyText?: (value: string) => Promise<void>;
+}) {
+  return (
+    <DialogContent className="diagnostics-dialog" initialFocus="content">
+      <DiagnosticsSurface {...props} variant="dialog" />
     </DialogContent>
   );
 }
@@ -304,6 +340,7 @@ export function DiagnosticsSection({
   reconnecting,
   signingOut,
   profiler,
+  onOpenWindow,
 }: {
   readonly readDiagnostics: (
     detail?: boolean,
@@ -315,6 +352,7 @@ export function DiagnosticsSection({
   readonly reconnecting: boolean;
   readonly signingOut: boolean;
   readonly profiler?: ShellProfiler;
+  readonly onOpenWindow?: () => Promise<void> | void;
 }) {
   const [controller] = useState(() =>
     createDiagnosticsController({ readDiagnostics, profiler }),
@@ -347,34 +385,55 @@ export function DiagnosticsSection({
           Server storage, operations, streams, latency, and profiler spans.
         </p>
       </div>
-      <Dialog
-        open={state.open}
-        onOpenChange={(next, details) => {
-          if (next) controller.open(details.event);
-          else controller.close(details.event);
-        }}
-      >
-        <DialogTrigger className="diagnostics-open">
+      {onOpenWindow ? (
+        <Button
+          type="button"
+          className="diagnostics-open"
+          onClick={(event) => {
+            const interaction = startDiagnosticsInteraction(
+              profiler,
+              "open",
+              event.nativeEvent,
+            );
+            void Promise.resolve(onOpenWindow()).then(
+              () => finishDiagnosticsInteraction(interaction, "completed"),
+              () => finishDiagnosticsInteraction(interaction, "failed"),
+            );
+          }}
+        >
           <Icon name="activity" />
           Open Diagnostics
-        </DialogTrigger>
-        <DialogBackdrop className="diagnostics-backdrop" />
-        <DiagnosticsDialogBody
-          state={state}
-          profilerApi={profilerApi}
-          profiler={profiler}
-          copyText={copyText}
-          actions={{
-            onSelectPane: controller.selectPane,
-            onSelectRow: controller.toggleRow,
-            onPause: controller.pause,
-            onResume: controller.resume,
-            onToggleFollow: controller.setFollow,
-            onToggleDetail: controller.setDetail,
-            onRefresh: controller.refresh,
+        </Button>
+      ) : (
+        <Dialog
+          open={state.open}
+          onOpenChange={(next, details) => {
+            if (next) controller.open(details.event);
+            else controller.close(details.event);
           }}
-        />
-      </Dialog>
+        >
+          <DialogTrigger className="diagnostics-open">
+            <Icon name="activity" />
+            Open Diagnostics
+          </DialogTrigger>
+          <DialogBackdrop className="diagnostics-backdrop" />
+          <DiagnosticsDialogBody
+            state={state}
+            profilerApi={profilerApi}
+            profiler={profiler}
+            copyText={copyText}
+            actions={{
+              onSelectPane: controller.selectPane,
+              onSelectRow: controller.toggleRow,
+              onPause: controller.pause,
+              onResume: controller.resume,
+              onToggleFollow: controller.setFollow,
+              onToggleDetail: controller.setDetail,
+              onRefresh: controller.refresh,
+            }}
+          />
+        </Dialog>
+      )}
     </section>
   );
 }

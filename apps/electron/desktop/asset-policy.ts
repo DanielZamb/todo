@@ -9,6 +9,7 @@ export function assetPolicy(entry: string, origin: () => string | undefined) {
     try {
       const url = new URL(raw);
       url.hash = "";
+      if (url.search === "?window=diagnostics") url.search = "";
       return url.href === entry;
     } catch {
       return false;

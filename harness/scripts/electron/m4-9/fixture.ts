@@ -36,6 +36,36 @@ export const editorTask = (task: Edit) => ({
   version: task.version,
 });
 
+const utf8 = new TextEncoder();
+
+function compareBytes(left: Uint8Array, right: Uint8Array): number {
+  const length = Math.min(left.length, right.length);
+  for (let index = 0; index < length; index++) {
+    const difference = (left[index] ?? 0) - (right[index] ?? 0);
+    if (difference !== 0) return difference;
+  }
+  return left.length - right.length;
+}
+
+function compareUtf8Ids(left: string, right: string): number {
+  const length = Math.min(left.length, right.length);
+  for (let index = 0; index < length; index++) {
+    const a = left.charCodeAt(index);
+    const b = right.charCodeAt(index);
+    if (a === b) continue;
+    if (a < 0x80 && b < 0x80) return a - b;
+    return compareBytes(utf8.encode(left), utf8.encode(right));
+  }
+  return left.length - right.length;
+}
+
+/** Match Electron's unfiltered All-tasks display order without mutating server priority groups. */
+export function displayAllTaskIds(
+  groups: readonly { readonly task_ids: readonly string[] }[],
+): string[] {
+  return groups.flatMap(({ task_ids }) => [...task_ids].sort(compareUtf8Ids));
+}
+
 export async function seed(
   port: number,
   passphrase: string,
@@ -183,7 +213,7 @@ export async function seed(
     cut.tasks.map(editorTask).sort(byId),
     created.map(editorTask).sort(byId),
   );
-  const all = cut.catalog.views.all.flatMap(({ task_ids }) => task_ids);
+  const all = displayAllTaskIds(cut.catalog.views.all);
   const priority = cut.catalog.views.all.find(
     ({ name }) => name === "P1",
   )?.task_ids;
