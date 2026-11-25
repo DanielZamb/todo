@@ -1,6 +1,5 @@
 import type { IntentOutcome, ProfileSnapshot } from "@todo/client-core";
 import { Button } from "@ui-sdk/react/button";
-import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import {
   Dialog,
   DialogBackdrop,
@@ -12,18 +11,13 @@ import {
 } from "@ui-sdk/react/dialog";
 import { Field } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
-import { Label } from "@ui-sdk/react/label";
-import {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-} from "@ui-sdk/react/segmented-control";
 import {
   type ReactNode,
   useCallback,
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -32,7 +26,6 @@ import type {
   DesktopShellBridge,
 } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
-import { MatchText } from "../search/match-text.tsx";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import { BatchDependPanel } from "./batch-depend-dialog.tsx";
@@ -44,6 +37,11 @@ import {
   drawnVersions,
   isInitialDependencyEdge,
 } from "./dependency-choices.ts";
+import {
+  DependencyChoiceRow,
+  DependencyDirectionControl,
+  Failure,
+} from "./dependency-dialog-rows.tsx";
 import {
   changeDirection,
   changeQuery,
@@ -63,18 +61,19 @@ import {
   writesHeld,
 } from "./dependency-dialog-state.ts";
 import {
-  attemptedLine,
   dialogTitle,
-  type FailureView,
   failureRole,
   warningView,
 } from "./dependency-presentation.ts";
 import { useDependencySearch } from "./dependency-search.ts";
 import { useTaskReceipt } from "./receipt.ts";
+import { latestCallback } from "./row-props.ts";
 import { dialogContainer } from "./series-recurrence.tsx";
 import { dependencyInteraction } from "./task-editor-interactions.ts";
 import { taskInteraction, useTaskWrite } from "./task-write.ts";
 import "./dependency-dialog.css";
+
+export { Failure };
 
 // The Dependency dialog (candidate 16's picker, dependency-dialog.tsx): "<Task> depends on…" or "blocks…", a search over the
 // Profile's Tasks, a checkbox for each Task already linked and each candidate; checking adds the Dependency, unchecking removes
@@ -95,6 +94,7 @@ export type DependencyEditing = {
   readonly desktop?: DesktopShellBridge;
   readonly fileChooser?: DesktopBridge["fileChooser"];
   readonly clipboard?: DesktopBridge["clipboard"];
+  readonly onDialogOpen?: (open: boolean) => void;
 };
 
 export type DependencyDialogProps = Omit<
@@ -115,6 +115,11 @@ export function DependencyDialog(props: DependencyDialogProps): ReactNode {
   const isOpen = controlled
     ? Boolean(props.open && props.task)
     : uncontrolledOpen;
+  const { onDialogOpen } = props;
+  useEffect(() => {
+    onDialogOpen?.(isOpen);
+    return () => onDialogOpen?.(false);
+  }, [onDialogOpen, isOpen]);
   const { surface, receipt } = useTaskReceipt<HTMLSpanElement>();
   useLayoutEffect(
     () => () => {
@@ -191,6 +196,12 @@ export function DependencyDialogBody({
   const [drawnSnapshot, setDrawnSnapshot] = useState(snapshot);
   const [awaitingPosition, setAwaitingPosition] =
     useState<SettledPosition | null>(null);
+  let activeDrawnSnapshot = drawnSnapshot;
+  if (shouldRefreshDrawnSnapshot(snapshot, awaitingPosition)) {
+    activeDrawnSnapshot = snapshot;
+    setDrawnSnapshot(snapshot);
+    setAwaitingPosition(null);
+  }
   const latestSnapshot = useRef(snapshot);
   latestSnapshot.current = snapshot;
   const [batchMode, setBatchMode] = useState(false);
@@ -201,26 +212,35 @@ export function DependencyDialogBody({
     root.profile_id,
     profiler,
   );
+  const dialogSurfaceRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      batchWrite.surface.current = node;
+      write.surface.current = node;
+    },
+    [batchWrite.surface, write.surface],
+  );
   const search = useRef<HTMLInputElement>(null);
   const names = useId();
-  const projects = new Map(
-    drawnSnapshot.catalog.projects.map(({ id, name }) => [id as string, name]),
+  const projects = useMemo(
+    () =>
+      new Map(
+        activeDrawnSnapshot.catalog.projects.map(({ id, name }) => [
+          id as string,
+          name,
+        ]),
+      ),
+    [activeDrawnSnapshot.catalog.projects],
   );
   const refreshFrom = useCallback((next: ProfileSnapshot) => {
     setDrawnSnapshot(next);
     setAwaitingPosition(null);
   }, []);
 
-  useEffect(() => {
-    if (shouldRefreshDrawnSnapshot(snapshot, awaitingPosition))
-      refreshFrom(snapshot);
-  }, [snapshot, awaitingPosition, refreshFrom]);
-
   const { query } = state;
   const { candidates, matches, searchFailure } = useDependencySearch({
     session,
     snapshot,
-    drawnSnapshot,
+    drawnSnapshot: activeDrawnSnapshot,
     rootId: root.id,
     query,
     profiler,
@@ -228,16 +248,27 @@ export function DependencyDialogBody({
     inputEventRef: searchEvent,
   });
 
-  const rootNow = drawnSnapshot.tasks.get(root.id) ?? root;
-  const choices = dependencyChoices(
-    drawnSnapshot,
-    root.id,
-    state.direction,
-    candidates,
+  const rootNow = activeDrawnSnapshot.tasks.get(root.id) ?? root;
+  const choices = useMemo(
+    () =>
+      dependencyChoices(
+        activeDrawnSnapshot,
+        root.id,
+        state.direction,
+        candidates,
+      ),
+    [activeDrawnSnapshot, root.id, state.direction, candidates],
   );
-  const drawn = drawnVersions(rootNow, choices);
-  const tasks = [rootNow, ...choices.map(({ task }) => task)];
+  const drawn = useMemo(
+    () => drawnVersions(rootNow, choices),
+    [rootNow, choices],
+  );
+  const tasks = useMemo(
+    () => [rootNow, ...choices.map(({ task }) => task)],
+    [rootNow, choices],
+  );
   const writing = { canWrite, busy };
+  const held = writesHeld(writing);
 
   function toggle(candidate: Task, checked: boolean, event: Event | undefined) {
     const press = pressWrite(state, {
@@ -252,7 +283,7 @@ export function DependencyDialogBody({
     const sent = write.submit(
       call,
       dependent,
-      checked && isInitialDependencyEdge(drawnSnapshot, root.id)
+      checked && isInitialDependencyEdge(activeDrawnSnapshot, root.id)
         ? dependencyInteraction.initialEdge
         : dependencyInteraction.toggle,
       event,
@@ -279,8 +310,16 @@ export function DependencyDialogBody({
     if (sent) setState((now) => startWrite(now, candidate.id, checked));
   }
 
-  const direction = (next: DependencyDirection) =>
-    setState((now) => changeDirection(now, next));
+  const [toggleCallback] = useState(() => latestCallback(toggle));
+  useLayoutEffect(() => {
+    toggleCallback.update(toggle);
+  });
+
+  const direction = useCallback(
+    (next: DependencyDirection) =>
+      setState((now) => changeDirection(now, next)),
+    [],
+  );
 
   function openBatch(event: Event | undefined) {
     if (busy || state.pending.size > 0) return;
@@ -311,7 +350,7 @@ export function DependencyDialogBody({
     <>
       <DialogBackdrop className="dependency-backdrop" />
       <DialogContent
-        ref={batchWrite.surface}
+        ref={dialogSurfaceRef}
         className={
           batchMode
             ? "dependency-dialog batch-depend-dialog"
@@ -340,19 +379,10 @@ export function DependencyDialogBody({
                 Choose Tasks in this Profile. Changes save immediately.
               </DialogDescription>
             </header>
-            <SegmentedControl
-              aria-label="Dependency direction"
-              value={state.direction}
-              onValueChange={(next) => {
-                if (next === "dependsOn" || next === "blocks") direction(next);
-              }}
-            >
-              <SegmentedControlIndicator />
-              <SegmentedControlItem value="dependsOn">
-                Depends on
-              </SegmentedControlItem>
-              <SegmentedControlItem value="blocks">Blocks</SegmentedControlItem>
-            </SegmentedControl>
+            <DependencyDirectionControl
+              direction={state.direction}
+              onDirection={direction}
+            />
             <Field>
               <Input
                 ref={search}
@@ -420,67 +450,25 @@ export function DependencyDialogBody({
               )}
               <ul className="dependency-choices">
                 {choices.map(({ task, checked }) => {
-                  const pending = state.pending.has(task.id);
+                  const attempted = isAttempted(state, task.id);
                   return (
-                    <li key={task.id}>
-                      <Label
-                        className="dependency-choice"
-                        data-pending={pending || undefined}
-                        aria-busy={pending || undefined}
-                      >
-                        <Checkbox
-                          data-testid={`dependency-choice-${task.id}`}
-                          aria-labelledby={`${names}-title-${task.id}`}
-                          aria-describedby={`${names}-meta-${task.id}`}
-                          checked={state.pending.get(task.id) ?? checked}
-                          disabled={
-                            writesHeld(writing) ||
-                            rowDisabled(state, root.id, task.id)
-                          }
-                          aria-invalid={
-                            isAttempted(state, task.id) || undefined
-                          }
-                          data-failure-role={
-                            state.failure && isAttempted(state, task.id)
-                              ? failureRole(state.failure.kind)
-                              : undefined
-                          }
-                          onCheckedChange={(next, details) =>
-                            toggle(task, next === true, details.event)
-                          }
-                        >
-                          <CheckboxIndicator>
-                            <Icon name="check" />
-                          </CheckboxIndicator>
-                        </Checkbox>
-                        <span className="dependency-choice-text">
-                          <span
-                            className="dependency-choice-title"
-                            id={`${names}-title-${task.id}`}
-                          >
-                            <MatchText
-                              text={task.title}
-                              field="title"
-                              matches={matches.get(task.id)}
-                            />
-                          </span>
-                          <span
-                            className="dependency-choice-meta"
-                            id={`${names}-meta-${task.id}`}
-                          >
-                            {statusLine(task, projects)}
-                          </span>
-                        </span>
-                        {pending && (
-                          <span
-                            className="dependency-choice-busy"
-                            role="status"
-                          >
-                            Updating
-                          </span>
-                        )}
-                      </Label>
-                    </li>
+                    <DependencyChoiceRow
+                      key={task.id}
+                      task={task}
+                      checked={state.pending.get(task.id) ?? checked}
+                      pending={state.pending.has(task.id)}
+                      disabled={held || rowDisabled(state, root.id, task.id)}
+                      attempted={attempted}
+                      attemptRole={
+                        state.failure && attempted
+                          ? failureRole(state.failure.kind)
+                          : undefined
+                      }
+                      matches={matches.get(task.id)}
+                      names={names}
+                      meta={statusLine(task, projects)}
+                      onToggle={toggleCallback.call}
+                    />
                   );
                 })}
               </ul>
@@ -506,71 +494,5 @@ export function DependencyDialogBody({
         )}
       </DialogContent>
     </>
-  );
-}
-
-// A write that did not settle: what happened to which Task, why, and the Tasks the reason names. A Conflict is answered by
-// Reload, which draws the Task as it is now; the others are dismissed.
-export function Failure({
-  view,
-  attempted,
-  onReload,
-  onDismiss,
-}: {
-  view: FailureView;
-  attempted: DependencyDialogState["attempted"];
-  onReload: () => void;
-  onDismiss: () => void;
-}) {
-  return (
-    <div
-      role="status"
-      className="dependency-failure"
-      data-kind={view.kind}
-      data-role={failureRole(view.kind)}
-    >
-      <p>
-        {attempted && (
-          <span
-            className="dependency-failure-attempted"
-            title={attempted.task.title}
-          >
-            {attemptedLine(attempted.action, attempted.task.title)}{" "}
-          </span>
-        )}
-        <span>{view.message}</span>
-      </p>
-      {view.advice && <p>{view.advice}</p>}
-      {view.witnesses.length > 0 && (
-        <ol className="dependency-witness" data-loop={view.loop}>
-          {view.witnesses.map(({ id, title, status }, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: a loop names the same Task twice, once as its start and once as its end
-            <li key={`${id}:${index}`} title={title}>
-              {view.loop && index > 0 && <span aria-hidden="true">→ </span>}
-              {title}
-              {status && ` · ${status === "cancelled" ? "Cancelled" : status}`}
-            </li>
-          ))}
-        </ol>
-      )}
-      {view.kind === "conflict" ? (
-        <Button
-          type="button"
-          data-testid="dependency-reload"
-          onClick={onReload}
-        >
-          Reload
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          className="dependency-failure-dismiss"
-          aria-label="Dismiss"
-          onClick={onDismiss}
-        >
-          <Icon name="close" />
-        </Button>
-      )}
-    </div>
   );
 }

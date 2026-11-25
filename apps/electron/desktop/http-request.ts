@@ -66,11 +66,15 @@ export function decodeRequest(value: unknown, endpoint: DesktopEndpoint) {
     value.path.length > 32 * 1024 ||
     !/^[!-~]+$/u.test(value.path) ||
     !("body" in value) ||
-    !("headers" in value)
+    !("headers" in value) ||
+    ("inline" in value &&
+      value.inline !== undefined &&
+      typeof value.inline !== "boolean")
   )
     return undefined;
 
   const { method, path, body } = value;
+  const inline = "inline" in value && value.inline === true;
   let bytes: ArrayBuffer | null = null;
   if (body !== null) {
     if (
@@ -94,7 +98,7 @@ export function decodeRequest(value: unknown, endpoint: DesktopEndpoint) {
       !headers
     )
       return undefined;
-    return { ...exchange, method, url, body: bytes, headers };
+    return { ...exchange, method, url, body: bytes, headers, inline };
   } catch {
     return undefined;
   }

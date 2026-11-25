@@ -12,6 +12,7 @@ import {
   type ReactNode,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useReducer,
   useRef,
   useState,
@@ -233,10 +234,21 @@ export function SeriesDialogBody({
   const attachConflict =
     conflict?.action === "attach" || (!stored && conflict?.action === "save");
   const detachConflict = conflict?.action === "detach";
-  const rhythm = rhythmOf(
-    recurrence as unknown as Parameters<typeof rhythmOf>[0],
-    draft.rule,
-    today,
+  const recRrule = recurrence?.rrule;
+  const recDtstart = recurrence?.dtstart;
+  const recExdate = recurrence?.exdate;
+  const rhythm = useMemo(
+    () =>
+      rhythmOf(
+        (recRrule !== undefined &&
+        recDtstart !== undefined &&
+        recExdate !== undefined
+          ? { rrule: recRrule, dtstart: recDtstart, exdate: recExdate }
+          : null) as unknown as Parameters<typeof rhythmOf>[0],
+        draft.rule,
+        today,
+      ),
+    [recRrule, recDtstart, recExdate, draft.rule, today],
   );
   const rule = custom ? (stored?.recurrence.rrule ?? "") : ruleText(draft.rule);
   // The rule the dialog opened on is the one the draft started from; the stored rule is the latest.

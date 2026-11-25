@@ -516,3 +516,152 @@ it("transfers initial observation ownership cleanly so workspace unmount never d
   expect(unclaimedSpy.end).toHaveBeenCalledTimes(1);
   expect(unclaimedSpy.end).toHaveBeenCalledWith("superseded");
 });
+
+it("adopts a matching PrefetchedGraphFetch without calling readTaskGraph twice and aborts mismatched or offline prefetches", async () => {
+  const { profiler, events } = testProfiler();
+  const refs = makeRefs(true);
+  const httpReport = graphOf(diamond.tasks, diamond.waits, "top").report;
+  const prefetchLife = new AbortController();
+  const prefetchObs = startGraphInteraction(profiler, "show");
+  const readTaskGraph = vi.fn();
+  let load: GraphLoadState = { kind: "idle", root: id("top") };
+
+  await loadGraphReport({
+    session: { readTaskGraph },
+    refs,
+    targetRoot: id("top"),
+    prefetched: {
+      profileId: snapshot.profile_id,
+      root: id("top"),
+      tasksRef: snapshot.tasks,
+      dependenciesRef: snapshot.dependencies,
+      life: prefetchLife,
+      promise: Promise.resolve({ kind: "ok", report: httpReport }),
+      observation: prefetchObs,
+    },
+    setLoad: (next) => {
+      load = next;
+    },
+    queueReceipt: (interaction, outcome = "completed") => {
+      if (interaction)
+        refs.pendingReceipts.current.push({ interaction, outcome });
+    },
+  });
+
+  expect(readTaskGraph).not.toHaveBeenCalled();
+  expect(prefetchLife.signal.aborted).toBe(false);
+  expect(load).toMatchObject({ kind: "ready", report: httpReport });
+  flushGraphReceipts(
+    { getBoundingClientRect: () => ({}) as DOMRect } as HTMLElement,
+    refs.pendingReceipts.current,
+  );
+  expect(
+    events.some(
+      (e) =>
+        e.name === "ui.result.committed" &&
+        e.category.subtype === "showDependencyDiagram" &&
+        e.outcome === "completed",
+    ),
+  ).toBe(true);
+
+  // Mismatched root aborts and supersedes the prefetch, then starts a fresh readTaskGraph for targetRoot.
+  const mismatchLife = new AbortController();
+  const mismatchSpy = {
+    resultCommitted: vi.fn(),
+    end: vi.fn(),
+    request: vi.fn(() => ({})),
+  };
+  const fallbackRead = vi.fn(async () => ({ kind: "aborted" as const }));
+  await loadGraphReport({
+    session: { readTaskGraph: fallbackRead },
+    refs: makeRefs(true),
+    targetRoot: id("left"),
+    prefetched: {
+      profileId: snapshot.profile_id,
+      root: id("top"),
+      tasksRef: snapshot.tasks,
+      dependenciesRef: snapshot.dependencies,
+      life: mismatchLife,
+      promise: Promise.resolve({ kind: "aborted" as const }),
+      observation: mismatchSpy as unknown as ShellInteraction,
+    },
+    setLoad: vi.fn(),
+    queueReceipt: vi.fn(),
+  });
+  expect(mismatchLife.signal.aborted).toBe(true);
+  expect(mismatchSpy.end).toHaveBeenCalledWith("superseded");
+  expect(fallbackRead).toHaveBeenCalledTimes(1);
+
+  // Offline mode aborts even a matching prefetch without calling session.readTaskGraph.
+  const offlineLife = new AbortController();
+  const offlineRefs = makeRefs(false);
+  const offlineSpy = {
+    resultCommitted: vi.fn(),
+    end: vi.fn(),
+    result: vi.fn(),
+    request: vi.fn(() => ({})),
+  };
+  await loadGraphReport({
+    session: { readTaskGraph: vi.fn() },
+    refs: offlineRefs,
+    targetRoot: id("top"),
+    prefetched: {
+      profileId: snapshot.profile_id,
+      root: id("top"),
+      tasksRef: snapshot.tasks,
+      dependenciesRef: snapshot.dependencies,
+      life: offlineLife,
+      promise: Promise.resolve({ kind: "ok", report: httpReport }),
+      observation: offlineSpy as unknown as ShellInteraction,
+    },
+    setLoad: vi.fn(),
+    queueReceipt: (i, o = "completed") => {
+      if (i)
+        offlineRefs.pendingReceipts.current.push({
+          interaction: i,
+          outcome: o,
+        });
+    },
+  });
+  expect(offlineLife.signal.aborted).toBe(true);
+  expect(offlineRefs.pendingReceipts.current).toHaveLength(1);
+});
+
+it("renders GraphStage directly in ready state from takeResolvedOpen without re-fetching tasks.graph", () => {
+  const { profiler } = testProfiler();
+  const httpReport = graphOf(diamond.tasks, diamond.waits, "top").report;
+  const readTaskGraph = vi.fn(async () => ({ kind: "aborted" as const }));
+  const obs = startGraphInteraction(profiler, "show");
+  const takeResolvedOpen = vi.fn(() => ({
+    load: {
+      kind: "ready" as const,
+      root: id("top"),
+      report: httpReport,
+      tasksRef: snapshot.tasks,
+      dependenciesRef: snapshot.dependencies,
+    },
+    observation: obs,
+    outcome: "completed" as const,
+  }));
+
+  const html = renderToStaticMarkup(
+    <GraphStage
+      session={{ ...stubSession, readTaskGraph }}
+      snapshot={snapshot}
+      root={id("top")}
+      compact={false}
+      online
+      canWrite={true}
+      close={() => undefined}
+      openTask={() => undefined}
+      copyText={async () => undefined}
+      takeResolvedOpen={takeResolvedOpen}
+    />,
+  );
+
+  expect(takeResolvedOpen).toHaveBeenCalledTimes(1);
+  expect(readTaskGraph).not.toHaveBeenCalled();
+  expect(html).toContain('data-testid="dependency-graph"');
+  expect(html).not.toContain("Loading graph");
+  obs?.end("superseded");
+});

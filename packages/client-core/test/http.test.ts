@@ -8,6 +8,7 @@ import {
   history,
 } from "../../contract/test/fixture/data.ts";
 import {
+  attachResponseBytes,
   createClient,
   type HttpHost,
   HttpRefusal,
@@ -712,4 +713,119 @@ it("sends PATCH /recurrence payloads for attach and detach and surfaces TaskConf
       }),
     ),
   ).rejects.toBeInstanceOf(HttpRefusal);
+});
+
+it("handles concurrent requests on an active scope and decodes empty or malformed BufferedHttpClientResponse bodies", async () => {
+  const seenAuth: string[] = [];
+  const client = createClient({
+    baseUrl: origin,
+    http: async (request) => {
+      seenAuth.push(request.headers.get("authorization") ?? "");
+      if (request.url.endsWith("/health")) {
+        await new Promise((r) => setTimeout(r, 10));
+        return json(health);
+      }
+      return json({ ...edited, title: "Concurrent" });
+    },
+  });
+  const scope = client.setScope({ credential: "first", profile: work });
+  const healthPromise = scope.request((api) => api.system.health());
+  const showPromise = scope.request((api, profile) =>
+    api.tasks.show({ params: { profile, task } }),
+  );
+
+  const [healthRes, showRes] = await Promise.all([healthPromise, showPromise]);
+  expect(healthRes).toEqual(health);
+  expect(showRes.title).toBe("Concurrent");
+  expect(seenAuth).toEqual(["Bearer first", "Bearer first"]);
+
+  const nextScope = client.setScope({ credential: "second", profile: home });
+  const nextShow = await nextScope.request((api, profile) =>
+    api.tasks.show({ params: { profile, task } }),
+  );
+  expect(nextShow.title).toBe("Concurrent");
+  expect(seenAuth).toEqual(["Bearer first", "Bearer first", "Bearer second"]);
+
+  // Empty 200 body & invalid JSON trigger invalid_response synchronously inside BufferedHttpClientResponse.
+  const emptyClient = createClient({
+    baseUrl: origin,
+    http: async () =>
+      new Response("", {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json",
+          "X-Todo-Contract-Major": "1",
+        },
+      }),
+  }).setScope({ credential: "first", profile: work });
+  await expect(
+    emptyClient.request((api) => api.system.health()),
+  ).rejects.toMatchObject({ code: "invalid_response" });
+
+  const brokenJsonClient = createClient({
+    baseUrl: origin,
+    http: async () =>
+      new Response("{not-json", {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json",
+          "X-Todo-Contract-Major": "1",
+        },
+      }),
+  }).setScope({ credential: "first", profile: work });
+  await expect(
+    brokenJsonClient.request((api) => api.system.health()),
+  ).rejects.toMatchObject({ code: "invalid_response" });
+});
+
+it("decodes attached response bytes without reading the Response stream and still emits body_completion", async () => {
+  const trace = {
+    trace_id: DiagnosticTraceId.make("2c88d238-da38-4596-94b0-9dea24f68efc"),
+    request_id: DiagnosticRequestId.make(
+      "080fdd26-9bd1-4b60-88a8-a23f190cd070",
+    ),
+  };
+  let touchedStream = false;
+  const stages: string[] = [];
+  const client = createClient({
+    baseUrl: origin,
+    observe(sample) {
+      stages.push(`${sample.stage}:${sample.outcome}`);
+    },
+    http: async () => {
+      const stream = new ReadableStream(
+        {
+          pull() {
+            touchedStream = true;
+          },
+        },
+        { highWaterMark: 0 },
+      );
+      const response = new Response(stream, {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json",
+          "X-Todo-Contract-Major": "1",
+        },
+      });
+      attachResponseBytes(
+        response,
+        new TextEncoder().encode(JSON.stringify(edited)),
+      );
+      return response;
+    },
+  });
+  const scope = client.setScope({ credential: "fixture", profile: work });
+  await expect(
+    scope.request(
+      (api, profile) => api.tasks.show({ params: { profile, task } }),
+      { trace },
+    ),
+  ).resolves.toEqual(edited);
+  expect(touchedStream).toBe(false);
+  expect(stages).toEqual([
+    "response_handoff:completed",
+    "body_completion:completed",
+    "decode:completed",
+  ]);
 });

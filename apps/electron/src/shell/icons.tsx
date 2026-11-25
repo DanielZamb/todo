@@ -59,11 +59,13 @@ const paths = {
   play: "M6 3 20 12 6 21 6 3Z",
   hidden:
     "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
+  more: "M7.55 12a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 0 1 3.1 0Zm6 0a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 0 1 3.1 0Zm6 0a1.55 1.55 0 1 1-3.1 0 1.55 1.55 0 0 1 3.1 0Z",
 } as const;
 
-export type IconName = keyof typeof paths | "more";
+export type IconName = keyof typeof paths;
 
-export function Icon({ name }: { name: IconName }) {
+/** Build a static `<svg>` element for hoisting in dense list rows without extra component fibers. */
+export function iconElement(name: IconName) {
   return (
     <svg
       aria-hidden="true"
@@ -76,20 +78,15 @@ export function Icon({ name }: { name: IconName }) {
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      {name === "more" ? (
-        [6, 12, 18].map((cx) => (
-          <circle
-            key={cx}
-            cx={cx}
-            cy="12"
-            r="1.55"
-            fill="currentColor"
-            stroke="none"
-          />
-        ))
-      ) : (
-        <path d={paths[name]} />
-      )}
+      <path
+        d={paths[name]}
+        fill={name === "more" ? "currentColor" : undefined}
+        stroke={name === "more" ? "none" : undefined}
+      />
     </svg>
   );
+}
+
+export function Icon({ name }: { name: IconName }) {
+  return iconElement(name);
 }

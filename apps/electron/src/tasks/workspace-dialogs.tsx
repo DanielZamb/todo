@@ -6,7 +6,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
-import { type RefObject, useRef } from "react";
+import { type RefObject, useMemo, useRef } from "react";
 import { type DesktopBridge, wideWindowWidth } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import {
@@ -431,7 +431,18 @@ export function WorkspaceQuickAdd({
   readonly onClose: () => void;
   readonly onSelectLocalTask: (taskId: Task["id"], event?: Event) => void;
 }) {
-  const candidates = sortedQuickAddCandidates(snapshot, open);
+  const candidates = useMemo(
+    () => sortedQuickAddCandidates(snapshot, open),
+    [snapshot, open],
+  );
+  const tags = useMemo(
+    () => snapshot.catalog.tags.map((tag) => tag.name),
+    [snapshot.catalog.tags],
+  );
+  const projects = useMemo(
+    () => snapshot.catalog.projects.map((project) => project.name),
+    [snapshot.catalog.projects],
+  );
 
   return (
     <AddTask
@@ -450,8 +461,8 @@ export function WorkspaceQuickAdd({
       profiler={profiler}
       canWrite={canWrite}
       dismiss={onClose}
-      tags={snapshot.catalog.tags.map((tag) => tag.name)}
-      projects={snapshot.catalog.projects.map((project) => project.name)}
+      tags={tags}
+      projects={projects}
       dependencyCandidates={candidates}
     />
   );

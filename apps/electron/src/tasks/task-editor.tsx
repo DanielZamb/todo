@@ -1,9 +1,5 @@
-import type { ProfileSnapshot } from "@todo/client-core";
-import { Button } from "@ui-sdk/react/button";
-import { useShortcut } from "@ui-sdk/react/shortcuts";
 import {
   type FormEvent,
-  type ReactNode,
   useEffect,
   useLayoutEffect,
   useReducer,
@@ -11,76 +7,38 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { createPortal } from "react-dom";
-import { type DesktopBridge, wideWindowWidth } from "../../desktop/bridge.ts";
-import type { DesktopSession } from "../App.tsx";
+import { wideWindowWidth } from "../../desktop/bridge.ts";
 import { recordDisabledWriteIntent } from "../session/recovery-interactions.ts";
-import { Icon } from "../shell/icons.tsx";
-import type { ShellProfiler } from "../shell/interaction.ts";
 import { TaskIdRecord, useCopyTaskId } from "../shell/task-id.tsx";
-import {
-  editTask,
-  editTaskDates,
-  type Task,
-  type TaskDraft,
-  type Transition,
-  transitionTask,
-} from "./commands.ts";
+import type { Transition } from "./commands.ts";
 import {
   conflictLatest,
   conflictPanelShown,
-  resolutionCall,
   saveGate,
-  savePlan,
   standingConflict,
 } from "./conflict-guard.ts";
-import {
-  conflictInteraction,
-  useConflictResolutionPane,
-} from "./conflict-interactions.ts";
-import { type MergeValues, valuesOf } from "./conflict-merge.ts";
-import { ConflictResolution } from "./conflict-resolution.tsx";
-import { type Resolution, resolvedShown } from "./conflict-view-model.ts";
-import type { DependencyEditing } from "./dependency-dialog.tsx";
-import {
-  type DependencyLists,
-  type RelationRow,
-  relationCount,
-} from "./dependency-lists.ts";
+import { useConflictResolutionPane } from "./conflict-interactions.ts";
+import type { Resolution } from "./conflict-view-model.ts";
+import { relationCount } from "./dependency-lists.ts";
 import { useDependencyOpenReceipt } from "./dependency-search.ts";
 import { DependencySummary } from "./dependency-summary.tsx";
-import type { OpenGraphWithDraft } from "./graph-opening.ts";
 import {
   dependencyCandidates,
   editorProjectName,
-  editorRecurrenceMenu,
-  editorSeriesConflict,
-  seriesController,
 } from "./series-controller.ts";
-import {
-  type SeriesDialogMode,
-  seriesAction,
-  seriesAlert,
-} from "./series-dialog-state.ts";
-import { ResolvedNotice, TaskConflict } from "./task-conflict.tsx";
+import { type SeriesDialogMode, seriesAction } from "./series-dialog-state.ts";
+import type { InitialDependencyCandidate } from "./series-extra-controls.tsx";
+import { TaskConflict } from "./task-conflict.tsx";
 import {
   type DetailTab,
-  type HistoryTab,
   TaskDetailTabs,
   tabForView,
-  tabSwitch,
 } from "./task-detail-tabs.tsx";
 import { TaskDetails } from "./task-details.tsx";
 import { CompactNav, CompactOverview } from "./task-editor-compact.tsx";
-import { hasDirtyDates } from "./task-editor-dates-state.ts";
 import { TaskExtraMetadata } from "./task-editor-extra-meta.tsx";
+import { extendedEditInteraction } from "./task-editor-field-interactions.ts";
 import {
-  editCategoryForKey,
-  extendedEditInteraction,
-  saveDatesInteraction,
-} from "./task-editor-field-interactions.ts";
-import {
-  opensHistoryView,
   sectionFields,
   sectionHeading,
   writableFields,
@@ -90,64 +48,38 @@ import {
   WriteAlerts,
   writeErrorText,
 } from "./task-editor-footer.tsx";
-import {
-  drillInteraction,
-  primaryTransitionFor,
-  tabInteraction,
-  transitionInteraction,
-} from "./task-editor-interactions.ts";
+import { TaskEditorHeader } from "./task-editor-header.tsx";
 import { EditorContext, focusField, LeadFields } from "./task-editor-lead.tsx";
 import {
-  TaskEditorMenu,
-  type TaskLifecycleTriggers,
-} from "./task-editor-menu.tsx";
+  buildDependencyEditing,
+  TaskEditorConflictPortal,
+  type TaskEditorHost,
+  type TaskEditorProps,
+} from "./task-editor-sections.tsx";
 import {
-  type CloseTrigger,
   type CompactField,
-  closeRequest,
   drillReturnField,
-  type EditorAction,
   type EditorDraft,
   editorDirty,
   editorReducer,
   editorView,
-  escapeAction,
   fieldPart,
-  focusWithin,
   footerState,
-  hasNonDateFieldChanges,
   initialEditorState,
   taskActionsState,
 } from "./task-editor-state.ts";
 import { copyFeedbackPlacement } from "./task-row-actions.tsx";
-import { timeLabel } from "./task-time.ts";
+import { localToday } from "./task-time.ts";
 import { taskInteraction, useTaskWrite } from "./task-write.ts";
+import { useTaskEditorActions } from "./use-task-editor-actions.ts";
 import "./task-editor.css";
 
-export type TaskEditorHost = {
-  session: DesktopSession;
-  bridge: DesktopBridge;
-  profiler?: ShellProfiler;
-  canWrite: boolean;
-  pending: boolean;
-  dismiss: (event: Event | undefined) => void;
-  // Create Series makes a new Task and the editor opens it, as candidates 15
-  // and 16 do; the Task being left keeps its draft parked.
-  openCreated: (
-    created: Task["id"],
-    draft: EditorDraft | undefined,
-    announcement: string,
-  ) => void;
-  // The Conflict resolution view replaces the list and the detail panel (DESIGN.md): the editor renders
-  // it into this element, beside the History view, and says when it is open so the shell can step aside.
-  conflictHost: HTMLElement | null;
-  onConflictView: (open: boolean) => void;
-};
 export { WriteFeedback } from "./task-editor-footer.tsx";
-export type { EditorDraft };
+export type { EditorDraft, TaskEditorHost };
 
 const formId = "task-editor-form";
 const compactQuery = `(width < ${wideWindowWidth}px)`;
+const noDependencyCandidates: readonly InitialDependencyCandidate[] = [];
 
 const compactNow = () => matchMedia(compactQuery).matches;
 
@@ -180,33 +112,7 @@ export function TaskEditor({
   initialDraft,
   back,
   onDirtyDraftChange,
-}: TaskEditorHost & {
-  task: Task;
-  // A Dependency row opens the Task it names; the Task being left keeps its draft parked, as with Create Series.
-  openNeighbour: (
-    row: RelationRow,
-    draft: EditorDraft | undefined,
-    event: Event,
-  ) => void;
-  openGraph?: OpenGraphWithDraft<EditorDraft | undefined>;
-  // The Task's direct Dependencies, read from the snapshot, and what the History tab and the full view need.
-  relations: DependencyLists;
-  // The Profile as the list draws it: the Dependency dialog lists its Tasks and edges. Without it there is no dialog.
-  snapshot?: ProfileSnapshot;
-  lifecycle?: TaskLifecycleTriggers;
-  history: HistoryTab & {
-    watch: (event: Event | undefined) => void;
-    release: () => void;
-  };
-  seriesRule?: Parameters<typeof TaskDetails>[0]["seriesRule"];
-  catalog: Parameters<typeof TaskDetails>[0]["catalog"] & {
-    profile: { name: string };
-  };
-  connection: ReactNode;
-  initialDraft: EditorDraft | undefined;
-  back: (event: Event, draft: EditorDraft | undefined) => void;
-  onDirtyDraftChange?: (draft: EditorDraft | undefined) => void;
-}) {
+}: TaskEditorProps) {
   const [state, dispatch] = useReducer(
     editorReducer,
     initialDraft,
@@ -225,6 +131,7 @@ export function TaskEditor({
   const [menuOpen, setMenuOpen] = useState(false);
   const [seriesWriting, setSeriesWriting] = useState(false);
   const [seriesOpen, setSeriesOpen] = useState(false);
+  const [dependencyOpen, setDependencyOpen] = useState(false);
   // Counts the requests to open the Series dialog on its parked draft: the editor's Save, and Review conflict.
   const [seriesRequest, setSeriesRequest] = useState(0);
   const [detailTab, setDetailTab] = useState<DetailTab>("attachments");
@@ -265,35 +172,6 @@ export function TaskEditor({
     dispatch({ type: "focusReturned" });
   });
 
-  useShortcut(
-    "mod+s",
-    (event) => {
-      if (form.current?.reportValidity()) save(event);
-    },
-    {
-      allowInInput: true,
-      when: () => focusWithin(write.surface.current, document.activeElement),
-    },
-  );
-  useShortcut("mod+enter", (event) => submitQuickTransition(event), {
-    allowInInput: true,
-    when: () => focusWithin(write.surface.current, document.activeElement),
-  });
-  useShortcut(
-    "escape",
-    (event) => {
-      const action = escapeAction({ menuOpen, view });
-      if (action === "close-menu") setMenuOpen(false);
-      else if (action === "leave-field") leaveField(event);
-      else close("escape", event);
-    },
-    {
-      allowInInput: true,
-      when: () =>
-        !pending && focusWithin(write.surface.current, document.activeElement),
-    },
-  );
-
   const busy = pending || write.state.kind === "pending";
   const unknown =
     write.state.kind === "unknown" || write.state.kind === "stale_scope";
@@ -303,7 +181,7 @@ export function TaskEditor({
     task,
   );
   // The view keeps the last conflict while the write that answers it is in flight or did not settle.
-  const kept = useRef<Task | undefined>(undefined);
+  const kept = useRef<typeof task | undefined>(undefined);
   if (conflict) kept.current = conflict;
   const standing = standingConflict(conflict, kept.current, write.state.kind);
   if (!standing) kept.current = undefined;
@@ -317,10 +195,7 @@ export function TaskEditor({
   const values = fields?.values ?? task;
   const dirty = editorDirty(draft);
   const ruleOnly = Boolean(draft?.rule) && !fields;
-  const dialogOwnsConflict =
-    seriesWriting &&
-    (Boolean(draft?.rule) || seriesAction(seriesAttempt) === "skip");
-  const actions: readonly Transition[] =
+  const actionsList: readonly Transition[] =
     task.status === "done" || task.status === "cancelled"
       ? ["reopen"]
       : ["complete", "cancel"];
@@ -334,29 +209,37 @@ export function TaskEditor({
   // The Dependency dialog writes on this Task at the Version it drew, so it opens only on a Task with no unsaved change, no
   // standing Conflict and no write in flight: the Task the dialog starts from is the Task the person sees. `busy` goes to the dialog
   // apart from `canWrite`: its own write makes the Task busy, which holds its rows but does not make the Task read-only.
-  const dependencyEditing: DependencyEditing | undefined = snapshot && {
-    session,
+  const dependencyEditing = buildDependencyEditing({
     snapshot,
+    session,
     task,
-    canWrite: canWrite && !dirty && !conflict && !unknown,
+    canWrite,
+    dirty,
+    hasConflict: Boolean(conflict),
+    unknown,
     busy,
-    reason: !canWrite
-      ? "Dependencies are read-only while offline or writes are unavailable."
-      : busy
-        ? "A change is still being saved."
-        : "Save or discard your changes first.",
     profiler,
-    desktop: bridge.desktop,
-    fileChooser: bridge.fileChooser,
-    clipboard: bridge.clipboard,
-  };
+    bridge,
+    onDialogOpen: setDependencyOpen,
+  });
   const graphOpener =
     openGraph && snapshot
       ? (e: Event, el: HTMLElement) => openGraph(e, el, draft)
       : undefined;
   const feedback = copyFeedbackPlacement(copyId.message, menuOpen);
+  const modalOpen = seriesOpen || dependencyOpen;
+  const backgroundBusy = modalOpen ? false : busy;
+  const headerMenu = modalOpen
+    ? taskActionsState({
+        busy: false,
+        unknown,
+        conflict: Boolean(conflict),
+        canWrite,
+        dirty,
+      })
+    : menu;
   const footer = footerState({
-    busy,
+    busy: backgroundBusy,
     canWrite,
     dirty,
     version: task.version,
@@ -370,8 +253,37 @@ export function TaskEditor({
     attemptedTransition: retrying,
     ruleOnly,
   });
-  // A draft is never resent against a Task that moved on (conflict-guard.ts): while a conflict
-  // stands Save opens the Conflict resolution view.
+  const backgroundLocked = modalOpen
+    ? !canWrite || unknown || Boolean(retrying && conflict)
+    : locked;
+  const backgroundAttachments =
+    modalOpen && dependencyEditing
+      ? {
+          ...dependencyEditing,
+          busy: false,
+          ...(canWrite
+            ? { reason: "Save or discard your changes first." }
+            : {}),
+        }
+      : dependencyEditing;
+  const today = localToday();
+  const seriesCandidates =
+    seriesOpen && !seriesRule && seriesMode === "create"
+      ? dependencyCandidates(snapshot?.tasks.values(), task.id)
+      : noDependencyCandidates;
+  const projectName = editorProjectName(
+    task.project_id,
+    fields?.values.project_id,
+    fields?.values.project_name,
+    catalog.projects,
+  );
+  const baseTask = fields?.base ?? task;
+  const draftTask = { ...baseTask, ...values };
+  const writeError = writeErrorText(write.state);
+  const dialogOwnsConflict =
+    seriesWriting &&
+    (Boolean(draft?.rule) || seriesAction(seriesAttempt) === "skip");
+
   const conflictPane = useConflictResolutionPane({
     profiler,
     standing,
@@ -397,185 +309,69 @@ export function TaskEditor({
     dirtyDraftCallback.current?.(dirty ? draft : undefined);
     return () => dirtyDraftCallback.current?.(undefined);
   }, [dirty, draft]);
+
+  const editorActions = useTaskEditorActions({
+    task,
+    draft,
+    fields,
+    values,
+    dirty,
+    ruleOnly,
+    conflict,
+    standing,
+    newer,
+    compact,
+    locked,
+    busy,
+    unknown,
+    pending,
+    canWrite,
+    retrying,
+    attemptedTransition,
+    attemptedDetach,
+    seriesAttempt,
+    seriesWriting,
+    seriesMode,
+    seriesRequest,
+    seriesCandidates,
+    today,
+    hasSeriesRule: seriesRule !== undefined,
+    dialogOwnsConflict,
+    rule: draft?.rule,
+    menuOpen,
+    menu,
+    detailTab,
+    view,
+    form,
+    entering,
+    write,
+    conflictPane,
+    history,
+    catalog,
+    profiler,
+    dismiss,
+    back,
+    openCreated,
+    startDependencyOpen,
+    dispatch,
+    setMenuOpen,
+    setDetailTab,
+    setAttemptedTransition,
+    setAttemptedDetach,
+    setSeriesWriting,
+    setSeriesAttempt,
+    setSeriesMode,
+    setSeriesRequest,
+    setSeriesOpen,
+    setResolved,
+    currentFieldIsNull: state.field === null,
+  });
+
   const shownTab = tabForView(history.viewOpen, compact, detailTab);
   // biome-ignore lint/correctness/useExhaustiveDependencies: selectTab reads the tab it is leaving, which is shownTab's input
   useLayoutEffect(() => {
-    if (shownTab) selectTab(shownTab, undefined);
+    if (shownTab) editorActions.selectTab(shownTab, undefined);
   }, [shownTab]);
-
-  function commit(interaction: ReturnType<typeof taskInteraction>) {
-    if (interaction)
-      write.receipt.current = { interaction, outcome: "completed" };
-  }
-
-  function change<Key extends keyof TaskDraft>(
-    key: Key,
-    value: TaskDraft[Key],
-    event: Event | undefined,
-  ) {
-    setAttemptedTransition(undefined);
-    setAttemptedDetach(false);
-    commit(taskInteraction(profiler, editCategoryForKey(key), event));
-    dispatch({ type: "change", task, key, value } as EditorAction);
-  }
-
-  function close(trigger: CloseTrigger, event: Event) {
-    const request = closeRequest(trigger, draft, dirty);
-    if (request.via === "back") back(event, request.draft);
-    else dismiss(event);
-  }
-
-  function openField(field: CompactField, event: Event, trigger: HTMLElement) {
-    // History is not a view of the editor: its row opens the full History view and Back returns to this row.
-    if (opensHistoryView(field)) {
-      history.open(event, trigger);
-      return;
-    }
-    commit(taskInteraction(profiler, drillInteraction.open, event));
-    if (field === "dependencies") startDependencyOpen(event);
-    entering.current = field;
-    dispatch({ type: state.field === null ? "open" : "next", field });
-  }
-
-  function selectTab(next: DetailTab, event: Event | undefined) {
-    const change = tabSwitch(detailTab, next);
-    if (!change.changed) return;
-    commit(taskInteraction(profiler, tabInteraction, event));
-    if (next === "dependencies") startDependencyOpen(event);
-    if (change.release) history.release();
-    setDetailTab(next);
-    if (change.watch) history.watch(event);
-  }
-
-  function leaveField(event: Event) {
-    commit(taskInteraction(profiler, drillInteraction.back, event));
-    dispatch({ type: "back" });
-  }
-
-  function save(event: Event) {
-    const plan = savePlan({
-      canWrite,
-      busy,
-      unknown,
-      dirty,
-      conflict: Boolean(conflict),
-      attemptedTransition: retrying,
-      ruleOnly,
-    });
-    if (plan === "none") {
-      if (!canWrite)
-        recordDisabledWriteIntent(profiler, event, write.surface.current);
-      return;
-    }
-    if (plan === "series") {
-      setSeriesMode("create");
-      setSeriesRequest((count) => count + 1);
-      return;
-    }
-    if (plan === "review") {
-      if (!dialogOwnsConflict) setSeriesWriting(false);
-      conflictPane.reviewConflict(
-        document.activeElement as HTMLElement | null,
-        event,
-      );
-      return;
-    }
-    setSeriesWriting(false);
-    setAttemptedDetach(false);
-    if (plan === "edit" && fields) {
-      const datesOnly =
-        hasDirtyDates(fields) && !hasNonDateFieldChanges(fields);
-      const category = datesOnly
-        ? saveDatesInteraction
-        : ({ inventory_id: "I12", subtype: "save" } as const);
-      const call = datesOnly
-        ? editTaskDates(fields.base, fields.values, fields.base.version)
-        : editTask(fields.base, fields.values, fields.base.version);
-      write.submit(call, task.id, category, event, () =>
-        dispatch({ type: "savedFields" }),
-      );
-    }
-  }
-
-  function resolve(merged: MergeValues, event: Event, resolution: Resolution) {
-    if (!conflict) return;
-    write.submit(
-      resolutionCall(conflict, merged, attemptedTransition, attemptedDetach),
-      task.id,
-      retrying
-        ? { inventory_id: "I16", subtype: "retryAction" }
-        : conflictInteraction.saveResolution,
-      event,
-      () => {
-        if (attemptedTransition) setAttemptedTransition(undefined);
-        else if (attemptedDetach) {
-          setAttemptedDetach(false);
-          dispatch({ type: "saved" });
-        } else dispatch({ type: "savedFields" });
-        setResolved(resolution);
-        conflictPane.closeView();
-      },
-    );
-  }
-
-  function submitQuickTransition(event: Event) {
-    if (menu.transitionsDisabled) return;
-    const nextAction = primaryTransitionFor(task.status);
-    setSeriesWriting(false);
-    setAttemptedDetach(false);
-    setAttemptedTransition(nextAction);
-    write.submit(
-      transitionTask(task, nextAction),
-      task.id,
-      transitionInteraction,
-      event,
-      () => setAttemptedTransition(undefined),
-    );
-  }
-
-  function transition(action: Transition, event: Event) {
-    setSeriesWriting(false);
-    setAttemptedTransition(action);
-    write.submit(
-      transitionTask(task, action),
-      task.id,
-      { inventory_id: "I12", subtype: action },
-      event,
-      () => setAttemptedTransition(undefined),
-    );
-    setAttemptedDetach(false);
-  }
-
-  const recurrenceMenu = editorRecurrenceMenu({
-    task,
-    base: fields?.base ?? task,
-    values,
-    hasSeriesRule: seriesRule !== undefined,
-    disabled: menu.transitionsDisabled,
-    submit: write.submit,
-    onStartDetach: () => {
-      setAttemptedTransition(undefined);
-      setAttemptedDetach(true);
-      setSeriesWriting(false);
-    },
-    onDetached: () => {
-      setAttemptedDetach(false);
-      dispatch({ type: "saved" });
-    },
-    onStartAttach: () => {
-      setAttemptedDetach(false);
-      setSeriesMode("attach");
-      setSeriesRequest((count) => count + 1);
-    },
-  });
-
-  const projectName = editorProjectName(
-    task.project_id,
-    fields?.values.project_id,
-    fields?.values.project_name,
-    catalog.projects,
-  );
-  const today = new Date().toLocaleDateString("en-CA");
 
   // Where the conflict is said: first in the lead (above context and headline) in both Wide and Compact,
   // so bringing it into view never pushes the headline under the sticky panel header.
@@ -589,38 +385,6 @@ export function TaskEditor({
         }
       />
     ) : null;
-  const draftTask = { ...(fields?.base ?? task), ...values };
-  const writeError = writeErrorText(write.state);
-  const resolution =
-    conflictPane.viewOpen && standing && conflictHost
-      ? createPortal(
-          <ConflictResolution
-            mode={retrying ? "retry" : "edit"}
-            host="pane"
-            compact={compact}
-            baseVersion={(fields?.base ?? task).version}
-            latestVersion={standing.version}
-            newer={newer}
-            draft={valuesOf(draftTask)}
-            base={valuesOf(fields?.base ?? task)}
-            latest={valuesOf(standing)}
-            context={{
-              projects: catalog.projects,
-              tags: catalog.tags,
-              time: (value) => timeLabel(value),
-              rule: (value) => value.rrule,
-            }}
-            pending={busy}
-            readOnly={!canWrite}
-            error={writeError}
-            headingRef={conflictPane.viewHeading}
-            onBack={conflictPane.cancelView}
-            onSave={resolve}
-            profiler={profiler}
-          />,
-          conflictHost,
-        )
-      : null;
 
   return (
     <>
@@ -631,58 +395,30 @@ export function TaskEditor({
         data-view={view.kind}
         tabIndex={-1}
       >
-        <header
-          className="task-editor-heading"
-          data-section={sectionView ?? undefined}
-        >
-          <Button
-            className="shell-control"
-            aria-label={heading?.backLabel ?? "Back to tasks"}
-            disabled={busy || unknown}
-            onClick={(event) =>
-              sectionView
-                ? leaveField(event.nativeEvent)
-                : close("back", event.nativeEvent)
-            }
-          >
-            <Icon name={compact ? "back" : "close"} />
-            {heading && (
-              <span className="task-editor-back-title">
-                {heading.backTitle}
-              </span>
-            )}
-          </Button>
-          <h2 id="task-editor-title" className="sr-only">
-            Edit task
-          </h2>
-          {heading && (
-            <p className="task-editor-section-name">{heading.name}</p>
-          )}
-          <p className="task-version">
-            <span className="sr-only">{task.status} · </span>Version{" "}
-            {task.version}
-          </p>
-          <TaskEditorMenu
-            task={task}
-            compact={compact}
-            open={menuOpen}
-            onOpenChange={setMenuOpen}
-            menu={menu}
-            actions={actions}
-            onTransition={transition}
-            recurrence={recurrenceMenu}
-            copyFeedback={feedback.menu}
-            onCopyId={(event) => {
-              void copyId.copy(event);
-            }}
-            onDiscard={(event) => close("discard", event)}
-            lifecycle={lifecycle}
-          />
-        </header>
-        <ResolvedNotice
-          version={task.version}
-          kind={resolvedShown(resolved, dirty) ? resolved : undefined}
-          onDismiss={() => setResolved(undefined)}
+        <TaskEditorHeader
+          task={task}
+          compact={compact}
+          busy={backgroundBusy}
+          unknown={unknown}
+          heading={heading}
+          sectionView={sectionView}
+          menuOpen={menuOpen}
+          onMenuOpenChange={setMenuOpen}
+          menu={headerMenu}
+          actions={actionsList}
+          onTransition={editorActions.transition}
+          recurrenceMenu={editorActions.recurrenceMenu}
+          copyFeedback={feedback.menu}
+          onCopyId={(event) => {
+            void copyId.copy(event);
+          }}
+          onDiscard={(event) => editorActions.close("discard", event)}
+          onLeaveField={editorActions.leaveField}
+          onCloseBack={(event) => editorActions.close("back", event)}
+          lifecycle={lifecycle}
+          resolved={resolved}
+          dirty={dirty}
+          onDismissResolved={() => setResolved(undefined)}
         />
         <div className="task-editor-body" ref={body}>
           <form
@@ -690,9 +426,9 @@ export function TaskEditor({
             ref={form}
             onSubmit={(event: FormEvent<HTMLFormElement>) => {
               event.preventDefault();
-              save(event.nativeEvent);
+              editorActions.save(event.nativeEvent);
             }}
-            aria-busy={busy}
+            aria-busy={backgroundBusy}
           >
             <div className="task-editor-lead">
               {conflictPanel}
@@ -707,73 +443,35 @@ export function TaskEditor({
                   values={values}
                   catalog={catalog}
                   relations={relationCount(relations)}
-                  onOpen={openField}
+                  onOpen={editorActions.openField}
                 />
               )}
               {view.kind === "field" && !sectionView && (
                 <CompactNav
                   task={task}
                   field={view.field}
-                  onField={openField}
-                  onBack={leaveField}
+                  onField={editorActions.openField}
+                  onBack={editorActions.leaveField}
                 />
               )}
               <LeadFields
                 values={values}
-                locked={locked}
+                locked={backgroundLocked}
                 active={activeField}
-                onChange={change}
+                onChange={editorActions.change}
               />
             </div>
             <TaskDetails
               task={task}
               values={values}
               seriesRule={seriesRule}
-              series={{
-                ...seriesController({
-                  task,
-                  draft: fields,
-                  rule: draft?.rule,
-                  values,
-                  conflict: editorSeriesConflict(
-                    standing,
-                    fields?.base ?? task,
-                    values,
-                    newer,
-                    seriesAction(seriesAttempt),
-                  ),
-                  compact,
-                  names: { projects: catalog.projects, tags: catalog.tags },
-                  candidates: dependencyCandidates(
-                    snapshot?.tasks.values(),
-                    task.id,
-                  ),
-                  today,
-                  dialog: setSeriesOpen,
-                  park: (rule) => dispatch({ type: "park", rule }),
-                  request: seriesRequest,
-                  resolved: setResolved,
-                  locked,
-                  busy,
-                  alert: seriesWriting ? seriesAlert(write.state) : undefined,
-                  submit: (call, id, category, event, complete) => {
-                    setSeriesWriting(true);
-                    setSeriesAttempt(category.subtype);
-                    write.submit(call, id, category, event, complete);
-                  },
-                  saved: () => dispatch({ type: "saved" }),
-                  openCreated: (created) =>
-                    openCreated(created, draft, "Series created"),
-                }),
-                requestedMode: seriesMode,
-                onTriggerOpen: () => setSeriesMode("create"),
-              }}
+              series={editorActions.series}
               catalog={catalog}
               profiler={profiler}
-              onEdit={change}
-              locked={locked}
+              onEdit={editorActions.change}
+              locked={backgroundLocked}
               onDateChooser={(event) =>
-                commit(
+                editorActions.commit(
                   taskInteraction(
                     profiler,
                     extendedEditInteraction.dateChooser,
@@ -784,7 +482,7 @@ export function TaskEditor({
               today={today}
               activeField={activeField}
               omit={compact ? [] : ["Attachments"]}
-              attachments={dependencyEditing}
+              attachments={backgroundAttachments}
             />
             {view.kind === "field" &&
               !writableFields.has(view.field) &&
@@ -804,7 +502,7 @@ export function TaskEditor({
               task={task}
               catalog={catalog}
               tab={detailTab}
-              onTab={selectTab}
+              onTab={editorActions.selectTab}
               relations={relations}
               history={history}
               openNeighbour={(row, _trigger, event) =>
@@ -814,6 +512,7 @@ export function TaskEditor({
               copyText={bridge.clipboard?.copyTaskId ?? bridge.copyText}
               profiler={profiler}
               dependencyEditing={dependencyEditing}
+              attachmentsEditing={backgroundAttachments}
             />
           )}
           {compact && activeField === "dependencies" && (
@@ -834,9 +533,9 @@ export function TaskEditor({
             <TaskExtraMetadata
               task={task}
               values={values}
-              locked={locked}
+              locked={backgroundLocked}
               profiler={profiler}
-              onEdit={change}
+              onEdit={editorActions.change}
             />
           )}
           <div className="task-editor-record">
@@ -854,7 +553,7 @@ export function TaskEditor({
           state={footer}
           form={formId}
           canSave={gate.canSave}
-          unavailable={!canWrite || busy || unknown}
+          unavailable={!canWrite || backgroundBusy || unknown}
           held={Boolean(conflict)}
           reasonId={
             conflictPanelShown(conflict, seriesOpen)
@@ -863,14 +562,30 @@ export function TaskEditor({
           }
           label="Save changes"
           onSave={(event) => {
-            if (form.current?.reportValidity()) save(event);
+            if (form.current?.reportValidity()) editorActions.save(event);
           }}
           onDisabledIntent={(event) =>
             recordDisabledWriteIntent(profiler, event, write.surface.current)
           }
         />
       </section>
-      {resolution}
+      <TaskEditorConflictPortal
+        open={conflictPane.viewOpen}
+        standing={standing}
+        conflictHost={conflictHost}
+        retrying={retrying}
+        compact={compact}
+        baseTask={baseTask}
+        draftTask={draftTask}
+        newer={newer}
+        catalog={catalog}
+        busy={busy}
+        canWrite={canWrite}
+        writeError={writeError}
+        conflictPane={conflictPane}
+        onResolve={editorActions.resolve}
+        profiler={profiler}
+      />
     </>
   );
 }

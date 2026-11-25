@@ -188,9 +188,7 @@ export function createIntents({
               const signal = options.signal
                 ? AbortSignal.any([transmission.signal, options.signal])
                 : transmission.signal;
-              intent.sent = Promise.resolve().then(() =>
-                send(scope, intent, call, { ...options, signal }),
-              );
+              intent.sent = send(scope, intent, call, { ...options, signal });
               publish();
             });
             if (!admitted) finish(stale);

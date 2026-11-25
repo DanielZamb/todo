@@ -27,6 +27,7 @@ import {
   type TaskTime,
   timeInputValue,
 } from "./task-editor-dates-state.ts";
+import { localToday } from "./task-time.ts";
 import { TaskTimeValue } from "./task-time-value.tsx";
 import "./task-date-picker.css";
 
@@ -82,7 +83,7 @@ export function TaskDatePicker({
     setError(undefined);
   }
 
-  const effectiveToday = today ?? new Date().toLocaleDateString("en-CA");
+  const effectiveToday = today ?? localToday();
   const dateStr = dateInputValue(value);
   const hasTime = allowTime && value?.kind === "instant";
   const timeStr = timeInputValue(value);
@@ -406,7 +407,7 @@ export function CalendarDatePopover({
       mode="single"
       value={null}
       disabled={disabled}
-      today={today ?? new Date().toLocaleDateString("en-CA")}
+      today={today ?? localToday()}
       closeOnSelect
       weekdayFormat="short"
       open={open}

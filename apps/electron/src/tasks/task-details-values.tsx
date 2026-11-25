@@ -4,6 +4,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
+import { memo } from "react";
 import { HiddenValue } from "../shell/hidden-value.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import {
@@ -215,21 +216,7 @@ function AttachmentsValue({
   );
 }
 
-export function TaskDetailsValue({
-  field,
-  task,
-  values = task,
-  catalog,
-  profiler,
-  onEdit,
-  locked = true,
-  onDateChooser,
-  today,
-  seriesRule,
-  series,
-  attachments,
-  returnRecurrenceFocus,
-}: {
+type TaskDetailsValueProps = {
   field: TaskDisplayField;
   task: Task;
   values?: TaskDraft;
@@ -243,7 +230,61 @@ export function TaskDetailsValue({
   series?: SeriesController;
   attachments?: AttachmentEditing;
   returnRecurrenceFocus: () => HTMLElement | null;
-}) {
+};
+
+/** Compares editing props by the fields that affect rendered background controls. */
+export function sameEditing(
+  prev: AttachmentEditing | undefined,
+  next: AttachmentEditing | undefined,
+): boolean {
+  if (prev === next) return true;
+  if (!prev || !next) return false;
+  return (
+    prev.snapshot === next.snapshot &&
+    prev.task === next.task &&
+    prev.canWrite === next.canWrite &&
+    prev.busy === next.busy &&
+    prev.reason === next.reason
+  );
+}
+
+function sameDetailsValueProps(
+  prev: TaskDetailsValueProps,
+  next: TaskDetailsValueProps,
+): boolean {
+  if (
+    prev.field !== next.field ||
+    prev.field.kind === "occurrence" ||
+    prev.task !== next.task ||
+    prev.values !== next.values ||
+    prev.catalog !== next.catalog ||
+    prev.locked !== next.locked ||
+    prev.today !== next.today ||
+    prev.profiler !== next.profiler
+  ) {
+    return false;
+  }
+  if (prev.field.kind === "attachments") {
+    return sameEditing(prev.attachments, next.attachments);
+  }
+  return true;
+}
+
+export const TaskDetailsValue = memo(function TaskDetailsValue({
+  field,
+  task,
+  values = task,
+  catalog,
+  profiler,
+  onEdit,
+  locked = true,
+  onDateChooser,
+  today,
+  seriesRule,
+  series,
+  attachments,
+  returnRecurrenceFocus,
+}: TaskDetailsValueProps) {
   switch (field.kind) {
     case "text":
       if (onEdit && field.key === "external_id") {
@@ -390,4 +431,4 @@ export function TaskDetailsValue({
         />
       );
   }
-}
+}, sameDetailsValueProps);

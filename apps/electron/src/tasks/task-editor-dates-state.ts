@@ -8,10 +8,19 @@ function isValidCalendarDate(date: string): boolean {
   );
 }
 
+const nativeDateTimeFormat = Intl.DateTimeFormat;
+let cachedLocalTimeZone: string | undefined;
+const wallFormats = new Map<string, Intl.DateTimeFormat>();
+const validZones = new Set<string>();
+
 function isValidTimeZone(zone: string): boolean {
   if (!/^[A-Za-z]/u.test(zone)) return false;
+  if (Intl.DateTimeFormat === nativeDateTimeFormat && validZones.has(zone)) {
+    return true;
+  }
   try {
     new Intl.DateTimeFormat("en-US", { timeZone: zone });
+    if (Intl.DateTimeFormat === nativeDateTimeFormat) validZones.add(zone);
     return true;
   } catch {
     return false;
@@ -23,7 +32,12 @@ export type DateFieldKey = "due_at" | "scheduled_at";
 export type DatePreset = "today" | "tomorrow" | "next_week" | "clear";
 
 export function localTimeZone(): string {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  if (Intl.DateTimeFormat !== nativeDateTimeFormat) {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  }
+  cachedLocalTimeZone ??=
+    new nativeDateTimeFormat().resolvedOptions().timeZone || "UTC";
+  return cachedLocalTimeZone;
 }
 
 export function sameTaskTime(left: TaskTime, right: TaskTime): boolean {
@@ -63,18 +77,31 @@ export function hasDirtyDates(
   );
 }
 
+function wallFormatter(timeZone: string): Intl.DateTimeFormat {
+  const options: Intl.DateTimeFormatOptions = {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  };
+  if (Intl.DateTimeFormat !== nativeDateTimeFormat) {
+    return new Intl.DateTimeFormat("en-US", options);
+  }
+  let format = wallFormats.get(timeZone);
+  if (!format) {
+    format = new nativeDateTimeFormat("en-US", options);
+    wallFormats.set(timeZone, format);
+  }
+  return format;
+}
+
 function zonedWallParts(utc: string, timeZone: string) {
   const parts = new Map(
-    new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      hourCycle: "h23",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    })
+    wallFormatter(timeZone)
       .formatToParts(new Date(utc))
       .map((part) => [part.type, part.value]),
   );

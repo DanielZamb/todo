@@ -336,7 +336,20 @@ function mountTree<Props extends Record<string, unknown>>(
     }
     if (!isValidElement(node)) return node;
     const element = node as ReactElement<MountedProps>;
-    if (typeof element.type === "function" && expandTypes.has(element.type)) {
+    const renderFn =
+      typeof element.type === "function"
+        ? (element.type as (p: Record<string, unknown>) => ReactNode)
+        : element.type !== null &&
+            typeof element.type === "object" &&
+            "type" in element.type &&
+            typeof (element.type as { type?: unknown }).type === "function"
+          ? (
+              element.type as {
+                type: (p: Record<string, unknown>) => ReactNode;
+              }
+            ).type
+          : undefined;
+    if (renderFn && expandTypes.has(element.type)) {
       const key =
         element.key !== null ? `${path}#${String(element.key)}` : path;
       let inst = instances.get(key);
@@ -366,9 +379,7 @@ function mountTree<Props extends Record<string, unknown>>(
         },
       };
       try {
-        out = (element.type as (p: Record<string, unknown>) => ReactNode)(
-          element.props,
-        );
+        out = renderFn(element.props);
       } finally {
         activeHarness = prevHarness;
       }
