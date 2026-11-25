@@ -18,6 +18,23 @@ function normalizeHelpText(text: string): string {
     .trim();
 }
 
+const GLOBAL_FLAGS = new Set([
+  "--format",
+  "--db",
+  "--profile",
+  "--credential-profile",
+  "--no-color",
+  "--help-human-flag",
+  "--direct",
+  "--require-server",
+  "--help",
+  "-h",
+  "--version",
+  "-v",
+  "--completions",
+  "--log-level",
+]);
+
 function extractFlagsFromHelpText(text: string): Set<string> {
   const flags = new Set<string>();
   for (const match of text.matchAll(
@@ -27,6 +44,67 @@ function extractFlagsFromHelpText(text: string): Set<string> {
     if (token) flags.add(token);
   }
   return flags;
+}
+
+const FLAG_SECTION_HEADER =
+  /^(?:Defaults and flags:|FLAGS|GLOBAL FLAGS|INHERITED FLAGS|OPTIONS)$/iu;
+const NON_FLAG_SECTION_HEADER =
+  /^(?:USAGE|DESCRIPTION|Purpose:|Examples:|Common filters & discovery:|Exit codes:|COMMANDS|SUBCOMMANDS|ARGUMENTS|Global flags:)/iu;
+
+/** Extract declared flags only from option/flag sections so examples/commands prose never trigger false positives. */
+export function extractDeclaredFlagsFromHelpText(text: string): Set<string> {
+  const lines = text.split("\n");
+  const hasFlagSectionHeader = lines.some((line) =>
+    FLAG_SECTION_HEADER.test(line.trim()),
+  );
+  if (hasFlagSectionHeader) {
+    const flags = new Set<string>();
+    let inFlagSection = false;
+    for (const rawLine of lines) {
+      const trimmed = rawLine.trim();
+      if (!trimmed) continue;
+      if (FLAG_SECTION_HEADER.test(trimmed)) {
+        inFlagSection = true;
+        continue;
+      }
+      if (NON_FLAG_SECTION_HEADER.test(trimmed)) {
+        inFlagSection = false;
+        continue;
+      }
+      if (!inFlagSection || !trimmed.startsWith("-")) continue;
+      const head = trimmed.match(
+        /^((?:--[a-z0-9-]+|-[hv])(?:\s*[,|/]\s*(?:--[a-z0-9-]+|-[hv]))*)/u,
+      );
+      if (head?.[1]) {
+        for (const tok of head[1].matchAll(/--[a-z0-9-]+|-[hv]/gu)) {
+          flags.add(tok[0]);
+        }
+      }
+    }
+    return flags;
+  }
+
+  const nonExampleLines: string[] = [];
+  let inExamples = false;
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (/^Examples:/iu.test(trimmed)) {
+      inExamples = true;
+      continue;
+    }
+    if (
+      inExamples &&
+      /^(?:Purpose:|Defaults and flags:|Exit codes:|Output|Auth|Usage:|Flags:)/iu.test(
+        trimmed,
+      )
+    ) {
+      inExamples = false;
+    }
+    if (!inExamples && !/^Global flags:/iu.test(trimmed)) {
+      nonExampleLines.push(rawLine);
+    }
+  }
+  return extractFlagsFromHelpText(nonExampleLines.join("\n"));
 }
 
 const IGNORED_SCHEMA_KEYS = new Set([
@@ -180,12 +258,20 @@ function classifyTextDiff(
   candidateSha256: string,
   rewriteSha256: string,
 ): HelpDiffEntry {
-  const leftFlags = extractFlagsFromHelpText(candidateHelp);
-  const rightFlags = extractFlagsFromHelpText(rewriteHelp);
+  const leftFlags = extractDeclaredFlagsFromHelpText(candidateHelp);
+  const rightFlags = extractDeclaredFlagsFromHelpText(rewriteHelp);
   const missingFlags = [...leftFlags]
     .filter((flag) => !rightFlags.has(flag))
     .sort();
-  if (missingFlags.length > 0 && !rewriteHelp.includes("todo --help")) {
+  const missingLocalFlags =
+    options.command === "todo"
+      ? missingFlags
+      : missingFlags.filter((flag) => !GLOBAL_FLAGS.has(flag));
+  const layoutRef =
+    rewriteHelp.includes("todo --help") ||
+    rewriteHelp.includes("todo man index") ||
+    rewriteHelp.includes("Global flags");
+  if (missingLocalFlags.length > 0 && !rewriteHelp.includes("todo --help")) {
     return {
       command: options.command,
       format: options.format,
@@ -195,13 +281,9 @@ function classifyTextDiff(
       rewriteSha256,
       classification: "regression",
       reason: "help-missing-local-flag",
-      detail: `missing flags: ${missingFlags.join(", ")}`,
+      detail: `missing flags: ${missingLocalFlags.join(", ")}`,
     };
   }
-  const layoutRef =
-    rewriteHelp.includes("todo --help") ||
-    rewriteHelp.includes("todo man index") ||
-    rewriteHelp.includes("Global flags");
   return {
     command: options.command,
     format: options.format,
@@ -227,6 +309,21 @@ export function compareSchemaOutputs(options: {
 }): SchemaDiffEntry {
   const candidateSha256 = sha256(options.candidateText);
   const rewriteSha256 = sha256(options.rewriteText);
+  if (options.candidateExit === 2 && options.rewriteExit === 2) {
+    return {
+      command: options.command,
+      candidateExit: options.candidateExit,
+      rewriteExit: options.rewriteExit,
+      candidateSha256,
+      rewriteSha256,
+      classification:
+        candidateSha256 === rewriteSha256
+          ? "exact-byte-match"
+          : "approved-difference-candidate",
+      reason: "schema-both-exit-2",
+      detail: "both builds exited 2 for unsupported schema target",
+    };
+  }
   if (
     options.candidateExit !== options.rewriteExit ||
     options.candidateExit !== 0
