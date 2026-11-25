@@ -78,6 +78,13 @@ export const completionSubcommands = {
     { name: "list", summary: "List Profiles" },
     { name: "delete", summary: "Delete an empty Profile" },
   ],
+  diagnostics: [
+    { name: "import", summary: "Import or dry-run validate a recording batch" },
+    { name: "runs", summary: "List visible recorded profiler runs" },
+    { name: "show", summary: "Summarize one recorded profiler run" },
+    { name: "export", summary: "Export recorded batch pages for a run" },
+    { name: "compare", summary: "Compare two comparable recorded runs" },
+  ],
   profiler: [
     { name: "ingest", summary: "Ingest or dry-run validate a recording batch" },
     { name: "runs", summary: "List visible recorded profiler runs" },

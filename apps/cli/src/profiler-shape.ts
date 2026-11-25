@@ -9,7 +9,13 @@ import {
 import { DiagnosticRunId, recordingLimits } from "@todo/profiler";
 import { Option, Schema } from "effect";
 import { freezeShape } from "./freeze-shape.ts";
-import { type Format, invalidArgs, iso, printJson } from "./output.ts";
+import {
+  type Format,
+  invalidArgs,
+  iso,
+  printCompact,
+  printJson,
+} from "./output.ts";
 
 /** Frozen key lists for `/diagnostics/profiler/*` responses, in contract order. */
 // biome-ignore format: one key list per line
@@ -111,7 +117,9 @@ const formatMetric = (value: number | null) =>
 export function renderProfilerIngest(
   receipt: typeof RecordingReceipt.Type,
   format: Format,
+  ndjson = false,
 ): string {
+  if (ndjson) return printCompact(ProfilerIngestResponse, receipt);
   if (format === "json") return printJson(ProfilerIngestResponse, receipt);
   if (format === "table") {
     return `GENERATED_AT\tDURABILITY\tDUPLICATE\tDRY_RUN\tEVENTS\tBATCHES\tBYTES\n${iso(receipt.generated_at)}\t${receipt.durability}\t${receipt.duplicate}\t${receipt.dry_run}\t${receipt.events}\t${receipt.status.batches}\t${receipt.status.bytes}\n`;
@@ -122,7 +130,9 @@ export function renderProfilerIngest(
 export function renderProfilerRuns(
   list: typeof RecordingRunList.Type,
   format: Format,
+  ndjson = false,
 ): string {
+  if (ndjson) return printCompact(ProfilerRunsResponse, list);
   if (format === "json") return printJson(ProfilerRunsResponse, list);
   if (format === "table") {
     const header =
@@ -148,7 +158,9 @@ export function renderProfilerRuns(
 export function renderProfilerShow(
   show: typeof RecordingShow.Type,
   format: Format,
+  ndjson = false,
 ): string {
+  if (ndjson) return printCompact(ProfilerShowResponse, show);
   if (format === "json") return printJson(ProfilerShowResponse, show);
   if (format === "table") {
     const header =
@@ -187,7 +199,9 @@ export function renderProfilerShow(
 export function renderProfilerExport(
   exported: typeof RecordingExport.Type,
   format: Format,
+  ndjson = false,
 ): string {
+  if (ndjson) return printCompact(ProfilerExportResponse, exported);
   if (format === "json") return printJson(ProfilerExportResponse, exported);
   if (format === "table") {
     const header = "BATCH_ID\tRUN_ID\tAPP\tEVENTS\tNEXT_CURSOR\n";
@@ -216,7 +230,9 @@ export function renderProfilerExport(
 export function renderProfilerCompare(
   comparison: typeof RecordingCompare.Type,
   format: Format,
+  ndjson = false,
 ): string {
+  if (ndjson) return printCompact(ProfilerCompareResponse, comparison);
   if (format === "json") return printJson(ProfilerCompareResponse, comparison);
   if (format === "table") {
     return `COMPARABLE\tBEFORE_RUN\tAFTER_RUN\tBEFORE_GROUPS\tAFTER_GROUPS\n${comparison.comparable}\t${comparison.before.run.run_id}\t${comparison.after.run.run_id}\t${comparison.before.summary.length}\t${comparison.after.summary.length}\n`;

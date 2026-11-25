@@ -1,5 +1,6 @@
 import { homedir } from "node:os";
 import {
+  type createClient,
   createManagedServer,
   type ManagedServer,
   serverDestination,
@@ -45,6 +46,7 @@ export type CommandHost = {
   local(cfg: {
     readonly db: Option.Option<string>;
   }): ReturnType<typeof localServer>;
+  readonly connectServer?: (baseUrl: string) => ReturnType<typeof createClient>;
   readonly managedServer?: (label?: string) => ManagedServerTarget;
 };
 
