@@ -271,7 +271,7 @@ it("supports atomic file dry-run and write without modifying tracked evidence.js
       outPath: outCopy,
       write: false,
     });
-    expect(dryRun.added.length + dryRun.updated.length).toBe(179);
+    expect(dryRun.added.length + dryRun.updated.length).toBe(181);
     expect(() => readFileSync(outCopy, "utf8")).toThrow();
 
     const written = mergeEvidenceFiles({
@@ -287,11 +287,11 @@ it("supports atomic file dry-run and write without modifying tracked evidence.js
   }
 });
 
-it("covers 100% (182/182) of non-green rewrite-only non-server cli.*/electron.* SURFACES rows honestly", () => {
+it("covers 100% (184/184) of non-green rewrite-only non-server cli.*/electron.* SURFACES rows honestly", () => {
   const inventory: readonly Capability[] = loadInventory();
   const base = loadBaseEvidence();
   const track1Rows = selectTrack1Rows(inventory, base);
-  expect(track1Rows).toHaveLength(182);
+  expect(track1Rows).toHaveLength(184);
 
   const built = buildTrack1Evidence(inventory, base);
   const onDiskJson = readFileSync(track1FragmentPath, "utf8");
@@ -304,7 +304,7 @@ it("covers 100% (182/182) of non-green rewrite-only non-server cli.*/electron.* 
   const greenIds = Object.keys(parsedFragment).sort();
   const blockedIds = Object.keys(BLOCKED_TRACK1_ROWS).sort();
 
-  expect(greenIds).toHaveLength(179);
+  expect(greenIds).toHaveLength(181);
   expect(blockedIds).toEqual([
     "electron.native.cursor-persistence",
     "electron.native.menu-settings",
@@ -320,5 +320,5 @@ it("covers 100% (182/182) of non-green rewrite-only non-server cli.*/electron.* 
     inventory,
     serializeEvidenceMap(base),
   ).filter((entry) => entry.proof === "green-rewrite").length;
-  expect(merged.greenRewriteCount - baseGreenCount).toBe(179);
+  expect(merged.greenRewriteCount - baseGreenCount).toBe(181);
 });

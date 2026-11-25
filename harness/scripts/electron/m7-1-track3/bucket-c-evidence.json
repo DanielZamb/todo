@@ -1,0 +1,98 @@
+{
+  "electron.native.menu-diagnostics": {
+    "candidate": {
+      "scenario": "electron-native-menu-diagnostics",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:496 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-menu-diagnostics",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; apps/electron/desktop/app-menu.ts (`Window > Diagnostics`, `CommandOrControl+Shift+D`), apps/electron/desktop/diagnostics-window.ts; apps/electron/test/diagnostics-window.test.ts (`builds Window > Diagnostics menu with CmdOrCtrl+Shift+D and skips menu in scratch mode`, `manages single-instance Diagnostics BrowserWindow, bounds persistence, scratch isolation, and broadcasts`, `wires diagnostics IPC channels without closing shared transport on secondary window destruction`); M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.menu-edit": {
+    "candidate": {
+      "scenario": "electron-native-menu-edit",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:462 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-menu-edit",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; apps/electron/desktop/app-menu.ts (`{ role: \"editMenu\" }`); apps/electron/test/diagnostics-window.test.ts (`builds Window > Diagnostics menu with CmdOrCtrl+Shift+D and skips menu in scratch mode` asserting native `editMenu` role on darwin and non-darwin templates); M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.menu-window": {
+    "candidate": {
+      "scenario": "electron-native-menu-window",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:501 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-menu-window",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; apps/electron/desktop/app-menu.ts (`role: \"windowMenu\"`, `minimize`, `zoom`, `front`); apps/electron/test/diagnostics-window.test.ts (`builds Window > Diagnostics menu with CmdOrCtrl+Shift+D and skips menu in scratch mode` asserting `windowMenu`, `minimize`, `zoom`, and macOS `front` roles); M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.navigation-guard": {
+    "candidate": {
+      "scenario": "electron-native-navigation-guard",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:351 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-navigation-guard",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; apps/electron/desktop/browser-policy.ts (`installBrowserPolicy`), apps/electron/desktop/asset-policy.ts, apps/electron/desktop/ipc.ts; apps/electron/test/desktop.test.ts (`installBrowserPolicy denies external popups, blocks foreign navigation/redirects/webviews/downloads, and denies permissions`, `refuses outside files, symlink escapes, subframes and foreign network requests`); M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.notification-click": {
+    "candidate": {
+      "scenario": "electron-native-notification-click",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:171 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-notification-click",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; apps/electron/desktop/notifications.ts, apps/electron/desktop/main.ts (restore/show/focus window), apps/electron/desktop/ipc.ts; apps/electron/test/desktop-notifications.test.ts (`focuses the window, clears tracking, and emits click metadata once on notification click`, `wires notification IPC handlers and teardown cleanly in installBridge`); M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.notification-failure": {
+    "candidate": {
+      "scenario": "electron-native-notification-failure",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:163 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-notification-failure",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; apps/electron/desktop/notifications.ts (`NOTIFICATION_FAILURE_GUIDANCE`, active map cleanup on throw or failed event); apps/electron/test/desktop-notifications.test.ts (`surfaces guidance and clears tracked notification on sync or async failure, recovering on show`); M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.notification-restore": {
+    "candidate": {
+      "scenario": "electron-native-notification-restore",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:138 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-notification-restore",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; apps/electron/desktop/notifications.ts (`clear(generation)` closing active notifications and resetting delivered generation/seq); apps/electron/test/desktop-notifications.test.ts (`closes outstanding notifications on restore clear and allows the same seq in a new generation`); M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.native.snapshot-reveal": {
+    "candidate": {
+      "scenario": "electron-native-snapshot-reveal",
+      "citation": "d9a9ef9a:apps/electron/src/main.ts:235 (decision:L3-2026-11-25-surfaces-wave6-esc-batch1 / RW-2 source reference + M8-5 real-OS check)"
+    },
+    "rewrite": {
+      "scenario": "electron-native-snapshot-reveal",
+      "citation": "decision:L3-2026-11-25-surfaces-wave6-esc-batch1; docs/units/M6-9.md; apps/electron/desktop/desktop-shell-paths.ts (`resolveContainedSnapshotPath`, `revealSnapshot`), apps/electron/desktop/ipc.ts (`channels.revealSnapshot`); apps/electron/test/desktop-shell-paths.test.ts (`pins Snapshot reveal paths in main to <canonicalSnapshotsRoot>/<uuid>.sqlite and rejects foreign or manifest paths`, `enforces isTrustedAppFrame, input validation, and headless OS shell isolation on desktop IPC channels`); M8-5 stock check in docs/units/M8-5-checklist.md.",
+      "kind": "differential",
+      "result": "green"
+    }
+  }
+}

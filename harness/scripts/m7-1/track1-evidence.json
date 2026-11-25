@@ -47,6 +47,14 @@
       "result": "green"
     }
   },
+  "cli.command.schema": {
+    "rewrite": {
+      "scenario": "cli-schema",
+      "citation": "decision:L3-2026-11-25-surfaces-e1e1341a-help-and-schema, decisions.md#one Task Version on the wire; apps/cli/src/reference.ts (JSON Schema 2020-12 discovery document $schema https://json-schema.org/draft/2020-12/schema), apps/cli/src/program.ts (todo schema <command> | todo schema --list); apps/cli/test/schema-golden.test.ts (92/92 tests pinning todo schema --list, command output schemas, error schema, and input schemas), apps/cli/test/frame.test.ts, apps/cli/test/read-only-home.test.ts; harness/test/m71-track1-rewrite-only.test.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
   "cli.command.show": {
     "candidate": {
       "scenario": "m1-9-cli-task-core",
@@ -1427,6 +1435,14 @@
     "rewrite": {
       "scenario": "cli-task-version-show",
       "citation": "docs/units/M4-2.md, decisions.md#one Task Version on the wire; verified for cli.task-version.show.task (cli-task-version-show). Live CLI response and conflict/expected-version paths emit single `version` (no `entity_version`/`row_version`) and honor `--expected-version 2`: apps/cli/src/output-shapes.ts, apps/cli/src/error-shape.ts, apps/cli/test/frame.test.ts, apps/cli/test/projection-error.test.ts, apps/cli/test/projection-task.test.ts, apps/cli/test/packaged/task-cli-wire.ts, harness/test/task-version-witness.test.ts. Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "electron.native.attachment-open": {
+    "rewrite": {
+      "scenario": "electron-native-attachment-open",
+      "citation": "docs/units/M6-9.md, decision:L3-2026-11-25-surfaces-wave6-esc-batch1; apps/electron/desktop/desktop-shell-paths.ts, apps/electron/desktop/desktop-shell-opener.ts (OBSIDIAN_BUNDLE_ID = md.obsidian); apps/electron/test/desktop-shell-paths.test.ts (eligible URL/file opens, Finder Reveal, unsafe-target refusals before lookup, .md/.MD -> md.obsidian when installed and system fallback when absent, .md links open via openExternal); real-OS Obsidian check tracked in docs/units/M8-5-checklist.md.",
       "kind": "approved-difference",
       "result": "green"
     }

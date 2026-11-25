@@ -15,7 +15,9 @@ export type Track3BatchId =
   | "m71-t3-dependencies-graph-drag"
   | "m71-t3-live-sse-sync";
 
-export type BucketCDisposition = "programmatic-plus-m85" | "m85-hands-on";
+export type BucketCDisposition =
+  | "implemented-native-m71"
+  | "wave7-107ff633-open";
 
 export type Track3RowClassification = {
   readonly id: string;
@@ -205,12 +207,13 @@ export const TRACK3_BATCH_ROWS: Readonly<
   ],
 };
 
-const BUCKET_C_PROGRAMMATIC_PLUS_M85 = [
-  "electron.native.attachment-open",
+export const BUCKET_C_IMPLEMENTED_NATIVE = [
   "electron.native.clipboard-copy",
   "electron.native.clipboard-paste",
   "electron.native.file-chooser",
   "electron.native.menu-diagnostics",
+  "electron.native.menu-edit",
+  "electron.native.menu-window",
   "electron.native.navigation-guard",
   "electron.native.notification-click",
   "electron.native.notification-failure",
@@ -219,27 +222,22 @@ const BUCKET_C_PROGRAMMATIC_PLUS_M85 = [
   "electron.native.snapshot-reveal",
 ] as const;
 
-const BUCKET_C_HANDS_ON_ONLY = [
+export const BUCKET_C_WAVE7_UNIMPLEMENTED = [
   "electron.native.menu-compact",
-  "electron.native.menu-edit",
   "electron.native.menu-quick-add",
   "electron.native.menu-show",
   "electron.native.menu-theme",
   "electron.native.menu-view",
-  "electron.native.menu-window",
   "electron.native.session-draft-persistence",
   "electron.native.window-lifecycle",
 ] as const;
 
 const NATIVE_ESCALATION_OVERRIDES: Readonly<Record<string, string>> = {
-  "electron.native.attachment-open": "L3-ESC-02",
   "electron.native.menu-compact": "L3-ESC-03",
-  "electron.native.menu-edit": "L3-ESC-03",
   "electron.native.menu-quick-add": "L3-ESC-03",
   "electron.native.menu-show": "L3-ESC-03",
   "electron.native.menu-theme": "L3-ESC-03",
   "electron.native.menu-view": "L3-ESC-03",
-  "electron.native.menu-window": "L3-ESC-03",
   "electron.native.session-draft-persistence": "L3-ESC-04",
 };
 
@@ -297,30 +295,30 @@ function buildBucketB(): readonly Track3RowClassification[] {
 }
 
 function buildBucketC(): readonly Track3RowClassification[] {
-  const programmatic: Track3RowClassification[] =
-    BUCKET_C_PROGRAMMATIC_PLUS_M85.map((id) => ({
+  const implemented: Track3RowClassification[] =
+    BUCKET_C_IMPLEMENTED_NATIVE.map((id) => ({
       id,
       bucket: "C",
       armCoverage: "m85-source-reference",
-      runner: "main-process/M6-9 programmatic + M8-5 stock hands-on",
-      bucketCDisposition: "programmatic-plus-m85",
+      runner: "main-process desktop unit tests + M8-5 stock hands-on",
+      bucketCDisposition: "implemented-native-m71",
       l3EscalationId: NATIVE_ESCALATION_OVERRIDES[id] ?? "L3-ESC-01",
       notes:
-        "Programmatic unit/IPC/M6-9 coverage plus M8-5 stock-main hands-on verification against d9a9ef9a source reference.",
+        "Implemented native capability eligible for M7-1 closure via RW-2 d9a9ef9a source anchor + passing rewrite desktop-main test (decision:L3-2026-11-25-surfaces-wave6-esc-batch1) + M8-5 hands-on check.",
     }));
-  const handsOn: Track3RowClassification[] = BUCKET_C_HANDS_ON_ONLY.map(
+  const wave7Open: Track3RowClassification[] = BUCKET_C_WAVE7_UNIMPLEMENTED.map(
     (id) => ({
       id,
       bucket: "C",
       armCoverage: "m85-source-reference",
-      runner: "M8-5 stock-main hands-on (macOS test account)",
-      bucketCDisposition: "m85-hands-on",
+      runner: "Wave 7 107ff633 implementation + M8-5 stock-main hands-on",
+      bucketCDisposition: "wave7-107ff633-open",
       l3EscalationId: NATIVE_ESCALATION_OVERRIDES[id] ?? "L3-ESC-01",
       notes:
-        "Requires macOS stock-main menu/window/state.json verification at M8-5 against d9a9ef9a source reference.",
+        "Held strictly open for Wave 7 Task 107ff633 desktop implementation plus M8-5 macOS stock-main verification.",
     }),
   );
-  return [...programmatic, ...handsOn];
+  return [...implemented, ...wave7Open];
 }
 
 export const TRACK3_PARTITION: readonly Track3RowClassification[] = [
@@ -332,47 +330,36 @@ export const TRACK3_PARTITION: readonly Track3RowClassification[] = [
 export const TRACK3_L3_ESCALATIONS: readonly L3EscalationCandidate[] = [
   {
     id: "L3-ESC-01",
-    rows: [...BUCKET_C_PROGRAMMATIC_PLUS_M85, ...BUCKET_C_HANDS_ON_ONLY],
+    rows: [...BUCKET_C_IMPLEMENTED_NATIVE, ...BUCKET_C_WAVE7_UNIMPLEMENTED],
     currentPolicy: "parity",
     issue:
-      "RW-2 left these 20 electron.native.* rows with policy=parity while expect directs d9a9ef9a source-reference + M8-5 hands-on pass (c15 verification host strips stock main). inventory.ts:116-120 requires candidate.scenario === row.scenario + kind='differential' for policy=parity.",
+      "RW-2 left these 19 electron.native.* parity rows referencing d9a9ef9a source + M8-5 hands-on verification (L3-ESC-02 reclassified attachment-open). Per decision:L3-2026-11-25-surfaces-wave6-esc-batch1, the 12 implemented native rows are eligible for M7-1 closure via d9a9ef9a source anchor + passing rewrite desktop-main test, while 7 remain held for Wave 7 Task 107ff633.",
     recommendation:
-      "Rule whether pinned d9a9ef9a source-reference + M8-5 test-account citations satisfy candidate upon M8-5 pass, or move stock-main-only rows to approved-difference.",
-  },
-  {
-    id: "L3-ESC-02",
-    rows: ["electron.native.attachment-open"],
-    currentPolicy: "parity",
-    issue:
-      "expect embeds an owner-approved addition absent in c15 (d9a9ef9a): .md/.MD attachments open via Launch Services md.obsidian before falling back to system default.",
-    recommendation:
-      "Reclassify to approved-difference (matching electron.native.tray and electron.native.notification-show) referencing owner md.obsidian decision + M6-9 proof + M8-5 hands-on.",
+      "Emit bucket-c-evidence.json strictly for implemented native rows that already have verified passing rewrite tests (holding honest test/code gaps for Wave 6 follow-up) and complete M8-5 checks via docs/units/M8-5-checklist.md.",
   },
   {
     id: "L3-ESC-03",
     rows: [
-      "electron.native.menu-theme",
       "electron.native.menu-compact",
-      "electron.native.menu-edit",
       "electron.native.menu-quick-add",
       "electron.native.menu-show",
+      "electron.native.menu-theme",
       "electron.native.menu-view",
-      "electron.native.menu-window",
     ],
     currentPolicy: "parity",
     issue:
-      "P2-c2a76fe3 added Window > Diagnostics (Cmd/Ctrl+Shift+D) in app-menu.ts, while electron.diagnostics.live-pause binds Cmd/Ctrl+Shift+L in Diagnostics and menu-theme cites Cmd/Ctrl+Shift+L for appearance toggle in main.",
+      "P2-c2a76fe3 wired Window > Diagnostics (Cmd/Ctrl+Shift+D), File, editMenu, and windowMenu in app-menu.ts (making menu-edit and menu-window implemented), while these 5 stock macOS menu items remain deferred to Wave 7 Task 107ff633 (including Cmd/Ctrl+Shift+L scoping alongside Diagnostics live-pause).",
     recommendation:
-      "Confirm main vs Diagnostics Cmd/Ctrl+Shift+L accelerator scope and whether full stock macOS menu bar items ship pre-M8-5.",
+      "Keep held under Wave 7 Task 107ff633 and verify full menu bar parity plus Cmd/Ctrl+Shift+L scoping during M8-5.",
   },
   {
     id: "L3-ESC-04",
     rows: ["electron.native.session-draft-persistence"],
     currentPolicy: "parity",
     issue:
-      "c15 persists Quick add drafts across restarts in stock state.json, whereas RW-2 moved state.json cursor persistence (electron.native.cursor-persistence) to approved-difference.",
+      "Stock state.json Quick add draft restart persistence stays open under policy=parity for Wave 7 Task 107ff633 per decision:L3-2026-11-25-surfaces-wave6-esc-batch1.",
     recommendation:
-      "Clarify whether Quick add restart draft persistence stays parity in stock state.json/localStorage or follows approved-difference.",
+      "Implement stock state.json per-Profile draft persistence in Wave 7 Task 107ff633 and verify in M8-5.",
   },
   {
     id: "L3-ESC-05",
@@ -425,8 +412,8 @@ export function auditElectronParityPartition(
     "m71-t3-live-sse-sync": 0,
   };
   const bucketCSubCounts: Record<BucketCDisposition, number> = {
-    "programmatic-plus-m85": 0,
-    "m85-hands-on": 0,
+    "implemented-native-m71": 0,
+    "wave7-107ff633-open": 0,
   };
 
   for (const entry of TRACK3_PARTITION) {

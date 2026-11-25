@@ -94,6 +94,8 @@ const exactScenarioCitations: Readonly<Record<string, string>> = {
     "docs/units/P2-98645661.md, P2 98645661; apps/cli/src/reference.ts, apps/cli/src/reference-guides.ts; apps/cli/test/help-and-hints.test.ts (`centralizes global flags, routing, credential selection, quick filters, and Profile counts in todo man index`, `declutters per-command manual pages`), apps/cli/test/read-only-home.test.ts.",
   "cli-routing-config-write-mode":
     'docs/units/M4-1.md#cli-contract-and-evidence; apps/cli/src/config.ts (`WriteMode = Schema.Literals(["automatic", "direct", "server"])`, invalid exits 2 preserving prior mode), apps/cli/test/packaged/supervisor.ts; harness/test/m71-track1-rewrite-only.test.ts; harness/scripts/m7-1/track1-proof.ts.',
+  "cli-schema":
+    "decision:L3-2026-11-25-surfaces-e1e1341a-help-and-schema, decisions.md#one Task Version on the wire; apps/cli/src/reference.ts (JSON Schema 2020-12 discovery document $schema https://json-schema.org/draft/2020-12/schema), apps/cli/src/program.ts (todo schema <command> | todo schema --list); apps/cli/test/schema-golden.test.ts (92/92 tests pinning todo schema --list, command output schemas, error schema, and input schemas), apps/cli/test/frame.test.ts, apps/cli/test/read-only-home.test.ts; harness/test/m71-track1-rewrite-only.test.ts.",
   "cli-show":
     "docs/units/P2-461b5b5b.md, docs/units/P2-30f7543f.md; apps/cli/test/task-show-prefix.test.ts (full UUID 1 RPC, unique short hex prefix via cut, ambiguous exit 2, hidden deleted Tasks, profileNotFound preservation), apps/cli/test/field-selection.test.ts (`supports todo show --fields and --compact`).",
   "cli-todo":
@@ -106,6 +108,8 @@ const exactScenarioCitations: Readonly<Record<string, string>> = {
     "docs/adr/0017-cli-through-client-core.md, docs/units/M4-1.md; static source audit in harness/test/m71-track1-rewrite-only.test.ts proves server_command_unsupported is absent across apps/cli/src and packages/client-core/src and --require-server compatibility routing dispatches through client-core/server; harness/scripts/m7-1/track1-proof.ts.",
   "cli-error-server-unverified":
     "docs/units/M1-1.md, harness/ledger/README.md; static source audit in harness/test/m71-track1-rewrite-only.test.ts proves server_unverified is absent across apps/cli/src and packages/client-core/src while unreachable server fails with server_required exit 1; harness/scripts/m7-1/track1-proof.ts.",
+  "electron-native-attachment-open":
+    "docs/units/M6-9.md, decision:L3-2026-11-25-surfaces-wave6-esc-batch1; apps/electron/desktop/desktop-shell-paths.ts, apps/electron/desktop/desktop-shell-opener.ts (OBSIDIAN_BUNDLE_ID = md.obsidian); apps/electron/test/desktop-shell-paths.test.ts (eligible URL/file opens, Finder Reveal, unsafe-target refusals before lookup, .md/.MD -> md.obsidian when installed and system fallback when absent, .md links open via openExternal); real-OS Obsidian check tracked in docs/units/M8-5-checklist.md.",
   "electron-native-notification-show":
     "docs/units/P2-6f089683.md, docs/units/M6-9.md (m69-notifications live packaged scenario passed); apps/electron/desktop/bridge.ts (`Due now` reminder body formatting); apps/electron/test/desktop-notifications.test.ts (`delivers ReminderFired once per sequence with Task title, Due now + Profile body`), apps/electron/src/shell/notification-settings.test.tsx, apps/electron/src/session/session-reminders.test.ts.",
   "electron-search-debounce":
