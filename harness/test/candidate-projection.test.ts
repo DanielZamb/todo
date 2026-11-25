@@ -239,3 +239,50 @@ it("reads the titles a Task depends on, sorted, only when asked", () => {
     "rrule",
   ]);
 });
+
+it("defines exact Store and History literals for blocked-complete, reopen-cancelled, and extended Series journeys", () => {
+  expect(expectedProjection("search-escape")).toBeUndefined();
+  expect(expectedProjection("search-fence")).toBeUndefined();
+
+  const blocked = expectedProjection("blocked-complete");
+  expect(blocked?.tasks.blocker?.status).toBe("done");
+  expect(blocked?.tasks.dependent?.depends_on).toEqual([
+    "Finish prerequisite blocker",
+  ]);
+  expect(blocked?.history.dependent).toEqual([
+    "TaskCreated none>1 committed",
+    "TaskCompleted 1>2 committed",
+    "TaskAttemptRejected 1>none rejected",
+  ]);
+  expect(
+    compareArms("blocked-complete", blocked as never, blocked as never),
+  ).toEqual([]);
+
+  const cancelled = expectedProjection("reopen-cancelled");
+  expect(cancelled?.tasks.cancelled).toMatchObject({
+    status: "open",
+    version: 3,
+  });
+  expect(cancelled?.history.cancelled).toEqual([
+    "TaskCreated none>1 committed",
+    "TaskCancelled 1>2 committed",
+    "TaskReopened 2>3 committed",
+  ]);
+
+  expect(expectedProjection("series-monthly-date")?.tasks.saved?.rrule).toBe(
+    "FREQ=MONTHLY;BYMONTHDAY=15",
+  );
+  expect(
+    expectedProjection("series-monthly-position")?.tasks.saved?.rrule,
+  ).toBe("FREQ=MONTHLY;BYDAY=2WE");
+  expect(expectedProjection("series-start-date")?.tasks.saved?.occurrence).toBe(
+    "2026-12-14",
+  );
+  expect(
+    expectedProjection("series-initial-dependency")?.tasks.created,
+  ).toMatchObject({
+    rrule: "FREQ=DAILY",
+    occurrence: "2026-12-07",
+    depends_on: ["Finish prerequisite blocker"],
+  });
+});
