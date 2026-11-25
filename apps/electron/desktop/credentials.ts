@@ -55,7 +55,21 @@ export function encryptedCredentials(
         throw error;
       }
       requireEncryption();
-      return storage.decryptString(encrypted);
+      if (encrypted.length === 0) {
+        rmSync(path, { force: true });
+        return null;
+      }
+      try {
+        const decrypted = storage.decryptString(encrypted);
+        if (decrypted.length === 0) {
+          rmSync(path, { force: true });
+          return null;
+        }
+        return decrypted;
+      } catch {
+        rmSync(path, { force: true });
+        return null;
+      }
     },
     store(value) {
       requireEncryption();
