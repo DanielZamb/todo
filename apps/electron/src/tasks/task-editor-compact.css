@@ -6,8 +6,10 @@
 }
 
 .task-editor[data-view="field"] [data-field]:not([data-active]),
-.task-editor[data-view="field"] .task-details section:not(:has([data-active])),
-.task-editor[data-view="field"] .task-details h3 {
+.task-editor[data-view="field"]
+  .task-details
+  > section:not(:has([data-active])),
+.task-editor[data-view="field"] .task-details > section > h3 {
   display: none;
 }
 
@@ -15,7 +17,9 @@
   margin-block-start: var(--bound);
 }
 
-.task-editor[data-view="field"] .task-details section:not([data-group="When"]) {
+.task-editor[data-view="field"]
+  .task-details
+  > section:not([data-group="When"]) {
   padding: 2px var(--near) 2px var(--group);
   border-radius: var(--radius-xl);
   background: var(--surface-sunk);
@@ -26,7 +30,11 @@
   display: none;
 }
 
-.task-editor[data-view="field"] .task-details dl > div {
+.task-editor[data-view="field"]
+  .task-details
+  > section:not([data-group="When"])
+  > dl
+  > div {
   grid-template-columns: 84px minmax(0, 1fr);
   min-height: 44px;
 }

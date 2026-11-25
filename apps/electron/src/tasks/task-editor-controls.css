@@ -126,33 +126,6 @@
   font-weight: 550;
 }
 
-.task-date-popover {
-  z-index: 40;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  color: var(--card-foreground);
-  box-shadow: 0 10px 28px
-    color-mix(in oklch, var(--foreground) 14%, transparent);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 210px;
-}
-
-.task-date-popover-title {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 650;
-}
-
-.task-date-presets {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-
 .draft-protection-actions {
   display: flex;
   flex-wrap: wrap;

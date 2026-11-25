@@ -2,7 +2,6 @@ import type { IntentOutcome } from "@todo/client-core";
 import type { AttachmentImage } from "@todo/contract";
 import { Button } from "@ui-sdk/react/button";
 import { useEffect, useRef, useState } from "react";
-import { commitLayout } from "../shell/interaction.ts";
 import { AttachManyDialog } from "./attach-many-dialog.tsx";
 import {
   attachToTask,
@@ -14,10 +13,15 @@ import { AttachmentCompose } from "./attachment-compose.tsx";
 import { attachmentInteraction } from "./attachment-interactions.ts";
 import { AttachmentRow } from "./attachment-row.tsx";
 import {
+  type AttachmentDraftItem,
   type AttachmentDrawn,
   type AttachmentKind,
+  attachmentCardTitle,
   bytesToBase64,
   captureAttachmentDrawn,
+  draftFromAttachment,
+  formatAttachmentSize,
+  formatAttachmentWriteError,
   hasAttachmentSnapshotDrifted,
   imageDataUrl,
   type TaskAttachment,
@@ -25,9 +29,14 @@ import {
   validateAttachmentLabel,
   validateImageUpload,
 } from "./attachment-state.ts";
+import { AttachmentsIcon } from "./attachments-icons.tsx";
+import {
+  AttachmentsPreviewDialog,
+  useAttachmentPreviews,
+} from "./attachments-preview-dialog.tsx";
 import type { Task } from "./commands.ts";
 import type { DependencyEditing } from "./dependency-dialog.tsx";
-import { taskInteraction, useTaskWrite } from "./task-write.ts";
+import { useTaskWrite } from "./task-write.ts";
 import { useAttachmentDesktop } from "./use-attachment-desktop.ts";
 import "./attachments.css";
 
@@ -53,11 +62,6 @@ type PendingResync = {
   readonly fromSeq: number;
 };
 
-function abortControllers(controllers: Map<string, AbortController>) {
-  for (const controller of controllers.values()) controller.abort();
-  controllers.clear();
-}
-
 export function AttachmentsPanel({
   editing,
   reveal,
@@ -67,7 +71,7 @@ export function AttachmentsPanel({
   reveal: boolean;
   initial?: AttachmentsPanelInitialState;
 }) {
-  const write = useTaskWrite(
+  const write = useTaskWrite<HTMLDivElement>(
     editing.session,
     editing.snapshot.profile_id,
     editing.profiler,
@@ -84,6 +88,14 @@ export function AttachmentsPanel({
   const [seedWriteState, setSeedWriteState] = useState<
     IntentOutcome | undefined
   >(() => initial?.writeState);
+  const [addOpen, setAddOpen] = useState(() =>
+    Boolean(
+      initial?.targetText ||
+        initial?.nameText ||
+        initial?.labelText ||
+        (initial?.kind && initial.kind !== "link"),
+    ),
+  );
   const [kind, setKind] = useState<AttachmentKind>(
     () => initial?.kind ?? "link",
   );
@@ -97,21 +109,25 @@ export function AttachmentsPanel({
     TaskAttachment["id"] | undefined
   >(() => initial?.editingLabelId as TaskAttachment["id"] | undefined);
   const [labelDraft, setLabelDraft] = useState(() => initial?.labelDraft ?? "");
-  const [previews, setPreviews] = useState<
-    Readonly<Record<string, AttachmentImage>>
-  >(() => initial?.previews ?? {});
-  const [previewLoading, setPreviewLoading] = useState<
-    Readonly<Record<string, boolean>>
-  >({});
-  const [previewErrors, setPreviewErrors] = useState<
-    Readonly<Record<string, string>>
-  >(() => initial?.previewErrors ?? {});
   const [uploadingFile, setUploadingFile] = useState(false);
   const [batchOpen, setBatchOpen] = useState(() => initial?.batchOpen ?? false);
+  const [batchSeed, setBatchSeed] = useState<AttachmentDraftItem | undefined>(
+    undefined,
+  );
 
   const resyncRef = useRef<PendingResync | null>(null);
-  const previewControllers = useRef<Map<string, AbortController>>(new Map());
   const mountedRef = useRef(true);
+  const attachments = drawn.task.attachments ?? [];
+
+  const previewState = useAttachmentPreviews({
+    profileId: editing.snapshot.profile_id,
+    taskId: drawn.task.id,
+    attachments,
+    readAttachmentImage: editing.session.readAttachmentImage,
+    profiler: editing.profiler,
+    initialPreviews: initial?.previews,
+    initialPreviewErrors: initial?.previewErrors,
+  });
 
   const effectiveWrite =
     write.state.kind === "idle" && seedWriteState
@@ -130,20 +146,15 @@ export function AttachmentsPanel({
 
   useEffect(() => {
     mountedRef.current = true;
-    const controllers = previewControllers.current;
     return () => {
       mountedRef.current = false;
-      abortControllers(controllers);
     };
   }, []);
 
   useEffect(() => {
     if (drawn.task.id !== editing.task.id) {
       resyncRef.current = null;
-      abortControllers(previewControllers.current);
-      setPreviews({});
-      setPreviewLoading({});
-      setPreviewErrors({});
+      previewState.resetAll(true);
       setEditingLabelId(undefined);
       setLocalError(undefined);
       setSeedWriteState(undefined);
@@ -161,7 +172,7 @@ export function AttachmentsPanel({
       resyncRef.current = null;
       setDrawn(captureAttachmentDrawn(editing.snapshot, editing.task));
     }
-  }, [drawn.task.id, editing.snapshot, editing.task, write]);
+  }, [drawn.task.id, editing.snapshot, editing.task, previewState, write]);
 
   function clearErrors() {
     setLocalError(undefined);
@@ -172,9 +183,7 @@ export function AttachmentsPanel({
   function reloadDrawn() {
     if (busy) return;
     resyncRef.current = null;
-    abortControllers(previewControllers.current);
-    setPreviewLoading({});
-    setPreviewErrors({});
+    previewState.resetAll(false);
     setEditingLabelId(undefined);
     setLocalError(undefined);
     setSeedWriteState(undefined);
@@ -208,6 +217,7 @@ export function AttachmentsPanel({
         ? attachmentInteraction.attachLink
         : attachmentInteraction.attachFile;
     write.submit(
+      // Always carry the drawn View Version, never the live Version at click.
       attachToTask(drawn.task.id, drawn.task.version, check.location, {
         name: check.name,
         label: check.label,
@@ -217,6 +227,7 @@ export function AttachmentsPanel({
       event,
       () => {
         markResyncPending();
+        setAddOpen(false);
         setTargetText("");
         setNameText("");
         setLabelText("");
@@ -263,6 +274,7 @@ export function AttachmentsPanel({
             : attachmentInteraction.attachFile;
       const fileName = check.name ?? (file.name.trim() || undefined);
       write.submit(
+        // Always carry the drawn View Version, never the live Version at click.
         uploadTaskImage(drawn.task.id, drawn.task.version, {
           mime_type: check.mimeType,
           data: bytesToBase64(bytes),
@@ -289,6 +301,32 @@ export function AttachmentsPanel({
     }
   }
 
+  function submitLabelUpdate(
+    attachmentId: TaskAttachment["id"],
+    nextLabel: string | null,
+    event: Event | undefined,
+    onDone?: () => void,
+  ) {
+    if (!canInteract) return;
+    clearErrors();
+    write.submit(
+      // Always carry the drawn View Version, never the live Version at click.
+      labelTaskAttachment(
+        drawn.task.id,
+        drawn.task.version,
+        attachmentId,
+        nextLabel,
+      ),
+      drawn.task.id,
+      attachmentInteraction.labelAttachment,
+      event,
+      () => {
+        markResyncPending();
+        onDone?.();
+      },
+    );
+  }
+
   function saveLabel(
     attachmentId: TaskAttachment["id"],
     event: Event | undefined,
@@ -299,23 +337,10 @@ export function AttachmentsPanel({
       setLocalError(check.error);
       return;
     }
-    clearErrors();
-    write.submit(
-      labelTaskAttachment(
-        drawn.task.id,
-        drawn.task.version,
-        attachmentId,
-        check.label,
-      ),
-      drawn.task.id,
-      attachmentInteraction.labelAttachment,
-      event,
-      () => {
-        markResyncPending();
-        setEditingLabelId(undefined);
-        setLabelDraft("");
-      },
-    );
+    submitLabelUpdate(attachmentId, check.label, event, () => {
+      setEditingLabelId(undefined);
+      setLabelDraft("");
+    });
   }
 
   function detachAttachment(
@@ -325,113 +350,43 @@ export function AttachmentsPanel({
     if (!canInteract) return;
     clearErrors();
     write.submit(
+      // Always carry the drawn View Version, never the live Version at click.
       detachFromTask(drawn.task.id, drawn.task.version, attachmentId),
       drawn.task.id,
       attachmentInteraction.detach,
       event,
       () => {
         markResyncPending();
-        previewControllers.current.get(attachmentId)?.abort();
-        previewControllers.current.delete(attachmentId);
+        previewState.removeOne(attachmentId);
         if (editingLabelId === attachmentId) setEditingLabelId(undefined);
-        setPreviews((prev) => {
-          const next = { ...prev };
-          delete next[attachmentId];
-          return next;
-        });
       },
     );
   }
 
-  function toggleImagePreview(
-    attachmentId: TaskAttachment["id"],
-    event: Event | undefined,
-  ) {
-    if (previews[attachmentId]) {
-      previewControllers.current.get(attachmentId)?.abort();
-      previewControllers.current.delete(attachmentId);
-      setPreviews((prev) => {
-        const next = { ...prev };
-        delete next[attachmentId];
-        return next;
-      });
-      return;
-    }
-    const readImage = editing.session.readAttachmentImage;
-    if (!readImage) return;
-
-    previewControllers.current.get(attachmentId)?.abort();
-    const controller = new AbortController();
-    previewControllers.current.set(attachmentId, controller);
-    const interaction = taskInteraction(
-      editing.profiler,
-      attachmentInteraction.previewImage,
-      event,
-    );
-    const targetProfile = editing.snapshot.profile_id;
-    const targetTask = drawn.task.id;
-
-    setPreviewLoading((prev) => ({ ...prev, [attachmentId]: true }));
-    setPreviewErrors((prev) => {
-      const next = { ...prev };
-      delete next[attachmentId];
-      return next;
-    });
-
-    void readImage(targetProfile, targetTask, attachmentId, {
-      signal: controller.signal,
-    }).then(
-      (image) => {
-        if (controller.signal.aborted || !mountedRef.current) {
-          interaction?.end("superseded");
-          return;
-        }
-        setPreviewLoading((prev) => ({ ...prev, [attachmentId]: false }));
-        const url = image ? imageDataUrl(image) : undefined;
-        if (!image || !url) {
-          commitLayout(interaction, "failed");
-          setPreviewErrors((prev) => ({
-            ...prev,
-            [attachmentId]: "Preview unavailable after scope or Task changed.",
-          }));
-          return;
-        }
-        setPreviews((prev) => ({ ...prev, [attachmentId]: image }));
-        commitLayout(interaction, "completed");
-      },
-      (error) => {
-        if (controller.signal.aborted || !mountedRef.current) {
-          interaction?.end("superseded");
-          return;
-        }
-        setPreviewLoading((prev) => ({ ...prev, [attachmentId]: false }));
-        commitLayout(interaction, "failed");
-        setPreviewErrors((prev) => ({
-          ...prev,
-          [attachmentId]:
-            error instanceof Error
-              ? error.message
-              : "Could not load image preview.",
-        }));
-      },
-    );
-  }
-
-  const writeError =
-    effectiveWrite.kind === "refused"
-      ? effectiveWrite.reason
-      : effectiveWrite.kind === "failed"
-        ? effectiveWrite.error.message
-        : effectiveWrite.kind === "unknown"
-          ? effectiveWrite.reason
-          : effectiveWrite.kind === "stale_scope"
-            ? "The authorized scope changed. Open History or Reload before trying again."
-            : undefined;
-  const attachments = drawn.task.attachments ?? [];
+  const writeError = formatAttachmentWriteError(effectiveWrite);
+  const canReloadError =
+    unknown ||
+    (effectiveWrite.kind === "refused" &&
+      effectiveWrite.refusal.status === 409);
+  const lightboxIndex = previewState.lightboxId
+    ? attachments.findIndex((item) => item.id === previewState.lightboxId)
+    : -1;
+  const lightboxAttachment =
+    lightboxIndex >= 0 ? attachments[lightboxIndex] : undefined;
+  const lightboxImage = previewState.lightboxId
+    ? previewState.previews[previewState.lightboxId]
+    : undefined;
+  const lightboxSrc = lightboxImage ? imageDataUrl(lightboxImage) : undefined;
+  const lightboxSize =
+    lightboxAttachment?.kind === "image"
+      ? (lightboxAttachment as { readonly byte_size?: number }).byte_size
+      : undefined;
 
   return (
-    <section
+    // biome-ignore lint/a11y/useSemanticElements: compact field view hides descendant <section> without [data-active]
+    <div
       className="attachments-panel"
+      role="region"
       ref={write.surface}
       aria-label="Attachments workspace"
     >
@@ -460,52 +415,20 @@ export function AttachmentsPanel({
         </div>
       )}
 
-      {attachments.length === 0 ? (
-        <p className="attachments-status">None</p>
-      ) : (
-        <dl>
-          {attachments.map((attachment, index) => (
-            <AttachmentRow
-              key={attachment.id}
-              attachment={attachment}
-              index={index}
-              reveal={reveal}
-              profiler={editing.profiler}
-              canInteract={canInteract}
-              busy={busy}
-              preview={previews[attachment.id]}
-              isLoadingPreview={previewLoading[attachment.id] === true}
-              previewError={previewErrors[attachment.id]}
-              isEditingLabel={editingLabelId === attachment.id}
-              labelDraft={labelDraft}
-              onLabelDraftChange={setLabelDraft}
-              onTogglePreview={(event) =>
-                toggleImagePreview(attachment.id, event)
-              }
-              onToggleEditLabel={() => {
-                setEditingLabelId(
-                  editingLabelId === attachment.id ? undefined : attachment.id,
-                );
-                setLabelDraft(attachment.label ?? "");
-                clearErrors();
-              }}
-              onSaveLabel={(event) => saveLabel(attachment.id, event)}
-              onCancelEditLabel={() => setEditingLabelId(undefined)}
-              onDetach={(event) => detachAttachment(attachment.id, event)}
-              desktop={desktop.rowProps(attachment)}
-            />
-          ))}
-        </dl>
-      )}
-
       <AttachmentCompose
         kind={kind}
         targetText={targetText}
         nameText={nameText}
         labelText={labelText}
+        addOpen={addOpen}
         canInteract={canInteract}
         busy={busy}
         unknown={unknown}
+        validationError={addOpen ? localError : undefined}
+        onAddOpenChange={(open) => {
+          setAddOpen(open);
+          if (open) clearErrors();
+        }}
         onKindChange={(next) => {
           setKind(next);
           clearErrors();
@@ -517,26 +440,93 @@ export function AttachmentsPanel({
         onNameChange={setNameText}
         onLabelChange={setLabelText}
         onAttach={handleAttach}
-        onOpenBatch={() => setBatchOpen(true)}
+        onOpenBatch={() => {
+          setBatchSeed(undefined);
+          setBatchOpen(true);
+        }}
         onPickImage={(file, source, event) => {
           void submitImageFile(file, source, event);
         }}
+        onRejectImage={(message) => setLocalError(message)}
       />
+
+      {attachments.length === 0 ? (
+        <div className="attachments-empty">
+          <AttachmentsIcon name="paperclip" />
+          <p className="attachments-empty-title">No Attachments yet.</p>
+          <p className="attachments-empty-hint">
+            Add a link or file path, or drop a screenshot above.
+          </p>
+        </div>
+      ) : (
+        <ul className="attachment-list" aria-label="Attachments">
+          {attachments.map((attachment, index) => (
+            <li key={attachment.id} className="attachment-list-item">
+              <AttachmentRow
+                attachment={attachment}
+                index={index}
+                reveal={reveal}
+                profiler={editing.profiler}
+                canInteract={canInteract}
+                busy={busy}
+                preview={previewState.previews[attachment.id]}
+                isLoadingPreview={previewState.loading[attachment.id] === true}
+                previewError={previewState.errors[attachment.id]}
+                isEditingLabel={editingLabelId === attachment.id}
+                labelDraft={labelDraft}
+                onLabelDraftChange={setLabelDraft}
+                onTogglePreview={(event) =>
+                  previewState.toggle(attachment.id, event)
+                }
+                onToggleEditLabel={() => {
+                  setEditingLabelId(
+                    editingLabelId === attachment.id
+                      ? undefined
+                      : attachment.id,
+                  );
+                  setLabelDraft(attachment.label ?? "");
+                  clearErrors();
+                }}
+                onSaveLabel={(event) => saveLabel(attachment.id, event)}
+                onCancelEditLabel={() => setEditingLabelId(undefined)}
+                onDetach={(event) => detachAttachment(attachment.id, event)}
+                desktop={desktop.rowProps(attachment)}
+                onQuickLabel={(nextLabel, event) =>
+                  submitLabelUpdate(attachment.id, nextLabel, event)
+                }
+                onAttachToTasks={
+                  attachment.kind === "image"
+                    ? undefined
+                    : () => {
+                        setBatchSeed(draftFromAttachment(attachment));
+                        setBatchOpen(true);
+                      }
+                }
+                onOpenLightbox={() => previewState.setLightboxId(attachment.id)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
 
       {busy && (
         <p className="attachments-status" role="status">
           Pending…
         </p>
       )}
-      {localError && (
-        <p className="attachments-error" role="alert">
+      {localError && !addOpen && (
+        <p
+          className="attachments-error attachments-inline-error"
+          role="alert"
+          data-testid="attachment-validation-error"
+        >
           {localError}
         </p>
       )}
       {writeError && (
         <div className="attachments-banner" role="alert">
           <p className="attachments-error">{writeError}</p>
-          {unknown && (
+          {canReloadError && (
             <Button type="button" disabled={busy} onClick={reloadDrawn}>
               Reload
             </Button>
@@ -544,16 +534,40 @@ export function AttachmentsPanel({
         </div>
       )}
 
+      <AttachmentsPreviewDialog
+        open={Boolean(lightboxAttachment && lightboxSrc)}
+        title={
+          lightboxAttachment
+            ? attachmentCardTitle(lightboxAttachment, lightboxIndex)
+            : "Image preview"
+        }
+        src={lightboxSrc}
+        caption={
+          lightboxSize !== undefined
+            ? `Copied image · ${formatAttachmentSize(lightboxSize)}`
+            : lightboxAttachment?.kind === "image"
+              ? lightboxAttachment.path
+              : undefined
+        }
+        onOpenChange={(open) => {
+          if (!open) previewState.setLightboxId(undefined);
+        }}
+      />
+
       <AttachManyDialog
         open={batchOpen}
         snapshot={editing.snapshot}
         priorityTaskIds={[drawn.task.id]}
+        seedItem={batchSeed}
         session={editing.session}
         profiler={editing.profiler}
         canWrite={editing.canWrite}
         pending={editing.busy}
-        onClose={() => setBatchOpen(false)}
+        onClose={() => {
+          setBatchOpen(false);
+          setBatchSeed(undefined);
+        }}
       />
-    </section>
+    </div>
   );
 }

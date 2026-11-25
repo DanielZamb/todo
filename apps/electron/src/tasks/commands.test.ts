@@ -4,6 +4,7 @@ import {
   addDependency,
   createQuickAddTask,
   createSeries,
+  createTask,
   editSeries,
   editTask,
   removeDependency,
@@ -314,6 +315,33 @@ it("creates a Task from a QuickAddDraft including all structured fields and omit
       {
         params: { profile: "profile-1" },
         payload: { title: "Plain", priority: "P3" },
+      },
+    ],
+  ]);
+
+  expect(route(createQuickAddTask(minimalDraft, ["dep-1" as never]))).toEqual([
+    [
+      "create",
+      {
+        params: { profile: "profile-1" },
+        payload: { title: "Plain", priority: "P3", depends_on: ["dep-1"] },
+      },
+    ],
+  ]);
+
+  expect(route(createTask("Solo"))).toEqual([
+    [
+      "create",
+      { params: { profile: "profile-1" }, payload: { title: "Solo" } },
+    ],
+  ]);
+
+  expect(route(createTask("Blocked new", ["dep-2" as never]))).toEqual([
+    [
+      "create",
+      {
+        params: { profile: "profile-1" },
+        payload: { title: "Blocked new", depends_on: ["dep-2"] },
       },
     ],
   ]);

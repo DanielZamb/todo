@@ -14,6 +14,7 @@ import {
 } from "../desktop/ipc.ts";
 import {
   createDesktopManagedServer,
+  mapManagedServerError,
   resolveManagedServerHome,
 } from "../desktop/managed-server.ts";
 
@@ -158,4 +159,54 @@ it("wires the six managed-server IPC channels behind trusted-frame checks and su
   } finally {
     scratch.remove();
   }
+});
+
+it("maps raw ENOENT, EACCES, and path-leaking server errors to path-free product copy while preserving clean failures", () => {
+  const enoentErr = Object.assign(
+    new Error(
+      "spawn /scratch/App.app/Contents/Resources/bin/todo-server ENOENT",
+    ),
+    { code: "ENOENT" },
+  );
+  const enoentMapped = mapManagedServerError(enoentErr);
+  expect(enoentMapped).toEqual({
+    ok: false,
+    code: "managed_server_failed",
+    message:
+      "The bundled local server is not available in this desktop build. Reinstall Todo or configure a Server URL above.",
+  });
+  expect(enoentMapped.message).not.toMatch(/ENOENT|\/Contents\/|spawn/u);
+
+  const eaccesErr = Object.assign(
+    new Error("spawn /opt/todo/bin/todo-server EACCES"),
+    { code: "EACCES" },
+  );
+  const eaccesMapped = mapManagedServerError(eaccesErr);
+  expect(eaccesMapped).toEqual({
+    ok: false,
+    code: "managed_server_failed",
+    message:
+      "Todo does not have permission to run the bundled local server. Check app permissions or configure a Server URL above.",
+  });
+  expect(eaccesMapped.message).not.toMatch(/EACCES|\/opt\/|spawn/u);
+
+  const pathErr = new Error(
+    "launchd failed at /scratch/user-home/Library/LaunchAgents/com.todo.server.plist (ECONNREFUSED)",
+  );
+  const pathMapped = mapManagedServerError(pathErr);
+  expect(pathMapped).toEqual({
+    ok: false,
+    code: "managed_server_failed",
+    message:
+      "Could not reach the managed local server. Try refreshing or check your Server URL above.",
+  });
+  expect(pathMapped.message).not.toMatch(/ECONNREFUSED|\/scratch\//u);
+
+  expect(
+    mapManagedServerError(new Error("Server repair failed (1): no")),
+  ).toEqual({
+    ok: false,
+    code: "managed_server_failed",
+    message: "Server repair failed (1): no",
+  });
 });

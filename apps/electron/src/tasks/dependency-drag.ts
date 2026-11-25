@@ -23,11 +23,11 @@ export type DependencyDropCheck =
       readonly message: string;
     };
 
-function rowWritable({
-  canWrite,
-  pending,
-  writeState,
-}: RowAvailability): boolean {
+export function isRowWritable(
+  canWrite: boolean,
+  pending: boolean,
+  writeState: WriteState,
+): boolean {
   return (
     canWrite &&
     !pending &&
@@ -35,6 +35,14 @@ function rowWritable({
     writeState.kind !== "unknown" &&
     writeState.kind !== "stale_scope"
   );
+}
+
+function rowWritable({
+  canWrite,
+  pending,
+  writeState,
+}: RowAvailability): boolean {
+  return isRowWritable(canWrite, pending, writeState);
 }
 
 export function canStartDependencyDrag(

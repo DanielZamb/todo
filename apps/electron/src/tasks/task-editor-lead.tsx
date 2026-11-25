@@ -98,3 +98,11 @@ export function LeadFields({
     </>
   );
 }
+
+export function focusField(form: HTMLFormElement) {
+  const target =
+    form.querySelector<HTMLElement>(
+      '[data-active] :is(textarea, [role="radio"][aria-checked="true"], [role="radio"]:not([aria-disabled="true"]), button:not(:disabled))',
+    ) ?? form.querySelector<HTMLElement>("[data-active]");
+  target?.focus();
+}

@@ -1,110 +1,510 @@
-/* Interactive Attachments panel and Batch Attach modal styles. Theme tokens only. */
+/* Interactive Attachments panel, card list, file dropzone, Popover, Lightbox, and Batch Attach styles. */
 
 .attachments-panel {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--near);
+  inline-size: 100%;
+  min-inline-size: 0;
 }
 
 .attachments-banner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: var(--near);
+  padding: var(--near) var(--group);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--muted);
+  background: var(--surface-sunk);
   font-size: 12px;
 }
 
 .attachments-banner p {
   margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
-.attachments-row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-block-start: 6px;
-}
-
-.attachments-label-form,
 .attachments-compose {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: color-mix(in oklch, var(--muted) 40%, transparent);
+  gap: var(--near);
+  min-inline-size: 0;
 }
 
-.attachments-kind-row {
+.attachments-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--near);
 }
 
-.attachments-chip {
+.attachments-toolbar-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--background);
-  color: var(--foreground);
-  font-size: 12px;
-  cursor: pointer;
+  gap: var(--bound);
+  min-block-size: 30px;
+  padding: var(--bound) var(--near);
+  font-size: 12.5px;
 }
 
-.attachments-chip[data-checked] {
-  border-color: var(--ring);
-  background: var(--muted);
+.attachments-toolbar-btn svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.attachments-add-popover {
+  display: flex;
+  flex-direction: column;
+  gap: var(--near);
+  inline-size: min(360px, calc(100vw - 32px));
+  padding: var(--group);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 12px 30px -12px rgb(0 0 0 / 0.28);
+}
+
+.attachments-popover-head {
+  display: grid;
+  gap: 2px;
+}
+
+.attachments-popover-head [data-slot="popover-title"] {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.attachments-popover-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--near);
+}
+
+.attachments-popover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--near);
+  margin-block-start: var(--bound);
+}
+
+.attachments-kind-switch[data-slot="segmented-control"] {
+  inline-size: 100%;
+  background: var(--surface-sunk);
+  border-color: var(--border);
+  border-radius: var(--radius);
+}
+
+.attachments-kind-switch [data-slot="segmented-control-indicator"] {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 2px);
+}
+
+.attachments-file-input[data-slot="file-input"] {
+  display: block;
+  min-inline-size: 0;
+}
+
+.attachments-dropzone[data-slot="file-input-dropzone"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--near);
+  min-inline-size: 0;
+  padding: var(--near) 12px;
+  border: 1px dashed var(--ring);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunk);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.attachments-dropzone-copy {
+  display: flex;
+  flex: 1 1 180px;
+  align-items: center;
+  gap: var(--near);
+  min-inline-size: 0;
+}
+
+.attachments-dropzone-copy svg {
+  flex-shrink: 0;
+  inline-size: 15px;
+  block-size: 15px;
+}
+
+.attachments-dropzone[data-dragging] {
+  border-color: var(--primary);
+  background: var(--tint-primary);
+  color: var(--foreground);
+}
+
+.attachments-dropzone[data-drag-accept] {
+  border-style: solid;
+  border-color: var(--primary);
+  background: var(--tint-primary);
+  color: var(--foreground);
+}
+
+.attachments-dropzone[data-drag-reject] {
+  border-style: solid;
+  border-color: var(--destructive);
+  background: var(--tint-danger);
+  color: var(--destructive);
+}
+
+.attachments-dropzone[data-disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.attachments-upload-trigger[data-slot="file-input-trigger"] {
+  flex-shrink: 0;
+  min-block-size: 28px;
+  font-size: 12px;
+}
+
+.attachments-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--bound);
+  padding: var(--group);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-well);
+  color: var(--muted-foreground);
+  text-align: center;
+}
+
+.attachments-empty svg {
+  inline-size: 18px;
+  block-size: 18px;
+  opacity: 0.75;
+}
+
+.attachments-empty-title {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 13px;
   font-weight: 600;
 }
 
-.attachments-dropzone {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.attachments-empty-hint {
   margin: 0;
-  min-inline-size: 0;
-  padding: 10px;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
-  background: var(--background);
   font-size: 12px;
 }
 
-.attachments-dropzone[data-dragging="true"] {
-  border-color: var(--ring);
-  background: var(--muted);
+.attachment-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--near);
+  list-style: none;
+  margin: var(--bound) 0 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+.attachment-list-item {
+  min-inline-size: 0;
+}
+
+.attachment-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--near);
+  min-inline-size: 0;
+  padding: var(--near) 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-well);
+}
+
+.attachment-row[data-missing] {
+  border-style: dashed;
+  border-color: var(--destructive);
+  background: var(--tint-danger);
+}
+
+.attachment-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 36px;
+  block-size: 36px;
+  flex: 0 0 36px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--card);
+  color: var(--muted-foreground);
+}
+
+.attachment-preview svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.attachment-preview-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.attachment-thumb-img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 100%;
+  min-block-size: 100%;
+  object-fit: cover;
+}
+
+.attachment-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-inline-size: 0;
+}
+
+.attachment-title-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.attachment-name {
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.attachment-name {
+  cursor: pointer;
+}
+
+button.attachment-name:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+button.attachment-name:disabled {
+  color: var(--muted-foreground);
+  cursor: default;
+}
+
+.attachment-badge {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 1;
+  max-inline-size: 100%;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.attachment-badge[data-jira] {
+  border-color: color-mix(in oklch, var(--important) 35%, transparent);
+  background: var(--tint-important);
+  color: var(--important-text);
+  font-weight: 650;
+}
+
+.attachment-meta-line {
+  min-inline-size: 0;
+}
+
+.attachment-path {
+  display: flex;
+  min-inline-size: 0;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.attachment-copied-meta {
+  display: block;
+  font-family: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.attachment-path-prefix {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-inline-size: 0;
+}
+
+.attachment-path-name {
+  display: flex;
+  min-inline-size: 0;
+  flex-shrink: 0;
+  max-inline-size: 85%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.attachment-filename-prefix {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.attachment-filename-tail {
+  flex-shrink: 0;
+}
+
+.attachment-missing {
+  color: var(--destructive);
+  font-size: 11.5px;
+  font-weight: 550;
+}
+
+.attachment-preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bound);
+  margin-block-start: 2px;
+}
+
+.attachment-preview-toggle[data-slot="button"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  block-size: auto;
+  min-block-size: 24px;
+  padding: 2px 8px;
+  font-size: 11.5px;
+}
+
+.attachment-preview-toggle svg {
+  inline-size: 12px;
+  block-size: 12px;
 }
 
 .attachments-preview-frame {
-  margin-block-start: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin-block-start: var(--bound);
   padding: 6px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--background);
+  background: var(--card);
+  min-block-size: 48px;
+  max-inline-size: 100%;
+}
+
+.attachments-preview-frame-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--radius) * 0.75);
+  background: transparent;
+  cursor: zoom-in;
+  max-inline-size: 100%;
 }
 
 .attachments-preview-img {
   display: block;
+  inline-size: auto;
   max-inline-size: 100%;
-  max-block-size: 220px;
+  min-block-size: 40px;
+  max-block-size: 160px;
   object-fit: contain;
   border-radius: calc(var(--radius) * 0.75);
+}
+
+.attachment-row-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
+.attachment-icon-btn[data-slot] {
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  padding: 0;
+  border-radius: var(--radius);
+}
+
+.attachment-icon-btn svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.attachment-remove-btn {
+  color: var(--muted-foreground);
+}
+
+.attachments-label-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--near);
+  margin-block-start: var(--bound);
+  padding: var(--near);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
 }
 
 .attachments-error {
   margin: 0;
   color: var(--destructive);
   font-size: 12px;
+  font-weight: 550;
+  line-height: 1.4;
+}
+
+.attachments-inline-error {
+  padding: 6px 10px;
+  border: 1px solid color-mix(in oklch, var(--destructive) 42%, transparent);
+  border-radius: var(--radius);
+  background: var(--tint-danger);
 }
 
 .attachments-status {
@@ -113,34 +513,139 @@
   font-size: 12px;
 }
 
+.attachments-kind-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--near);
+}
+
+.attachments-dialog-backdrop,
 .attach-many-backdrop {
-  background: rgb(0 0 0 / 0.3);
+  background: rgb(0 0 0 / 0.34);
   backdrop-filter: blur(4px);
+}
+
+.attachments-confirm-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--group);
+  inline-size: min(420px, calc(100vw - 32px));
+  padding: 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.attachments-lightbox-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--near);
+  inline-size: min(760px, calc(100vw - 32px));
+  max-block-size: calc(100dvh - 32px);
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+  color: var(--card-foreground);
+  overflow: hidden;
+}
+
+.attachments-dialog-head,
+.attach-many-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--near);
+}
+
+.attach-many-subtitle {
+  margin: 2px 0 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.attachments-dialog-title-group {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.attachments-lightbox-frame {
+  display: grid;
+  place-items: center;
+  flex: 1 1 auto;
+  min-block-size: 120px;
+  padding: var(--near);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunk);
+  overflow: auto;
+}
+
+.attachments-lightbox-img {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: min(65dvh, 620px);
+  object-fit: contain;
+  border-radius: var(--radius);
+}
+
+.attachments-dialog-footer,
+.attach-many-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--near);
+  padding-block-start: var(--near);
+  border-block-start: 1px solid var(--border);
 }
 
 .attach-many-dialog {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  inline-size: min(620px, calc(100vw - 32px));
+  inline-size: min(560px, calc(100vw - 32px));
   max-block-size: calc(100dvh - 24px);
   min-block-size: 0;
   padding: 20px 24px;
   border: 1px solid var(--border);
-  border-radius: calc(var(--radius) * 2.2);
+  border-radius: var(--radius-xl);
   background: var(--card);
   color: var(--card-foreground);
   font-size: 14px;
   overflow: hidden;
 }
 
+.attach-many-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--near);
+  min-block-size: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
 .attach-many-scroll {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--near);
   flex: 1 1 auto;
   min-block-size: 0;
   overflow: auto;
+}
+
+.attachments-batch-compose {
+  display: flex;
+  flex-direction: column;
+  gap: var(--near);
+  margin: 0;
+  min-inline-size: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-well);
 }
 
 .attach-many-list {
@@ -149,34 +654,67 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  max-block-size: 190px;
+  gap: var(--bound);
+  max-block-size: 210px;
   overflow: auto;
 }
 
-.attach-many-row {
+.attach-many-list > li {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.attach-many-row,
+.attach-many-row[data-slot="label"] {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 8px;
+  justify-content: flex-start;
+  gap: var(--near);
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: var(--near) 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--background);
+  text-align: start;
 }
 
-.attach-many-row[data-state="rejected"] {
+.attach-many-row [data-slot="checkbox"] {
+  flex-shrink: 0;
+}
+
+.attach-many-target-label,
+.attach-many-task-title {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  text-align: start;
+  font-size: 13px;
+}
+
+.attach-many-row > [data-slot="button"],
+.attach-many-row > .attachments-status,
+.attach-many-row > .attachments-error {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+
+.attach-many-row[data-state="rejected"],
+.attach-many-row[data-slot="label"][data-state="rejected"] {
   border-style: dashed;
   border-color: var(--destructive);
   background: var(--tint-danger);
 }
 
-.attach-many-footer {
-  display: flex;
+.task-editor[data-view="field"] .attachments-popover-meta {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.task-editor[data-view="field"] .attachment-row {
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  padding-block-start: 6px;
-  border-block-start: 1px solid var(--border);
+}
+
+.task-editor[data-view="field"] .attachment-row-actions {
+  margin-inline-start: auto;
 }

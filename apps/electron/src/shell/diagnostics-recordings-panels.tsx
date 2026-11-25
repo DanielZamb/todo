@@ -1,5 +1,9 @@
 import { Button } from "@ui-sdk/react/button";
-import { formatBytes, formatDurationMs } from "./diagnostics-format.ts";
+import {
+  formatBytes,
+  formatDurationDeltaMs,
+  formatDurationMs,
+} from "./diagnostics-format.ts";
 import {
   DiagnosticsCard,
   SectionHeading,
@@ -24,8 +28,10 @@ function triggerJsonDownload(runId: string, jsonText: string) {
 
 export function RunSummaryPanel({
   showState,
+  copyText,
 }: {
   readonly showState: ShowChannelState;
+  readonly copyText?: ((value: string) => Promise<void>) | undefined;
 }) {
   if (showState.status === "idle") return null;
   return (
@@ -54,11 +60,22 @@ export function RunSummaryPanel({
       {showState.status === "ready" && (
         <>
           <StatGrid
+            copyText={copyText}
             items={[
               ["Run ID", showState.show.run.run_id],
               ["App", showState.show.run.app],
-              ["Build", showState.show.run.build_id],
-              ["Contract", showState.show.run.contract_id],
+              {
+                label: "Build",
+                value: showState.show.run.build_id,
+                truncate: true,
+                copyable: true,
+              },
+              {
+                label: "Contract",
+                value: showState.show.run.contract_id,
+                truncate: true,
+                copyable: true,
+              },
               [
                 "Admission",
                 showState.show.run.admission.incomplete
@@ -96,37 +113,39 @@ export function RunSummaryPanel({
               No interaction summary rows recorded for this run.
             </p>
           ) : (
-            <table className="diagnostics-recordings-table">
-              <thead>
-                <tr>
-                  <th>Interaction</th>
-                  <th>Starts</th>
-                  <th>Completed</th>
-                  <th>p50</th>
-                  <th>p90</th>
-                  <th>p99</th>
-                  <th>Evidence</th>
-                </tr>
-              </thead>
-              <tbody>
-                {showState.show.summary.map((row) => (
-                  <tr
-                    key={`${row.process_role}:${row.category.inventory_id}:${row.category.subtype}:${row.mode}:${row.input_kind}:${row.workload}`}
-                  >
-                    <td>
-                      {row.category.inventory_id} {row.category.subtype} (
-                      {row.mode})
-                    </td>
-                    <td>{row.starts}</td>
-                    <td>{row.completed_samples}</td>
-                    <td>{formatDurationMs(row.p50_ms)}</td>
-                    <td>{formatDurationMs(row.p90_ms)}</td>
-                    <td>{formatDurationMs(row.p99_ms)}</td>
-                    <td>{row.evidence}</td>
+            <div className="diagnostics-recordings-table-wrap">
+              <table className="diagnostics-recordings-table">
+                <thead>
+                  <tr>
+                    <th>Interaction</th>
+                    <th>Starts</th>
+                    <th>Completed</th>
+                    <th>p50</th>
+                    <th>p90</th>
+                    <th>p99</th>
+                    <th>Evidence</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {showState.show.summary.map((row) => (
+                    <tr
+                      key={`${row.process_role}:${row.category.inventory_id}:${row.category.subtype}:${row.mode}:${row.input_kind}:${row.workload}`}
+                    >
+                      <td>
+                        {row.category.inventory_id} {row.category.subtype} (
+                        {row.mode})
+                      </td>
+                      <td>{row.starts}</td>
+                      <td>{row.completed_samples}</td>
+                      <td>{formatDurationMs(row.p50_ms)}</td>
+                      <td>{formatDurationMs(row.p90_ms)}</td>
+                      <td>{formatDurationMs(row.p99_ms)}</td>
+                      <td>{row.evidence}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </>
       )}
@@ -297,8 +316,28 @@ export function ComparePanel({
     const key = compareRowKey(row);
     if (!beforeByKey.has(key)) orderedKeys.push(key);
   }
+  let maxP99Ms = 1;
+  for (const key of orderedKeys) {
+    const beforeP99 = beforeByKey.get(key)?.p99_ms ?? 0;
+    const afterP99 = afterByKey.get(key)?.p99_ms ?? 0;
+    if (Number.isFinite(beforeP99) && beforeP99 > maxP99Ms)
+      maxP99Ms = beforeP99;
+    if (Number.isFinite(afterP99) && afterP99 > maxP99Ms) maxP99Ms = afterP99;
+  }
+
+  function barWidth(ms: number | null | undefined) {
+    if (ms === null || ms === undefined || !Number.isFinite(ms) || ms <= 0) {
+      return "0%";
+    }
+    const pct = Math.min(100, Math.max(4, Math.round((ms / maxP99Ms) * 100)));
+    return `${pct}%`;
+  }
+
   return (
-    <div data-testid="recordings-compare-ready">
+    <div
+      className="diagnostics-compare-ready"
+      data-testid="recordings-compare-ready"
+    >
       <StatGrid
         items={[
           ["Comparable", "Yes", "primary"],
@@ -308,51 +347,95 @@ export function ComparePanel({
           ["After groups", `${after.summary.length}`],
         ]}
       />
-      <table className="diagnostics-recordings-table">
-        <thead>
-          <tr>
-            <th>Interaction</th>
-            <th>Before p50 / p99</th>
-            <th>After p50 / p99</th>
-            <th>p99 delta</th>
-          </tr>
-        </thead>
-        <tbody>
-          {orderedKeys.map((key) => {
-            const beforeRow = beforeByKey.get(key);
-            const afterRow = afterByKey.get(key);
-            const labelRow = beforeRow ?? afterRow;
-            if (!labelRow) return null;
-            const delta =
-              beforeRow?.p99_ms != null && afterRow?.p99_ms != null
-                ? afterRow.p99_ms - beforeRow.p99_ms
-                : null;
-            return (
-              <tr key={key}>
-                <td>
-                  {labelRow.category.inventory_id} {labelRow.category.subtype} (
-                  {labelRow.mode})
-                </td>
-                <td>
-                  {beforeRow
-                    ? `${formatDurationMs(beforeRow.p50_ms)} / ${formatDurationMs(beforeRow.p99_ms)}`
-                    : "—"}
-                </td>
-                <td>
-                  {afterRow
-                    ? `${formatDurationMs(afterRow.p50_ms)} / ${formatDurationMs(afterRow.p99_ms)}`
-                    : "—"}
-                </td>
-                <td>
-                  {delta === null
-                    ? "—"
-                    : `${delta > 0 ? "+" : ""}${formatDurationMs(delta)}`}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <div className="diagnostics-recordings-table-wrap">
+        <table className="diagnostics-recordings-table">
+          <thead>
+            <tr>
+              <th>Interaction</th>
+              <th>Before p50 / p99</th>
+              <th>After p50 / p99</th>
+              <th>p99 delta</th>
+              <th>Before / After</th>
+            </tr>
+          </thead>
+          <tbody>
+            {orderedKeys.map((key) => {
+              const beforeRow = beforeByKey.get(key);
+              const afterRow = afterByKey.get(key);
+              const labelRow = beforeRow ?? afterRow;
+              if (!labelRow) return null;
+              const delta =
+                beforeRow?.p99_ms != null && afterRow?.p99_ms != null
+                  ? afterRow.p99_ms - beforeRow.p99_ms
+                  : null;
+              const deltaTone =
+                delta === null || delta === 0
+                  ? "neutral"
+                  : delta < 0
+                    ? "improved"
+                    : "regressed";
+              return (
+                <tr key={key}>
+                  <td>
+                    {labelRow.category.inventory_id} {labelRow.category.subtype}{" "}
+                    ({labelRow.mode})
+                  </td>
+                  <td>
+                    {beforeRow
+                      ? `${formatDurationMs(beforeRow.p50_ms)} / ${formatDurationMs(beforeRow.p99_ms)}`
+                      : "—"}
+                  </td>
+                  <td>
+                    {afterRow
+                      ? `${formatDurationMs(afterRow.p50_ms)} / ${formatDurationMs(afterRow.p99_ms)}`
+                      : "—"}
+                  </td>
+                  {delta === null ? (
+                    <td>—</td>
+                  ) : (
+                    <td>
+                      <span
+                        className="diagnostics-compare-delta"
+                        data-delta={deltaTone}
+                      >
+                        {formatDurationDeltaMs(delta)}
+                      </span>
+                    </td>
+                  )}
+                  <td>
+                    <div
+                      className="diagnostics-compare-bars"
+                      title={`Latency comparison for ${labelRow.category.subtype}`}
+                    >
+                      <div className="diagnostics-compare-bar-row">
+                        <span className="diagnostics-compare-bar-label">B</span>
+                        <span className="diagnostics-compare-bar-track">
+                          <span
+                            className="diagnostics-compare-bar-fill"
+                            data-series="before"
+                            style={{ width: barWidth(beforeRow?.p99_ms) }}
+                          />
+                        </span>
+                      </div>
+                      <div className="diagnostics-compare-bar-row">
+                        <span className="diagnostics-compare-bar-label">A</span>
+                        <span className="diagnostics-compare-bar-track">
+                          <span
+                            className="diagnostics-compare-bar-fill"
+                            data-series="after"
+                            data-delta={deltaTone}
+                            style={{ width: barWidth(afterRow?.p99_ms) }}
+                          />
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

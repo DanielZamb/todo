@@ -22,6 +22,12 @@ export type TaskLifecycleTriggers = {
   readonly onDelete: (event: Event) => void;
 };
 
+export type TaskRecurrenceMenuAction = {
+  readonly kind: "attach" | "detach";
+  readonly disabled: boolean;
+  readonly onSelect: (event: Event) => void;
+};
+
 export function TaskEditorMenu({
   task,
   compact,
@@ -30,6 +36,7 @@ export function TaskEditorMenu({
   menu,
   actions,
   onTransition,
+  recurrence,
   copyFeedback,
   onCopyId,
   onDiscard,
@@ -46,6 +53,7 @@ export function TaskEditorMenu({
   };
   readonly actions: readonly Transition[];
   readonly onTransition: (action: Transition, event: Event) => void;
+  readonly recurrence?: TaskRecurrenceMenuAction;
   readonly copyFeedback: string | undefined;
   readonly onCopyId: (event: Event) => void;
   readonly onDiscard: (event: Event) => void;
@@ -73,6 +81,20 @@ export function TaskEditorMenu({
               {transitionLabels[action]}
             </MenuItem>
           ))}
+          {recurrence && (
+            <MenuItem
+              value={
+                recurrence.kind === "attach" ? "repeat-task" : "stop-repeating"
+              }
+              data-destructive={recurrence.kind === "detach" ? "" : undefined}
+              disabled={recurrence.disabled}
+              onSelect={recurrence.onSelect}
+            >
+              {recurrence.kind === "attach"
+                ? "Repeat this task…"
+                : "Stop repeating"}
+            </MenuItem>
+          )}
           <MenuItem value="copy-id" closeOnSelect={false} onSelect={onCopyId}>
             Copy Task id
             <span className="task-editor-menu-status" aria-hidden="true">

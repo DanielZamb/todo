@@ -13,6 +13,20 @@ import {
 } from "./diagnostics-view.tsx";
 import type { ShellProfiler } from "./interaction.ts";
 
+const loadText = async (path: string) => {
+  const url = new URL(path, import.meta.url);
+  const mod = (
+    globalThis as {
+      readonly process?: {
+        readonly getBuiltinModule?: (id: string) => {
+          readFileSync(u: URL, enc: "utf8"): string;
+        };
+      };
+    }
+  ).process?.getBuiltinModule?.("node:fs");
+  return mod ? mod.readFileSync(url, "utf8") : (await fetch(url)).text();
+};
+
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (reason?: unknown) => void;
@@ -443,4 +457,51 @@ it("drives I27 interactions, polling lifecycle, detail=true refetch, 403 stop, a
     expect(seenSubtypes.has(spec.subtype), spec.subtype).toBe(true);
   }
   expect(detailCalls).toEqual([false, false, false, false, true, true, true]);
+});
+
+it("suppresses duplicate Profile slugs, truncates and copies 40-char Version SHA, and enforces P3-4 compact rules", async () => {
+  const versionSha = "0123456789abcdef0123456789abcdef01234567";
+  const snap = {
+    ...fullSnapshot(),
+    runtime: { ...fullSnapshot().runtime, version: versionSha },
+    profiles: [
+      { id: "Personal" as never, name: "Personal" },
+      { id: "work" as never, name: "Work" },
+      { id: "team-ops" as never, name: "Operations" },
+    ],
+  } satisfies DiagnosticsSnapshot;
+
+  const html = renderBody("overview", {
+    kind: "ready",
+    snapshot: snap,
+    refreshing: false,
+  });
+
+  // P3-9 status: single-line monospace ellipsis truncation + Copy button on 40-char Version SHA.
+  expect(html).toContain(
+    `<span class="diagnostics-stat-truncate" title="${versionSha}">${versionSha}</span>`,
+  );
+  expect(html).toContain('aria-label="Copy Version"');
+
+  // P3-9 status: duplicate slug suppressed when slug equals name (case-insensitive), distinct slug kept.
+  expect(html).toContain(
+    '<span class="diagnostics-row-title">Personal</span></span>',
+  );
+  expect(html).toContain(
+    '<span class="diagnostics-row-title">Work</span></span>',
+  );
+  expect(html).toContain(
+    '<span class="diagnostics-row-title">Operations</span><span class="diagnostics-row-sub">team-ops</span>',
+  );
+
+  // P3-4 Compact CSS (<480px) + UUID wrap protection.
+  const css = await loadText("./diagnostics.css");
+  const compactBlock = css.slice(css.indexOf("@media (max-width: 480px)"));
+  expect(compactBlock).toContain("padding: 12px 14px;");
+  expect(compactBlock).toContain("flex-wrap: nowrap;");
+  expect(compactBlock).toContain("overflow-x: auto;");
+  expect(compactBlock).toContain("scrollbar-width: none;");
+  expect(compactBlock).toContain("grid-template-columns: minmax(0, 1fr);");
+  expect(css).toContain("overflow-wrap: anywhere;");
+  expect(css).not.toMatch(/--(?:warning|tint-warning|popover)/u);
 });

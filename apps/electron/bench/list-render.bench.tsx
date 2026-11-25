@@ -1,3 +1,4 @@
+import type { TaskQuery } from "@todo/client-core";
 import {
   applyProfilePatch,
   type ProfileSnapshot,
@@ -11,6 +12,7 @@ import {
   buildPatch,
 } from "../../../packages/sync/src/patch/build.ts";
 import { deriveProfile } from "../../../packages/sync/src/projection/derive.ts";
+import { displayedSearchResult } from "../src/search/task-search.tsx";
 import type { CatalogSearchResult } from "../src/search/use-search-results.ts";
 import type { Task } from "../src/tasks/commands.ts";
 import { listSignals } from "../src/tasks/list-signals.ts";
@@ -176,12 +178,56 @@ for (const [label, shape] of shapes) {
     groups: p1Group ? [p1Group] : [],
     tasks: afterResult.tasks.filter((task) => p1Ids.has(task.id)),
   };
+  const warmSignals = listSignals(after);
+  for (const task of after.tasks.values()) warmSignals(task);
+  const warmContext = makeContext(after);
+  const fullContext: ListContext = { ...warmContext, signals: warmSignals };
+  const unfilteredQuery: TaskQuery = {
+    view: { kind: "catalog", name: "all" },
+    order: "planning",
+    filter: { kind: "And", predicates: [] },
+  };
+  const p1ById = new Map(
+    p1Result.tasks.map((task) => [task.id, rowPropsFor(task, fullContext)]),
+  );
 
   describe(`list-render ${label}`, () => {
     test("listSignals over every Task", async ({ bench }) => {
       await bench("listSignals over every Task", () => {
         const signals = listSignals(after);
         for (const task of after.tasks.values()) signals(task);
+      }).run();
+    });
+
+    test("applyFilters warm listSignals + sameRowProps (P1 slice)", async ({
+      bench,
+    }) => {
+      await bench(
+        "applyFilters warm listSignals + sameRowProps (P1 slice)",
+        () => {
+          for (const task of p1Result.tasks) {
+            const prev = p1ById.get(task.id);
+            if (!prev) continue;
+            sameRowProps(prev, rowPropsFor(task, fullContext));
+          }
+        },
+      ).run();
+    });
+
+    test("clearFilters displayCatalogGroups (warm + cold)", async ({
+      bench,
+    }) => {
+      displayedSearchResult(afterResult, {
+        view: { kind: "catalog", name: "all" },
+        order: "planning",
+        filter: { kind: "And", predicates: [] },
+      });
+      await bench("clearFilters displayCatalogGroups (warm + cold)", () => {
+        displayedSearchResult(afterResult, unfilteredQuery);
+        displayedSearchResult(
+          { ...afterResult, groups: afterResult.groups.map((g) => ({ ...g })) },
+          unfilteredQuery,
+        );
       }).run();
     });
 

@@ -6,22 +6,17 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectItemIndicator,
-  SelectItemText,
-  SelectTrigger,
-  SelectValue,
-} from "@ui-sdk/react/select";
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
 import { useState } from "react";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import { batchDependTasks } from "./batch-depend-commands.ts";
 import { batchDependInteraction } from "./batch-depend-interactions.ts";
+import { BatchTaskCombobox } from "./batch-depend-picker.tsx";
 import {
   type BatchDependDrawn,
   type BatchEdgeAction,
@@ -34,7 +29,6 @@ import {
   presentBatchEdgeResult,
   projectQueueVersions,
   retainValidQueueItems,
-  taskLabel,
   validateEdgeDraft,
 } from "./batch-depend-state.ts";
 import type { Task } from "./commands.ts";
@@ -47,6 +41,7 @@ export type BatchDependInitialState = {
   readonly items?: readonly BatchEdgeDraftItem[];
   readonly report?: BatchEdgeReport;
   readonly applied?: boolean;
+  readonly drawnThrough?: ProfileSnapshot["through"];
 };
 
 export function BatchDependPanel({
@@ -68,9 +63,12 @@ export function BatchDependPanel({
   onBack: (event: Event | undefined) => void;
   initial?: BatchDependInitialState;
 }) {
-  const [drawn, setDrawn] = useState<BatchDependDrawn>(() =>
-    captureBatchDependDrawn(snapshot, root.id),
-  );
+  const [drawn, setDrawn] = useState<BatchDependDrawn>(() => {
+    const base = captureBatchDependDrawn(snapshot, root.id);
+    return initial?.drawnThrough
+      ? { ...base, through: initial.drawnThrough }
+      : base;
+  });
   const [action, setAction] = useState<BatchEdgeAction>("depend");
   const [dependentId, setDependentId] = useState<Task["id"]>(root.id);
   const [blockerId, setBlockerId] = useState<Task["id"] | "">(
@@ -86,11 +84,20 @@ export function BatchDependPanel({
     () => initial?.report,
   );
   const [applied, setApplied] = useState(() => initial?.applied === true);
+  const [appliedThrough, setAppliedThrough] = useState<
+    ProfileSnapshot["through"] | undefined
+  >(() =>
+    initial?.applied && initial.report && !initial.report.dry_run
+      ? initial.report.operation_position
+      : undefined,
+  );
+  const [applying, setApplying] = useState(false);
 
   const busy = parentBusy || write.state.kind === "pending";
   const unknown =
     write.state.kind === "unknown" || write.state.kind === "stale_scope";
-  const drifted = hasBatchDependDrifted(drawn, snapshot);
+  const drifted =
+    !applying && hasBatchDependDrifted(drawn, snapshot, appliedThrough);
   const draftCheck = validateEdgeDraft(
     action,
     dependentId,
@@ -161,6 +168,8 @@ export function BatchDependPanel({
     }
     setReport(undefined);
     setApplied(false);
+    setAppliedThrough(undefined);
+    setApplying(false);
     write.reset();
   }
 
@@ -171,22 +180,34 @@ export function BatchDependPanel({
     const category = dryRun
       ? batchDependInteraction.preview
       : batchDependInteraction.apply;
-    write.submit(
+    if (!dryRun) setApplying(true);
+    const submitted = write.submit(
       batchDependTasks(built.request),
       undefined,
       category,
       event,
       undefined,
       (outcome: IntentOutcome) => {
+        if (!dryRun) setApplying(false);
         if (
           (outcome.kind === "settled" || outcome.kind === "unchanged") &&
           outcome.batchEdges
         ) {
           setReport(outcome.batchEdges);
-          if (!dryRun) setApplied(true);
+          if (!dryRun) {
+            const position =
+              outcome.kind === "settled"
+                ? outcome.operation_position
+                : ((!outcome.batchEdges.dry_run
+                    ? outcome.batchEdges.operation_position
+                    : undefined) ?? snapshot.through);
+            setAppliedThrough(position);
+            setApplied(true);
+          }
         }
       },
     );
+    if (!dryRun && !submitted) setApplying(false);
   }
 
   const writeError =
@@ -199,12 +220,6 @@ export function BatchDependPanel({
           : write.state.kind === "stale_scope"
             ? "The authorized scope changed. Open History or Reload before trying again."
             : undefined;
-
-  const dependentTitle = drawn.byId.get(dependentId)?.title ?? dependentId;
-  const blockerTitle =
-    blockerId === ""
-      ? "Choose blocker Task"
-      : (drawn.byId.get(blockerId)?.title ?? blockerId);
 
   return (
     <>
@@ -252,8 +267,8 @@ export function BatchDependPanel({
 
         <section className="batch-depend-builder" aria-label="Add batch item">
           <div className="batch-depend-action-row">
-            <RadioGroup<BatchEdgeAction>
-              className="batch-depend-action-row"
+            <SegmentedControl<BatchEdgeAction>
+              className="batch-depend-action-segment"
               aria-label="Dependency action"
               value={action}
               disabled={busy || applied}
@@ -264,15 +279,14 @@ export function BatchDependPanel({
                 }
               }}
             >
-              <Radio value="depend" className="batch-depend-chip">
-                <RadioIndicator />
-                Add Dependency
-              </Radio>
-              <Radio value="undepend" className="batch-depend-chip">
-                <RadioIndicator />
-                Remove Dependency
-              </Radio>
-            </RadioGroup>
+              <SegmentedControlIndicator />
+              <SegmentedControlItem value="depend">
+                Add dependency
+              </SegmentedControlItem>
+              <SegmentedControlItem value="undepend">
+                Remove dependency
+              </SegmentedControlItem>
+            </SegmentedControl>
             <Button
               type="button"
               disabled={busy || applied || !blockerId}
@@ -283,85 +297,28 @@ export function BatchDependPanel({
           </div>
 
           <div className="batch-depend-selectors">
-            <Field name="batch-dependent">
-              <FieldLabel>Dependent (waits)</FieldLabel>
-              <Select
-                value={dependentId}
-                disabled={busy || applied}
-                onValueChange={(next) => {
-                  if (
-                    typeof next === "string" &&
-                    drawn.byId.has(next as Task["id"])
-                  )
-                    setDependentId(next as Task["id"]);
-                }}
-              >
-                <SelectTrigger
-                  aria-label="Dependent Task"
-                  className="batch-depend-select-trigger"
-                >
-                  <SelectValue placeholder="Choose dependent Task">
-                    {dependentTitle}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent className="batch-depend-select-content">
-                  {drawn.tasks.map((candidate) => (
-                    <SelectItem
-                      key={candidate.id}
-                      value={candidate.id}
-                      className="batch-depend-select-item"
-                    >
-                      <SelectItemText>
-                        {taskLabel(candidate, drawn.projectNames, candidate.id)}
-                      </SelectItemText>
-                      <SelectItemIndicator>
-                        <Icon name="check" />
-                      </SelectItemIndicator>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-
-            <Field name="batch-blocker">
-              <FieldLabel>Blocker (must finish first)</FieldLabel>
-              <Select
-                value={blockerId}
-                disabled={busy || applied || drawn.tasks.length === 0}
-                onValueChange={(next) => {
-                  if (
-                    typeof next === "string" &&
-                    drawn.byId.has(next as Task["id"])
-                  )
-                    setBlockerId(next as Task["id"]);
-                }}
-              >
-                <SelectTrigger
-                  aria-label="Blocker Task"
-                  className="batch-depend-select-trigger"
-                >
-                  <SelectValue placeholder="Choose blocker Task">
-                    {blockerTitle}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent className="batch-depend-select-content">
-                  {drawn.tasks.map((candidate) => (
-                    <SelectItem
-                      key={candidate.id}
-                      value={candidate.id}
-                      className="batch-depend-select-item"
-                    >
-                      <SelectItemText>
-                        {taskLabel(candidate, drawn.projectNames, candidate.id)}
-                      </SelectItemText>
-                      <SelectItemIndicator>
-                        <Icon name="check" />
-                      </SelectItemIndicator>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
+            <BatchTaskCombobox
+              label="Dependent (waits)"
+              inputAriaLabel="Dependent Task"
+              triggerAriaLabel="Show dependent Tasks"
+              placeholder="Search dependent Task…"
+              value={dependentId}
+              tasks={drawn.tasks}
+              projectNames={drawn.projectNames}
+              disabled={busy || applied}
+              onSelect={setDependentId}
+            />
+            <BatchTaskCombobox
+              label="Blocker (must finish first)"
+              inputAriaLabel="Blocker Task"
+              triggerAriaLabel="Show blocker Tasks"
+              placeholder="Search blocker Task…"
+              value={blockerId}
+              tasks={drawn.tasks}
+              projectNames={drawn.projectNames}
+              disabled={busy || applied || drawn.tasks.length === 0}
+              onSelect={setBlockerId}
+            />
           </div>
 
           <div className="batch-depend-action-row">
@@ -530,9 +487,11 @@ export function BatchDependPanel({
         <p className="dependency-save-hint">
           {busy
             ? "Pending…"
-            : report
-              ? formatBatchEdgeSummary(report)
-              : "Preview checks cycles, blockers, and Versions."}
+            : applied
+              ? "Batch applied."
+              : report
+                ? "Preview ready. Apply to write changes."
+                : "Preview checks cycles, blockers, and Versions."}
         </p>
         <span className="batch-depend-footer-actions">
           <Button
@@ -542,30 +501,44 @@ export function BatchDependPanel({
           >
             Reload
           </Button>
-          <Button
-            type="button"
-            disabled={busy}
-            onClick={(event) => onBack(event.nativeEvent)}
-          >
-            {applied ? "Done" : "Back"}
-          </Button>
-          <Button
-            type="button"
-            data-testid="dependency-batch-preview"
-            disabled={!canSubmit}
-            onClick={(event) => submitBatch(true, event.nativeEvent)}
-          >
-            Preview
-          </Button>
-          <Button
-            type="button"
-            data-variant="solid"
-            data-testid="dependency-batch-apply"
-            disabled={!canSubmit}
-            onClick={(event) => submitBatch(false, event.nativeEvent)}
-          >
-            Apply
-          </Button>
+          {applied ? (
+            <Button
+              type="button"
+              data-variant="solid"
+              data-testid="dependency-batch-done"
+              disabled={busy}
+              onClick={(event) => onBack(event.nativeEvent)}
+            >
+              Done
+            </Button>
+          ) : (
+            <>
+              <Button
+                type="button"
+                disabled={busy}
+                onClick={(event) => onBack(event.nativeEvent)}
+              >
+                Back
+              </Button>
+              <Button
+                type="button"
+                data-testid="dependency-batch-preview"
+                disabled={!canSubmit}
+                onClick={(event) => submitBatch(true, event.nativeEvent)}
+              >
+                Preview
+              </Button>
+              <Button
+                type="button"
+                data-variant="solid"
+                data-testid="dependency-batch-apply"
+                disabled={!canSubmit}
+                onClick={(event) => submitBatch(false, event.nativeEvent)}
+              >
+                Apply
+              </Button>
+            </>
+          )}
         </span>
       </footer>
     </>

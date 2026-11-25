@@ -782,7 +782,7 @@ it("implements I22 dependencyDrag/dependencyDrop with source-blocks-target, draw
   );
   expect(listHtml).toContain('draggable="true"');
 
-  // SharedRowMenu keyboard parity: renders Start / Drop / Cancel dependency drag items cleanly.
+  // SharedRowMenu keyboard parity: renders Start / Drop / Cancel linking items cleanly.
   const startMenuHtml = renderToStaticMarkup(
     <Menu open={true} onOpenChange={() => {}}>
       <MenuContent>
@@ -803,7 +803,7 @@ it("implements I22 dependencyDrag/dependencyDrop with source-blocks-target, draw
       </MenuContent>
     </Menu>,
   );
-  expect(startMenuHtml).toContain("Start dependency drag");
+  expect(startMenuHtml).toContain("Link as blocker…");
 
   const dropMenuHtml = renderToStaticMarkup(
     <Menu open={true} onOpenChange={() => {}}>
@@ -825,9 +825,9 @@ it("implements I22 dependencyDrag/dependencyDrop with source-blocks-target, draw
       </MenuContent>
     </Menu>,
   );
-  expect(dropMenuHtml).toContain("Drop");
+  expect(dropMenuHtml).toContain("Mark blocked by");
   expect(dropMenuHtml).toContain("Blocker A");
-  expect(dropMenuHtml).toContain("Cancel dependency drag");
+  expect(dropMenuHtml).toContain("Cancel linking");
 });
 
 it("strictly ends every started interaction handle exactly once across re-trigger, reset, late settlement, and unmount", async () => {

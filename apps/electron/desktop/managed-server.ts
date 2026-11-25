@@ -3,6 +3,7 @@ import {
   createManagedServer,
   type ManagedServerReport,
 } from "@todo/client-core";
+import { sanitizeManagedServerDisplayError } from "../src/settings/server-settings-state.ts";
 import type {
   ManagedServerBridge,
   ManagedServerBridgeErrorCode,
@@ -22,23 +23,45 @@ function toBridgeCode(code: string): ManagedServerBridgeErrorCode {
   }
 }
 
+/** Maps a thrown server-control error to a typed IPC failure with path-free, POSIX-free product copy. */
+export function sanitizeManagedServerMessage(error: unknown): string {
+  const code =
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    typeof error.code === "string"
+      ? error.code
+      : undefined;
+  const rawMessage =
+    error instanceof Error
+      ? error.message
+      : typeof error === "string"
+        ? error
+        : "";
+  return sanitizeManagedServerDisplayError(rawMessage, code);
+}
+
 export function mapManagedServerError(
   error: unknown,
 ): Extract<ManagedServerBridgeResult, { readonly ok: false }> {
   if (error instanceof ClientFailure) {
+    if (error.code === "real_home_refused") {
+      return {
+        ok: false,
+        code: "real_home_refused",
+        message: error.message,
+      };
+    }
     return {
       ok: false,
       code: toBridgeCode(error.code),
-      message: error.message,
+      message: sanitizeManagedServerMessage(error),
     };
   }
   return {
     ok: false,
     code: "managed_server_failed",
-    message:
-      error instanceof Error && error.message.length > 0
-        ? error.message
-        : "Managed server operation failed.",
+    message: sanitizeManagedServerMessage(error),
   };
 }
 

@@ -132,6 +132,21 @@ export function SnapshotDetailCard({
   );
 }
 
+function formatRestorePreviewDescription(
+  report: SnapshotRestoreReport,
+): string {
+  const beforeTasks = report.task_counts.reduce(
+    (sum, row) => sum + row.before,
+    0,
+  );
+  const afterTasks = report.task_counts.reduce(
+    (sum, row) => sum + row.after,
+    0,
+  );
+  const deltaSign = report.seq_delta >= 0 ? "+" : "";
+  return `Preview: op log seq ${report.seq_before} -> ${report.seq_after} (${deltaSign}${report.seq_delta}), ${beforeTasks} -> ${afterTasks} Tasks.`;
+}
+
 export function SnapshotRestoreDialog({
   target,
   preview,
@@ -179,7 +194,7 @@ export function SnapshotRestoreDialog({
           {completed
             ? formatRestoreImpact(result)
             : preview
-              ? formatRestoreImpact(preview)
+              ? formatRestorePreviewDescription(preview)
               : target
                 ? `Loading restore preview for "${target.reason}"…`
                 : ""}
@@ -382,14 +397,14 @@ export function SnapshotListView({
               </div>
               <div className="snapshot-settings-meta">
                 {formatSnapshotTimestamp(snap.created_at)} · {count}{" "}
-                {count === 1 ? "Task" : "Tasks"} · {formatByteSize(snap.size)} ·
-                seq {snap.seq}
+                {count === 1 ? "Task" : "Tasks"} · {formatByteSize(snap.size)}
               </div>
             </div>
             <div className="snapshot-settings-actions">
               {reveal && (
                 <Button
                   type="button"
+                  data-variant="outline"
                   data-testid={`snapshot-reveal-${snap.id}`}
                   aria-label={`Reveal ${snap.reason} in Finder`}
                   disabled={!reveal.canReveal || revealing}
@@ -400,6 +415,7 @@ export function SnapshotListView({
               )}
               <Button
                 type="button"
+                data-variant="outline"
                 disabled={adminDisabled}
                 onClick={(event) => onShow(snap, event.nativeEvent)}
               >
@@ -407,6 +423,7 @@ export function SnapshotListView({
               </Button>
               <Button
                 type="button"
+                data-variant="outline"
                 data-testid={`snapshot-restore-${snap.id}`}
                 disabled={adminDisabled}
                 onClick={(event) => onPreviewRestore(snap, event.nativeEvent)}

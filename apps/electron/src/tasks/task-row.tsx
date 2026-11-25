@@ -34,6 +34,7 @@ export const TaskRow = memo(function TaskRow({
 }: RowProps) {
   const { title, id, priority, energy, estimate_min: estimate } = task;
   const busy = pending || writeState.kind === "pending";
+  const hasWriteFeedback = busy || writeState.kind !== "idle";
   const action = closed ? "reopen" : "complete";
   const copyVisible = !menuOpen && copyMessage !== undefined;
   const relation =
@@ -54,6 +55,7 @@ export const TaskRow = memo(function TaskRow({
       data-energy={energy ?? undefined}
       data-urgency={urgency}
       data-closed={closed || undefined}
+      data-status={task.status}
       data-blocked={blocked > 0 || undefined}
       data-unblocks={unblocks > 0 || undefined}
       data-selected={selected || undefined}
@@ -61,6 +63,7 @@ export const TaskRow = memo(function TaskRow({
       data-copy-visible={copyVisible ? "" : undefined}
       data-dragging={dragging || undefined}
       data-drop-target={dropTarget || undefined}
+      data-write-feedback={hasWriteFeedback ? "" : undefined}
       draggable={canDrag || undefined}
       onDragStart={
         onDragStart
@@ -153,9 +156,11 @@ export const TaskRow = memo(function TaskRow({
           {date && (
             <time
               className="task-row-date"
+              data-scheduled={task.due_at === null || undefined}
               dateTime={date.dateTime}
               title={date.description}
             >
+              {task.due_at === null && <Icon name="dates" />}
               {date.text}
             </time>
           )}
@@ -197,7 +202,7 @@ export const TaskRow = memo(function TaskRow({
         onMenuClick={onMenuClick}
         onMenuKeyDown={onMenuKeyDown}
       />
-      {(busy || writeState.kind !== "idle") && (
+      {hasWriteFeedback && (
         <div className="task-row-write">
           {writeState.kind === "refused" && writeState.current ? (
             <p role="alert">{writeState.reason}</p>

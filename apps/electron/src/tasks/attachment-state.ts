@@ -1,4 +1,4 @@
-import type { ProfileSnapshot } from "@todo/client-core";
+import type { IntentOutcome, ProfileSnapshot } from "@todo/client-core";
 import type {
   AttachManyReport,
   AttachManyRow,
@@ -60,6 +60,151 @@ export function attachmentDisplayName(
   index: number,
 ): string {
   return attachment.label ?? attachment.name ?? `Attachment ${index + 1}`;
+}
+
+export function isJiraLabel(label: string | undefined): boolean {
+  return label?.trim().toLowerCase() === "jira";
+}
+
+export function attachmentCardTitle(
+  attachment: TaskAttachment,
+  index: number,
+): string {
+  const explicitName = attachment.name?.trim();
+  if (explicitName) return explicitName;
+  if (attachment.kind === "link") {
+    try {
+      const parsed = new URL(attachment.url);
+      if (parsed.hostname) return parsed.hostname;
+    } catch {
+      // Fall back to full URL below when non-hierarchical URI is used.
+    }
+    return attachment.url || `Attachment ${index + 1}`;
+  }
+  const base = attachment.path.split("/").filter(Boolean).pop();
+  return base || `Attachment ${index + 1}`;
+}
+
+export function attachmentBadgeText(
+  attachment: TaskAttachment,
+): { readonly text: string; readonly jira: boolean } | undefined {
+  const trimmed = attachment.label?.trim();
+  if (!trimmed) return undefined;
+  return isJiraLabel(trimmed)
+    ? { text: "Jira", jira: true }
+    : { text: trimmed, jira: false };
+}
+
+export function formatAttachmentSize(byteSize: number): string {
+  if (byteSize < 1024) return `${byteSize} B`;
+  if (byteSize < 1024 * 1024) return `${(byteSize / 1024).toFixed(1)} KB`;
+  return `${(byteSize / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function splitLocationPath(location: string): {
+  readonly dir: string;
+  readonly stem: string;
+  readonly tail: string;
+} {
+  const split = location.lastIndexOf("/");
+  if (split < 0) {
+    return {
+      dir: "",
+      stem: location.slice(0, Math.max(0, location.length - 12)),
+      tail: location.slice(-12),
+    };
+  }
+  const tailStart = Math.max(split, location.length - 12);
+  return {
+    dir: location.slice(0, split),
+    stem: location.slice(split, tailStart),
+    tail: location.slice(tailStart),
+  };
+}
+
+export function sanitizeErrorCopy(raw: string): string {
+  let cleaned = raw.trim();
+  while (/^(?:error\s+\d+|http\s+\d{3})\s*[-:]\s*/iu.test(cleaned)) {
+    cleaned = cleaned
+      .replace(/^(?:error\s+\d+|http\s+\d{3})\s*[-:]\s*/iu, "")
+      .trim();
+  }
+  return cleaned || "Could not complete the Attachment request.";
+}
+
+export function formatAttachmentWriteError(
+  outcome:
+    | IntentOutcome
+    | { readonly kind: "idle" }
+    | { readonly kind: "pending" },
+): string | undefined {
+  if (outcome.kind === "refused") {
+    switch (outcome.refusal.status) {
+      case 409:
+        return "Task changed elsewhere. Reload to refresh Attachments before writing.";
+      case 401:
+        return "Sign in again to modify Attachments.";
+      case 403:
+        return "You do not have permission to modify Attachments on this Task.";
+      case 404:
+        return "This Task or Attachment could not be found.";
+      case 413:
+        return "Attachment exceeds the allowed size limit.";
+      default:
+        return sanitizeErrorCopy(outcome.reason);
+    }
+  }
+  if (outcome.kind === "failed")
+    return sanitizeErrorCopy(outcome.error.message);
+  if (outcome.kind === "unknown") return sanitizeErrorCopy(outcome.reason);
+  if (outcome.kind === "stale_scope") {
+    return "The authorized scope changed. Open History or Reload before trying again.";
+  }
+  return undefined;
+}
+
+export function formatFileInputRejection(reasons: readonly string[]): string {
+  if (reasons.includes("file-type")) {
+    return "Supported image types: PNG, JPEG, GIF, or WebP.";
+  }
+  if (reasons.includes("file-too-large")) {
+    return "Image exceeds the 20 MiB upload limit.";
+  }
+  if (reasons.includes("file-too-small")) {
+    return "Image file is empty.";
+  }
+  if (reasons.includes("too-many-files")) {
+    return "Upload one image at a time.";
+  }
+  return "Selected image could not be uploaded.";
+}
+
+export function formatAttachManyRowStatus(
+  row: AttachManyRow,
+  dryRun: boolean,
+): string {
+  if (row.outcome === "rejected") {
+    const message = sanitizeErrorCopy(row.error?.message ?? "Rejected");
+    const ver =
+      row.current_version === null ? "" : ` (v${row.current_version})`;
+    return `${message}${ver}`;
+  }
+  if (row.outcome === "attached") {
+    return dryRun ? `Would attach ${row.attached}` : `Attached ${row.attached}`;
+  }
+  return dryRun ? "No change" : "Unchanged";
+}
+
+export function draftFromAttachment(
+  attachment: TaskAttachment,
+): AttachmentDraftItem {
+  const extras = {
+    ...(attachment.name ? { name: attachment.name } : {}),
+    ...(attachment.label ? { label: attachment.label } : {}),
+  };
+  return attachment.kind === "link"
+    ? { kind: "link", url: attachment.url, ...extras }
+    : { kind: attachment.kind, path: attachment.path, ...extras };
 }
 
 export function attachmentTarget(attachment: TaskAttachment): string {

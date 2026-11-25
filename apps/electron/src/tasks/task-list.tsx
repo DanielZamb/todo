@@ -13,6 +13,11 @@ import type { DesktopBridge } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import type { CatalogSearchResult } from "../search/use-search-results.ts";
 import {
+  EmptyState,
+  type EmptyViewKind,
+  emptyViewCopy,
+} from "../shell/empty-state.tsx";
+import {
   commitLayout,
   type ShellInteraction,
   type ShellProfiler,
@@ -22,7 +27,8 @@ import {
   toggleCollapsedGroup,
 } from "../shell/layout-interactions.ts";
 import { useCopyListTaskId } from "../shell/task-id.tsx";
-import type { Task } from "./commands.ts";
+import { type Task, transitionTask } from "./commands.ts";
+import { DependencyDialog } from "./dependency-dialog.tsx";
 import { listSignals } from "./list-signals.ts";
 import { createRowMenuCoordinator } from "./row-menu-state.ts";
 import {
@@ -31,8 +37,10 @@ import {
   type RowProps,
   rowPropsFor,
 } from "./row-props.ts";
+import { transitionInteraction } from "./task-editor-interactions.ts";
+import type { TaskLifecycleTriggers } from "./task-editor-menu.tsx";
 import { TaskRow } from "./task-row.tsx";
-import { SharedRowMenu } from "./task-row-actions.tsx";
+import { type RowMenuActions, SharedRowMenu } from "./task-row-actions.tsx";
 import { taskInteraction, useTaskListWrites } from "./task-write.ts";
 import { useDependencyDrag } from "./use-dependency-drag.ts";
 import "./task-list.css";
@@ -46,6 +54,12 @@ export const TaskList = memo(function TaskList({
   bridge,
   session,
   profiler,
+  view = "all",
+  hasProject = false,
+  compact = false,
+  lifecycle,
+  onOpenQuickAdd,
+  onSelectView,
   open,
 }: {
   result: CatalogSearchResult;
@@ -56,6 +70,14 @@ export const TaskList = memo(function TaskList({
   bridge: DesktopBridge;
   session: DesktopSession;
   profiler?: ShellProfiler;
+  view?: EmptyViewKind;
+  hasProject?: boolean;
+  compact?: boolean;
+  lifecycle?: {
+    readonly triggersFor: (task: Task) => TaskLifecycleTriggers;
+  };
+  onOpenQuickAdd?: (event: Event) => void;
+  onSelectView?: (view: EmptyViewKind, event?: Event) => void;
   open: (task: Task, trigger: HTMLElement, event: Event) => void;
 }) {
   const { groups, tasks } = result;
@@ -77,6 +99,7 @@ export const TaskList = memo(function TaskList({
 
   const [menu] = useState(() => createMenuController<Task>());
   const [menuTaskId, setMenuTaskId] = useState<Task["id"]>();
+  const [dependencyTaskId, setDependencyTaskId] = useState<Task["id"]>();
   const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
@@ -188,6 +211,34 @@ export const TaskList = memo(function TaskList({
     onDrop: drag.onDrop,
     onDragEnd: drag.onDragEnd,
   };
+  const dependencyTask = dependencyTaskId
+    ? (byId.get(dependencyTaskId) ?? snapshot.tasks.get(dependencyTaskId))
+    : undefined;
+  const emptyCopy = emptyViewCopy(view, hasProject);
+  const menuActions: RowMenuActions = {
+    canWrite,
+    busy: (task) =>
+      pending.has(task.id) || writes.stateFor(task.id).kind === "pending",
+    onTransition: (task, action, event) => {
+      writes.submit(
+        task,
+        transitionTask(task, action),
+        transitionInteraction,
+        event,
+        null,
+      );
+    },
+    onEditDependencies: (task) => setDependencyTaskId(task.id),
+    onMove: lifecycle
+      ? (task, event) => lifecycle.triggersFor(task).onMove(event)
+      : undefined,
+    onCopyToProfile: lifecycle
+      ? (task, event) => lifecycle.triggersFor(task).onCopy(event)
+      : undefined,
+    onDelete: lifecycle
+      ? (task, event) => lifecycle.triggersFor(task).onDelete(event)
+      : undefined,
+  };
   return (
     <>
       {drag.announcement && (
@@ -213,7 +264,18 @@ export const TaskList = memo(function TaskList({
         </div>
       )}
       {tasks.length === 0 && (
-        <p className="task-list-empty">No Tasks in this view.</p>
+        <EmptyState
+          title={emptyCopy.title}
+          ctaLabel={emptyCopy.ctaLabel}
+          compact={compact}
+          onAction={(event) => {
+            if (emptyCopy.ctaAction === "open-today")
+              onSelectView?.("today", event);
+            else if (emptyCopy.ctaAction === "open-inbox")
+              onSelectView?.("inbox", event);
+            else onOpenQuickAdd?.(event);
+          }}
+        />
       )}
       {groupedRows.map(({ name, rows }) => {
         const collapsed = collapsedGroups.has(name);
@@ -245,7 +307,7 @@ export const TaskList = memo(function TaskList({
         );
       })}
       <footer ref={listSurface} className="task-list-total">
-        {tasks.length} {tasks.length === 1 ? "task" : "tasks"} total
+        {tasks.length} {tasks.length === 1 ? "task" : "tasks"}
       </footer>
       <SharedRowMenu
         controller={menu}
@@ -255,6 +317,7 @@ export const TaskList = memo(function TaskList({
         onCopy={(taskId, event) => {
           void copy.copy(taskId, event);
         }}
+        actions={menuActions}
         drag={{
           activeSource: drag.activeSource,
           canStart: drag.canDrag,
@@ -263,6 +326,19 @@ export const TaskList = memo(function TaskList({
           onDrop: (task, event) => drag.dropOnTarget(task, event, null),
           onCancel: () => drag.cancelDrag(),
         }}
+      />
+      <DependencyDialog
+        hideTrigger
+        open={Boolean(dependencyTask)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setDependencyTaskId(undefined);
+        }}
+        session={session}
+        snapshot={snapshot}
+        task={dependencyTask}
+        canWrite={canWrite}
+        busy={dependencyTask ? pending.has(dependencyTask.id) : false}
+        profiler={profiler}
       />
     </>
   );

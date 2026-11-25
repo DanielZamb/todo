@@ -1,16 +1,20 @@
 import {
   ClientFailure,
   HttpRefusal,
+  type ProfileSnapshot,
+  profileSnapshotFromBootstrap,
   type RequestOptions,
   type TodoHttpApi,
 } from "@todo/client-core";
 import type {
   LookupMatches as LookupMatchesSchema,
   ProfileDeletionReport as ProfileDeletionReportSchema,
+  ProfileSummary as ProfileSummarySchema,
 } from "@todo/contract";
 import {
   type connectDesktop,
   profilesCall,
+  profilesDirectoryCall,
   rejectedCredential,
   sessionError,
 } from "./connection.ts";
@@ -40,6 +44,7 @@ export type LookupMatches = (typeof LookupMatchesSchema)["Type"];
 export type LookupMatch = LookupMatches[number];
 export type ProfileDeletionReport =
   (typeof ProfileDeletionReportSchema)["Type"];
+export type ProfileDirectoryEntry = (typeof ProfileSummarySchema)["Type"];
 
 export type LookupPrefixParam = Parameters<
   TodoHttpApi["reads"]["lookup"]
@@ -428,6 +433,70 @@ export function createProfileBridge(deps: {
           onSuccess: (updated) => {
             applyProfilesUpdate(updated);
           },
+        },
+      );
+    },
+    listProfilesDirectory(options?: RequestOptions) {
+      return runFencedProfileOp(
+        context,
+        (scope, opts) => scope.request(profilesDirectoryCall, opts),
+        {
+          options,
+          onCredentialRejected: deps.onCredentialRejected,
+        },
+      );
+    },
+    readProfileBootstrap(
+      profile: ProfileId,
+      options?: RequestOptions,
+    ): Promise<ProfileOpResult<ProfileSnapshot>> {
+      return runFencedProfileOp(
+        context,
+        async (_adminScope, opts) => {
+          const { connection, credential } = deps.getState();
+          if (
+            !connection ||
+            credential === undefined ||
+            typeof connection.openBootstrapClient !== "function"
+          ) {
+            throw new Error("Bootstrap client unavailable.");
+          }
+          const stop = new AbortController();
+          const onOuterAbort = () => stop.abort();
+          opts?.signal?.addEventListener("abort", onOuterAbort, { once: true });
+          const client = connection.openBootstrapClient();
+          let captured: ProfileSnapshot | undefined;
+          try {
+            const scope = client.setScope({ credential, profile });
+            try {
+              for await (const event of scope.patches({
+                ...opts,
+                signal: stop.signal,
+              })) {
+                if (event.kind === "bootstrap") {
+                  captured = profileSnapshotFromBootstrap(event);
+                  stop.abort();
+                  break;
+                }
+              }
+            } catch (error) {
+              if (!captured) throw error;
+            }
+            if (!captured) {
+              throw new Error(
+                "The Profile stream ended before sending a Bootstrap snapshot.",
+              );
+            }
+            return captured;
+          } finally {
+            opts?.signal?.removeEventListener("abort", onOuterAbort);
+            stop.abort();
+            client.signOut();
+          }
+        },
+        {
+          options,
+          onCredentialRejected: deps.onCredentialRejected,
         },
       );
     },

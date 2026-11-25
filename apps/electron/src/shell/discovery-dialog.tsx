@@ -248,7 +248,7 @@ export function DiscoveryDialog({
             </Field>
             <Button
               type="submit"
-              data-variant="solid"
+              data-variant={matches.length > 0 ? "outline" : "solid"}
               data-testid="discovery-search-submit"
               disabled={!canWrite || busy}
             >

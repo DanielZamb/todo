@@ -22,6 +22,7 @@ import {
 import { resolutionCall } from "./conflict-guard.ts";
 import { valuesOf } from "./conflict-merge.ts";
 import { route } from "./task-call-route.ts";
+import { TaskDatePicker } from "./task-date-picker.tsx";
 import { TaskDetails } from "./task-details.tsx";
 import { TaskDetailsValue } from "./task-details-values.tsx";
 import { TaskDateField } from "./task-editor-dates.tsx";
@@ -68,6 +69,8 @@ import {
   initialEditorState,
 } from "./task-editor-state.ts";
 import { fixtureTask } from "./task-fixture.ts";
+import { TaskProjectPicker } from "./task-project-picker.tsx";
+import { TaskTagsPicker } from "./task-tags-picker.tsx";
 
 type ComponentHookInstance = {
   states: unknown[];
@@ -615,6 +618,17 @@ it("drives I09 project/tags/estimate/source/externalId and date presets cleanly 
     edits.push({ key, value });
   }) as Parameters<typeof ProjectField>[0]["onEdit"];
 
+  const callValueChange = (
+    el: ReactElement,
+    value: unknown,
+    details?: unknown,
+  ) =>
+    (
+      el.props as { onValueChange?: (v: unknown, d?: unknown) => void }
+    ).onValueChange?.(value, details);
+  const callCreate = (el: ReactElement, query: string) =>
+    (el.props as { onCreate?: (q: string) => void }).onCreate?.(query);
+
   const projectTree = mountTree(
     ProjectField,
     {
@@ -623,37 +637,28 @@ it("drives I09 project/tags/estimate/source/externalId and date presets cleanly 
       locked: false,
       onEdit,
     },
-    new Set(),
+    new Set([TaskProjectPicker]),
   );
-  projectTree
-    .findOne((el) => el.props["aria-label"] === "Project")
-    .props.onChange?.({
-      currentTarget: { value: projectB },
-      nativeEvent: new Event("change"),
-    });
+  callValueChange(
+    projectTree.findOne((el) => typeof el.props.onValueChange === "function"),
+    projectB,
+    { event: new Event("click") },
+  );
   expect(edits.at(-1)).toEqual({ key: "project_id", value: projectB });
 
-  // Open new project input and validate empty/oversized errors before creating newProject.
-  projectTree
-    .findOne((el) => el.props.children === "New project")
-    .props.onClick?.({ nativeEvent: new Event("click") });
-  const inputProject = (value: string) => {
-    projectTree
-      .findOne((el) => el.props["aria-label"] === "New project name")
-      .props.onChange?.({ currentTarget: { value } });
-    projectTree
-      .findOne((el) => el.props.children === "Use project")
-      .props.onClick?.({ nativeEvent: new Event("click") });
-  };
-  inputProject("   ");
+  // Validate empty/oversized errors before creating newProject via ComboboxCreate.
+  const projectCreate = projectTree.findOne(
+    (el) => typeof el.props.onCreate === "function",
+  );
+  callCreate(projectCreate, "   ");
   expect(
     projectTree.findOne((el) => el.props.role === "alert").props.children,
   ).toBe("Enter a project name.");
-  inputProject("Q4 Roadmap");
+  callCreate(projectCreate, "Q4 Roadmap");
   expect(edits.at(-1)).toEqual({ key: "project_name", value: "Q4 Roadmap" });
   expect(normalizeNewProjectName("x".repeat(201)).ok).toBe(false);
 
-  // Tags toggle, newTag validation, and preserving existing tags + deduplication.
+  // Tags multi-select, newTag validation, and preserving existing tags + deduplication.
   const tagsTree = mountTree(
     TagsField,
     {
@@ -662,24 +667,21 @@ it("drives I09 project/tags/estimate/source/externalId and date presets cleanly 
       locked: false,
       onEdit,
     },
-    new Set(),
+    new Set([TaskTagsPicker]),
   );
-  tagsTree
-    .findOne((el) => el.props["aria-label"] === "Tag design")
-    .props.onPressedChange?.(true, { event: new Event("click") });
+  callValueChange(
+    tagsTree.findOne((el) => typeof el.props.onValueChange === "function"),
+    [`id:${tagA}`, `id:${tagB}`],
+    { event: new Event("click") },
+  );
   expect(edits.at(-1)).toEqual({ key: "tags", value: [tagA, tagB] });
   expect(sameTagIds([tagA, tagB], [tagB, tagA])).toBe(true);
   expect(toggleTagSelection([tagA], tagA)).toEqual([]);
 
-  tagsTree
-    .findOne((el) => el.props.children === "New tag")
-    .props.onClick?.({ nativeEvent: new Event("click") });
-  tagsTree
-    .findOne((el) => el.props["aria-label"] === "New tag names")
-    .props.onChange?.({ currentTarget: { value: "ops, design" } });
-  tagsTree
-    .findOne((el) => el.props.children === "Add tag")
-    .props.onClick?.({ nativeEvent: new Event("click") });
+  callCreate(
+    tagsTree.findOne((el) => typeof el.props.onCreate === "function"),
+    "ops, design",
+  );
   expect(edits.slice(-2)).toEqual([
     { key: "tags", value: [tagA, tagB] },
     { key: "tag_names", value: ["ops"] },
@@ -722,8 +724,11 @@ it("drives I09 project/tags/estimate/source/externalId and date presets cleanly 
     });
   expect(edits.at(-1)).toEqual({ key: "estimate_min", value: 75 });
   estimateTree
-    .findOne((el) => el.props.children === "Clear")
-    .props.onClick?.({ nativeEvent: new Event("click") });
+    .findOne((el) => el.props["aria-label"] === "Estimate (minutes)")
+    .props.onChange?.({
+      currentTarget: { value: "" },
+      nativeEvent: new Event("input"),
+    });
   expect(edits.at(-1)).toEqual({ key: "estimate_min", value: null });
 
   // Source & ExternalId validation + masking.
@@ -779,7 +784,6 @@ it("drives I09 project/tags/estimate/source/externalId and date presets cleanly 
   );
 
   let chooserOpened = 0;
-  let saveDatesCalls = 0;
   const dateTree = mountTree(
     TaskDateField,
     {
@@ -788,21 +792,27 @@ it("drives I09 project/tags/estimate/source/externalId and date presets cleanly 
       value: null,
       locked: false,
       today: "2026-11-24",
-      datesDirty: true,
       onEdit,
       onDateChooser: () => {
         chooserOpened += 1;
       },
-      onSaveDates: () => {
-        saveDatesCalls += 1;
-      },
     },
-    new Set(),
+    new Set([TaskDatePicker]),
   );
   dateTree
     .findOne((el) => typeof el.props.onOpenChange === "function")
     .props.onOpenChange?.(true, { event: new Event("click") });
   expect(chooserOpened).toBe(1);
+  expect(
+    dateTree.findAll(
+      (el) => el.props["data-testid"] === "task-editor-save-dates",
+    ),
+  ).toHaveLength(0);
+  expect(
+    dateTree.findAll(
+      (el) => el.props.type === "date" || el.props.type === "time",
+    ),
+  ).toHaveLength(0);
   dateTree
     .findOne((el) => el.props.children === "Tomorrow")
     .props.onClick?.({ nativeEvent: new Event("click") });
@@ -810,19 +820,15 @@ it("drives I09 project/tags/estimate/source/externalId and date presets cleanly 
     key: "scheduled_at",
     value: { kind: "date", date: "2026-11-25" },
   });
-  dateTree
-    .findOne((el) => el.props["aria-label"] === "Scheduled date")
-    .props.onChange?.({
-      currentTarget: { value: "2026-02-30" },
-      nativeEvent: new Event("change"),
-    });
+  (
+    dateTree.findOne((el) => el.props["aria-label"] === "Scheduled date input")
+      .props as { onValueChange?: (v: unknown, d?: unknown) => void }
+  ).onValueChange?.("2026-02-30", {
+    event: new Event("change"),
+  });
   expect(
     dateTree.findOne((el) => el.props.role === "alert").props.children,
   ).toContain("valid scheduled date");
-  dateTree
-    .findOne((el) => el.props["data-testid"] === "task-editor-save-dates")
-    .props.onClick?.({ nativeEvent: new Event("click") });
-  expect(saveDatesCalls).toBe(1);
 });
 
 it("wires I09 controls and I12 saveDates inside TaskEditor at base Version-seen and isolates date-only saves", async () => {
@@ -901,23 +907,27 @@ it("wires I09 controls and I12 saveDates inside TaskEditor at base Version-seen 
         EditorFooter,
         ProjectField,
         TagsField,
+        TaskProjectPicker,
+        TaskTagsPicker,
         EstimateField,
         SourceField,
         ExternalIdField,
         TaskDateField,
+        TaskDatePicker,
       ]),
     );
 
-    // Due date field receives TaskDateField; edit due_at while Task is v1.
+    // Due date field receives TaskDatePicker; edit due_at while Task is v1.
     const dueInput = editor.findOne(
-      (el) => el.props["aria-label"] === "Due date",
+      (el) => el.props["aria-label"] === "Due date input",
     );
-    dueInput.props.onChange?.({
-      currentTarget: { value: "2026-12-10" },
-      nativeEvent: new Event("change"),
+    (
+      dueInput.props as { onValueChange?: (v: unknown, d?: unknown) => void }
+    ).onValueChange?.("2026-12-10", {
+      event: new Event("change"),
     });
 
-    // Live Task snapshot advances to Version 3 before clicking Save dates!
+    // Live Task snapshot advances to Version 3 before saving date-only changes!
     const v3Task = fixtureTask({
       ...baseTask,
       version: 3 as Task["version"],
@@ -954,14 +964,23 @@ it("wires I09 controls and I12 saveDates inside TaskEditor at base Version-seen 
     // Open date chooser popover once -> fires I09 dateChooser.
     const duePopover = editor
       .findAll((el) => typeof el.props.onOpenChange === "function")
-      .find((el) => JSON.stringify(el.props).includes("Choose Due"));
+      .find((el) =>
+        JSON.stringify(el.props).includes('"aria-label":"Due date"'),
+      );
     duePopover?.props.onOpenChange?.(true, { event: new Event("click") });
 
-    const saveDatesBtn = editor.findOne(
-      (el) => el.props["data-testid"] === "task-editor-save-dates",
-    );
-    expect(saveDatesBtn.props.disabled).toBe(false);
-    saveDatesBtn.props.onClick?.({ nativeEvent: new Event("click") });
+    // No separate resting Save dates button; footer Save changes routes date-only saves via I12 saveDates at v1.
+    expect(
+      editor.findAll(
+        (el) => el.props["data-testid"] === "task-editor-save-dates",
+      ),
+    ).toHaveLength(0);
+    editor
+      .findOne((el) => el.type === "form" && el.props.id === "task-editor-form")
+      .props.onSubmit?.({
+        preventDefault() {},
+        nativeEvent: new Event("submit"),
+      });
     await Promise.resolve();
 
     expect(submitted).toHaveLength(1);
@@ -975,28 +994,19 @@ it("wires I09 controls and I12 saveDates inside TaskEditor at base Version-seen 
     );
     expect(started.some((s) => s.category.subtype === "saveDates")).toBe(true);
 
-    // Now edit BOTH estimate and scheduled_at: Save dates must disable when non-date changes exist!
-    editor
-      .findOne((el) => el.props["aria-label"] === "Scheduled date")
-      .props.onChange?.({
-        currentTarget: { value: "2026-12-11" },
-        nativeEvent: new Event("change"),
-      });
+    // Now edit estimate, scheduled_at, and Source: full Save uses I12 save (not saveDates) at base v3.
+    (
+      editor.findOne((el) => el.props["aria-label"] === "Scheduled date input")
+        .props as { onValueChange?: (v: unknown, d?: unknown) => void }
+    ).onValueChange?.("2026-12-11", {
+      event: new Event("change"),
+    });
     editor
       .findOne((el) => el.props["aria-label"] === "Estimate (minutes)")
       .props.onChange?.({
         currentTarget: { value: "45" },
         nativeEvent: new Event("input"),
       });
-    const disabledSaveDatesBtn = editor.findOne(
-      (el) => el.props["data-testid"] === "task-editor-save-dates",
-    );
-    expect(disabledSaveDatesBtn.props.disabled).toBe(true);
-    // Calling onSaveDates programmatically when non-date changes exist sends nothing extra.
-    disabledSaveDatesBtn.props.onClick?.({ nativeEvent: new Event("click") });
-    expect(submitted).toHaveLength(1);
-
-    // Full Save sends changes at base v3 (from latest edit base) including Source + newProject + newTag.
     editor
       .findOne((el) => el.props["aria-label"] === "Source")
       .props.onChange?.({
@@ -1007,6 +1017,9 @@ it("wires I09 controls and I12 saveDates inside TaskEditor at base Version-seen 
       (el) => el.props.form === "task-editor-form",
     );
     expect(submitBtn.props["aria-disabled"]).toBeUndefined();
+    const saveDatesCountBeforeFullSave = started.filter(
+      (s) => s.category.subtype === "saveDates",
+    ).length;
     editor
       .findOne((el) => el.type === "form" && el.props.id === "task-editor-form")
       .props.onSubmit?.({
@@ -1022,6 +1035,10 @@ it("wires I09 controls and I12 saveDates inside TaskEditor at base Version-seen 
       source: "agent",
     });
     expect(started.some((s) => s.category.subtype === "editSource")).toBe(true);
+    expect(started.some((s) => s.category.subtype === "save")).toBe(true);
+    expect(
+      started.filter((s) => s.category.subtype === "saveDates").length,
+    ).toBe(saveDatesCountBeforeFullSave);
     editor.unmount();
   } finally {
     globalThis.document = prevDoc;
@@ -1217,30 +1234,52 @@ it("keeps External id masked in SSR HTML, never draws 'Cancel' in TaskEditor, an
       onEdit={() => {}}
     />,
   );
-  expect(emptyMeta).toContain("Set external ID");
-  expect(emptyMeta).toContain('aria-label="Source"');
+  expect(emptyMeta).toContain("Additional details");
+  expect(emptyMeta).toContain('aria-expanded="false"');
+  expect(emptyMeta).not.toContain("Set external ID");
+  expect(
+    renderToStaticMarkup(
+      <ExternalIdField value={null} locked={false} onEdit={() => {}} />,
+    ),
+  ).toContain("Set external ID");
+  expect(
+    renderToStaticMarkup(
+      <SourceField value="manual" locked={false} onEdit={() => {}} />,
+    ),
+  ).toContain('aria-label="Source"');
 });
 
 it("uses only theme CSS custom properties defined in index.css across new control stylesheets", async () => {
-  const indexCss = await (
-    await fetch(new URL("../index.css", import.meta.url))
-  ).text();
+  const fsSpecifier = "node:fs/promises";
+  const { readFile } = (await import(/* @vite-ignore */ fsSpecifier)) as {
+    readFile(path: URL, encoding: "utf8"): Promise<string>;
+  };
+  const indexCss = await readFile(
+    new URL("../index.css", import.meta.url),
+    "utf8",
+  );
   const definedTokens = new Set(
     [...indexCss.matchAll(/(--[a-z0-9-]+)\s*:/giu)].map((match) => match[1]),
   );
+  const runtimeUiSdkTokens = new Set(["--anchor-width"]);
   const stylesheets = [
     ["task-editor-controls.css", "./task-editor-controls.css"],
+    ["task-date-picker.css", "./task-date-picker.css"],
+    ["task-pickers.css", "./task-pickers.css"],
     ["reachability-settings.css", "../settings/reachability-settings.css"],
   ] as const;
   for (const [name, relPath] of stylesheets) {
-    const css = await (await fetch(new URL(relPath, import.meta.url))).text();
+    const css = await readFile(new URL(relPath, import.meta.url), "utf8");
+    expect(css, `Forbidden token in ${name}`).not.toMatch(
+      /--(?:tint-)?warning|--popover/,
+    );
     const refs = [...css.matchAll(/var\(\s*(--[a-z0-9-]+)\s*\)/giu)].map(
       (match) => match[1],
     );
     expect(refs.length).toBeGreaterThan(0);
     for (const token of refs) {
       expect(
-        definedTokens.has(token),
+        definedTokens.has(token) || runtimeUiSdkTokens.has(token),
         `Undefined CSS token ${token} in ${name}`,
       ).toBe(true);
     }

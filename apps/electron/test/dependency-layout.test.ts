@@ -30,11 +30,17 @@ it("starts from the main list's rule: the actions are hidden until a row is hove
   );
 });
 
-it("contains .task-row layout/style, elevates active rows above following rows, removes :has(), and keeps W2 census lines in task-row.tsx", () => {
+it("contains .task-row layout/style, applies content-visibility: auto with intrinsic height, restores visibility on active/feedback rows, elevates active rows above following rows, removes :has(), and keeps W2 census lines in task-row.tsx", () => {
   expect(list).not.toContain(":has(");
   expect(list).toContain("contain: layout style;");
   expect(list).toMatch(
-    /\.task-row:is\(:hover, :focus-within, \[data-menu-open\], \[data-copy-visible\]\)\s*\{\s*z-index: 2;/,
+    /\.task-row\s*\{[^}]*contain:\s*layout style;[^}]*content-visibility:\s*auto;[^}]*contain-intrinsic-block-size:\s*var\(--row-height\);/u,
+  );
+  expect(list).toMatch(
+    /\.task-row:is\(:hover, :focus-within, \[data-menu-open\], \[data-copy-visible\]\)\s*\{\s*z-index: 2;\s*content-visibility:\s*visible;/,
+  );
+  expect(list).toMatch(
+    /\.task-row\[data-write-feedback\]\s*\{\s*content-visibility:\s*visible;/,
   );
   const rowSource = readFileSync(
     new URL("../src/tasks/task-row.tsx", import.meta.url),

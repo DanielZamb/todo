@@ -217,6 +217,7 @@ export function DiagnosticsDialogBody({
                 snapshot={snapshot}
                 selectedRow={state.selectedRow}
                 onSelectRow={actions.onSelectRow}
+                copyText={copyText}
               />
             </TabsPanel>
             <TabsPanel value="storage">

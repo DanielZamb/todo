@@ -6,6 +6,7 @@ import {
   HttpRefusal,
 } from "@todo/client-core";
 import { exitStatus } from "@todo/contract";
+import { fixtureTask } from "../tasks/task-fixture.ts";
 import { createAdminScopeStore } from "./session-diagnostics.ts";
 import {
   classifyProfileFailure,
@@ -541,4 +542,108 @@ it("sends previewDeleteProfile and deleteProfile through real createClient/creat
       body: { with_tasks: false, dry_run: false },
     },
   ]);
+});
+
+it("lists Profile directory with include_projects=true and reads one-shot Bootstrap snapshots using an isolated client", async () => {
+  const adminScope = createAdminScopeStore();
+  let signedOutCount = 0;
+  let abortedInStream = false;
+  let profilesQuery: unknown;
+  const at = "2026-11-24T12:00:00Z";
+  const task = fixtureTask({ id: "t-boot-1" as never, title: "Inspect load" });
+
+  const mockConn = {
+    admin: {
+      setScope: () => ({
+        request: async (call: (api: unknown) => unknown) =>
+          call({
+            reads: {
+              profiles: (arg: unknown) => {
+                profilesQuery = arg;
+                return [
+                  {
+                    id: "work",
+                    name: "Work",
+                    created_at: at,
+                    updated_at: at,
+                    open_task_count: 1,
+                    inbox_task_count: 0,
+                    projects: [{ id: "p-1", name: "Ops" }],
+                  },
+                ];
+              },
+            },
+          }),
+      }),
+    },
+    openBootstrapClient: () => ({
+      setScope: ({ profile }: { profile: string }) => ({
+        patches: async function* ({ signal }: { signal: AbortSignal }) {
+          yield {
+            kind: "bootstrap",
+            profile_id: profile,
+            cursor: "G/1",
+            through: { generation: "G", seq: 1 },
+            view_clock: { now: at, day: "2026-11-24", time_zone: "UTC" },
+            tasks: [task],
+            dependencies: [],
+            graph: [],
+            series: [],
+            catalog: {
+              profile: {
+                id: profile,
+                name: "Personal",
+                created_at: at,
+                updated_at: at,
+              },
+              projects: [],
+              tags: [],
+              counts: { all: 1, today: 0, overdue: 0, scheduled: 0, inbox: 1 },
+              views: {
+                all: [{ name: "P1", task_ids: [task.id] }],
+                today: [],
+                overdue: [],
+                scheduled: [],
+                inbox: [],
+              },
+              dependency_order: [task.id],
+              lightest_first: [task.id],
+            },
+          };
+          abortedInStream = signal.aborted;
+        },
+      }),
+      signOut: () => {
+        signedOutCount += 1;
+      },
+    }),
+  } as never;
+
+  const bridge = createProfileBridge({
+    getState: () => ({
+      view: makeContext().view,
+      connection: mockConn,
+      credential: "ses_owner_secret",
+      accessVersion: 1,
+    }),
+    adminScope,
+    onCredentialRejected: () => {},
+    setProfiles: () => {},
+    selectProfile: () => {},
+    clearActiveProfile: () => {},
+    publishView: () => {},
+  });
+
+  const dir = await bridge.listProfilesDirectory();
+  expect(dir.kind).toBe("ok");
+  expect(profilesQuery).toEqual({ query: { include_projects: "true" } });
+
+  const boot = await bridge.readProfileBootstrap("personal" as never);
+  expect(boot.kind).toBe("ok");
+  if (boot.kind === "ok") {
+    expect(boot.value.profile_id).toBe("personal");
+    expect(boot.value.tasks.get(task.id)?.title).toBe("Inspect load");
+  }
+  expect(signedOutCount).toBe(1);
+  expect(abortedInStream).toBe(false);
 });

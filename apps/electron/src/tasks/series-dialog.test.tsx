@@ -22,6 +22,7 @@ import {
   pendingActionOnTransition,
 } from "./series-recurrence.tsx";
 import { route } from "./task-call-route.ts";
+import { TaskEditorMenu } from "./task-editor-menu.tsx";
 import { draftValues } from "./task-editor-state.ts";
 import { fixtureTask } from "./task-fixture.ts";
 
@@ -122,19 +123,25 @@ it("draws the parts the pixel comparison with the originals measures: c16's back
   ).toHaveLength(2);
 });
 
-it("draws Time zone, Exclusions, and Depends on (Create only) controls", () => {
+it("draws Starts trigger, collapsed Exclusions, and Depends on (Create only) without resting Time zone", () => {
   const html = render({
     candidates: [{ id: "task-2" as never, title: "Follow up", status: "open" }],
   });
-  expect(text(html)).toContain("Time zone");
-  expect(html).toContain('aria-label="Series time zone"');
+  expect(html).toContain('aria-label="Series start"');
+  expect(text(html)).not.toContain("Time zone");
   expect(text(html)).toContain("Exclusions");
-  expect(html).toContain('aria-label="Exclude date"');
+  expect(html).toMatch(
+    /<button[^>]*class="series-exclusions-trigger"[^>]*aria-expanded="false"/,
+  );
+  expect(html).not.toContain('type="date"');
   expect(text(html)).toContain("Depends on");
   const add = button(html, "Add…") ?? "";
   expect(add).toContain('aria-label="Add initial dependency"');
   expect(add).not.toContain("disabled");
   expect(text(render({ stored: stored("FREQ=DAILY") }))).not.toContain(
+    "Depends on",
+  );
+  expect(text(render({ mode: "attach", onAttach: () => {} }))).not.toContain(
     "Depends on",
   );
 });
@@ -701,49 +708,100 @@ it("says the count, then Ready to save, in the footer, and puts no stale-Version
   expect(footer).not.toContain("Version is stale");
 });
 
-it("offers Repeat this task for a single open Task and disables it when completed or cancelled", () => {
+it("offers Repeat this task in attach mode for a single open Task and disables it when completed or cancelled", () => {
   const openHtml = render({
     stored: undefined,
+    mode: "attach",
     taskStatus: "open",
     onAttach: () => {},
   });
+  expect(openHtml).toContain(">Repeat this task</h2>");
   expect(button(openHtml, "Repeat this task")).not.toContain(
     'aria-disabled="true"',
   );
+  expect(text(openHtml)).not.toContain("Depends on");
+  expect(openHtml).not.toContain("series-task-recurrence");
 
   const completedHtml = render({
     stored: undefined,
+    mode: "attach",
     taskStatus: "done",
     onAttach: () => {},
   });
   expect(button(completedHtml, "Repeat this task")).toContain(
     'aria-disabled="true"',
   );
-  expect(text(completedHtml)).toContain(
-    "Only open or snoozed tasks can repeat.",
+  const cancelledHtml = render({
+    stored: undefined,
+    mode: "attach",
+    taskStatus: "cancelled",
+    onAttach: () => {},
+  });
+  expect(button(cancelledHtml, "Repeat this task")).toContain(
+    'aria-disabled="true"',
   );
 });
 
-it("offers Stop repeating for a stored or custom Series without calling it Detach", () => {
+it("keeps stored/custom Series dialogs free of Stop repeating/Detach and places Repeat/Stop repeating in TaskEditorMenu", () => {
   const storedHtml = render({
     stored: stored("FREQ=DAILY"),
     taskStatus: "open",
-    onDetach: () => {},
   });
-  const stop = button(storedHtml, "Stop repeating");
-  expect(stop).toContain('data-destructive=""');
-  expect(stop).not.toContain('aria-disabled="true"');
+  expect(storedHtml).not.toContain("series-task-recurrence");
+  expect(storedHtml).not.toContain("Stop repeating");
   expect(storedHtml).not.toContain("Detach");
 
   const customHtml = render({
     stored: stored("FREQ=DAILY;BYHOUR=9"),
     taskStatus: "open",
-    onDetach: () => {},
   });
-  expect(button(customHtml, "Stop repeating")).not.toContain(
-    'aria-disabled="true"',
-  );
+  expect(customHtml).not.toContain("series-task-recurrence");
+  expect(customHtml).not.toContain("Stop repeating");
   expect(customHtml).not.toContain("Detach");
+
+  const detachMenuHtml = renderToStaticMarkup(
+    <TaskEditorMenu
+      task={fixtureTask({})}
+      compact={false}
+      open
+      onOpenChange={() => {}}
+      menu={{
+        triggerDisabled: false,
+        transitionsDisabled: false,
+        canDiscard: false,
+      }}
+      actions={[]}
+      onTransition={() => {}}
+      recurrence={{ kind: "detach", disabled: false, onSelect: () => {} }}
+      copyFeedback={undefined}
+      onCopyId={() => {}}
+      onDiscard={() => {}}
+    />,
+  );
+  expect(detachMenuHtml).toContain("Stop repeating");
+  expect(detachMenuHtml).toContain('data-destructive=""');
+  expect(detachMenuHtml).not.toContain("Detach");
+
+  const attachMenuHtml = renderToStaticMarkup(
+    <TaskEditorMenu
+      task={fixtureTask({})}
+      compact={false}
+      open
+      onOpenChange={() => {}}
+      menu={{
+        triggerDisabled: false,
+        transitionsDisabled: false,
+        canDiscard: false,
+      }}
+      actions={[]}
+      onTransition={() => {}}
+      recurrence={{ kind: "attach", disabled: false, onSelect: () => {} }}
+      copyFeedback={undefined}
+      onCopyId={() => {}}
+      onDiscard={() => {}}
+    />,
+  );
+  expect(attachMenuHtml).toContain("Repeat this task…");
 });
 
 it("renders ConflictResolution for attach and detach conflicts with No rule cleanly", () => {

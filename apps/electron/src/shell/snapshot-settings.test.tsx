@@ -10,6 +10,7 @@ import type {
 import { Shell } from "./shell.tsx";
 import {
   SnapshotDetailCard,
+  SnapshotListView,
   SnapshotPruneDialog,
   SnapshotRestoreDialog,
 } from "./snapshot-dialogs.tsx";
@@ -116,10 +117,24 @@ it("renders sorted Snapshot rows, details with HiddenValue path toggle, and reas
   expect(html).toContain("4 Tasks");
   expect(html).toContain("Reason must be at most 1000 characters.");
 
+  const listHtml = renderToStaticMarkup(
+    <SnapshotListView
+      snapshots={[snapNew, snapOld]}
+      adminDisabled={false}
+      onShow={() => {}}
+      onPreviewRestore={() => {}}
+    />,
+  );
+  expect(listHtml).toContain("7 Tasks");
+  expect(listHtml).toContain("4 Tasks");
+  expect(listHtml).not.toMatch(/seq \d+/u);
+
   const detailHtml = renderToStaticMarkup(
     <SnapshotDetailCard manifest={snapNew} onClose={() => {}} />,
   );
   expect(detailHtml).toContain('data-testid="snapshot-detail-card"');
+  expect(detailHtml).toContain("Op log seq");
+  expect(detailHtml).toContain(">30<");
   expect(detailHtml).toContain("b".repeat(64));
   expect(detailHtml).toContain('aria-label="Reveal Snapshot path"');
   expect(detailHtml).not.toContain("/private/var/todo/snapshots/2222.db");
@@ -153,6 +168,10 @@ it("renders two-step Restore preview AlertDialog and Prune preview/apply control
   expect(writablePreview).toContain('data-testid="snapshot-restore-dialog"');
   expect(writablePreview).toContain("30 -&gt; 18 (-12)");
   expect(writablePreview).toContain("Before restoring, Todo takes a");
+  expect(writablePreview.match(/pre-restore/gu)).toHaveLength(1);
+  expect(
+    writablePreview.match(/Purged Task ids and credentials survive/gu),
+  ).toHaveLength(1);
   expect(writablePreview).toContain("Cancel");
   expect(writablePreview).toContain('data-testid="snapshot-restore-confirm"');
   expect(writablePreview).not.toMatch(

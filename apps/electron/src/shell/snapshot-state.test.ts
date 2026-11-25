@@ -72,9 +72,16 @@ it("formats byte sizes, timestamps, counts, and newest-first sort", () => {
   expect(formatByteSize(2_048)).toBe("2.0 KB");
   expect(formatByteSize(3 * 1024 * 1024)).toBe("3.0 MB");
 
-  expect(formatSnapshotTimestamp("2030-05-01T12:34:56.000Z")).toBe(
-    "2030-05-01 12:34:56 UTC",
-  );
+  const sampleIso = "2030-05-01T12:34:56.000Z";
+  const expectedTimestamp = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(Date.parse(sampleIso)));
+  expect(formatSnapshotTimestamp(sampleIso)).toBe(expectedTimestamp);
+  expect(formatSnapshotTimestamp(sampleIso)).not.toMatch(/UTC|T\d\d:/u);
   expect(formatSnapshotTimestamp("not-a-date")).toBe("not-a-date");
 
   const s1 = makeManifest(

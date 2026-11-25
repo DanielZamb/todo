@@ -283,6 +283,29 @@
   font-size: 12px;
 }
 
+.task-editor > .task-scope-status:empty {
+  display: none;
+}
+
+.task-editor > .task-scope-status {
+  flex: none;
+  margin-block-start: 0;
+  padding: 8px 20px;
+  border-block-start: 1px solid var(--border);
+  background: var(--surface-sunk);
+}
+
+.task-editor > .task-scope-status .shell-offline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--near);
+}
+
+[data-layout="compact"] .task-editor > .task-scope-status {
+  padding: 8px 14px;
+}
+
 .task-editor .shell-control:is(:disabled, [aria-disabled="true"]),
 .quick-add-trigger[data-slot]:disabled {
   color: var(--muted-foreground);

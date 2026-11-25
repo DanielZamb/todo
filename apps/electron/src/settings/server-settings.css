@@ -1,64 +1,119 @@
 /* The "Managed local server" section of the Settings page (P2 36eba94c). */
 .server-settings {
   display: grid;
-  gap: 12px;
-  padding-block: 16px;
+  gap: var(--group);
+  min-width: 0;
+  width: 100%;
+  max-width: 920px;
+  overflow-wrap: anywhere;
 }
 
 .server-settings h2 {
   margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 22px;
+  letter-spacing: -0.015em;
 }
 
 .server-rows {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--surface-sunk);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .server-row {
   display: grid;
   grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
   gap: 12px;
+  min-width: 0;
 }
 
 .server-row dt {
   color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 550;
+  min-width: 0;
 }
 
 .server-row dd {
   margin: 0;
+  min-width: 0;
   overflow-wrap: anywhere;
   user-select: text;
 }
 
 .server-form {
   display: grid;
-  gap: 8px;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--surface-sunk);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.server-form [data-slot="input"],
+.server-form input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .server-hint,
-.server-footnote,
-.server-note {
+.server-footnote {
   margin: 0;
   color: var(--muted-foreground);
-  font-size: 0.875rem;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.server-note {
+  margin: 0;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunk);
+  color: var(--muted-foreground);
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .server-error {
   margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--destructive);
+  border-radius: var(--radius);
+  background: var(--tint-danger);
   color: var(--destructive);
+  font-size: 13px;
+  min-width: 0;
+  overflow-wrap: anywhere;
   user-select: text;
 }
 
 .server-progress {
   margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .server-confirm {
   margin: 0;
-  padding: 0;
+  padding: 12px 14px;
   border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface-well);
   min-width: 0;
+  max-width: 100%;
 }
 
 .server-actions,
@@ -67,9 +122,17 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
 .server-confirm p {
   margin: 0;
   flex-basis: 100%;
+}
+
+@media (max-width: 560px) {
+  .server-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
 }

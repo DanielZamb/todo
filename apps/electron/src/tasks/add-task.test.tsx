@@ -2,6 +2,7 @@ import type { QuickAddDraft } from "@todo/contract";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { AddTask, QuickAddPreview } from "./add-task.tsx";
+import { QuickAddLine } from "./quick-add-line.tsx";
 import type { TaskEditorHost } from "./task-editor.tsx";
 
 const strip = (html: string) =>
@@ -55,7 +56,7 @@ it("renders QuickAddPreview title and removable token chips", () => {
   expect(plainHtml).not.toContain('class="quick-add-chips"');
 });
 
-it("keeps footer actions limited to Cancel and Add task while showing Parse when supported", () => {
+it("renders inline Quick add bar without modal dialog or manual Parse button", () => {
   const common = {
     profile: "profile-1" as never,
     profileName: "Work",
@@ -64,27 +65,50 @@ it("keeps footer actions limited to Cancel and Add task while showing Parse when
     dismiss: () => {},
     open: true,
     onAdded: () => {},
+    onAddedAndEdit: () => {},
     returnFocus: () => null,
+    tags: ["bills"],
+    projects: ["Home"],
   };
-  const withParser = renderToStaticMarkup(
+  const html = renderToStaticMarkup(
     <AddTask
       {...common}
       session={{ ...stubSession, parseQuickAdd: async () => ({}) as never }}
     />,
   );
-  expect(withParser).toContain("Add task");
-  expect(withParser).toContain(
-    "Supports p1-p4, #tag, @project, due:, scheduled:",
-  );
-  expect(withParser).toContain(">Parse</button>");
-  const footer = withParser.slice(withParser.indexOf("<footer>"));
-  const footerButtons = [
-    ...footer.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g),
-  ].map(([, markup]) => strip(markup));
-  expect(footerButtons).toEqual(["Cancel", "Add task"]);
+  expect(html).toContain('<section class="quick-bar" aria-label="Quick add">');
+  expect(html).not.toContain('role="dialog"');
+  expect(html).not.toContain(">Parse</button>");
+  expect(html).toContain('for="quick-title"');
+  expect(html).toContain('id="quick-title"');
+  expect(html).toContain('aria-label="Depends on"');
+  expect(html).toContain('id="quick-discover"');
+  expect(html).toContain("in Work");
+  expect(html).toContain("Add and edit");
+  expect(html).toContain("Add task");
 
-  const withoutParser = renderToStaticMarkup(
-    <AddTask {...common} session={stubSession} />,
+  const closedHtml = renderToStaticMarkup(
+    <AddTask {...common} open={false} session={stubSession} />,
   );
-  expect(withoutParser).not.toContain(">Parse</button>");
+  expect(closedHtml).not.toContain('id="quick-title"');
+
+  const lineHtml = renderToStaticMarkup(
+    <QuickAddLine
+      id="quick-line-test"
+      value="Pay rent tomorrow p1 #bills"
+      disabled={false}
+      ignored={["priority"]}
+      tags={["bills"]}
+      projects={["Home"]}
+      onChange={() => {}}
+      onKeyDown={() => {}}
+      submitDisabled={false}
+      destination="in Work"
+      onAddAndEdit={() => {}}
+    />,
+  );
+  expect(lineHtml).toContain('data-kind="due"');
+  expect(lineHtml).toContain('data-kind="priority" data-ignored="true"');
+  expect(lineHtml).toContain('data-kind="tag"');
+  expect(strip(lineHtml)).toContain("Add task");
 });

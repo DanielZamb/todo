@@ -2,15 +2,6 @@ import type { ProfileSnapshot, RequestOptions } from "@todo/client-core";
 import type { QuickAddDraft, QuickAddInput, Task } from "@todo/contract";
 import { Button } from "@ui-sdk/react/button";
 import {
-  Dialog,
-  DialogBackdrop,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@ui-sdk/react/dialog";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
-import {
   type KeyboardEvent as ReactKeyboardEvent,
   useCallback,
   useEffect,
@@ -18,14 +9,21 @@ import {
   useRef,
   useState,
 } from "react";
+import { Icon } from "../shell/icons.tsx";
 import { commitLayout, type ShellInteraction } from "../shell/interaction.ts";
 import { createQuickAddTask, createTask } from "./commands.ts";
+import {
+  type QuickAddDependencyCandidate,
+  QuickAddDependsButton,
+  QuickAddDependsChips,
+} from "./quick-add-depends.tsx";
 import {
   quickAddInteraction,
   quickAddSubmitCategory,
 } from "./quick-add-interactions.ts";
+import { QuickAddLine } from "./quick-add-line.tsx";
 import {
-  adjustQuickAddPriority,
+  applyQuickAddIgnored,
   hasQuickAddTokens,
   QUICK_ADD_PRIORITIES,
   quickAddChips,
@@ -33,9 +31,11 @@ import {
   quickAddInput,
   quickAddSubmitPlan,
   removeQuickAddChip,
+  toggleQuickAddDependency,
 } from "./quick-add-state.ts";
 import { type TaskEditorHost, WriteFeedback } from "./task-editor.tsx";
 import { taskInteraction, useTaskWrite } from "./task-write.ts";
+import "./quick-add.css";
 
 export type QuickAddParse = (
   profile: Task["profile_id"],
@@ -46,18 +46,26 @@ export type QuickAddParse = (
 export function QuickAddPreview({
   draft,
   disabled = false,
+  inline = false,
   onRemove,
   onAdjust,
 }: {
   draft: QuickAddDraft;
   disabled?: boolean;
+  inline?: boolean;
   onRemove?: (chipId: string, event: Event) => void;
   onAdjust?: (priority: QuickAddDraft["priority"], event: Event) => void;
 }) {
   const chips = quickAddChips(draft);
+  if (inline && chips.length === 0 && !onAdjust) return null;
   return (
-    <section className="quick-add-preview" aria-label="Parsed task preview">
-      <p className="quick-add-preview-title">{draft.title}</p>
+    <section
+      className={inline ? "quick-add-preview-inline" : "quick-add-preview"}
+      aria-label="Parsed task preview"
+    >
+      <p className={inline ? "sr-only" : "quick-add-preview-title"}>
+        {draft.title}
+      </p>
       {chips.length > 0 && (
         <ul className="quick-add-chips">
           {chips.map((chip) => (
@@ -114,6 +122,9 @@ export function AddTask({
   onAdded,
   onAddedAndEdit,
   returnFocus,
+  tags = [],
+  projects = [],
+  dependencyCandidates = [],
 }: Pick<TaskEditorHost, "profiler" | "canWrite" | "pending" | "dismiss"> & {
   session: Omit<TaskEditorHost["session"], "parseQuickAdd"> & {
     parseQuickAdd?: QuickAddParse;
@@ -124,8 +135,14 @@ export function AddTask({
   onAdded: () => void;
   onAddedAndEdit?: (taskId: Task["id"], event: Event) => void;
   returnFocus: () => HTMLElement | null;
+  tags?: readonly string[];
+  projects?: readonly string[];
+  dependencyCandidates?: readonly QuickAddDependencyCandidate[];
 }) {
   const [title, setTitle] = useState("");
+  const [ignored, setIgnored] = useState<readonly string[]>([]);
+  const [dependsOn, setDependsOn] = useState<readonly Task["id"][]>([]);
+  const [dependsOpen, setDependsOpen] = useState(false);
   const [parsed, setParsed] = useState<
     { source: string; draft: QuickAddDraft } | undefined
   >(undefined);
@@ -133,6 +150,7 @@ export function AddTask({
   const [parseError, setParseError] = useState<string | undefined>(undefined);
   const [, setParseTick] = useState(0);
   const field = useRef<HTMLInputElement>(null);
+  const wasOpen = useRef(false);
   const parseRun = useRef<
     | {
         id: number;
@@ -146,12 +164,16 @@ export function AddTask({
     | undefined
   >(undefined);
   const nextParseId = useRef(0);
-  const parseTriggerEvent = useRef<Event | undefined>(undefined);
   const lastAutoText = useRef<string | undefined>(undefined);
   const write = useTaskWrite(session, profile, profiler);
   const busy = pending || write.state.kind === "pending";
   const unknown =
     write.state.kind === "unknown" || write.state.kind === "stale_scope";
+
+  useLayoutEffect(() => {
+    if (open && !wasOpen.current) field.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
 
   useLayoutEffect(() => {
     const receipt = parseReceipt.current;
@@ -178,8 +200,6 @@ export function AddTask({
 
   const requestParse = useCallback(
     (rawText: string) => {
-      const event = parseTriggerEvent.current;
-      parseTriggerEvent.current = undefined;
       if (!session.parseQuickAdd || !canWrite || !open) return;
       const payload = quickAddInput(rawText);
       if (!payload) {
@@ -193,7 +213,7 @@ export function AddTask({
       const interaction = taskInteraction(
         profiler,
         quickAddInteraction.parse,
-        event,
+        undefined,
       );
       nextParseId.current += 1;
       const id = nextParseId.current;
@@ -254,6 +274,9 @@ export function AddTask({
   useEffect(() => {
     cancelParse();
     setParsed(undefined);
+    setIgnored([]);
+    setDependsOn([]);
+    setDependsOpen(false);
     setParseError(undefined);
     lastAutoText.current = undefined;
   }, [profile, cancelParse]);
@@ -300,10 +323,12 @@ export function AddTask({
   function close(event: Event | undefined) {
     if (busy) return;
     cancelParse();
+    setDependsOpen(false);
     recordReceipt(taskInteraction(profiler, quickAddInteraction.close, event));
     setParseError(undefined);
     write.reset();
     dismiss(event);
+    returnFocus()?.focus();
   }
 
   function add(event: Event, editAfter = false) {
@@ -318,16 +343,26 @@ export function AddTask({
       inventory_id: "I11",
       subtype: "sheetAdd",
     });
-    write.submit(
+    const finalDraft =
       plan.kind === "parsed"
-        ? createQuickAddTask(plan.draft)
-        : createTask(plan.title),
+        ? applyQuickAddIgnored(plan.draft, ignored)
+        : undefined;
+    write.submit(
+      finalDraft
+        ? createQuickAddTask(finalDraft, dependsOn)
+        : createTask(
+            plan.kind === "plain" ? plan.title : title.trim(),
+            dependsOn,
+          ),
       undefined,
       category,
       event,
       ({ created }) => {
         lastAutoText.current = undefined;
         setTitle("");
+        setIgnored([]);
+        setDependsOn([]);
+        setDependsOpen(false);
         setParsed(undefined);
         setParseError(undefined);
         if (editAfter && created !== undefined && onAddedAndEdit)
@@ -337,7 +372,7 @@ export function AddTask({
     );
   }
 
-  function handleKeyDown(event: ReactKeyboardEvent<HTMLFormElement>) {
+  function handleFormKeyDown(event: ReactKeyboardEvent<HTMLFormElement>) {
     if (
       event.key === "Enter" &&
       (event.metaKey || event.ctrlKey) &&
@@ -345,175 +380,198 @@ export function AddTask({
     ) {
       event.preventDefault();
       add(event.nativeEvent, true);
+      return;
+    }
+    if (event.key === "Escape" && !dependsOpen && !busy) {
+      event.preventDefault();
+      close(event.nativeEvent);
     }
   }
 
+  const matchedDraft =
+    parsed && parsed.source.trim() === title.trim()
+      ? applyQuickAddIgnored(parsed.draft, ignored)
+      : undefined;
+  const parsedChips = matchedDraft ? quickAddChips(matchedDraft) : [];
+  const hasUnderstood = parsedChips.length > 0 || dependsOn.length > 0;
+  const readOnly = !canWrite || busy || unknown;
+  const submitDisabled = readOnly || !title.trim();
+
   return (
-    <section ref={write.surface}>
-      <Dialog
-        open={open}
-        dismissible={!busy}
-        onOpenChange={(next, details) => {
-          if (!next) close(details.event);
-        }}
-      >
-        <DialogBackdrop />
-        <DialogContent
-          className="task-editor quick-add"
-          initialFocus={() => field.current}
-          finalFocus={returnFocus}
+    <>
+      {open && (
+        <section
+          ref={write.surface}
+          className="quick-bar"
+          aria-label="Quick add"
         >
-          <header>
-            <DialogTitle>Add task</DialogTitle>
-            <DialogDescription>Profile · {profileName}</DialogDescription>
-          </header>
           <form
-            onKeyDown={handleKeyDown}
+            className="quick-add-form"
+            onKeyDown={handleFormKeyDown}
             onSubmit={(event) => {
               event.preventDefault();
               add(event.nativeEvent);
             }}
             aria-busy={busy}
           >
-            <Field name="title" className="task-field">
-              <FieldLabel>Title</FieldLabel>
-              <Input
-                ref={field}
-                value={title}
-                required
-                readOnly={!canWrite || busy || unknown}
-                onValueChange={(value, details) => {
-                  recordReceipt(
-                    taskInteraction(
-                      profiler,
-                      { inventory_id: "I11", subtype: "editQuickAdd" },
-                      details.event,
-                    ),
-                  );
-                  setTitle(value);
-                  setParseError(undefined);
-                  if (parsed && parsed.source.trim() !== value.trim())
-                    setParsed(undefined);
-                }}
-              />
-            </Field>
-            <div className="quick-add-tools">
-              <p className="quick-add-hint">
-                Supports p1-p4, #tag, @project, due:, scheduled:
-              </p>
-              {session.parseQuickAdd && (
-                <Button
-                  type="button"
-                  className="quick-add-parse"
-                  disabled={!canWrite || busy || unknown || !title.trim()}
-                  onClickCapture={(event) => {
-                    parseTriggerEvent.current = event.nativeEvent;
-                  }}
-                  onClick={() => requestParse(title)}
-                >
-                  Parse
-                </Button>
-              )}
-              {onAddedAndEdit && (
-                <Button
-                  type="button"
-                  className="quick-add-parse"
-                  disabled={!canWrite || busy || unknown || !title.trim()}
-                  onClick={(event) => add(event.nativeEvent, true)}
-                >
-                  Add &amp; edit
-                </Button>
-              )}
-            </div>
-            {parseBusy && (
-              <p className="quick-add-status" role="status">
-                Parsing quick add…
-              </p>
-            )}
-            {parseError && (
-              <p className="quick-add-error" role="alert">
-                {parseError}
-              </p>
-            )}
-            {parsed && parsed.source.trim() === title.trim() && (
-              <QuickAddPreview
-                draft={parsed.draft}
-                disabled={busy || unknown}
-                onRemove={(chipId, event) => {
-                  recordReceipt(
-                    taskInteraction(
-                      profiler,
-                      quickAddInteraction.removeChip,
-                      event,
-                    ),
-                  );
-                  setParsed((current) =>
-                    current
-                      ? {
-                          ...current,
-                          draft: removeQuickAddChip(current.draft, chipId),
-                        }
-                      : current,
-                  );
-                }}
-                onAdjust={(priority, event) => {
-                  recordReceipt(
-                    taskInteraction(
-                      profiler,
-                      quickAddInteraction.adjust,
-                      event,
-                    ),
-                  );
-                  setParsed((current) =>
-                    current
-                      ? {
-                          ...current,
-                          draft: adjustQuickAddPriority(
-                            current.draft,
-                            priority,
-                          ),
-                        }
-                      : current,
-                  );
-                }}
-              />
-            )}
-            {write.state.kind !== "settled" && (
-              <WriteFeedback state={write.state} pending={busy} />
-            )}
-            {unknown && (
-              <p>
-                Return to All tasks, locate the Task by its title, and open its
-                History.
-              </p>
-            )}
-            <footer>
-              <Button
-                type="button"
-                disabled={busy}
-                className="access-secondary"
-                onClick={(event) => close(event.nativeEvent)}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                data-variant="solid"
-                disabled={!canWrite || busy || unknown || !title.trim()}
-                onClick={(event) => {
+            <label htmlFor="quick-title" className="sr-only">
+              Title
+            </label>
+            <QuickAddLine
+              id="quick-title"
+              value={title}
+              disabled={busy}
+              readOnly={!canWrite || unknown}
+              inputRef={field}
+              ignored={ignored}
+              tags={tags}
+              projects={projects}
+              submitDisabled={submitDisabled}
+              onChange={(next, event) => {
+                recordReceipt(
+                  taskInteraction(
+                    profiler,
+                    {
+                      inventory_id: "I11",
+                      subtype: "editQuickAdd",
+                    },
+                    event,
+                  ),
+                );
+                setTitle(next);
+                setIgnored([]);
+                setParseError(undefined);
+                if (parsed && parsed.source.trim() !== next.trim())
+                  setParsed(undefined);
+              }}
+              onKeyDown={(event) => {
+                if (
+                  event.key === "Enter" &&
+                  (event.metaKey || event.ctrlKey) &&
+                  onAddedAndEdit
+                ) {
                   event.preventDefault();
-                  add(event.nativeEvent);
-                }}
-              >
-                Add task
-              </Button>
-            </footer>
+                  add(event.nativeEvent, true);
+                }
+              }}
+              lineAction={
+                <>
+                  <QuickAddDependsButton
+                    open={dependsOpen}
+                    onOpenChange={setDependsOpen}
+                    candidates={dependencyCandidates}
+                    dependsOn={dependsOn}
+                    disabled={!canWrite || busy || unknown}
+                    onToggle={(taskId) =>
+                      setDependsOn((current) =>
+                        toggleQuickAddDependency(current, taskId),
+                      )
+                    }
+                  />
+                  <Button
+                    type="button"
+                    className="shell-control quick-close"
+                    aria-label="Close quick add"
+                    disabled={busy}
+                    onClick={(event) => close(event.nativeEvent)}
+                  >
+                    <Icon name="close" />
+                  </Button>
+                </>
+              }
+              understood={
+                hasUnderstood ? (
+                  <div className="parsed-draft" aria-live="polite">
+                    {matchedDraft && (
+                      <QuickAddPreview
+                        inline
+                        draft={matchedDraft}
+                        disabled={busy || unknown}
+                        onRemove={(chipId, event) => {
+                          recordReceipt(
+                            taskInteraction(
+                              profiler,
+                              quickAddInteraction.removeChip,
+                              event,
+                            ),
+                          );
+                          setIgnored((current) =>
+                            current.includes(chipId)
+                              ? current
+                              : [...current, chipId],
+                          );
+                          setParsed((current) =>
+                            current
+                              ? {
+                                  ...current,
+                                  draft: removeQuickAddChip(
+                                    current.draft,
+                                    chipId,
+                                  ),
+                                }
+                              : current,
+                          );
+                        }}
+                      />
+                    )}
+                    <QuickAddDependsChips
+                      dependsOn={dependsOn}
+                      candidates={dependencyCandidates}
+                      disabled={busy || unknown}
+                      onToggle={(taskId) =>
+                        setDependsOn((current) =>
+                          toggleQuickAddDependency(current, taskId),
+                        )
+                      }
+                    />
+                  </div>
+                ) : null
+              }
+              destination={<>in {profileName}</>}
+              onAddAndEdit={
+                onAddedAndEdit ? (event) => add(event, true) : undefined
+              }
+              onSubmitClick={(event) => add(event)}
+            />
+            {parseBusy && (
+              <span className="sr-only" role="status">
+                Parsing quick add…
+              </span>
+            )}
+            {(parseError || write.state.kind !== "settled" || unknown) && (
+              <div className="quick-notices">
+                {parseError && (
+                  <div className="quick-parse-error">
+                    <p role="alert">{parseError}</p>
+                    {session.parseQuickAdd && (
+                      <Button
+                        type="button"
+                        className="shell-control"
+                        disabled={busy || parseBusy || !canWrite || unknown}
+                        onClick={() => requestParse(title)}
+                      >
+                        Retry
+                      </Button>
+                    )}
+                  </div>
+                )}
+                {write.state.kind !== "settled" && (
+                  <WriteFeedback state={write.state} pending={busy} />
+                )}
+                {unknown && (
+                  <p>
+                    Return to All tasks, locate the Task by its title, and open
+                    its History.
+                  </p>
+                )}
+              </div>
+            )}
           </form>
-        </DialogContent>
-      </Dialog>
+        </section>
+      )}
       <span role="status" className="sr-only">
         {!open && write.state.kind === "settled" && "Task added"}
       </span>
-    </section>
+    </>
   );
 }

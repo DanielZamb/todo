@@ -16,7 +16,17 @@ import {
 } from "@ui-sdk/react/dialog";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
-import { useId } from "react";
+import { Label } from "@ui-sdk/react/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectItemIndicator,
+  SelectTrigger,
+  SelectValue,
+} from "@ui-sdk/react/select";
+import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
+import { useState } from "react";
 import type {
   AccessScope,
   CredentialInfo,
@@ -31,10 +41,38 @@ import {
   formatTokenStatusLabel,
   formatTokenTimestamp,
   MAX_TOKEN_NAME,
+  maskTokenCredential,
   resolveTokenProfileName,
   sortTokens,
   tokenStatus,
 } from "./token-state.ts";
+
+function formatTokenProfileLabel(
+  profileId: CredentialInfo["profile"],
+  profiles: readonly Profile[],
+): string {
+  if (profileId === null) return "All Profiles";
+  return resolveTokenProfileName(profileId, profiles);
+}
+
+const SCOPE_OPTIONS: readonly {
+  readonly value: AccessScope;
+  readonly label: string;
+}[] = [
+  { value: "read-only", label: "Read only" },
+  { value: "read-write", label: "Read & write" },
+];
+
+const EXPIRY_OPTIONS: readonly {
+  readonly value: ExpiryPreset;
+  readonly label: string;
+}[] = [
+  { value: "default", label: "Default (90 days)" },
+  { value: "7d", label: "7 days" },
+  { value: "30d", label: "30 days" },
+  { value: "90d", label: "90 days" },
+  { value: "custom", label: "Custom UTC timestamp" },
+];
 
 export function TokenRevealCard({
   issued,
@@ -42,6 +80,7 @@ export function TokenRevealCard({
   copied,
   copyError,
   onCopy,
+  onToggleReveal,
   onDismiss,
 }: {
   readonly issued: IssuedCredential;
@@ -49,8 +88,17 @@ export function TokenRevealCard({
   readonly copied: boolean;
   readonly copyError?: string | undefined;
   readonly onCopy: () => void;
+  readonly onToggleReveal?: (next: boolean, event: Event | undefined) => void;
   readonly onDismiss: () => void;
 }) {
+  const [trackedId, setTrackedId] = useState(issued.id);
+  const [revealed, setRevealed] = useState(false);
+
+  if (trackedId !== issued.id) {
+    setTrackedId(issued.id);
+    setRevealed(false);
+  }
+
   return (
     <section
       className="token-reveal-card"
@@ -64,7 +112,7 @@ export function TokenRevealCard({
           </h3>
           <p className="token-settings-meta">
             {formatTokenScope(issued.scope)} ·{" "}
-            {resolveTokenProfileName(issued.profile, profiles)} · Expires{" "}
+            {formatTokenProfileLabel(issued.profile, profiles)} · Expires{" "}
             {formatTokenTimestamp(issued.expires_at)}
           </p>
         </div>
@@ -83,9 +131,33 @@ export function TokenRevealCard({
         this panel.
       </p>
 
+      <div className="token-reveal-controls">
+        <Label className="token-reveal-toggle">
+          <Switch
+            checked={revealed}
+            aria-label="Reveal token"
+            data-testid="token-reveal-switch"
+            onCheckedChange={(next, details) => {
+              setRevealed(next);
+              onToggleReveal?.(next, details.event);
+            }}
+          >
+            <SwitchThumb />
+          </Switch>
+          <span>Reveal token</span>
+        </Label>
+      </div>
+
       <div className="token-secret-box">
-        <code className="token-mono" data-testid="token-secret-value">
-          {issued.credential}
+        <code
+          className="token-mono"
+          data-testid="token-reveal-value"
+          data-masked={revealed ? "false" : "true"}
+          data-agent-hidden=""
+        >
+          {revealed
+            ? issued.credential
+            : maskTokenCredential(issued.credential)}
         </code>
         <Button type="button" data-testid="token-copy-secret" onClick={onCopy}>
           {copied ? "Copied secret" : "Copy secret"}
@@ -146,7 +218,7 @@ export function TokenListView({
                 </span>
               </div>
               <p className="token-settings-meta">
-                Profile: {resolveTokenProfileName(token.profile, profiles)} ·
+                Profile: {formatTokenProfileLabel(token.profile, profiles)} ·
                 Created {formatTokenTimestamp(token.created_at)} · Expires{" "}
                 {formatTokenTimestamp(token.expires_at)}
                 {token.revoked_at !== null
@@ -209,9 +281,13 @@ export function TokenIssueDialog({
   readonly onSubmit: () => void;
   readonly onCancel: () => void;
 }) {
-  const scopeId = useId();
-  const profileId = useId();
-  const presetId = useId();
+  const profileItems = [
+    { value: ALL_PROFILES_VALUE, label: "All Profiles" },
+    ...profiles.map((profile) => ({
+      value: profile.id,
+      label: resolveTokenProfileName(profile.id, profiles),
+    })),
+  ];
 
   return (
     <Dialog
@@ -236,92 +312,135 @@ export function TokenIssueDialog({
             onSubmit();
           }}
         >
-          <Field className="token-field">
-            <FieldLabel>Name</FieldLabel>
-            <Input
-              data-testid="token-name-input"
-              maxLength={MAX_TOKEN_NAME}
-              placeholder="e.g. CI Automation"
-              value={name}
-              disabled={busy}
-              onChange={(event) => onNameChange(event.target.value)}
-            />
-          </Field>
-
-          <div className="token-field">
-            <label htmlFor={scopeId}>Scope</label>
-            <select
-              id={scopeId}
-              className="token-select"
-              data-testid="token-scope-select"
-              value={scope}
-              disabled={busy}
-              onChange={(event) =>
-                onScopeChange(event.target.value as AccessScope)
-              }
-            >
-              <option value="read-only">Read only</option>
-              <option value="read-write">Read &amp; write</option>
-            </select>
-          </div>
-
-          <div className="token-field">
-            <label htmlFor={profileId}>Profile</label>
-            <select
-              id={profileId}
-              className="token-select"
-              data-testid="token-profile-select"
-              value={profileValue}
-              disabled={busy}
-              onChange={(event) => onProfileChange(event.target.value)}
-            >
-              <option value={ALL_PROFILES_VALUE}>All profiles</option>
-              {profiles.map((profile) => (
-                <option key={profile.id} value={profile.id}>
-                  {resolveTokenProfileName(profile.id, profiles)}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="token-field">
-            <label htmlFor={presetId}>Expiration</label>
-            <select
-              id={presetId}
-              className="token-select"
-              data-testid="token-expiry-select"
-              value={preset}
-              disabled={busy}
-              onChange={(event) =>
-                onPresetChange(event.target.value as ExpiryPreset)
-              }
-            >
-              <option value="default">Default (90 days)</option>
-              <option value="7d">7 days</option>
-              <option value="30d">30 days</option>
-              <option value="90d">90 days</option>
-              <option value="custom">Custom UTC timestamp</option>
-            </select>
-          </div>
-
-          {preset === "custom" && (
+          <div className="token-form-body">
             <Field className="token-field">
-              <FieldLabel>Expires at (UTC ISO-8601)</FieldLabel>
+              <FieldLabel>Name</FieldLabel>
               <Input
-                data-testid="token-expiry-custom-input"
-                placeholder="2027-01-15T00:00:00Z"
-                value={customIso}
+                data-testid="token-name-input"
+                maxLength={MAX_TOKEN_NAME}
+                placeholder="e.g. CI Automation"
+                value={name}
                 disabled={busy}
-                onChange={(event) => onCustomIsoChange(event.target.value)}
+                onChange={(event) => onNameChange(event.target.value)}
               />
             </Field>
-          )}
 
-          {error && (
-            <div className="token-settings-alert" role="alert">
-              <p>{error}</p>
-            </div>
-          )}
+            <Field className="token-field">
+              <FieldLabel>Scope</FieldLabel>
+              <Select
+                items={SCOPE_OPTIONS.map((opt) => ({
+                  value: opt.value,
+                  label: opt.label,
+                }))}
+                value={scope}
+                disabled={busy}
+                onValueChange={(value) => {
+                  if (value === "read-only" || value === "read-write") {
+                    onScopeChange(value);
+                  }
+                }}
+              >
+                <SelectTrigger
+                  className="token-select-trigger"
+                  data-testid="token-scope-select"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="token-select-content">
+                  {SCOPE_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                      <SelectItemIndicator />
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+
+            <Field className="token-field">
+              <FieldLabel>Profile</FieldLabel>
+              <Select
+                items={profileItems}
+                value={profileValue}
+                disabled={busy}
+                onValueChange={(value) => {
+                  if (value !== null) onProfileChange(value);
+                }}
+              >
+                <SelectTrigger
+                  className="token-select-trigger"
+                  data-testid="token-profile-select"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="token-select-content">
+                  {profileItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                      <SelectItemIndicator />
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+
+            <Field className="token-field">
+              <FieldLabel>Expiration</FieldLabel>
+              <Select
+                items={EXPIRY_OPTIONS.map((opt) => ({
+                  value: opt.value,
+                  label: opt.label,
+                }))}
+                value={preset}
+                disabled={busy}
+                onValueChange={(value) => {
+                  if (
+                    value === "default" ||
+                    value === "7d" ||
+                    value === "30d" ||
+                    value === "90d" ||
+                    value === "custom"
+                  ) {
+                    onPresetChange(value);
+                  }
+                }}
+              >
+                <SelectTrigger
+                  className="token-select-trigger"
+                  data-testid="token-expiry-select"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="token-select-content">
+                  {EXPIRY_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                      <SelectItemIndicator />
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+
+            {preset === "custom" && (
+              <Field className="token-field">
+                <FieldLabel>Expires at (UTC ISO-8601)</FieldLabel>
+                <Input
+                  data-testid="token-expiry-custom-input"
+                  placeholder="2027-01-15T00:00:00Z"
+                  value={customIso}
+                  disabled={busy}
+                  onChange={(event) => onCustomIsoChange(event.target.value)}
+                />
+              </Field>
+            )}
+
+            {error && (
+              <div className="token-settings-alert" role="alert">
+                <p>{error}</p>
+              </div>
+            )}
+          </div>
 
           <footer className="token-dialog-footer">
             <Button type="button" disabled={busy} onClick={onCancel}>
@@ -371,16 +490,18 @@ export function TokenRevokeDialog({
         data-testid="token-revoke-dialog"
       >
         <AlertDialogTitle>Revoke Access Token?</AlertDialogTitle>
-        <AlertDialogDescription>
-          Revoking “{target?.name ?? target?.id ?? "token"}” immediately blocks
-          any client or script using it. This cannot be undone.
-        </AlertDialogDescription>
+        <div className="token-form-body">
+          <AlertDialogDescription>
+            Revoking “{target?.name ?? target?.id ?? "token"}” immediately
+            blocks any client or script using it. This cannot be undone.
+          </AlertDialogDescription>
 
-        {error && (
-          <div className="token-settings-alert" role="alert">
-            <p>{error}</p>
-          </div>
-        )}
+          {error && (
+            <div className="token-settings-alert" role="alert">
+              <p>{error}</p>
+            </div>
+          )}
+        </div>
 
         <footer className="token-dialog-footer">
           <AlertDialogClose disabled={busy}>Cancel</AlertDialogClose>

@@ -40,15 +40,19 @@ export type ProfileSyncOptions = {
   readonly reconnectDelayMs?: number;
 };
 
+export type ConnectionState = "connected" | "reconnecting" | "offline";
+
 export type ProfileSync = {
   getSnapshot(): ProfileSnapshot | null;
   getPendingIntents(): readonly PendingIntent[];
   getScope(): SyncedProfileScope | null;
+  getConnectionState(): ConnectionState;
   queryTasks(
     query: TaskQuery,
     options?: TaskQueryOptions,
   ): Promise<TaskQueryResult>;
   subscribe(listener: () => void): () => void;
+  subscribeConnection(listener: () => void): () => void;
   stop(): void;
   readonly done: Promise<void>;
 };
@@ -92,7 +96,16 @@ export function startProfileSync({
     { once: true },
   );
 
+  let connectionState: ConnectionState = "connected";
+  const connectionListeners = new Set<() => void>();
+  function setConnectionState(next: ConnectionState) {
+    if (next === connectionState) return;
+    connectionState = next;
+    for (const listener of connectionListeners) listener();
+  }
+
   const done = run().catch((error: unknown) => {
+    setConnectionState("offline");
     closeScope();
     queries.suspend();
     queries.clear();
@@ -108,7 +121,14 @@ export function startProfileSync({
     queryTasks: queries.queryTasks,
     getScope: () =>
       store.getSnapshot() === null || !scope.commit(() => {}) ? null : scope,
+    getConnectionState: () => connectionState,
     subscribe: store.subscribe,
+    subscribeConnection(listener) {
+      connectionListeners.add(listener);
+      return () => {
+        connectionListeners.delete(listener);
+      };
+    },
     stop: () => stop(),
     done,
   };
@@ -160,6 +180,7 @@ export function startProfileSync({
               const next = fromBootstrap(envelope);
               intents.advance(envelope.through, true);
               queries.setCut(next);
+              setConnectionState("connected");
               publish(next);
               finish("completed");
               probing = false;
@@ -192,6 +213,7 @@ export function startProfileSync({
               }
               intents.advance(next.through, false);
               queries.setCut(next);
+              setConnectionState("connected");
               publish(next);
               finish("completed");
               break;
@@ -219,6 +241,8 @@ export function startProfileSync({
           throw invalidResponse(
             "The Todo Profile Bootstrap ended before a response was established.",
           );
+        if (!signal.aborted && store.getSnapshot() !== null && !backoff)
+          setConnectionState("reconnecting");
       } catch (error) {
         if (signal.aborted) return;
         if (
@@ -257,6 +281,7 @@ export function startProfileSync({
           error.code !== "server_required"
         )
           throw error;
+        if (store.getSnapshot() !== null) setConnectionState("offline");
       }
 
       if (backoff && !signal.aborted)

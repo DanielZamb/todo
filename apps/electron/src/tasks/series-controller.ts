@@ -240,3 +240,106 @@ export function seriesController({
     },
   };
 }
+
+export function dependencyCandidates<I extends string, S extends string>(
+  tasks: Iterable<{ id: I; title: string; status: S }> | undefined,
+  excludeId: I,
+) {
+  if (!tasks) return [];
+  return [...tasks]
+    .filter((candidate) => candidate.id !== excludeId)
+    .map((candidate) => ({
+      id: candidate.id,
+      title: candidate.title,
+      status: candidate.status,
+    }))
+    .toSorted(
+      (left, right) =>
+        left.title.localeCompare(right.title) ||
+        left.id.localeCompare(right.id),
+    );
+}
+
+export function editorRecurrenceMenu({
+  task,
+  base = task,
+  values,
+  hasSeriesRule,
+  disabled,
+  submit,
+  onStartDetach,
+  onDetached,
+  onStartAttach,
+}: {
+  task: Parameters<typeof seriesController>[0]["task"];
+  base?: Parameters<typeof seriesController>[0]["task"];
+  values: Parameters<typeof seriesController>[0]["values"];
+  hasSeriesRule: boolean;
+  disabled: boolean;
+  submit: Parameters<typeof seriesController>[0]["submit"];
+  onStartDetach: () => void;
+  onDetached: () => void;
+  onStartAttach: () => void;
+}):
+  | { kind: "detach"; disabled: boolean; onSelect: (event: Event) => void }
+  | { kind: "attach"; disabled: boolean; onSelect: () => void }
+  | undefined {
+  if (hasSeriesRule) {
+    return {
+      kind: "detach",
+      disabled,
+      onSelect: (event) => {
+        onStartDetach();
+        submit(
+          setRecurrence(base, values, base.version, null),
+          task.id,
+          seriesInteraction.save,
+          event,
+          onDetached,
+        );
+      },
+    };
+  }
+  if (
+    !task.occurrence &&
+    (task.status === "open" || task.status === "snoozed")
+  ) {
+    return {
+      kind: "attach",
+      disabled,
+      onSelect: onStartAttach,
+    };
+  }
+  return undefined;
+}
+
+export function editorSeriesConflict<
+  T extends Parameters<typeof seriesController>[0]["task"],
+  V extends Parameters<typeof seriesController>[0]["values"],
+>(
+  standing: T | undefined,
+  base: T,
+  values: V,
+  newer: NonNullable<
+    Parameters<typeof seriesController>[0]["conflict"]
+  >["newer"],
+  action: NonNullable<
+    Parameters<typeof seriesController>[0]["conflict"]
+  >["action"],
+): Parameters<typeof seriesController>[0]["conflict"] {
+  return standing
+    ? { latest: standing, base, values, newer, action }
+    : undefined;
+}
+
+export function editorProjectName(
+  fallbackId: string | null,
+  draftId: string | null | undefined,
+  draftName: string | undefined,
+  projects: readonly { id: string; name: string }[],
+): string {
+  if (draftName?.trim()) return draftName.trim();
+  const id = draftId !== undefined ? draftId : fallbackId;
+  if (id === null) return "No Project";
+  return projects.find((project) => project.id === id)?.name ?? id;
+}

@@ -43,17 +43,26 @@ function binaryIdOrder(ids: Iterable<TaskId>): readonly TaskId[] {
     .map(({ id }) => id);
 }
 
-function orderedIds(
+function orderedIdsFor(
   cut: ProfileSnapshot,
+  index: CutIndex,
   order: NonNullable<TaskQuery["order"]>,
 ) {
   switch (order) {
-    case "id":
-      return binaryIdOrder(cut.tasks.keys());
-    case "planning":
-      return [...cut.tasks.values()]
-        .sort(compareCatalogTasks)
-        .map(({ id }) => id);
+    case "id": {
+      if (index.binaryIds === undefined) {
+        index.binaryIds = binaryIdOrder(cut.tasks.keys());
+      }
+      return index.binaryIds;
+    }
+    case "planning": {
+      if (index.planningIds === undefined) {
+        index.planningIds = [...cut.tasks.values()]
+          .sort(compareCatalogTasks)
+          .map(({ id }) => id);
+      }
+      return index.planningIds;
+    }
     case "topo":
       return cut.catalog.dependency_order;
     case "lightest":
@@ -61,25 +70,42 @@ function orderedIds(
   }
 }
 
+type CutIndex = {
+  readonly cut: ProfileSnapshot;
+  readonly graph: TaskGraph;
+  planningIds?: readonly TaskId[];
+  binaryIds?: readonly TaskId[];
+};
+
 export function createTaskQueries(observe: SpanObserver | undefined) {
   const prepared = createPreparedFields();
   let current: ProfileSnapshot | null = null;
   let active: ReturnType<typeof operationLifetime> | undefined;
-  let indexed: { cut: ProfileSnapshot; graph: TaskGraph } | undefined;
+  let indexed: CutIndex | undefined;
 
-  function graphFor(cut: ProfileSnapshot) {
+  function indexFor(cut: ProfileSnapshot): CutIndex {
     if (
       indexed?.cut.tasks === cut.tasks &&
       indexed.cut.dependencies === cut.dependencies
     )
-      return indexed.graph;
+      return indexed;
     const graph = TaskGraph.from({
       profile_id: cut.profile_id,
       tasks: [...cut.tasks.values()],
       edges: [...cut.dependencies.values()],
     });
-    indexed = { cut, graph };
-    return graph;
+    const next: CutIndex = {
+      cut,
+      graph,
+      ...(indexed?.cut.tasks === cut.tasks
+        ? {
+            planningIds: indexed.planningIds,
+            binaryIds: indexed.binaryIds,
+          }
+        : {}),
+    };
+    indexed = next;
+    return next;
   }
 
   async function evaluate(
@@ -100,11 +126,15 @@ export function createTaskQueries(observe: SpanObserver | undefined) {
     const order = query.order ?? (view.kind === "list" ? "id" : "planning");
     const finishGraph = startSpan(observe, trace, "graph", signal);
     const input = (() => {
-      const graph = graphFor(cut);
-      const ids = orderedIds(cut, order);
+      const cutIndex = indexFor(cut);
+      const ids = orderedIdsFor(cut, cutIndex, order);
       finishGraph("completed");
       return {
-        read: { graph, projects: catalog.projects, tags: catalog.tags },
+        read: {
+          graph: cutIndex.graph,
+          projects: catalog.projects,
+          tags: catalog.tags,
+        },
         clock,
         filter,
         orderedTaskIds: ids,

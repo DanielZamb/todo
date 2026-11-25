@@ -333,7 +333,8 @@ it("renders the TaskList groups and reflects a committed Title edit Patch", () =
   expect(beforeHtml).toContain("Bench 0002");
   expect(beforeHtml).not.toContain("Bench 0002 edited");
   expect(afterHtml).toContain("Bench 0002 edited");
-  expect(afterHtml).toContain("480 tasks total");
+  expect(afterHtml).toContain("480 tasks");
+  expect(afterHtml).not.toContain("480 tasks total");
 });
 
 it("redraws only the single edited row on a Title edit Patch across 480 Tasks", () => {

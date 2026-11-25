@@ -270,6 +270,7 @@
   justify-content: flex-end;
   gap: 8px;
   padding-block: 8px;
+  border-block-start: 1px solid var(--border);
 }
 
 /* The three controls stay on one line; when the hint cannot share it, the whole group drops below the hint. */
@@ -310,7 +311,7 @@
   }
 
   .dependency-dialog footer {
-    padding-block: 0;
+    padding-block: 8px 0;
   }
 
   .dependency-save-hint {

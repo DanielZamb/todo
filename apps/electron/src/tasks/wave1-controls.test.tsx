@@ -126,11 +126,14 @@ it("selects I11 submit categories for quickAdd, sheetAdd, and addAndEdit, plus i
       returnFocus={() => null}
     />,
   );
-  expect(addHtml).toContain(">Add &amp; edit</button>");
-  const footer = addHtml.slice(addHtml.indexOf("<footer>"));
-  expect(footer).toContain("Cancel");
-  expect(footer).toContain("Add task");
-  expect(footer).not.toContain("Add &amp; edit");
+  expect(addHtml).toContain(
+    '<section class="quick-bar" aria-label="Quick add">',
+  );
+  expect(addHtml).toContain("in Work");
+  expect(addHtml).toContain("Add and edit");
+  expect(addHtml).toContain("Add task");
+  expect(addHtml).not.toContain(">Parse</button>");
+  expect(addHtml).not.toContain(">Cancel</button>");
 });
 
 it("validates I17 time zones, calendar exclusion dates, initial dependency caps, and createSeries payload", () => {
@@ -257,7 +260,7 @@ it("validates I17 time zones, calendar exclusion dates, initial dependency caps,
   expect("depends_on" in withoutDepsInput.payload.task).toBe(false);
 });
 
-it("renders SeriesDialogBody with time zone, exclusions preview, and initial dependencies in SSR", () => {
+it("renders SeriesDialogBody with Starts picker, collapsed Exclusions, and initial dependencies in SSR", () => {
   const start = {
     kind: "instant",
     utc: "2026-11-18T15:00:00Z",
@@ -287,9 +290,12 @@ it("renders SeriesDialogBody with time zone, exclusions preview, and initial dep
       <SeriesDialogBody {...props} />
     </Dialog>,
   );
-  expect(html).toContain('id="series-timezone-select"');
-  expect(html).toContain("America/Bogota");
-  expect(html).toContain('aria-label="Exclude date"');
+  expect(html).toContain('aria-label="Series start"');
+  expect(html).toContain("November 18 at 10:00 AM");
+  expect(html).toContain("Exclusions");
+  expect(html).toContain('aria-expanded="false"');
+  expect(html).not.toContain('id="series-timezone-select"');
+  expect(html).not.toContain('type="date"');
   expect(html).toContain('aria-label="Add initial dependency"');
 });
 

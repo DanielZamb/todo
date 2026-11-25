@@ -10,3 +10,4 @@ reads.profiles	electron	secondary	apps/electron/src/session/session-diagnostics.
 provisioning.init	cli	secondary	apps/cli/src/session-commands.ts	local.initialize( { profile: cfg.profile },	Ensures selected Profile exists during todo login
 patches.stream	cli	secondary	apps/cli/src/task-scope.ts	scope.patches({	Reads Profile Bootstrap cut for todo show, writes, and todo revert
 patches.stream	electron	secondary	apps/electron/src/session/session.ts	next.data.reconnectProfile(	Resumes Profile Patch stream after desktop reconnect
+patches.stream	electron	secondary	apps/electron/src/session/session-profiles.ts	scope.patches({	Reads one-shot Profile Bootstrap snapshot for Profiles and Projects load view

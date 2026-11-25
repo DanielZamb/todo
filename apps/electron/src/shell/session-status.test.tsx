@@ -60,7 +60,11 @@ it("renders active Owner session metadata without exposing any raw credential st
   expect(html).toContain("Owner session");
   expect(html).toContain("Read &amp; write");
   expect(html).toContain("All profiles");
+  expect(html).toContain('data-testid="session-status-id"');
   expect(html).toContain("ses-active-id");
+  expect(html).toContain('data-testid="session-status-copy-id"');
+  expect(html).toContain('aria-label="Copy session ID"');
+  expect(html).not.toContain("shell-control");
   expect(html).toContain("Not revoked");
   expect(html).not.toMatch(/ses_owner|tok_/u);
   expect(html).not.toMatch(/disabled=""/u);

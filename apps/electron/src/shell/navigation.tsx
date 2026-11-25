@@ -14,6 +14,7 @@ import {
 } from "@ui-sdk/react/menu";
 import { type Ref, useRef } from "react";
 import { Icon } from "./icons.tsx";
+import { useVisibleCount, type VisibleCountStore } from "./visible-count.ts";
 import "./navigation.css";
 
 export const planningViews = {
@@ -63,6 +64,10 @@ export type ProfileNavigation = {
 
 function isPlanningView(view: string): view is PlanningView {
   return Object.hasOwn(planningViews, view);
+}
+
+export function deleteProfileActionLabel(name: string): string {
+  return `Delete "${name}"…`;
 }
 
 export function ShellActions({ actions }: { actions: readonly ShellAction[] }) {
@@ -234,12 +239,34 @@ export function Sidebar({
   );
 }
 
+function CompactTaskCount({
+  name,
+  store,
+  fallback,
+  defaultCount,
+}: {
+  name: string;
+  store: VisibleCountStore | undefined;
+  fallback: number | undefined;
+  defaultCount: number | undefined;
+}) {
+  const visibleCount = useVisibleCount(store, fallback);
+  const count = visibleCount ?? defaultCount;
+  return (
+    <small>
+      {name}
+      {count !== undefined && ` · ${count} ${count === 1 ? "task" : "tasks"}`}
+    </small>
+  );
+}
+
 export function CompactNavigation({
   view,
   title,
   profile,
   counts,
   visibleCount,
+  visibleCountStore,
   actions,
   order,
   projects,
@@ -255,6 +282,7 @@ export function CompactNavigation({
   profile?: ProfileNavigation;
   counts?: ViewCounts;
   visibleCount?: number;
+  visibleCountStore?: VisibleCountStore;
   actions?: readonly ShellAction[];
   order?: OrderControl;
   projects?: Projects;
@@ -266,7 +294,6 @@ export function CompactNavigation({
   heading: React.RefObject<HTMLHeadingElement | null>;
 }) {
   const movingToView = useRef(false);
-  const count = visibleCount ?? (title ? undefined : counts?.[view]);
   return (
     <Menu
       onOpenChange={(open) => {
@@ -281,11 +308,12 @@ export function CompactNavigation({
         <span className="shell-compact-label">
           <strong>{title ?? planningViews[view]}</strong>
           {profile && (
-            <small>
-              {profile.name}
-              {count !== undefined &&
-                ` · ${count} ${count === 1 ? "task" : "tasks"}`}
-            </small>
+            <CompactTaskCount
+              name={profile.name}
+              store={visibleCountStore}
+              fallback={visibleCount}
+              defaultCount={title ? undefined : counts?.[view]}
+            />
           )}
         </span>
         <Icon name="chevrons" />
@@ -294,8 +322,8 @@ export function CompactNavigation({
         aria-label="Navigate tasks"
         className="shell-menu shell-compact-menu"
         align="start"
-        sideOffset={8}
-        collisionPadding={12}
+        sideOffset={4}
+        collisionPadding={8}
         finalFocus={() =>
           movingToView.current ? heading.current : triggerRef.current
         }
@@ -327,7 +355,10 @@ export function CompactNavigation({
                       {counts[key]}
                     </small>
                   )}
-                  <MenuItemIndicator />
+                  <MenuItemIndicator
+                    keepMounted
+                    className="shell-compact-indicator"
+                  />
                 </MenuRadioItem>
               ),
           )}
@@ -345,7 +376,7 @@ export function CompactNavigation({
             }}
           >
             <MenuGroupLabel>Projects</MenuGroupLabel>
-            {projects?.map(({ id, name }) => (
+            {projects?.map(({ id, name, open_task_count }) => (
               <MenuRadioItem
                 key={id}
                 value={id}
@@ -355,7 +386,13 @@ export function CompactNavigation({
               >
                 <Icon name="folder" />
                 <span>{name}</span>
-                <MenuItemIndicator />
+                <small className="shell-compact-option-count">
+                  {open_task_count}
+                </small>
+                <MenuItemIndicator
+                  keepMounted
+                  className="shell-compact-indicator"
+                />
               </MenuRadioItem>
             ))}
           </MenuRadioGroup>

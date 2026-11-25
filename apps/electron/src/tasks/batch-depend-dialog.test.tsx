@@ -83,7 +83,7 @@ const renderPanel = (props: Parameters<typeof BatchDependPanel>[0]) =>
     </Dialog>,
   );
 
-it("renders empty BatchDependPanel with offline notice and selectors", () => {
+it("renders empty BatchDependPanel with SegmentedControl and searchable Combobox selectors", () => {
   const html = renderPanel({
     snapshot: makeSnapshot(),
     root,
@@ -94,13 +94,21 @@ it("renders empty BatchDependPanel with offline notice and selectors", () => {
   });
   expect(html).toContain("Batch dependencies");
   expect(html).toContain("Prepare launch notes");
+  expect(html).toContain('data-slot="segmented-control"');
+  expect(html).toContain("Add dependency");
+  expect(html).toContain("Remove dependency");
+  expect(html).not.toContain('data-slot="radio"');
+  expect(html).toContain('data-slot="combobox-input"');
+  expect(html).toContain('aria-label="Dependent Task"');
+  expect(html).toContain('aria-label="Blocker Task"');
+  expect(html).not.toContain("<select");
   expect(html).toContain("Dependencies are read-only while offline");
   expect(html).toContain("No Dependency changes queued yet.");
   expect(html).toContain('data-testid="dependency-batch-preview"');
   expect(html).toContain('data-testid="dependency-batch-apply"');
 });
 
-it("renders queued edges, conflict/cycle report outcomes, Done button, and unknown/refusal alerts", () => {
+it("deduplicates summary, suppresses self-stale banner, promotes Done, and preserves loop cards", () => {
   const gen = at as BatchEdgeReport["generated_at"];
   const report: BatchEdgeReport = {
     generated_at: gen,
@@ -137,8 +145,46 @@ it("renders queued edges, conflict/cycle report outcomes, Done button, and unkno
           details: { current_version: Task.fields.version.make(8) },
         },
       },
+      {
+        index: 2,
+        exit_code: 2,
+        error: {
+          exit_code: 2,
+          exit_meaning: "validation or usage",
+          generated_at: gen,
+          code: "dependency_cycle",
+          message: "Cycle detected",
+          details: {
+            dependent_id: root.id,
+            blocker_id: blocker.id,
+            path: [root.id, blocker.id, root.id],
+          },
+        },
+      },
     ],
   };
+
+  const summary = "Applied: 1 added, 0 removed, 0 unchanged, 2 refused.";
+  const items = [
+    {
+      id: 1,
+      action: "depend" as const,
+      dependentId: root.id,
+      blockerId: blocker.id,
+    },
+    {
+      id: 2,
+      action: "undepend" as const,
+      dependentId: blocker.id,
+      blockerId: root.id,
+    },
+    {
+      id: 3,
+      action: "depend" as const,
+      dependentId: blocker.id,
+      blockerId: root.id,
+    },
+  ];
 
   const appliedHtml = renderPanel({
     snapshot: makeSnapshot(9),
@@ -148,30 +194,37 @@ it("renders queued edges, conflict/cycle report outcomes, Done button, and unkno
     write: noopWrite("idle"),
     onBack: () => {},
     initial: {
-      items: [
-        {
-          id: 1,
-          action: "depend",
-          dependentId: root.id,
-          blockerId: blocker.id,
-        },
-        {
-          id: 2,
-          action: "undepend",
-          dependentId: blocker.id,
-          blockerId: root.id,
-        },
-      ],
+      drawnThrough: { generation: "G", seq: 5 },
+      items,
       report,
       applied: true,
     },
   });
-  expect(appliedHtml).toContain(
-    "Applied: 1 added, 0 removed, 0 unchanged, 1 refused.",
-  );
+  expect(appliedHtml.split(summary).length - 1).toBe(1);
+  expect(appliedHtml).not.toContain("New changes arrived in this Profile");
   expect(appliedHtml).toContain('data-role="caution"');
+  expect(appliedHtml).toContain('data-role="danger"');
+  expect(appliedHtml).toContain('data-loop="true"');
   expect(appliedHtml).toContain("Current Version: v8");
-  expect(appliedHtml).toContain(">Done<");
+  expect(appliedHtml).toContain('data-testid="dependency-batch-done"');
+  expect(appliedHtml).toContain('data-variant="solid"');
+  expect(appliedHtml).not.toContain('data-testid="dependency-batch-apply"');
+
+  const driftedLaterHtml = renderPanel({
+    snapshot: makeSnapshot(10),
+    root,
+    canWrite: true,
+    busy: false,
+    write: noopWrite("idle"),
+    onBack: () => {},
+    initial: {
+      drawnThrough: { generation: "G", seq: 5 },
+      items,
+      report,
+      applied: true,
+    },
+  });
+  expect(driftedLaterHtml).toContain("New changes arrived in this Profile");
 
   const unknownHtml = renderPanel({
     snapshot: makeSnapshot(),
