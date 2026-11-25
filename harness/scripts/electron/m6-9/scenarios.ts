@@ -64,19 +64,6 @@ export const M69_WAVE2_AREAS: readonly M69Wave2Area[] = [
     ],
   },
   {
-    id: "snapshots",
-    scenarioId: "m69-snapshots",
-    title:
-      "Settings Snapshots list, create, preview, restore, prune, and Finder reveal",
-    ledgerRows: [
-      "electron.snapshots.create",
-      "electron.snapshots.list",
-      "electron.snapshots.preview",
-      "electron.snapshots.restore",
-      "electron.native.snapshot-reveal",
-    ],
-  },
-  {
     id: "profiles-discovery-transfer",
     scenarioId: "m69-profiles-discovery-transfer",
     title:
@@ -102,6 +89,19 @@ export const M69_WAVE2_AREAS: readonly M69Wave2Area[] = [
     ],
   },
   {
+    id: "snapshots",
+    scenarioId: "m69-snapshots",
+    title:
+      "Settings Snapshots list, create, preview, restore, prune, and Finder reveal",
+    ledgerRows: [
+      "electron.snapshots.create",
+      "electron.snapshots.list",
+      "electron.snapshots.preview",
+      "electron.snapshots.restore",
+      "electron.native.snapshot-reveal",
+    ],
+  },
+  {
     id: "auth-tokens-reset",
     scenarioId: "m69-auth-tokens-reset",
     title:
@@ -124,7 +124,7 @@ export const M69_WAVE2_AREAS: readonly M69Wave2Area[] = [
     id: "diagnostics-profiler",
     scenarioId: "m69-diagnostics-profiler",
     title:
-      "Settings-hosted Diagnostics & Profiler recordings refresh, compare, and dry-run ingest",
+      "Dedicated Diagnostics & Profiler BrowserWindow tabs, telemetry charts, and Recordings dry-run ingest",
     ledgerRows: [
       "electron.diagnostics.activity",
       "electron.diagnostics.auth",
@@ -204,6 +204,27 @@ function defaults(params?: M69ScenarioParams) {
   };
 }
 
+const switchWindowStep = (id: string, target: "main" | "diagnostics") =>
+  step({
+    id,
+    input: { kind: "switch-window", target },
+    expectValue: { kind: "switch-window", target },
+  });
+
+const clickNthStep = (id: string, role: string, name: string, index: number) =>
+  step({
+    id,
+    input: { kind: "click-nth", role, name, index },
+    expectValue: { kind: "click-nth", role, name, index },
+  });
+
+const waitAbsentStep = (id: string, role: string, name: string) =>
+  step({
+    id,
+    input: { kind: "wait-absent", role, name },
+    expectValue: { kind: "wait-absent", role, name },
+  });
+
 function makeAttachmentsScenario(params?: M69ScenarioParams): Scenario {
   const cfg = defaults(params);
   return decodeScenario({
@@ -214,16 +235,18 @@ function makeAttachmentsScenario(params?: M69ScenarioParams): Scenario {
       readStep("sign-in-heading", "heading", "Sign in to Todo"),
       fillStep("enter-passphrase", "textbox", "Passphrase", cfg.passphrase),
       clickStep("submit-sign-in", "button", "Sign in"),
-      clickStep("select-task", "button", cfg.primaryTaskTitle),
+      clickStep("choose-default-profile", "button", "Default"),
+      clickStep("select-task", "button", `Open ${cfg.primaryTaskTitle}`),
       readStep("editor-region", "region", "Edit task"),
-      clickStep("add-link-open", "button", "Add link"),
+      clickStep("add-link-open", "button", "Add link or file…"),
       fillStep(
         "add-link-url",
         "textbox",
-        "Attachment URL",
+        "URL",
         "https://example.com/notes.md",
       ),
-      clickStep("add-link-submit", "button", "Save link"),
+      clickStep("add-link-submit", "button", "Attach"),
+      readStep("add-link-attached", "tab", "Attachments 2"),
       step({
         id: "verify-md-open-obsidian",
         input: {
@@ -332,11 +355,18 @@ function makeAttachmentsScenario(params?: M69ScenarioParams): Scenario {
           ok: false,
         },
       }),
-      clickStep("open-more-actions", "button", "More actions"),
-      clickStep("open-batch-attach", "menuitem", "Batch attach…"),
+      clickStep("open-batch-attach", "button", "Batch attach…"),
       readStep("batch-attach-dialog", "dialog", "Batch attach"),
-      clickStep("batch-attach-preview", "button", "Preview"),
+      fillStep(
+        "batch-attach-target",
+        "textbox",
+        "URL",
+        "https://example.com/batch.md",
+      ),
+      clickStep("batch-attach-add", "button", "Add to batch"),
+      readStep("batch-attach-preview", "button", "Preview"),
       clickStep("batch-attach-close", "button", "Close Batch attach"),
+      clickStep("attachments-back", "button", "Back to tasks"),
     ],
   });
 }
@@ -351,23 +381,30 @@ function makeBatchImportScenario(): Scenario {
       clickStep("open-more-actions", "button", "More actions"),
       clickStep("open-batch-edit", "menuitem", "Edit Tasks…"),
       clickStep("batch-select-all", "button", "Select all"),
-      clickStep("batch-edit-selected", "button", "Edit selected"),
       readStep("batch-panel-heading", "heading", "Edit Tasks"),
       clickStep("batch-choose-priority", "radio", "P1"),
       clickStep("batch-preview", "button", "Preview"),
+      readStep(
+        "batch-preview-ready",
+        "checkbox",
+        "M69 Wave 2 Anchor Task P2 E3 v3 Ready (v3)",
+      ),
       clickStep("batch-apply", "button", "Apply"),
       clickStep("batch-done", "button", "Done"),
       clickStep("open-more-for-import", "button", "More actions"),
-      clickStep("open-import-tasks", "menuitem", "Import Tasks…"),
+      clickStep("open-import-tasks", "menuitem", "Import…"),
       readStep("import-dialog", "dialog", "Import Tasks"),
+      clickStep("import-open-paste", "button", "Paste or edit JSON"),
       fillStep(
         "import-json-input",
         "textbox",
         "Import JSON items",
-        '[{"title":"M69 Imported Task","priority":"P2"}]',
+        '[{"external_id":"m69-import-1","title":"M69 Imported Task","priority":"P2"}]',
       ),
       clickStep("import-preview", "button", "Preview"),
-      clickStep("import-apply", "button", "Apply"),
+      readStep("import-preview-ready", "heading", "Preview import"),
+      clickStep("import-apply", "button", "Import"),
+      readStep("import-results-ready", "heading", "Import results"),
       clickStep("import-done", "button", "Done"),
       step({
         id: "capture-batch-import-layout",
@@ -394,12 +431,25 @@ function makeSnapshotsScenario(): Scenario {
     steps: [
       clickStep("open-settings", "button", "Settings"),
       readStep("snapshots-heading", "heading", "Snapshots"),
-      clickStep("snapshot-create", "button", "Create Snapshot"),
-      clickStep("snapshot-refresh", "button", "Refresh"),
-      clickStep("snapshot-restore-preview", "button", "Restore…"),
-      readStep("snapshot-restore-dialog", "dialog", "Restore Snapshot?"),
+      clickNthStep("snapshot-restore-preview", "button", "Restore…", 1),
+      readStep(
+        "snapshot-restore-dialog",
+        "alertdialog",
+        "Restore database from Snapshot?",
+      ),
+      readStep("snapshot-restore-impact", "table", "Restore task count impact"),
       clickStep("snapshot-restore-cancel", "button", "Cancel"),
+      clickStep("snapshot-create", "button", "Create Snapshot"),
+      readStep("snapshot-created-detail", "region", "Snapshot details"),
+      clickNthStep("snapshot-refresh", "button", "Refresh", 1),
       clickStep("snapshot-prune-open", "button", "Prune…"),
+      readStep("snapshot-prune-dialog", "dialog", "Prune Snapshots"),
+      waitAbsentStep(
+        "snapshot-prune-settled",
+        "StaticText",
+        "Checking retention policy…",
+      ),
+      clickStep("snapshot-prune-cancel", "button", "Cancel"),
       step({
         id: "snapshot-reveal-finder",
         input: {
@@ -437,18 +487,33 @@ function makeProfilesDiscoveryTransferScenario(
       clickStep("reopen-profile-menu", "button", "Profile: Default"),
       clickStep("open-discovery", "menuitem", "Find Task across Profiles…"),
       readStep("discovery-dialog", "dialog", "Find Task across Profiles"),
-      fillStep("discovery-prefix", "textbox", "Task id prefix", "m69"),
-      clickStep("discovery-find", "button", "Find"),
+      fillStep("discovery-prefix", "textbox", "Task id prefix", "00000000"),
+      clickStep("discovery-find", "button", "Find Task"),
+      readStep(
+        "discovery-settled",
+        "StaticText",
+        "No matching Tasks found across accessible Profiles.",
+      ),
       clickStep("discovery-close", "button", "Close"),
-      clickStep("select-transfer-task", "button", cfg.primaryTaskTitle),
+      clickStep(
+        "select-transfer-task",
+        "button",
+        `Open ${cfg.primaryTaskTitle}`,
+      ),
       clickStep("task-actions-open", "button", "Task actions"),
       clickStep("open-move-dialog", "menuitem", "Move to Profile…"),
-      readStep("transfer-dialog", "dialog", "Move task to Profile"),
+      readStep("transfer-dialog", "dialog", "Move Task to Profile"),
+      readStep("transfer-preview-ready", "term", "Attachments"),
       clickStep("transfer-cancel", "button", "Cancel"),
       clickStep("task-actions-for-delete", "button", "Task actions"),
       clickStep("open-delete-dialog", "menuitem", "Delete task…"),
-      readStep("delete-task-dialog", "alertdialog", "Delete Task?"),
-      clickStep("delete-task-confirm", "button", "Delete Task"),
+      readStep("delete-task-dialog", "alertdialog", "Delete task?"),
+      readStep(
+        "delete-preview-ready",
+        "StaticText",
+        "No Dependency edges are attached to this Task.",
+      ),
+      clickStep("delete-task-confirm", "button", "Delete task"),
       readStep("deleted-heading", "heading", "Task deleted"),
       clickStep("delete-done", "button", "Done"),
     ],
@@ -462,9 +527,15 @@ function makeAuthTokensResetScenario(params?: M69ScenarioParams): Scenario {
     boundary: rewriteElectronBoundary,
     normalize: [],
     steps: [
+      clickStep("sign-out-menu", "button", "Profile: Default"),
+      clickStep("sign-out-item", "menuitem", "Sign out"),
       readStep("sign-in-heading", "heading", "Sign in to Todo"),
+      clickStep("open-reset-passphrase", "button", "Reset passphrase…"),
+      readStep("reset-passphrase-dialog", "dialog", "Reset Owner passphrase"),
+      clickStep("cancel-reset-passphrase", "button", "Cancel"),
       fillStep("enter-passphrase", "textbox", "Passphrase", cfg.passphrase),
       clickStep("submit-sign-in", "button", "Sign in"),
+      clickStep("choose-default-profile", "button", "Default"),
       clickStep("open-settings", "button", "Settings"),
       readStep("tokens-heading", "heading", "Access Tokens"),
       clickStep("open-issue-token", "button", "Issue token…"),
@@ -486,7 +557,7 @@ function makeAuthTokensResetScenario(params?: M69ScenarioParams): Scenario {
       clickStep("revoke-token-open", "button", "Revoke"),
       readStep("revoke-token-dialog", "alertdialog", "Revoke Access Token?"),
       clickStep("revoke-token-confirm", "button", "Revoke token"),
-      clickStep("open-reset-passphrase", "button", "Reset Passphrase…"),
+      readStep("revoke-token-settled", "button", "Revoked"),
     ],
   });
 }
@@ -497,7 +568,6 @@ function makeNotificationsScenario(): Scenario {
     boundary: rewriteElectronBoundary,
     normalize: [],
     steps: [
-      clickStep("open-settings", "button", "Settings"),
       readStep("notifications-heading", "heading", "Notifications"),
       readStep(
         "notifications-switch",
@@ -509,8 +579,8 @@ function makeNotificationsScenario(): Scenario {
         "switch",
         "Desktop reminder notifications",
       ),
-      clickStep("notifications-test", "button", "Send test reminder"),
-      readStep("notifications-status", "status", "Recent reminder activity"),
+      clickStep("notifications-test", "button", "Send test notification"),
+      readStep("notifications-recent", "heading", "Recent reminders"),
       step({
         id: "capture-notifications-compact",
         input: {
@@ -534,15 +604,26 @@ function makeDiagnosticsProfilerScenario(): Scenario {
     boundary: rewriteElectronBoundary,
     normalize: [],
     steps: [
-      clickStep("open-settings", "button", "Settings"),
       readStep("diagnostics-heading", "heading", "Diagnostics"),
       clickStep("open-diagnostics", "button", "Open Diagnostics"),
-      readStep("diagnostics-dialog", "dialog", "Diagnostics & Profiler"),
+      switchWindowStep("switch-to-diagnostics", "diagnostics"),
+      readStep("diagnostics-window", "main", "Diagnostics & Profiler"),
       readStep("diagnostics-tabs", "tablist", "Diagnostics sections"),
+      readStep(
+        "diagnostics-latency-chart",
+        "region",
+        "Rolling latency telemetry",
+      ),
+      clickStep("select-operations-tab", "tab", "Operations & Streams"),
+      readStep(
+        "diagnostics-load-chart",
+        "region",
+        "System operation load telemetry",
+      ),
       clickStep("select-recordings-tab", "tab", "Recordings"),
-      clickStep("refresh-recordings", "button", "Refresh recordings"),
-      clickStep("dry-run-ingest", "checkbox", "Dry run"),
-      clickStep("close-diagnostics", "button", "Close Diagnostics"),
+      clickStep("refresh-recordings", "button", "Refresh runs"),
+      readStep("dry-run-ingest", "button", "Validate (dry run)"),
+      switchWindowStep("switch-back-main", "main"),
     ],
   });
 }

@@ -1,4 +1,5 @@
 import { isAbsolute, normalize } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { Schema } from "effect";
 import {
   type ElectronSession,
@@ -107,9 +108,30 @@ const DesktopShellInputSchema = Schema.Union([
   }),
 ]);
 
+const SwitchWindowInput = Schema.Struct({
+  kind: Schema.Literal("switch-window"),
+  target: Schema.Literals(["main", "diagnostics"]),
+});
+
+const ClickNthInput = Schema.Struct({
+  kind: Schema.Literal("click-nth"),
+  role: Schema.NonEmptyString,
+  name: Schema.String,
+  index: Schema.Int,
+});
+
+const WaitAbsentInput = Schema.Struct({
+  kind: Schema.Literal("wait-absent"),
+  role: Schema.NonEmptyString,
+  name: Schema.String,
+});
+
 const decodeDesktopShell = Schema.decodeUnknownSync(DesktopShellInputSchema);
 const decodeSecretLeak = Schema.decodeUnknownSync(SecretLeakInput);
 const decodeCaptureLayout = Schema.decodeUnknownSync(CaptureLayoutInput);
+const decodeSwitchWindow = Schema.decodeUnknownSync(SwitchWindowInput);
+const decodeClickNth = Schema.decodeUnknownSync(ClickNthInput);
+const decodeWaitAbsent = Schema.decodeUnknownSync(WaitAbsentInput);
 
 function hasProtectedTodoFolder(candidatePath: string): boolean {
   const segments = normalize(candidatePath).split("/");
@@ -166,16 +188,24 @@ export type M69DriverHooks = {
   readonly onCaptureLayout?:
     | ((area: string, viewport: "wide" | "compact") => Promise<void> | void)
     | undefined;
+  readonly resolveWindow?:
+    | ((
+        target: "main" | "diagnostics",
+        signal: AbortSignal,
+      ) => Promise<ElectronSession["window"]>)
+    | undefined;
 };
 
 /**
  * Combines the role/name Chromium accessibility driver with Wave 2 boundary checks:
- * desktop shell `md.obsidian`/Finder routing, masked token disclosure, and layout captures.
+ * desktop shell `md.obsidian`/Finder routing, masked token disclosure, layout captures,
+ * and dedicated BrowserWindow switching for `P2 c2a76fe3`.
  */
 export function createM69ScenarioDriver(
   hooks: M69DriverHooks,
 ): ScenarioDriver<ElectronSession> {
   const baseDriver = electronDriver(hooks.waitMs ?? 6_000);
+  let activeWindow: ElectronSession["window"] | undefined;
 
   return async (context) => {
     const raw = context.input;
@@ -189,9 +219,21 @@ export function createM69ScenarioDriver(
       return await hooks.checkDesktopShell(check, context.signal);
     }
 
+    if (kind === "switch-window") {
+      const { target } = decodeSwitchWindow(raw);
+      if (hooks.resolveWindow) {
+        activeWindow = await hooks.resolveWindow(target, context.signal);
+      } else {
+        activeWindow = context.session.window;
+      }
+      return { kind: "switch-window", target };
+    }
+
+    const window = activeWindow ?? context.session.window;
+
     if (kind === "assert-no-secret-leak") {
       const { prefix } = decodeSecretLeak(raw);
-      const snapshot = await context.session.window.elements(context.signal);
+      const snapshot = await window.elements(context.signal);
       let leaked = false;
       for (const element of snapshot) {
         if (element.name.includes(prefix)) leaked = true;
@@ -211,7 +253,46 @@ export function createM69ScenarioDriver(
       return { kind: "capture-layout", area, viewport };
     }
 
-    return await baseDriver(context);
+    const waitMs = hooks.waitMs ?? 6_000;
+    if (kind === "click-nth") {
+      const { role, name, index } = decodeClickNth(raw);
+      const deadline = performance.now() + waitMs;
+      while (true) {
+        const matches = (await window.elements(context.signal)).filter(
+          (element) => element.role === role && element.name === name,
+        );
+        const picked = matches[index];
+        if (picked?.node !== undefined) {
+          await window.click(picked.node, context.signal);
+          return { kind: "click-nth", role, name, index };
+        }
+        if (performance.now() >= deadline) {
+          throw new Error(
+            `Missing role "${role}" and name "${name}" at index ${index} (found ${matches.length})`,
+          );
+        }
+        await delay(20, undefined, { signal: context.signal });
+      }
+    }
+
+    if (kind === "wait-absent") {
+      const { role, name } = decodeWaitAbsent(raw);
+      const deadline = performance.now() + waitMs;
+      while (true) {
+        const present = (await window.elements(context.signal)).some(
+          (element) => element.role === role && element.name === name,
+        );
+        if (!present) return { kind: "wait-absent", role, name };
+        if (performance.now() >= deadline) {
+          throw new Error(
+            `Timed out waiting for role "${role}" and name "${name}" to disappear`,
+          );
+        }
+        await delay(20, undefined, { signal: context.signal });
+      }
+    }
+
+    return await baseDriver({ ...context, session: { window } });
   };
 }
 
