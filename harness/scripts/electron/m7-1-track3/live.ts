@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { isAbsolute, join, resolve } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { createInterface } from "node:readline";
 import { Readable, Writable } from "node:stream";
 import { pathToFileURL } from "node:url";
@@ -16,14 +16,17 @@ import {
   untilAborted,
 } from "../../../src/process-group.ts";
 import type { Scenario } from "../../../src/scenario.ts";
-import {
-  runScenario,
-  type ScenarioResult,
-} from "../../../src/scenario-runner.ts";
+import { runScenario } from "../../../src/scenario-runner.ts";
 import { protectScratch, withScratch } from "../../../src/scratch.ts";
 import { withKeychainWatch } from "../candidate/watch.ts";
 import { openControlLease } from "../control-lease.ts";
 import { FORBIDDEN_M69_PORTS, validateM69Config } from "../m6-9/driver.ts";
+import {
+  buildTrack3LiveReport,
+  parseTrack3LiveCliArgs,
+  type Track3LiveBatchReportRow,
+  type Track3LiveCliArgs,
+} from "./live-report.ts";
 import {
   buildTrack3LiveScenario,
   buildTrack3LiveSignInScenario,
@@ -32,7 +35,13 @@ import {
   TRACK3_LIVE_FIXTURE,
   type Track3ExternalWriteAction,
 } from "./live-scenarios.ts";
-import type { Track3BatchId } from "./partition.ts";
+
+export {
+  buildTrack3LiveReport,
+  parseTrack3LiveCliArgs,
+  type Track3LiveBatchReportRow,
+  type Track3LiveCliArgs,
+};
 
 const ELECTRON_FLAGS = [
   "--no-sandbox",
@@ -48,51 +57,6 @@ const ReadyLine = Schema.decodeUnknownSync(
     port: Schema.Int,
   }),
 );
-
-export type Track3LiveCliArgs = {
-  readonly cliBin: string;
-  readonly serverBin: string;
-  readonly electronBin: string;
-  readonly distDir: string;
-  readonly outDir: string;
-  readonly batchIds: readonly Track3BatchId[];
-};
-
-/** Parses CLI arguments for the packaged M7-1 Track 3 Bucket B live runner. */
-export function parseTrack3LiveCliArgs(
-  argv: readonly string[],
-): Track3LiveCliArgs {
-  const [cliBin, serverBin, electronBin, distDir, ...rest] = argv;
-  if (!cliBin || !serverBin || !electronBin || !distDir) {
-    throw new Error(
-      "Usage: live.ts <cliBin> <serverBin> <electronBin> <distDir> --out <outDir> [--batch <id,...>]",
-    );
-  }
-  let outDir: string | undefined;
-  const requested: Track3BatchId[] = [];
-  for (let i = 0; i < rest.length; i += 2) {
-    const flag = rest[i];
-    const value = rest[i + 1];
-    if (flag === "--out" && value) outDir = resolve(value);
-    else if (flag === "--batch" && value) {
-      for (const rawId of value.split(",")) {
-        const found = TRACK3_LIVE_BATCHES.find((b) => b.id === rawId.trim());
-        if (!found) throw new Error(`Unknown --batch ${rawId.trim()}`);
-        if (!requested.includes(found.id)) requested.push(found.id);
-      }
-    } else throw new Error(`Unexpected Track 3 live argument ${String(flag)}`);
-  }
-  if (!outDir) throw new Error("--out <outDir> is required");
-  return {
-    cliBin: resolve(cliBin),
-    serverBin: resolve(serverBin),
-    electronBin: resolve(electronBin),
-    distDir: resolve(distDir),
-    outDir,
-    batchIds:
-      requested.length > 0 ? requested : TRACK3_LIVE_BATCHES.map((b) => b.id),
-  };
-}
 
 type Track3LiveSeed = {
   readonly profileId: string;
@@ -208,36 +172,6 @@ async function performTrack3ExternalWrite(
       ? TRACK3_LIVE_FIXTURE.sseTasks.externalWrite
       : TRACK3_LIVE_FIXTURE.sseTasks.postReconnect;
   await api(tp, "POST", { title, priority: "P2" });
-}
-
-export type Track3LiveBatchReportRow = {
-  readonly number: number;
-  readonly id: Track3BatchId;
-  readonly title: string;
-  readonly status: ScenarioResult["kind"];
-  readonly screenshot: string;
-  readonly ledgerRows: readonly string[];
-};
-
-/** Builds an honest rewrite-only live report (no fabricated candidate citations). */
-export function buildTrack3LiveReport(
-  rows: readonly Track3LiveBatchReportRow[],
-  keychainEventCount: number,
-) {
-  const passed = rows.filter((r) => r.status === "passed");
-  const coveredRows = passed.flatMap((r) => r.ledgerRows);
-  return {
-    track: "m7-1-track3-electron" as const,
-    mode: "rewrite-only" as const,
-    batchesPassed: passed.length,
-    batchesTotal: rows.length,
-    coveredRowCount: coveredRows.length,
-    coveredRows,
-    rewriteOnlyBatches: passed.map((r) => r.id),
-    pendingCandidateRows: [...coveredRows].sort(),
-    batches: rows,
-    keychainEventCount,
-  };
 }
 
 const lsofPortPids = (port: number) =>

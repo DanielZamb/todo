@@ -1,11 +1,4 @@
-import {
-  ClientFailure,
-  createClient,
-  HttpRefusal,
-  isWriteMethod,
-  RequestNotSent,
-  type SpanObserver,
-} from "@todo/client-core";
+import { ClientFailure, createClient, HttpRefusal } from "@todo/client-core";
 import {
   BadRequest,
   Forbidden,
@@ -63,49 +56,6 @@ const defaultSleep = (ms: number, signal?: AbortSignal) =>
 const defaultDiagnosticsRuntime: DiagnosticsRuntime = {
   sleep: defaultSleep,
 };
-
-const RETRYABLE_CONNECT_CODES = new Set([
-  "ECONNREFUSED",
-  "ConnectionRefused",
-  "EHOSTUNREACH",
-  "ENETUNREACH",
-  "EADDRNOTAVAIL",
-]);
-
-function networkErrorCode(error: unknown): string | undefined {
-  if (typeof error !== "object" || error === null) return undefined;
-  const direct = (error as { code?: unknown }).code;
-  if (typeof direct === "string") return direct;
-  const nested = (error as { cause?: { code?: unknown } }).cause?.code;
-  return typeof nested === "string" ? nested : undefined;
-}
-
-function directDiagnosticsClient(
-  baseUrl: string,
-  observe: SpanObserver | undefined,
-) {
-  return createClient({
-    baseUrl,
-    ...(observe && { observe }),
-    async http(request) {
-      const write = isWriteMethod(request.method);
-      try {
-        return await fetch(request, {
-          credentials: "omit",
-          ...(write && { keepalive: false, protocol: "http1.1" }),
-        });
-      } catch (error) {
-        const code = networkErrorCode(error);
-        if (code !== undefined && RETRYABLE_CONNECT_CODES.has(code)) {
-          throw new RequestNotSent(
-            error instanceof Error ? error.message : String(error),
-          );
-        }
-        throw error;
-      }
-    },
-  });
-}
 
 export function diagnosticsFailure(
   error: unknown,
@@ -224,12 +174,31 @@ export async function scopedDiagnosticsOwner<A>(
     serverUrl !== undefined
       ? host.connectServer
         ? host.connectServer(serverUrl)
-        : directDiagnosticsClient(serverUrl, host.trace.observe)
+        : createClient({
+            baseUrl: serverUrl,
+            ...(host.trace.observe && { observe: host.trace.observe }),
+          })
       : (await local.connect()).client;
   const scope = client.setScope({ credential, profile: null });
   try {
     return await run(scope);
   } catch (error) {
+    if (
+      serverUrl !== undefined &&
+      error instanceof ClientFailure &&
+      error.code === "write_outcome_unknown"
+    ) {
+      try {
+        await readDiagnosticsSnapshot(host, scope, false);
+      } catch (probeError) {
+        if (
+          probeError instanceof ClientFailure &&
+          probeError.code === "server_required"
+        ) {
+          throw diagnosticsFailure(probeError, serverUrl);
+        }
+      }
+    }
     throw diagnosticsFailure(error, serverUrl);
   } finally {
     client.signOut();

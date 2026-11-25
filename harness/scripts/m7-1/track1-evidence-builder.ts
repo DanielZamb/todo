@@ -144,7 +144,7 @@ const versionUnitDocByDomain: Readonly<Record<string, string>> = {
   show: "docs/units/M4-2.md",
 };
 
-function resolveTrack1Citation(row: Capability): string {
+function tryResolveTrack1Citation(row: Capability): string | undefined {
   const exact = exactScenarioCitations[row.scenario];
   if (exact) return exact;
 
@@ -176,9 +176,42 @@ function resolveTrack1Citation(row: Capability): string {
     return `${domainDoc}, ${row.ruling}; verified for ${row.id} (${row.scenario}). ${proofKindNote} Audited cleanly via harness/test/m71-track1-rewrite-only.test.ts and harness/scripts/m7-1/track1-proof.ts.`;
   }
 
+  return undefined;
+}
+
+function resolveTrack1Citation(row: Capability): string {
+  const citation = tryResolveTrack1Citation(row);
+  if (citation !== undefined) return citation;
   throw new Error(
     `No Track 1 citation mapping defined for ${row.id} (scenario=${row.scenario})`,
   );
+}
+
+function stripMergedTrack1Entries(
+  rows: readonly Capability[],
+  baseEvidence: Readonly<Record<string, Evidence>>,
+): Record<string, Evidence> {
+  const stripped: Record<string, Evidence> = { ...baseEvidence };
+  for (const row of rows) {
+    if (
+      row.surface !== "electron" &&
+      (row.surface !== "cli" || row.id.startsWith("cli.server."))
+    ) {
+      continue;
+    }
+    if (row.policy !== "approved-difference" && row.policy !== "dropped") {
+      continue;
+    }
+    const entry = baseEvidence[row.id];
+    if (entry?.rewrite === undefined) continue;
+    if (entry.rewrite.citation !== tryResolveTrack1Citation(row)) continue;
+    if (entry.candidate !== undefined) {
+      stripped[row.id] = { candidate: entry.candidate };
+    } else {
+      delete stripped[row.id];
+    }
+  }
+  return stripped;
 }
 
 export function buildTrack1Evidence(
@@ -191,7 +224,8 @@ export function buildTrack1Evidence(
     "harness/ledger/evidence.json",
   ),
 ) {
-  const track1Rows = selectTrack1Rows(rows, baseEvidence);
+  const selectionBase = stripMergedTrack1Entries(rows, baseEvidence);
+  const track1Rows = selectTrack1Rows(rows, selectionBase);
   const fragment: Record<string, Evidence> = {};
   const blockedIds: string[] = [];
 

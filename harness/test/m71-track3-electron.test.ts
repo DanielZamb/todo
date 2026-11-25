@@ -43,6 +43,15 @@ const ELECTRON_ROWS = ALL_ROWS.filter((row) => row.surface === "electron");
 const EXISTING_EVIDENCE = JSON.parse(
   readFileSync(new URL("../ledger/evidence.json", import.meta.url), "utf8"),
 ) as Record<string, Evidence>;
+const PRE_WAVE6_ELECTRON_EVIDENCE: Readonly<Record<string, Evidence>> =
+  Object.fromEntries(
+    Object.entries(EXISTING_EVIDENCE).filter(
+      ([id]) =>
+        !id.startsWith("electron.") ||
+        id === "electron.editor.conflict" ||
+        id === "electron.editor.merge",
+    ),
+  );
 
 function fakeWindow(elements: readonly AccessibleElement[]): ElectronWindow {
   const indexed = elements.map((el, i) => ({ ...el, node: el.node ?? i + 1 }));
@@ -62,7 +71,10 @@ function fakeWindow(elements: readonly AccessibleElement[]): ElectronWindow {
 
 describe("M7-1 Track 3 Electron parity partition, batches, and evidence emitter (port-free)", () => {
   it("partitions 100% (146/146) of non-green Electron parity rows cleanly across Buckets A, B, and C", () => {
-    const audit = auditElectronParityPartition(ALL_ROWS, EXISTING_EVIDENCE);
+    const audit = auditElectronParityPartition(
+      ALL_ROWS,
+      PRE_WAVE6_ELECTRON_EVIDENCE,
+    );
     expect(audit.totalElectronRows).toBe(155);
     expect(audit.approvedDifferenceRows).toBe(7);
     expect(audit.alreadyGreenParityRows).toBe(2);
@@ -83,6 +95,12 @@ describe("M7-1 Track 3 Electron parity partition, batches, and evidence emitter 
       "implemented-native-m71": 12,
       "wave7-107ff633-open": 7,
     });
+
+    const liveAudit = auditElectronParityPartition(ALL_ROWS, EXISTING_EVIDENCE);
+    expect(liveAudit.alreadyGreenParityRows).toBe(20);
+    expect(liveAudit.nonGreenParityRows).toBe(128);
+    expect(liveAudit.missing).toEqual([]);
+    expect(liveAudit.extra).toHaveLength(18);
 
     const ids = new Set(TRACK3_PARTITION.map((entry) => entry.id));
     expect(ids.has("electron.editor.conflict")).toBe(false);
@@ -260,15 +278,15 @@ describe("M7-1 Track 3 Electron parity partition, batches, and evidence emitter 
     expect(results[0]?.result.kind).toBe("passed");
   });
 
-  it("emits honest Bucket C evidence for verified native rows only, tracks exact test/code gaps, and passes hygiene + readLedger", () => {
+  it("emits honest Bucket C and Bucket A paired evidence, tracks exact test/code gaps, and passes hygiene + readLedger", () => {
     const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
+    const bucketAPath = join(
+      repoRoot,
+      "harness/scripts/electron/m7-1-track3/bucket-a-paired-evidence.json",
+    );
     const bucketCPath = join(
       repoRoot,
       "harness/scripts/electron/m7-1-track3/bucket-c-evidence.json",
-    );
-    const track1Path = join(
-      repoRoot,
-      "harness/scripts/m7-1/track1-evidence.json",
     );
 
     const built = buildBucketCEvidenceFragment(ELECTRON_ROWS);
@@ -305,17 +323,27 @@ describe("M7-1 Track 3 Electron parity partition, batches, and evidence emitter 
       ]),
     ).toEqual(implementedSet);
 
-    const track1Json = JSON.parse(readFileSync(track1Path, "utf8")) as Record<
+    const bucketAJson = JSON.parse(readFileSync(bucketAPath, "utf8")) as Record<
       string,
       Evidence
     >;
-    const merged = {
-      ...EXISTING_EVIDENCE,
-      ...track1Json,
-      ...built.entries,
-    };
-    const ledger = readLedger(ALL_ROWS, JSON.stringify(merged));
-    expect(ledger.filter((r) => r.proof === "green-rewrite")).toHaveLength(424);
+    expect(Object.keys(bucketAJson).sort()).toEqual([
+      "electron.dependency.picker",
+      "electron.editor.recurrence-create",
+      "electron.editor.recurrence-edit",
+      "electron.editor.recurrence-skip",
+      "electron.editor.reopen",
+      "electron.list.complete",
+      "electron.list.reopen",
+      "electron.search.clear",
+      "electron.search.obsolete-publication",
+      "electron.search.text",
+    ]);
+
+    const ledger = readLedger(ALL_ROWS, JSON.stringify(EXISTING_EVIDENCE));
+    expect(ledger.filter((r) => r.proof === "green-rewrite")).toHaveLength(
+      1511,
+    );
 
     const pathPattern =
       /\b(?:docs|apps|packages|harness)\/[a-zA-Z0-9._/-]+\.(?:tsx|ts|md|json|tsv)/gu;
@@ -330,6 +358,25 @@ describe("M7-1 Track 3 Electron parity partition, batches, and evidence emitter 
         expect(
           existsSync(join(repoRoot, match[0])),
           `Missing Bucket C cited path: ${match[0]}`,
+        ).toBe(true);
+      }
+    }
+
+    for (const entry of Object.values(bucketAJson)) {
+      expect(entry.rewrite?.kind).toBe("differential");
+      expect(entry.rewrite?.result).toBe("green");
+      const candidateCitation = entry.candidate?.citation ?? "";
+      const rewriteCitation = entry.rewrite?.citation ?? "";
+      expect(candidateCitation).toContain("d9a9ef9a");
+      expect(`${candidateCitation} ${rewriteCitation}`).not.toMatch(
+        /\/(?:Users|home)\//u,
+      );
+      for (const match of `${candidateCitation} ${rewriteCitation}`.matchAll(
+        pathPattern,
+      )) {
+        expect(
+          existsSync(join(repoRoot, match[0])),
+          `Missing Bucket A cited path: ${match[0]}`,
         ).toBe(true);
       }
     }

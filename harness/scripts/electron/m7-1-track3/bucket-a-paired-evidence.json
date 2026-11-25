@@ -1,0 +1,122 @@
+{
+  "electron.dependency.picker": {
+    "candidate": {
+      "scenario": "electron-dependency-picker",
+      "citation": "docs/units/M7-8.md, paired journey `dependency` (`dependency-r2`, harness/scripts/electron/candidate/journeys.ts) on candidate 15 d9a9ef9a: picking a blocker in the dependency picker links the predecessor and refuses circular dependencies cleanly; projection.json sha256 fab41179724728fa354eb6ae098ed7a064d92d9efd8a3fc1ce73594792e3b768."
+    },
+    "rewrite": {
+      "scenario": "electron-dependency-picker",
+      "citation": "docs/units/M7-8.md, paired journey `dependency` (`dependency-r2`, compare.json sha256 4262a9e82d75f20422eaea25642a0b626c0bc156ef7dbc0f41d084bae4b12f08) via harness/scripts/electron/candidate/supervisor.ts & harness/scripts/electron/candidate/compare.ts on origin/main@f5461cb6 (949363d6 binaries): matched: true, problems: [], byte-identical projection sha256 fab41179724728fa354eb6ae098ed7a064d92d9efd8a3fc1ce73594792e3b768.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.editor.recurrence-create": {
+    "candidate": {
+      "scenario": "electron-editor-recurrence-create",
+      "citation": "docs/units/M5-7.md & docs/units/M7-8.md, paired journey `series-create` (harness/scripts/electron/candidate/journeys.ts) on candidate 15 d9a9ef9a: creating a recurring series in the Task editor persists series rule and projection (sha256 0dd2c2fe6924ad60cf7e90fd36e03e825f1df6fdd87eb1b961820bc56bfcba01)."
+    },
+    "rewrite": {
+      "scenario": "electron-editor-recurrence-create",
+      "citation": "docs/units/M5-7.md & docs/units/M7-8.md, paired journey `series-create` (compare.json sha256 49087f1d22d544097db24458e0cb92d416b11752a5560a0a36522a3ea43608b5) via harness/scripts/electron/candidate/supervisor.ts & harness/scripts/electron/candidate/compare.ts on origin/main@f5461cb6 (949363d6 binaries): matched: true, problems: [], byte-identical projection sha256 0dd2c2fe6924ad60cf7e90fd36e03e825f1df6fdd87eb1b961820bc56bfcba01.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.editor.recurrence-edit": {
+    "candidate": {
+      "scenario": "electron-editor-recurrence-edit",
+      "citation": "docs/units/M5-7.md & docs/units/M7-8.md, paired journeys `series-save` and `series-monthly-position` (harness/scripts/electron/candidate/journeys.ts) on candidate 15 d9a9ef9a: saving edits to an existing series and monthly-position recurrence produces matching projections (sha256s 677cf695741612b47c95c74f0602949db73735125e91449496d404d3ef44a30d and cc852f1aacc02b99d553f70154b5d082524ece5f8d68486cef73279ac1f1d4bc)."
+    },
+    "rewrite": {
+      "scenario": "electron-editor-recurrence-edit",
+      "citation": "docs/units/M5-7.md & docs/units/M7-8.md, paired journeys `series-save` (compare.json sha256 884e65965b75de68eb9d15e5fe0c6d84dbe43b5653ce2dd64d0d21685438193d, projection 677cf695741612b47c95c74f0602949db73735125e91449496d404d3ef44a30d) and `series-monthly-position` (compare.json sha256 6438da9bf43138b538349dfb91b56d29efdfe7074ba4ec34a7a0fd2e36e5408e, projection cc852f1aacc02b99d553f70154b5d082524ece5f8d68486cef73279ac1f1d4bc) via harness/scripts/electron/candidate/supervisor.ts & harness/scripts/electron/candidate/compare.ts on origin/main@f5461cb6 (949363d6 binaries): matched: true, problems: [].",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.editor.recurrence-skip": {
+    "candidate": {
+      "scenario": "electron-editor-recurrence-skip",
+      "citation": "docs/units/M5-7.md & docs/units/M7-8.md, paired journey `series-skip` (harness/scripts/electron/candidate/journeys.ts) on candidate 15 d9a9ef9a: skipping the current occurrence advances the recurring Task occurrence and matches projection (sha256 636a60a22cd3c3a9c19ea9360dfe630c6808ef63ec8ddd398d9fe073f04a286c)."
+    },
+    "rewrite": {
+      "scenario": "electron-editor-recurrence-skip",
+      "citation": "docs/units/M5-7.md & docs/units/M7-8.md, paired journey `series-skip` (compare.json sha256 ed1d4c6256b457a9604c979990f8c4507397457f813fcf0edc5aa9200aeaefc1) via harness/scripts/electron/candidate/supervisor.ts & harness/scripts/electron/candidate/compare.ts on origin/main@f5461cb6 (949363d6 binaries): matched: true, problems: [], byte-identical projection sha256 636a60a22cd3c3a9c19ea9360dfe630c6808ef63ec8ddd398d9fe073f04a286c.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.editor.reopen": {
+    "candidate": {
+      "scenario": "electron-editor-reopen",
+      "citation": "docs/units/M7-8.md, paired journey `reopen-cancelled` (harness/scripts/electron/candidate/journeys.ts) on candidate 15 d9a9ef9a: reopening a cancelled Task via editor reopen action transitions it back to open with matching projection (sha256 613ca57ff5d2b876ff9b07ac55a50ff249c4172534a9fc73a304c2ec8b7bd8b0)."
+    },
+    "rewrite": {
+      "scenario": "electron-editor-reopen",
+      "citation": "docs/units/M7-8.md, paired journey `reopen-cancelled` (compare.json sha256 48497af5cef7131c6efdd0caddc1e2aed9f93ed9ffa5fd37e5ff54f919bd7a42) via harness/scripts/electron/candidate/supervisor.ts & harness/scripts/electron/candidate/compare.ts on origin/main@f5461cb6 (949363d6 binaries): matched: true, problems: [], byte-identical projection sha256 613ca57ff5d2b876ff9b07ac55a50ff249c4172534a9fc73a304c2ec8b7bd8b0.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.list.complete": {
+    "candidate": {
+      "scenario": "electron-list-complete",
+      "citation": "docs/units/M7-8.md, paired journeys `complete` and `blocked-complete` (harness/scripts/electron/candidate/journeys.ts) on candidate 15 d9a9ef9a: completing an unblocked Task records completion and attempting completion of a blocked Task is refused cleanly; projection sha256s 9c431b0f8e8152c9acc2c994a6ccd6a78aa3da9146ee9e9a3d768b55154d4807 and be9f727af1724eeb99c348772fe2c3c39aa2ad6147f52af53effd9b3d145d46c."
+    },
+    "rewrite": {
+      "scenario": "electron-list-complete",
+      "citation": "docs/units/M7-8.md, paired journeys `complete` (compare.json sha256 39ecda80e00eb8f32d3b24dcd5bd45bb99081f641ad3e9e3e323143b7bf8abab, projection 9c431b0f8e8152c9acc2c994a6ccd6a78aa3da9146ee9e9a3d768b55154d4807) and `blocked-complete` (compare.json sha256 deb84111a8491397ae233a3cd47c670decd93e6e13230b93262f563d26a89068, projection be9f727af1724eeb99c348772fe2c3c39aa2ad6147f52af53effd9b3d145d46c) via harness/scripts/electron/candidate/supervisor.ts & harness/scripts/electron/candidate/compare.ts on origin/main@f5461cb6 (949363d6 binaries): matched: true, problems: [].",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.list.reopen": {
+    "candidate": {
+      "scenario": "electron-list-reopen",
+      "citation": "docs/units/M7-8.md, paired journey `reopen-cancelled` (harness/scripts/electron/candidate/journeys.ts) on candidate 15 d9a9ef9a: reopening a cancelled Task from list/detail restores its open status and matching projection (sha256 613ca57ff5d2b876ff9b07ac55a50ff249c4172534a9fc73a304c2ec8b7bd8b0)."
+    },
+    "rewrite": {
+      "scenario": "electron-list-reopen",
+      "citation": "docs/units/M7-8.md, paired journey `reopen-cancelled` (compare.json sha256 48497af5cef7131c6efdd0caddc1e2aed9f93ed9ffa5fd37e5ff54f919bd7a42) via harness/scripts/electron/candidate/supervisor.ts & harness/scripts/electron/candidate/compare.ts on origin/main@f5461cb6 (949363d6 binaries): matched: true, problems: [], byte-identical projection sha256 613ca57ff5d2b876ff9b07ac55a50ff249c4172534a9fc73a304c2ec8b7bd8b0.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.search.clear": {
+    "candidate": {
+      "scenario": "electron-search-clear",
+      "citation": "docs/units/M7-8.md, paired journeys `search` and `search-escape` (harness/scripts/electron/candidate/journeys.ts) on candidate 15 d9a9ef9a: clearing the search field and pressing Escape restores the pre-search Task list and focus; projection.json sha256 6041794520c099a5980e5059e9b90cbd04e1cfb4d56dfefa98cb410d83c6f369."
+    },
+    "rewrite": {
+      "scenario": "electron-search-clear",
+      "citation": "docs/units/M7-8.md, paired journeys `search` (compare.json sha256 1dbb5d3b989faf76155be8fe96d49285e24e063253376ebc0c78fc427e1dac74) and `search-escape` (compare.json sha256 cefd009677d4e9b2c7a9fd75185606cca9a13366afacb85a2c560cbe8c5098f2) via harness/scripts/electron/candidate/supervisor.ts & harness/scripts/electron/candidate/compare.ts on origin/main@f5461cb6 (949363d6 binaries): matched: true, problems: [], byte-identical projection sha256 6041794520c099a5980e5059e9b90cbd04e1cfb4d56dfefa98cb410d83c6f369.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.search.obsolete-publication": {
+    "candidate": {
+      "scenario": "electron-search-obsolete-publication",
+      "citation": "docs/units/M7-8.md, paired journey `search-fence` (harness/scripts/electron/candidate/journeys.ts) on candidate 15 d9a9ef9a: stale/obsolete search publication is suppressed by sequence fencing without clobbering newer results; projection.json sha256 671f1cab6a2feca16c76cba461b72db0c43b14f95c9ca8bc5657ff0406043317."
+    },
+    "rewrite": {
+      "scenario": "electron-search-obsolete-publication",
+      "citation": "docs/units/M7-8.md, paired journey `search-fence` (compare.json sha256 1306d1bd4292440cf2b88b9652d277e167771ed273fa35414a4d511778171d58) via harness/scripts/electron/candidate/supervisor.ts & harness/scripts/electron/candidate/compare.ts on origin/main@f5461cb6 (949363d6 binaries): matched: true, problems: [], byte-identical projection sha256 671f1cab6a2feca16c76cba461b72db0c43b14f95c9ca8bc5657ff0406043317.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.search.text": {
+    "candidate": {
+      "scenario": "electron-search-text",
+      "citation": "docs/units/M7-8.md, paired journey `search` (harness/scripts/electron/candidate/journeys.ts) on candidate 15 d9a9ef9a: live text filtering in the Task Search box narrows the visible Task rows and matches the projection snapshot (sha256 6041794520c099a5980e5059e9b90cbd04e1cfb4d56dfefa98cb410d83c6f369)."
+    },
+    "rewrite": {
+      "scenario": "electron-search-text",
+      "citation": "docs/units/M7-8.md, paired journey `search` (compare.json sha256 1dbb5d3b989faf76155be8fe96d49285e24e063253376ebc0c78fc427e1dac74) via harness/scripts/electron/candidate/supervisor.ts & harness/scripts/electron/candidate/compare.ts on origin/main@f5461cb6 (949363d6 binaries): matched: true, problems: [], byte-identical projection sha256 6041794520c099a5980e5059e9b90cbd04e1cfb4d56dfefa98cb410d83c6f369.",
+      "kind": "differential",
+      "result": "green"
+    }
+  }
+}

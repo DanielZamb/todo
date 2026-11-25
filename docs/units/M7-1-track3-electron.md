@@ -155,5 +155,17 @@ bun harness/scripts/recipe-oracle.ts <C15_BIN> <RW_BIN> <RECEIPT> <REPO>/harness
 - `pnpm --filter @todo/electron test test/desktop.test.ts test/desktop-notifications.test.ts test/desktop-shell-paths.test.ts test/diagnostics-window.test.ts` — passed (`4/4` files)
 - `pnpm exec biome check` — passed (`0` errors)
 - `bun scripts/check-structure.ts` — passed
-- `pnpm --filter @todo/electron typecheck` & `pnpm --filter @todo/harness typecheck` — passed (`0` errors)
-- `pnpm --filter @todo/harness test:port-free test/m71-track3-electron.test.ts test/ledger.test.ts` — passed port-free (off port `14310`)
+- `pnpm --filter @todo/harness typecheck`: passed (`0` errors)
+- `pnpm --filter @todo/harness test:port-free test/m71-track3-electron.test.ts test/ledger.test.ts`: passed port-free (off port `14310`)
+
+---
+
+## 7. Wave 6 Live Verification & Ledger Merge Status (`surfaces/wave6-staging` on `f5461cb68`)
+
+- **Bucket A Paired (`10/11` paired `M7-8` / `M5-7` rows closed):** Generated `harness/scripts/electron/m7-1-track3/bucket-a-paired-evidence.json` (`10` genuine c15 + rewrite `differential` entries, `0` pendingCandidateRows, `0` candidateOnlyRows) and merged into `harness/ledger/evidence.json` (`electron.dependency.initial-selection` remains rewrite-only and stays out of `evidence.json`).
+- **Bucket C Native (`8/19` closed):** Merged `harness/scripts/electron/m7-1-track3/bucket-c-evidence.json` (`8` verified native rows). Together with `2` prior green parity rows (`electron.editor.{conflict,merge}`), **`20/148` Electron `parity` rows are now `green-rewrite`** (`128` `nonGreenParityRows` open in live ledger).
+- **Bucket B Live Packaged Runner (`6/6` batches / `64/64` rewrite-only rows PASSED):** Executed `harness/scripts/electron/m7-1-track3/live.ts` (`34d96f94` + `7ead77cd` fixes) against `f5461cb68` (`949363d6` binaries) into `.scratch/evidence/m71-track3-wave6-r4/track3-live-report.json` (sha256 `38f0f2a848e9622927ab27397e7ea5a6bed3d9b26103ce616a7d8eb3b0500cf5`): `batchesPassed: 6`, `batchesTotal: 6`, `coveredRowCount: 64`, `mode: "rewrite-only"`, `pendingCandidateRows: 64`, `keychainEventCount: 2` (`verdict: "clean"`), `HOME_TODO_ABSENT`, `PORT_14310_FREE`.
+- **Honest Non-Green Electron Accounting (`117` live-verified rewrite-only + `11` Bucket C + `3` Track 1 native):**
+  - `117` live-verified rewrite-only Electron `parity` rows (`52` `M4-8`/`M6-9` + `1` `electron.dependency.initial-selection` + `64` Bucket B) stay strictly out of `harness/ledger/evidence.json` pending L3 Escalation Batch #4.
+  - `14` native rows (`3` Track 1 `approved-difference` + `11` Bucket C `parity` [`4` partial code+test gaps + `7` unimplemented]) are deferred to Wave 7 Task `107ff633` (`decision:L3-2026-11-25-surfaces-wave6-esc-batch1`, `batch3`).
+- **Post-Merge Ledger Totals (`harness/ledger/evidence.json`):** **`1,511 / 1,710` `green-rewrite`** (`+1,276` over `235`), `181` `planned`, `18` `c15-exercised`, `199` `open`, with all `210` PLATFORM `http.*`/`sse.*`/`cli.server.*` entries preserved byte-identically vs `f5461cb68`.

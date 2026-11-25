@@ -7,7 +7,7 @@ import {
 import {
   buildTrack3LiveReport,
   parseTrack3LiveCliArgs,
-} from "../scripts/electron/m7-1-track3/live.ts";
+} from "../scripts/electron/m7-1-track3/live-report.ts";
 import {
   buildAllTrack3LiveScenarios,
   buildTrack3LiveSignInScenario,

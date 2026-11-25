@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "@effect/vitest";
 import { loadInventory } from "../ledger/inventory.ts";
+import { parseEvidenceFragment } from "../scripts/m7-1/merge-evidence.ts";
 import {
   BLOCKED_TRACK1_ROWS,
   buildTrack1Evidence,
@@ -211,6 +212,18 @@ it("verifies 4 approved-difference Electron rows and cli.command.schema JSON Sch
   expect(mainTs).not.toContain("state.json");
 
   expect(Object.keys(BLOCKED_TRACK1_ROWS).sort()).toEqual([
+    "electron.native.cursor-persistence",
+    "electron.native.menu-settings",
+    "electron.native.tray",
+  ]);
+
+  const liveEvidence = parseEvidenceFragment(
+    readRepo("harness/ledger/evidence.json"),
+    "harness/ledger/evidence.json",
+  );
+  expect(
+    selectTrack1Rows(loadInventory(), liveEvidence).map((r) => r.id),
+  ).toEqual([
     "electron.native.cursor-persistence",
     "electron.native.menu-settings",
     "electron.native.tray",

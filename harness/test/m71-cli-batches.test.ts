@@ -449,12 +449,24 @@ function createMockCliSide(
   };
 }
 
-function dynamicExpectedTrack2() {
-  const evidence = readFileSync(
-    new URL("../ledger/evidence.json", import.meta.url),
-    "utf8",
-  );
-  const expectedAll = readLedger(loadInventory(), evidence).filter((e) =>
+function preTrack2EvidenceJson(): string {
+  const raw = JSON.parse(
+    readFileSync(new URL("../ledger/evidence.json", import.meta.url), "utf8"),
+  ) as Record<string, { rewrite?: { citation?: string } }>;
+  const stripped: Record<string, unknown> = {};
+  for (const [id, entry] of Object.entries(raw)) {
+    const isMergedTrack2 =
+      id.startsWith("cli.") &&
+      !id.startsWith("cli.server.") &&
+      typeof entry?.rewrite?.citation === "string" &&
+      entry.rewrite.citation.startsWith("M7-1 Track 2 (");
+    if (!isMergedTrack2) stripped[id] = entry;
+  }
+  return JSON.stringify(stripped);
+}
+
+function dynamicExpectedTrack2(evidenceJson: string = preTrack2EvidenceJson()) {
+  const expectedAll = readLedger(loadInventory(), evidenceJson).filter((e) =>
     isTrack2CliParityRow(e, e.evidence.rewrite?.result),
   );
   const counts = Object.fromEntries(BATCH_NAMES.map((n) => [n, 0])) as Record<
@@ -467,13 +479,15 @@ function dynamicExpectedTrack2() {
 
 describe("m7-1 Track 2 CLI parity batches and P2 e1e1341a classifier", () => {
   it("partitions 100% of all non-green non-server CLI parity rows dynamically from inventory with zero gaps", () => {
-    const { expectedAll, counts } = dynamicExpectedTrack2();
-    const partition = loadTrack2Partition();
+    const preTrack2 = preTrack2EvidenceJson();
+    const { expectedAll, counts } = dynamicExpectedTrack2(preTrack2);
+    const partition = loadTrack2Partition(loadInventory(), preTrack2);
     verifyPartitionCompleteness(partition);
     expect(partition.all.length).toBe(expectedAll.length);
     expect(partition.all.length).toBeGreaterThan(1000);
     expect(partition.counts).toEqual(counts);
     expect(partition.counts["commands-and-help"]).toBeGreaterThanOrEqual(44);
+    expect(loadTrack2Partition().all).toEqual([]);
     for (const row of partition.all)
       expect(
         row.id.startsWith("cli.") &&
@@ -490,7 +504,10 @@ describe("m7-1 Track 2 CLI parity batches and P2 e1e1341a classifier", () => {
   });
 
   it("executes all 5 consolidated batches cleanly over a paired CLI mock and builds validated Track 2 evidence", async () => {
-    const partition = loadTrack2Partition();
+    const partition = loadTrack2Partition(
+      loadInventory(),
+      preTrack2EvidenceJson(),
+    );
     const flagMap = new Map<string, string[]>();
     for (const row of partition.byBatch["flag-matrix"]) {
       const parsed = parseFlagRowId(row.id);

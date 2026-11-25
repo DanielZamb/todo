@@ -116,6 +116,7 @@ export function normalizeEvidenceEntry(entry: Evidence): Evidence {
 export function parseEvidenceFragment(
   jsonText: string,
   sourceLabel = "fragment",
+  options?: { readonly preserveKeyOrder?: boolean },
 ): Record<string, Evidence> {
   const parsed: unknown = JSON.parse(jsonText);
   if (!isPlainObject(parsed)) {
@@ -175,18 +176,25 @@ export function parseEvidenceFragment(
         );
       }
     }
-    normalized[id] = normalizeEvidenceEntry(decodedEntry);
+    normalized[id] = options?.preserveKeyOrder
+      ? (rawEntry as Evidence)
+      : normalizeEvidenceEntry(decodedEntry);
   }
   return normalized;
 }
 
 export function serializeEvidenceMap(
   map: Readonly<Record<string, Evidence>>,
+  options?: { readonly preserveKeyOrder?: boolean },
 ): string {
   const ordered: Record<string, Evidence> = {};
   for (const id of Object.keys(map).sort()) {
     const entry = map[id];
-    if (entry !== undefined) ordered[id] = normalizeEvidenceEntry(entry);
+    if (entry !== undefined) {
+      ordered[id] = options?.preserveKeyOrder
+        ? entry
+        : normalizeEvidenceEntry(entry);
+    }
   }
   return `${JSON.stringify(ordered, null, 2)}\n`;
 }
@@ -210,7 +218,7 @@ export function mergeEvidenceMaps(
   const merged: Record<string, Evidence> = {};
   for (const id of Object.keys(base).sort()) {
     const entry = base[id];
-    if (entry !== undefined) merged[id] = normalizeEvidenceEntry(entry);
+    if (entry !== undefined) merged[id] = entry;
   }
 
   const seenInFragments = new Map<string, string>();
@@ -254,20 +262,23 @@ export function mergeEvidenceMaps(
       withEvidence(row, combined);
 
       const previousSerialized =
-        previous === undefined ? undefined : JSON.stringify(previous);
+        previous === undefined
+          ? undefined
+          : JSON.stringify(normalizeEvidenceEntry(previous));
       const nextSerialized = JSON.stringify(combined);
       if (previous === undefined) {
         if (priorPatch === undefined) added.push(id);
+        merged[id] = combined;
       } else if (previousSerialized !== nextSerialized) {
         updated.push(id);
+        merged[id] = combined;
       } else if (priorPatch === undefined) {
         unchanged.push(id);
       }
-      merged[id] = combined;
     }
   }
 
-  const json = serializeEvidenceMap(merged);
+  const json = serializeEvidenceMap(merged, { preserveKeyOrder: true });
   const ledger = readLedger(rows, json);
   const greenRewriteCount = ledger.filter(
     (entry) => entry.proof === "green-rewrite",
@@ -293,6 +304,7 @@ export function mergeEvidenceFiles(options: {
   const base = parseEvidenceFragment(
     readFileSync(options.basePath, "utf8"),
     options.basePath,
+    { preserveKeyOrder: true },
   );
   const fragments = options.fragmentPaths.map((fragmentPath) =>
     parseEvidenceFragment(readFileSync(fragmentPath, "utf8"), fragmentPath),

@@ -67,5 +67,11 @@ Routed 59 CLI commands covered for both `.direct` and `.require-server`: `add`, 
 - `bun harness/scripts/m7-1/track1-evidence-builder.ts --check`: `totalTrack1: 184`, `verifiedCount: 181`, `blockedIds: 3`, `mergedGreenRewriteCount: 416`.
 - `bun harness/scripts/m7-1/merge-evidence.ts --dry-run harness/scripts/m7-1/track1-evidence.json harness/scripts/electron/m7-1-track3/bucket-c-evidence.json`: `addedCount: 180`, `updatedCount: 6`, `totalEntries: 463`, `greenRewriteCount: 421`; all `124` PLATFORM Offer 7 entries preserved untouched.
 - `bun scripts/check-structure.ts` and `pnpm --filter @todo/harness typecheck`: passed (`0` errors).
-- `pnpm --filter @todo/harness test:port-free test/m71-track1-rewrite-only.test.ts test/m71-merge-evidence.test.ts test/m71-track3-electron.test.ts test/m71-cli-batches.test.ts test/ledger.test.ts test/port-free-membership.test.ts`: passed port-free cleanly.
+- `bun --filter @todo/harness ...`: see Wave 6 merged status below.
 - Deferred to central/leased run: live compiled CLI execution of `bun harness/scripts/m7-1/track1-proof.ts --cli <todo> --server <todo-server>`.
+
+## Wave 6 Merged Status (`surfaces/wave6-staging` on `f5461cb68`)
+
+- Merged `harness/scripts/m7-1/track1-evidence.json` (`181/184` verified green) alongside Track 2 (`1,077`), Bucket C (`8`), and Bucket A paired (`10`) into `harness/ledger/evidence.json` (`1,276` new closures -> `1,511 / 1,710` `green-rewrite`, `210/210` PLATFORM `http.*`/`sse.*`/`cli.server.*` entries preserved byte-identically vs `f5461cb68`).
+- Only the `3` Wave 7 Task `107ff633` native rows (`electron.native.{cursor-persistence,menu-settings,tray}`) remain open in `selectTrack1Rows(inventory, liveEvidence)`.
+- `track1-evidence-builder.ts` remains idempotent (`--check` passes pre- and post-merge).
