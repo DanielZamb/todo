@@ -50,7 +50,7 @@ async function captureRunCli(argv: readonly string[]) {
   }) as typeof process.stderr.write;
 
   try {
-    const exitCode = await runCli(argv, "test");
+    const exitCode = await runCli(argv, "test", { home: scratch.path });
     const homeEntries = readdirSync(scratch.path);
     return {
       exitCode,

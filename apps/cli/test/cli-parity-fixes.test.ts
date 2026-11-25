@@ -1,4 +1,4 @@
-import { readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
@@ -51,14 +51,12 @@ async function captureRunCli(
   setupHome?: (home: string) => void,
 ) {
   const scratch = createScratchDirectory("todo-cli-parity-");
-  const priorHome = process.env.HOME;
   const origStdoutWrite = process.stdout.write.bind(process.stdout);
   const origStderrWrite = process.stderr.write.bind(process.stderr);
   const stdoutChunks: string[] = [];
   const stderrChunks: string[] = [];
 
   setupHome?.(scratch.path);
-  process.env.HOME = scratch.path;
   process.stdout.write = ((chunk: string | Uint8Array, ...rest: unknown[]) => {
     stdoutChunks.push(
       typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8"),
@@ -85,19 +83,21 @@ async function captureRunCli(
       typeof argvOrBuild === "function"
         ? argvOrBuild(scratch.path)
         : argvOrBuild;
-    const exitCode = await runCli(argv, "test");
+    const exitCode = await runCli(argv, "test", { home: scratch.path });
     const homeEntries = readdirSync(scratch.path);
     return {
       exitCode,
       stdout: stdoutChunks.join(""),
       stderr: stderrChunks.join(""),
       homeEntries,
+      hasTodoDir: existsSync(join(scratch.path, ".todo")),
+      hasFirstRunMarker: existsSync(
+        join(scratch.path, ".todo", ".first_run_disclaimer_seen"),
+      ),
     };
   } finally {
     process.stdout.write = origStdoutWrite;
     process.stderr.write = origStderrWrite;
-    if (priorHome === undefined) delete process.env.HOME;
-    else process.env.HOME = priorHome;
     scratch.remove();
   }
 }
@@ -257,50 +257,64 @@ describe("Wave 6 CLI parity fixes (#1-#3)", () => {
           "utf8",
         );
       };
-      for (const makeArgv of [
-        (home: string) => [
-          "--db",
-          join(home, "todo.db"),
-          "diagnostics",
-          "--server",
-          url,
-          "--format",
-          "json",
+      for (const [expectMarker, makeArgv] of [
+        [
+          false,
+          (home: string) => [
+            "--db",
+            join(home, "todo.db"),
+            "diagnostics",
+            "--server",
+            url,
+            "--format",
+            "json",
+          ],
         ],
-        (home: string) => [
-          "--db",
-          join(home, "todo.db"),
-          "diagnostics",
-          "runs",
-          "--server",
-          url,
-          "--format",
-          "json",
+        [
+          false,
+          (home: string) => [
+            "--db",
+            join(home, "todo.db"),
+            "diagnostics",
+            "runs",
+            "--server",
+            url,
+            "--format",
+            "json",
+          ],
         ],
-        (home: string) => [
-          "--db",
-          join(home, "todo.db"),
-          "diagnostics",
-          "import",
-          "--file",
-          join(home, "batch.json"),
-          "--server",
-          url,
-          "--format",
-          "json",
+        [
+          true,
+          (home: string) => [
+            "--db",
+            join(home, "todo.db"),
+            "diagnostics",
+            "import",
+            "--file",
+            join(home, "batch.json"),
+            "--server",
+            url,
+            "--format",
+            "json",
+          ],
         ],
-        (home: string) => [
-          "--db",
-          join(home, "todo.db"),
-          "top",
-          "--server",
-          url,
-          "--format",
-          "json",
+        [
+          false,
+          (home: string) => [
+            "--db",
+            join(home, "todo.db"),
+            "top",
+            "--server",
+            url,
+            "--format",
+            "json",
+          ],
         ],
-      ]) {
+      ] as const) {
         const res = await captureRunCli(makeArgv, setup);
         expect(res.exitCode, url).toBe(1);
+        expect(res.hasTodoDir, url).toBe(expectMarker);
+        expect(res.hasFirstRunMarker, url).toBe(expectMarker);
         expect(JSON.parse(res.stdout)).toMatchObject({
           code: "server_unavailable",
           exit_code: 1,

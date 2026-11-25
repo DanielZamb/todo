@@ -223,7 +223,11 @@ export function cliCommandTree(host: CommandHost, directory: string) {
   return app;
 }
 
-export async function runCli(input: readonly string[], build: string) {
+export async function runCli(
+  input: readonly string[],
+  build: string,
+  options?: { readonly home?: string },
+) {
   const {
     args,
     command,
@@ -243,7 +247,8 @@ export async function runCli(input: readonly string[], build: string) {
   );
   const finishCommand = trace.start("command");
   let result: "completed" | "refused" | "conflicted" | "failed" = "completed";
-  const directory = join(homedir(), ".todo");
+  const resolvedHome = options?.home ?? homedir();
+  const directory = join(resolvedHome, ".todo");
   const version = `0.1.0 build=${build} contract=${CONTRACT_ID}`;
 
   const write = (
@@ -273,7 +278,9 @@ export async function runCli(input: readonly string[], build: string) {
       catch: asCliFailure,
     });
 
-  const host = commandHost(directory, trace, write, graphMermaid);
+  const host = commandHost(directory, trace, write, graphMermaid, {
+    home: resolvedHome,
+  });
 
   const { textResponse } = responders(write);
 
