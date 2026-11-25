@@ -63,12 +63,12 @@
       ]
     },
     {
-      "id": "open-add",
+      "id": "open-scheduled",
       "surface": "electron",
       "input": {
         "kind": "click",
         "role": "button",
-        "name": "Add task"
+        "name": "Scheduled 0"
       },
       "expect": [
         {
@@ -76,26 +76,45 @@
           "value": {
             "kind": "click",
             "role": "button",
-            "name": "Add task"
+            "name": "Scheduled 0"
           }
         }
       ]
     },
     {
-      "id": "add-dialog",
+      "id": "open-add",
+      "surface": "electron",
+      "input": {
+        "kind": "click",
+        "role": "button",
+        "name": "Quick add"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "click",
+            "role": "button",
+            "name": "Quick add"
+          }
+        }
+      ]
+    },
+    {
+      "id": "quick-add-bar",
       "surface": "electron",
       "input": {
         "kind": "read",
-        "role": "dialog",
-        "name": "Add task"
+        "role": "region",
+        "name": "Quick add"
       },
       "expect": [
         {
           "path": "",
           "value": {
             "kind": "read",
-            "role": "dialog",
-            "name": "Add task",
+            "role": "region",
+            "name": "Quick add",
             "value": null
           }
         }
@@ -136,6 +155,25 @@
             "kind": "click",
             "role": "button",
             "name": "Add task"
+          }
+        }
+      ]
+    },
+    {
+      "id": "open-all-tasks",
+      "surface": "electron",
+      "input": {
+        "kind": "click",
+        "role": "button",
+        "name": "All tasks 1"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "click",
+            "role": "button",
+            "name": "All tasks 1"
           }
         }
       ]
@@ -271,40 +309,20 @@
       ]
     },
     {
-      "id": "open-history",
+      "id": "history-tab",
       "surface": "electron",
       "input": {
         "kind": "click",
-        "role": "button",
-        "name": "Open History"
+        "role": "tab",
+        "name": "History"
       },
       "expect": [
         {
           "path": "",
           "value": {
             "kind": "click",
-            "role": "button",
-            "name": "Open History"
-          }
-        }
-      ]
-    },
-    {
-      "id": "history-title",
-      "surface": "electron",
-      "input": {
-        "kind": "read",
-        "role": "heading",
-        "name": "M48 History card edited"
-      },
-      "expect": [
-        {
-          "path": "",
-          "value": {
-            "kind": "read",
-            "role": "heading",
-            "name": "M48 History card edited",
-            "value": null
+            "role": "tab",
+            "name": "History"
           }
         }
       ]
@@ -384,6 +402,45 @@
             "kind": "read",
             "role": "StaticText",
             "name": "Completed",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "open-history",
+      "surface": "electron",
+      "input": {
+        "kind": "click",
+        "role": "button",
+        "name": "Open History view"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "click",
+            "role": "button",
+            "name": "Open History view"
+          }
+        }
+      ]
+    },
+    {
+      "id": "history-title",
+      "surface": "electron",
+      "input": {
+        "kind": "read",
+        "role": "heading",
+        "name": "M48 History card edited"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "read",
+            "role": "heading",
+            "name": "M48 History card edited",
             "value": null
           }
         }

@@ -47,10 +47,19 @@ const readyLine = Schema.decodeUnknownSync(
   }),
 );
 
+export type RewriteStorePrep = (context: {
+  readonly root: string;
+  readonly home: string;
+  readonly database: string;
+  readonly env: Record<string, string>;
+  readonly signal: AbortSignal;
+}) => Promise<void> | void;
+
 type Options = {
   build: RewriteBuild;
   profileName: string;
   passphrase: string;
+  prepareStore?: RewriteStorePrep;
   signal: AbortSignal;
   report: (event: object) => void;
 };
@@ -103,7 +112,7 @@ export function runInterruptedRewrite(options: Options) {
 }
 
 async function runColdStart<A>(
-  { build, profileName, passphrase, signal, report }: Options,
+  { build, profileName, passphrase, prepareStore, signal, report }: Options,
   mode:
     | { kind: "normal"; use(session: RewriteSession): Promise<A> }
     | { kind: "interrupt"; use(): Promise<A> },
@@ -160,6 +169,22 @@ async function runColdStart<A>(
         const cliEnv = { ...env, TODO_DB: database, TODO_PORT: "0" };
         assert.equal(existsSync(database), false);
         assert.equal(existsSync(`${database}.sock`), false);
+        if (prepareStore) {
+          await prepareStore({
+            root,
+            home: env.HOME,
+            database,
+            env: cliEnv,
+            signal: active,
+          });
+          active.throwIfAborted();
+          assert.equal(existsSync(`${database}.sock`), false);
+          report({
+            kind: "store-prepared",
+            database,
+            exists: existsSync(database),
+          });
+        }
         const launch = launchIdentity(cleanup, 0);
         launches.push(launch);
         const command = [

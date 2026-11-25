@@ -39,15 +39,31 @@ export const editorVersionExpression = `document
   .querySelector('section[aria-labelledby="task-editor-title"] .task-version')
   ?.textContent ?? null`;
 
-const historyExpression = `(() => {
+export const historyExpression = `(() => {
   const view = document.querySelector('main[aria-label="Task History"]');
+  const detail = document.querySelector(".shell-detail");
+  const viewRect = view.getBoundingClientRect();
+  const detailRect = detail?.getBoundingClientRect();
+  const besideDetails =
+    view.dataset.layout === "full"
+      ? {
+          detailWidth: detailRect ? Math.round(detailRect.width) : 0,
+          recordLeftOfDetail: Boolean(
+            detailRect &&
+              detailRect.width > 0 &&
+              viewRect.right <= detailRect.left + 1,
+          ),
+          listHidden: document.querySelector(".shell-pane")?.hidden === true,
+        }
+      : undefined;
   return {
     layout: view.dataset.layout,
     width: window.innerWidth,
     height: window.innerHeight,
     scale: window.devicePixelRatio,
     viewWidth: view.clientWidth,
-    cards: Array.from(view.querySelectorAll(".history-records li"), (card) => {
+    ...(besideDetails === undefined ? {} : { besideDetails }),
+    cards: Array.from(view.querySelectorAll(".history-records > li"), (card) => {
       const time = card.querySelector("time");
       const timestamp = time?.dateTime;
       const formatted = new Intl.DateTimeFormat(undefined, {
@@ -72,6 +88,13 @@ const readPresentation = Schema.decodeUnknownSync(
     height: Schema.Int,
     scale: Schema.Number,
     viewWidth: Schema.Int,
+    besideDetails: Schema.optionalKey(
+      Schema.Struct({
+        detailWidth: Schema.Int,
+        recordLeftOfDetail: Schema.Boolean,
+        listHidden: Schema.Boolean,
+      }),
+    ),
     cards: Schema.Array(
       Schema.Struct({
         label: Schema.String,
@@ -107,10 +130,25 @@ export async function captureHistory({
     await evaluate(command, historyExpression, signal),
   );
   assert.equal(presentation.layout, layout === "wide" ? "full" : "compact");
-  assert.equal(presentation.viewWidth, presentation.width);
-  assert.ok(
-    layout === "wide" ? presentation.width >= 680 : presentation.width === 393,
-  );
+  if (layout === "compact") {
+    assert.equal(presentation.width, 393);
+    assert.equal(presentation.viewWidth, presentation.width);
+    assert.equal(presentation.besideDetails, undefined);
+  } else {
+    assert.ok(presentation.width >= 680);
+    assert.ok(
+      presentation.viewWidth > 0 && presentation.viewWidth < presentation.width,
+    );
+    assert.ok(presentation.besideDetails !== undefined);
+    assert.ok(presentation.besideDetails.detailWidth > 0);
+    assert.equal(presentation.besideDetails.recordLeftOfDetail, true);
+    assert.equal(presentation.besideDetails.listHidden, true);
+    const combined =
+      presentation.viewWidth + presentation.besideDetails.detailWidth;
+    assert.ok(
+      combined >= presentation.width - 8 && combined <= presentation.width + 2,
+    );
+  }
   assert.deepEqual(
     presentation.cards.map(({ label, relative }) => [label, relative]),
     [
