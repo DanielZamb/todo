@@ -187,3 +187,27 @@ it("renders colored outcome bar, deduplicated summary, zero self-stale banner, a
   });
   expect(driftedLaterHtml).toContain("New changes arrived in this Profile");
 });
+
+const loadText = async (path: string) => {
+  const url = new URL(path, import.meta.url);
+  const mod = (
+    globalThis as {
+      readonly process?: {
+        readonly getBuiltinModule?: (id: string) => {
+          readFileSync(u: URL, enc: "utf8"): string;
+        };
+      };
+    }
+  ).process?.getBuiltinModule?.("node:fs");
+  return mod ? mod.readFileSync(url, "utf8") : (await fetch(url)).text();
+};
+
+it("keeps the Import schema table bounded inside Compact dialog widths", async () => {
+  const css = await loadText("./batch-dialogs.css");
+  const compactMedia = css.slice(css.indexOf("@media (max-width: 720px)"));
+  expect(compactMedia).toContain(".import-schema");
+  expect(compactMedia).toContain("overflow-x: auto");
+  expect(compactMedia).toContain(".import-schema-table");
+  expect(compactMedia).toContain("table-layout: fixed");
+  expect(compactMedia).toContain("overflow-wrap: anywhere");
+});

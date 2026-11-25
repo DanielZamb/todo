@@ -760,4 +760,32 @@
   .import-insight-body {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .import-schema {
+    max-inline-size: 100%;
+    overflow-x: auto;
+  }
+
+  .import-schema-table {
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  .import-schema-table th,
+  .import-schema-table td {
+    padding: 5px 4px;
+    overflow-wrap: anywhere;
+  }
+
+  .import-unknown {
+    flex-wrap: wrap;
+  }
+
+  .import-coverage {
+    inline-size: 32px;
+  }
+
+  .import-sample {
+    max-inline-size: 100%;
+  }
 }
