@@ -30,7 +30,11 @@
   display: none;
 }
 
-.task-editor[data-view="field"] .task-details > section > dl > div {
+.task-editor[data-view="field"]
+  .task-details
+  > section:not([data-group="When"])
+  > dl
+  > div {
   grid-template-columns: 84px minmax(0, 1fr);
   min-height: 44px;
 }

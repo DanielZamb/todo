@@ -101,7 +101,7 @@ it("contains Compact Settings overflow, fixes Notifications Switch row & thumb, 
     /\.task-details\s+section:not\(:has\(\[data-active\]\)\)/u,
   );
   expect(compactCss).toMatch(
-    /\.task-editor\[data-view="field"\]\s+\.task-details\s+>\s*section\s*>\s*dl\s*>\s*div/u,
+    /\.task-editor\[data-view="field"\]\s+\.task-details\s+>\s*section:not\(\[data-group="When"\]\)\s*>\s*dl\s*>\s*div/u,
   );
 
   const lifecycleCss = read("apps/electron/src/tasks/lifecycle-dialogs.css");

@@ -12,6 +12,7 @@ import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
+import { useState } from "react";
 import { HiddenValue } from "../shell/hidden-value.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import {
@@ -86,6 +87,9 @@ export function AttachmentRow({
   const jira = isJiraLabel(attachment.label);
   const target = attachmentTarget(attachment);
   const previewUrl = preview ? imageDataUrl(preview) : undefined;
+  const [failedPreviewUrl, setFailedPreviewUrl] = useState<string>();
+  const previewFailed = Boolean(previewUrl && failedPreviewUrl === previewUrl);
+  const showPreviewImage = Boolean(previewUrl && !previewFailed);
   const missingFile =
     attachmentMarkedMissing(attachment) || Boolean(desktop?.missing);
   const byteSize =
@@ -108,7 +112,7 @@ export function AttachmentRow({
       data-missing={missingFile || undefined}
     >
       <div className="attachment-preview">
-        {previewUrl ? (
+        {showPreviewImage ? (
           onOpenLightbox ? (
             <button
               type="button"
@@ -120,6 +124,7 @@ export function AttachmentRow({
                 className="attachment-thumb-img"
                 src={previewUrl}
                 alt={cardTitle}
+                onError={() => setFailedPreviewUrl(previewUrl)}
               />
             </button>
           ) : (
@@ -127,6 +132,7 @@ export function AttachmentRow({
               className="attachment-thumb-img"
               src={previewUrl}
               alt={cardTitle}
+              onError={() => setFailedPreviewUrl(previewUrl)}
             />
           )
         ) : (
@@ -242,7 +248,11 @@ export function AttachmentRow({
             className="attachments-preview-frame"
             data-testid={`preview-frame-${attachment.id}`}
           >
-            {onOpenLightbox ? (
+            {previewFailed ? (
+              <p className="attachment-preview-error" role="status">
+                Couldn’t display image preview.
+              </p>
+            ) : onOpenLightbox ? (
               <button
                 type="button"
                 className="attachments-preview-frame-btn"
@@ -253,6 +263,7 @@ export function AttachmentRow({
                   className="attachments-preview-img"
                   src={previewUrl}
                   alt={`Preview of ${cardTitle}`}
+                  onError={() => setFailedPreviewUrl(previewUrl)}
                 />
               </button>
             ) : (
@@ -260,6 +271,7 @@ export function AttachmentRow({
                 className="attachments-preview-img"
                 src={previewUrl}
                 alt={`Preview of ${cardTitle}`}
+                onError={() => setFailedPreviewUrl(previewUrl)}
               />
             )}
           </div>

@@ -607,3 +607,10 @@ it("fences loadFencedAttachmentImage across profile mismatch, missing task, abor
     ),
   ).toBeUndefined();
 });
+
+it("wires image decode onError fallback in AttachmentRow", async () => {
+  const src = await loadText("./attachment-row.tsx");
+  expect(src).toContain("setFailedPreviewUrl(previewUrl)");
+  expect(src).toContain("onError={() => setFailedPreviewUrl(previewUrl)}");
+  expect(src).toContain("Couldn’t display image preview.");
+});

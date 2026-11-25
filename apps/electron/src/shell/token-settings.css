@@ -231,6 +231,14 @@
   padding-inline-end: 2px;
 }
 
+.token-form-body
+  :is(
+    [data-slot="alert-dialog-description"],
+    [data-slot="dialog-description"]
+  ) {
+  margin-block-start: 0;
+}
+
 .token-field {
   display: flex;
   flex-direction: column;

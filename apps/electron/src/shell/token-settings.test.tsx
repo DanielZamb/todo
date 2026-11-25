@@ -405,3 +405,27 @@ it("immediately renders offline read-only banner and disables mutations when cac
     /data-testid="token-issue-open"[^>]*disabled=""/,
   );
 });
+
+const loadTokenCss = async () => {
+  const url = new URL("./token-settings.css", import.meta.url);
+  const mod = (
+    globalThis as {
+      readonly process?: {
+        readonly getBuiltinModule?: (id: string) => {
+          readFileSync(u: URL, enc: "utf8"): string;
+        };
+      };
+    }
+  ).process?.getBuiltinModule?.("node:fs");
+  return mod ? mod.readFileSync(url, "utf8") : (await fetch(url)).text();
+};
+
+it("resets top margin on alert-dialog and dialog descriptions inside token-form-body", async () => {
+  const css = await loadTokenCss();
+  expect(css).toMatch(
+    /\.token-form-body[\s\S]*?\[data-slot="alert-dialog-description"\][\s\S]*?margin-block-start:\s*0;/u,
+  );
+  expect(css).toMatch(
+    /\.token-form-body[\s\S]*?\[data-slot="dialog-description"\][\s\S]*?margin-block-start:\s*0;/u,
+  );
+});

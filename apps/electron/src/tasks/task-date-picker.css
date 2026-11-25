@@ -77,9 +77,11 @@
   cursor: default;
 }
 
-.task-date-popover {
+.task-date-popover,
+.task-date-popover[data-slot="date-picker-content"] {
   z-index: 60;
   inline-size: min(296px, calc(100vw - 24px));
+  max-block-size: min(460px, var(--available-height, calc(100dvh - 16px)));
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
@@ -90,6 +92,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  overflow-y: auto;
 }
 
 .task-date-presets {
@@ -101,7 +104,9 @@
   margin: 0;
 }
 
+.task-date-preset[data-slot="button"],
 .task-date-preset {
+  inline-size: 100%;
   block-size: 26px;
   padding-inline: 6px;
   border: 0;
@@ -110,6 +115,7 @@
   color: var(--foreground);
   font-size: 11.5px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -359,4 +365,73 @@
   background: transparent;
   color: var(--destructive);
   padding-inline: 4px;
+}
+
+@media (max-height: 560px), (max-width: 720px) {
+  .task-date-popover[data-slot="date-picker-content"] {
+    position: fixed;
+    top: 50% !important;
+    left: 50% !important;
+    inset-block-start: 50% !important;
+    inset-inline-start: 50% !important;
+    transform: translate(-50%, -50%);
+    inline-size: min(312px, calc(100vw - 16px));
+    max-block-size: calc(100dvh - 16px);
+    max-height: calc(100dvh - 16px);
+    padding: 8px 10px;
+    gap: 5px;
+    overflow-y: auto;
+  }
+
+  .task-date-preset[data-slot="button"],
+  .task-date-preset {
+    block-size: 24px;
+    font-size: 11px;
+  }
+
+  .task-cal-header [data-slot="calendar-heading"] {
+    font-size: 12.5px;
+  }
+
+  .task-cal-header
+    :is([data-slot="calendar-previous"], [data-slot="calendar-next"]) {
+    inline-size: 24px;
+    block-size: 24px;
+  }
+
+  .task-date-popover [data-slot="calendar-weekday"] {
+    height: 20px;
+    padding-block: 1px;
+    font-size: 10px;
+  }
+
+  .task-date-popover [data-slot="calendar-day"] {
+    padding: 1px 0;
+  }
+
+  .task-date-popover [data-slot="calendar-day"] button {
+    inline-size: 28px;
+    block-size: 24px;
+    font-size: 12px;
+  }
+
+  .task-date-inputs-group {
+    gap: 4px;
+    padding-block-start: 5px;
+  }
+
+  .task-date-popover :is([data-slot="date-input"], [data-slot="time-input"]) {
+    block-size: 26px;
+    font-size: 12px;
+  }
+
+  .task-date-add-time,
+  .task-date-clear,
+  .task-date-done {
+    block-size: 26px;
+  }
+
+  .task-date-popover-foot {
+    padding-block-start: 2px;
+  }
 }

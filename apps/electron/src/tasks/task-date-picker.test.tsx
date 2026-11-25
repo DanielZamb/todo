@@ -291,4 +291,23 @@ it("overrides ui-sdk 24px date-picker-trigger box sizing on text date triggers",
   expect(calendarAddRule).toBeDefined();
   expect(calendarAddRule).toContain("width: auto;");
   expect(calendarAddRule).toContain("height: auto;");
+
+  expect(css).toContain(
+    "max-block-size: min(460px, var(--available-height, calc(100dvh - 16px)));",
+  );
+  expect(css).toContain("overflow-y: auto;");
+  expect(css).toContain("@media (max-height: 560px), (max-width: 720px)");
+
+  const compactCss = await readFile(
+    new URL("./task-editor-compact.css", import.meta.url),
+    "utf8",
+  );
+  expect(compactCss).toContain('section:not([data-group="When"])');
+
+  const controlsCss = await readFile(
+    new URL("./task-editor-controls.css", import.meta.url),
+    "utf8",
+  );
+  expect(controlsCss).not.toContain(".task-date-popover");
+  expect(controlsCss).not.toContain(".task-date-presets");
 });

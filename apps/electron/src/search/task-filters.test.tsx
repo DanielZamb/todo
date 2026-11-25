@@ -168,3 +168,29 @@ it("renders the quickAdd slot directly in TaskSearch", () => {
   );
   expect(searchHtml).toContain('<section aria-label="Quick add"></section>');
 });
+
+const loadFilterCss = async () => {
+  const url = new URL("./task-filters.css", import.meta.url);
+  const mod = (
+    globalThis as {
+      readonly process?: {
+        readonly getBuiltinModule?: (id: string) => {
+          readFileSync(u: URL, enc: "utf8"): string;
+        };
+      };
+    }
+  ).process?.getBuiltinModule?.("node:fs");
+  return mod ? mod.readFileSync(url, "utf8") : (await fetch(url)).text();
+};
+
+it("moves focus outline onto .filter-type and preserves ToggleGroup priority pill contrast", async () => {
+  const css = await loadFilterCss();
+  expect(css).toContain(".filter-type:has(:focus-visible)");
+  expect(css).toContain(
+    '.filter-command-root [data-slot="command-input"]:focus-visible',
+  );
+  expect(css).toContain("outline: none;");
+  expect(css).toContain(
+    '.filter-chips[data-slot="toggle-group"]\n  .filter-chip[data-slot="toggle"][data-priority="P1"]:is(',
+  );
+});
