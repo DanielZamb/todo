@@ -1,10 +1,12 @@
 import { expect, it } from "@effect/vitest";
+import { Menu, MenuContent } from "@ui-sdk/react/menu";
 import { renderToStaticMarkup } from "react-dom/server";
 import { fixtureTask } from "./task-fixture.ts";
 import {
   copyFeedbackPlacement,
   ListRowActions,
   RowActions,
+  SharedRowMenuItems,
 } from "./task-row-actions.tsx";
 
 const task = fixtureTask();
@@ -161,4 +163,55 @@ it("renders ListRowActions with lightweight native slot buttons, menu-trigger at
   expect(closedCopiedHtml).toContain(
     `<span class="task-row-copy-status" role="status">${copied}</span>`,
   );
+});
+
+it("renders STATES.md row menu actions for open and closed tasks", () => {
+  const openHtml = renderToStaticMarkup(
+    <Menu open={true} onOpenChange={() => {}}>
+      <MenuContent>
+        <SharedRowMenuItems
+          payload={task}
+          open={true}
+          copyMessage={undefined}
+          onCopy={() => {}}
+          actions={{
+            canWrite: true,
+            busy: () => false,
+            onTransition: () => {},
+            onEditDependencies: () => {},
+            onMove: () => {},
+            onCopyToProfile: () => {},
+            onDelete: () => {},
+          }}
+        />
+      </MenuContent>
+    </Menu>,
+  );
+  expect(openHtml).toContain("Cancel task");
+  expect(openHtml).toContain("Edit Dependencies…");
+  expect(openHtml).toContain("Move to Profile…");
+  expect(openHtml).toContain("Copy to Profile…");
+  expect(openHtml).toContain("Copy Task id");
+  expect(openHtml).toContain("Delete task…");
+
+  const closedHtml = renderToStaticMarkup(
+    <Menu open={true} onOpenChange={() => {}}>
+      <MenuContent>
+        <SharedRowMenuItems
+          payload={{ ...task, status: "done" }}
+          open={true}
+          copyMessage={undefined}
+          onCopy={() => {}}
+          actions={{
+            canWrite: true,
+            busy: () => false,
+            onTransition: () => {},
+            onEditDependencies: () => {},
+          }}
+        />
+      </MenuContent>
+    </Menu>,
+  );
+  expect(closedHtml).toContain("Reopen task");
+  expect(closedHtml).not.toContain("Cancel task");
 });

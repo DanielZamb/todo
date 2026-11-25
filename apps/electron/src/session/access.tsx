@@ -14,6 +14,7 @@ import type {
   ProvisioningResetInput,
   ProvisioningResetResult,
 } from "../../desktop/bridge.ts";
+import { AppMark } from "../shell/art.tsx";
 import { ResetPassphraseDialog } from "./reset-passphrase-dialog.tsx";
 import { formatResetConfirmation } from "./reset-passphrase-state.ts";
 import type { CredentialProgress, SignInMethod } from "./session.ts";
@@ -27,10 +28,14 @@ import "./access.css";
 
 export function AccessPane({
   title,
+  subtitle,
+  mark,
   children,
   focusHeading = true,
 }: {
   title: string;
+  subtitle?: string;
+  mark?: ReactNode;
   children: ReactNode;
   focusHeading?: boolean;
 }) {
@@ -41,9 +46,11 @@ export function AccessPane({
   return (
     <main className="access-page" aria-labelledby="access-title">
       <section className="access-panel">
+        {mark && <div className="access-brand">{mark}</div>}
         <h1 id="access-title" tabIndex={-1} ref={heading}>
           {title}
         </h1>
+        {subtitle && <p className="access-subtitle">{subtitle}</p>}
         {children}
       </section>
     </main>
@@ -96,6 +103,7 @@ export function SignIn({
     () => initialResetState?.notice,
   );
   const [revealed, setRevealed] = useState(false);
+  const [empty, setEmpty] = useState(true);
   const field = useRef<HTMLInputElement>(null);
   const setupPassphraseField = useRef<HTMLInputElement>(null);
   const mountedRef = useRef(true);
@@ -152,6 +160,14 @@ export function SignIn({
           : busy === "Signing out…"
             ? "Sign out of Todo"
             : "Sign in to Todo"
+      }
+      mark={
+        !setupMode && busy !== "Signing out…" ? (
+          <AppMark className="access-mark" />
+        ) : undefined
+      }
+      subtitle={
+        !setupMode && !busy ? "Sign in to your local tasks." : undefined
       }
       focusHeading={false}
     >
@@ -247,12 +263,14 @@ export function SignIn({
       ) : (
         <form
           className="access-form"
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
             const input = field.current;
             if (!input?.value) return;
             const value = input.value;
             input.value = "";
+            setEmpty(true);
             setRevealed(false);
             setResetNotice(undefined);
             submit(method, value, inputEvent.current);
@@ -271,9 +289,9 @@ export function SignIn({
               autoComplete={
                 method === "passphrase" ? "current-password" : "off"
               }
-              required
               spellCheck={false}
               data-agent-secret
+              onChange={(event) => setEmpty(event.target.value.length === 0)}
             />
           </Field>
           <label className="access-reveal" htmlFor={revealId}>
@@ -291,6 +309,7 @@ export function SignIn({
             type="submit"
             className="access-primary"
             data-variant="solid"
+            disabled={empty}
             onClick={(event) => {
               inputEvent.current = event.nativeEvent;
             }}
@@ -302,6 +321,7 @@ export function SignIn({
             className="access-method"
             data-variant="ghost"
             onClick={() => {
+              setEmpty(true);
               setRevealed(false);
               setResetNotice(undefined);
               setMethod(method === "passphrase" ? "token" : "passphrase");
@@ -371,6 +391,7 @@ export function SignIn({
             setResetOpen(false);
             setMethod("passphrase");
             setRevealed(false);
+            setEmpty(true);
             if (field.current) field.current.value = "";
             setResetNotice(formatResetConfirmation(sessionsRevoked));
           }}

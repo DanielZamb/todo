@@ -18,7 +18,10 @@ import type { Task } from "./commands.ts";
 import { dependencyLists, type RelationRow } from "./dependency-lists.ts";
 import { HistoryView, historyPlacement } from "./history-view.tsx";
 import { viewDate } from "./list-signals.ts";
-import { useInspectorOpenReceipt } from "./quick-add-interactions.ts";
+import {
+  quickAddInteraction,
+  useInspectorOpenReceipt,
+} from "./quick-add-interactions.ts";
 import { useTaskReceipt } from "./receipt.ts";
 import { type EditorDraft, TaskEditor } from "./task-editor.tsx";
 import { parkedAfterClose } from "./task-editor-state.ts";
@@ -32,6 +35,7 @@ import {
 import { useTaskHistory } from "./use-task-history.ts";
 import { useTaskLifecycle } from "./use-task-lifecycle.ts";
 import {
+  buildEditorHistory,
   buildWorkspaceBulkActions,
   buildWorkspaceProfile,
   compactNow,
@@ -42,6 +46,7 @@ import {
   WorkspaceConnectionStatus,
   WorkspaceDialogs,
   WorkspaceMoreMenu,
+  WorkspaceQuickAdd,
   WorkspaceQuickAddButton,
   workspaceCounts,
 } from "./workspace-dialogs.tsx";
@@ -194,17 +199,24 @@ export function TaskWorkspace({
     }
   }, [selected, task, quickOpen, surface]);
 
+  function recordReceipt(obs: ReturnType<typeof taskInteraction>) {
+    if (obs) receipt.current = { interaction: obs, outcome: "completed" };
+  }
+
+  function recordTask(
+    category: Parameters<typeof taskInteraction>[1],
+    event: Event | undefined,
+  ) {
+    recordReceipt(taskInteraction(profiler, category, event));
+  }
+
+  function openModal(setOpen: (open: boolean) => void) {
+    setDeleted(false);
+    setOpen(true);
+  }
+
   function dismiss(event: Event | undefined) {
-    const observation = taskInteraction(
-      profiler,
-      {
-        inventory_id: "I09",
-        subtype: "cancelDraft",
-      },
-      event,
-    );
-    if (observation)
-      receipt.current = { interaction: observation, outcome: "completed" };
+    recordTask({ inventory_id: "I09", subtype: "cancelDraft" }, event);
     closeEditor();
   }
 
@@ -238,8 +250,7 @@ export function TaskWorkspace({
     event: Event,
   ) {
     if (!row.task || quickOpen) return;
-    const observation = taskInteraction(
-      profiler,
+    recordTask(
       {
         inventory_id: "I07",
         subtype:
@@ -249,29 +260,23 @@ export function TaskWorkspace({
       },
       event,
     );
-    if (observation)
-      receipt.current = { interaction: observation, outcome: "completed" };
     returnTo.current = { id: row.id, group: undefined };
     openCreated(row.id, draft, `Opened ${row.title}`);
   }
 
   function back(event: Event, draft: EditorDraft | undefined) {
-    const observation = taskInteraction(
-      profiler,
+    recordTask(
       {
         inventory_id: "I07",
         subtype: compactNow() ? "compactBack" : "closeInspector",
       },
       event,
     );
-    if (observation)
-      receipt.current = { interaction: observation, outcome: "completed" };
     closeEditor(draft);
   }
 
   function openSelectedTask(target: Task, trigger: HTMLElement, event: Event) {
-    const observation = taskInteraction(
-      profiler,
+    recordTask(
       {
         inventory_id: "I07",
         subtype:
@@ -281,8 +286,6 @@ export function TaskWorkspace({
       },
       event,
     );
-    if (observation)
-      receipt.current = { interaction: observation, outcome: "completed" };
     if (!selected) inspectorOpen.begin(event);
     returnTo.current = {
       id: target.id,
@@ -318,18 +321,9 @@ export function TaskWorkspace({
   const bulkActions = buildWorkspaceBulkActions({
     profiler,
     disabled: bulkDisabled,
-    recordReceipt: (observation) => {
-      if (observation)
-        receipt.current = { interaction: observation, outcome: "completed" };
-    },
-    onOpenBatch: () => {
-      setDeleted(false);
-      setBatchOpen(true);
-    },
-    onOpenImport: () => {
-      setDeleted(false);
-      setImportOpen(true);
-    },
+    recordReceipt,
+    onOpenBatch: () => openModal(setBatchOpen),
+    onOpenImport: () => openModal(setImportOpen),
   });
   const reconnectAction: ShellAction = {
     id: "reconnect",
@@ -374,17 +368,33 @@ export function TaskWorkspace({
     compact,
     parked,
   );
-  function openQuickAdd(event: Event) {
-    const observation = taskInteraction(
-      profiler,
-      { inventory_id: "I11", subtype: "openQuickAdd" },
-      event,
-    );
-    if (observation)
-      receipt.current = { interaction: observation, outcome: "completed" };
+  function selectLocalTask(taskId: Task["id"], event?: Event) {
+    if (!selected) inspectorOpen.begin(event);
     setDeleted(false);
-    setQuickOpen(true);
+    setSelected(taskId);
   }
+  function closeQuickAdd() {
+    setQuickOpen(false);
+    focusBack.current = false;
+  }
+  function toggleQuickAdd(event: Event) {
+    if (quickOpen) {
+      recordTask(quickAddInteraction.close, event);
+      return closeQuickAdd();
+    }
+    recordTask({ inventory_id: "I11", subtype: "openQuickAdd" }, event);
+    openModal(setQuickOpen);
+  }
+  const shared = {
+    bridge,
+    session,
+    profiler,
+    snapshot,
+    canWrite,
+    pendingRoot: pending.has(undefined),
+    addButton,
+    onSelectLocalTask: selectLocalTask,
+  };
   const panel = task && relations && (
     <TaskEditor
       key={task.id}
@@ -395,18 +405,7 @@ export function TaskWorkspace({
       relations={relations}
       snapshot={snapshot}
       lifecycle={lifecycle.triggersFor(task)}
-      history={{
-        allowed: history.allowed,
-        entries: history.tab,
-        context: historyContext,
-        result: history.tabResult,
-        open: history.open,
-        retry: history.retry,
-        viewOpen: Boolean(history.history),
-        watch: history.watch,
-        release: history.release,
-        revert: revertControl,
-      }}
+      history={buildEditorHistory(history, historyContext, revertControl)}
       openNeighbour={openNeighbour}
       openGraph={graph.open}
       initialDraft={parked.get(task.id)}
@@ -500,6 +499,7 @@ export function TaskWorkspace({
             project,
             setVisibleCount,
             order,
+            selectView,
           ) => ({
             eyebrow: viewDate(snapshot.view_clock.day),
             actions: (
@@ -513,9 +513,10 @@ export function TaskWorkspace({
                 )}
                 <WorkspaceQuickAddButton
                   compact={compact}
+                  open={quickOpen}
                   disabled={!canWrite || pending.has(undefined)}
                   addButton={addButton}
-                  onOpen={openQuickAdd}
+                  onOpen={toggleQuickAdd}
                 />
               </>
             ),
@@ -531,6 +532,15 @@ export function TaskWorkspace({
                 profiler={profiler}
                 viewInteraction={observation}
                 onVisibleCount={setVisibleCount}
+                onOpenTask={open}
+                onSelectView={selectView}
+                quickAdd={
+                  <WorkspaceQuickAdd
+                    {...shared}
+                    open={quickOpen}
+                    onClose={closeQuickAdd}
+                  />
+                }
                 renderResults={(result, rowsSnapshot) => (
                   <TaskList
                     result={result}
@@ -543,6 +553,12 @@ export function TaskWorkspace({
                     canWrite={
                       canWrite && !quickOpen && !batchOpen && !importOpen
                     }
+                    view={view}
+                    hasProject={Boolean(project)}
+                    compact={compact}
+                    lifecycle={lifecycle}
+                    onOpenQuickAdd={toggleQuickAdd}
+                    onSelectView={selectView}
                     open={open}
                   />
                 )}
@@ -551,23 +567,15 @@ export function TaskWorkspace({
           })}
         />
         <WorkspaceDialogs
-          bridge={bridge}
-          session={session}
-          profiler={profiler}
-          snapshot={snapshot}
+          {...shared}
           profiles={profiles}
-          canWrite={canWrite}
-          pendingRoot={pending.has(undefined)}
-          quickOpen={quickOpen}
           batchOpen={batchOpen}
           importOpen={importOpen}
           discoveryOpen={discoveryOpen}
           createProfileOpen={createProfileOpen}
           deleteProfileTarget={deleteProfileTarget}
           lifecycle={lifecycle}
-          addButton={addButton}
           moreButton={moreButton}
-          onCloseQuick={() => setQuickOpen(false)}
           onCloseBatch={() => setBatchOpen(false)}
           onCloseImport={() => setImportOpen(false)}
           onCloseDiscovery={() => setDiscoveryOpen(false)}
@@ -577,11 +585,6 @@ export function TaskWorkspace({
           onPurgedTask={() => setDeletedHistoryTask(undefined)}
           onOpenHistory={history.open}
           onOpenTransferredTask={onOpenTransferredTask}
-          onSelectLocalTask={(taskId, event) => {
-            if (!selected) inspectorOpen.begin(event);
-            setDeleted(false);
-            setSelected(taskId);
-          }}
           onOpenDiscoveredTask={onOpenDiscoveredTask}
           onSwitchProfile={(profileId, event) =>
             session.choose(profileId, keyboard(event, compactNow()))

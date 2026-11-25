@@ -126,11 +126,14 @@ it("selects I11 submit categories for quickAdd, sheetAdd, and addAndEdit, plus i
       returnFocus={() => null}
     />,
   );
-  expect(addHtml).toContain(">Add &amp; edit</button>");
-  const footer = addHtml.slice(addHtml.indexOf("<footer>"));
-  expect(footer).toContain("Cancel");
-  expect(footer).toContain("Add task");
-  expect(footer).not.toContain("Add &amp; edit");
+  expect(addHtml).toContain(
+    '<section class="quick-bar" aria-label="Quick add">',
+  );
+  expect(addHtml).toContain("in Work");
+  expect(addHtml).toContain("Add and edit");
+  expect(addHtml).toContain("Add task");
+  expect(addHtml).not.toContain(">Parse</button>");
+  expect(addHtml).not.toContain(">Cancel</button>");
 });
 
 it("validates I17 time zones, calendar exclusion dates, initial dependency caps, and createSeries payload", () => {

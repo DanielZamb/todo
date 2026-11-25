@@ -29,6 +29,7 @@ import {
   TriggerMenuStatus,
 } from "@ui-sdk/react/trigger-menu";
 import {
+  memo,
   type ReactNode,
   useCallback,
   useEffect,
@@ -37,6 +38,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { EmptyState } from "../shell/empty-state.tsx";
 import { Icon } from "../shell/icons.tsx";
 import {
   inputKind,
@@ -44,6 +46,7 @@ import {
   type ShellProfiler,
 } from "../shell/interaction.ts";
 import { type OrderControl, planningOrders } from "../shell/navigation.tsx";
+import { latestCallback } from "../tasks/row-props.ts";
 import { displayCatalogGroups } from "./catalog-display.ts";
 import { ChipEditor } from "./chip-editor.tsx";
 import {
@@ -58,7 +61,13 @@ import {
   shouldRecordSearchEcho,
   useSearchEchoReceipt,
 } from "./search-interactions.ts";
+import { filterChipTone } from "./task-filter-model.ts";
 import { TaskFilters } from "./task-filters.tsx";
+import { TaskSpotlight } from "./task-spotlight.tsx";
+import {
+  computeTaskSpotlight,
+  type SpotlightTask,
+} from "./task-spotlight-model.ts";
 import {
   type CatalogQuery,
   type CatalogSearchResult,
@@ -68,6 +77,37 @@ import {
 import "./task-search.css";
 
 const orderItems = planningOrders.map(([value, label]) => ({ value, label }));
+
+const OrderSelect = memo(function OrderSelect({
+  order,
+  onSelect,
+}: {
+  readonly order: OrderControl["value"];
+  readonly onSelect: OrderControl["select"];
+}) {
+  return (
+    <Select
+      items={orderItems}
+      value={order}
+      onValueChange={(next, details) => {
+        const choice = planningOrders.find(([id]) => id === next);
+        if (choice) onSelect(choice[0], details.event);
+      }}
+    >
+      <SelectLabel className="sr-only">Task order</SelectLabel>
+      <SelectTrigger className="shell-control task-toolbar-control">
+        <SelectValue placeholder="Order" />
+      </SelectTrigger>
+      <SelectContent className="task-search-suggestions">
+        {planningOrders.map(([id, label]) => (
+          <SelectItem key={id} value={id}>
+            {label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+});
 
 type CatalogView = Extract<TaskQuery["view"], { kind: "catalog" }>["name"];
 const category = {
@@ -89,6 +129,13 @@ type Props = {
   readonly profiler?: ShellProfiler;
   readonly viewInteraction?: ShellInteraction;
   readonly onVisibleCount?: (count: number | undefined) => void;
+  readonly quickAdd?: ReactNode;
+  readonly onOpenTask?: (
+    task: SpotlightTask,
+    trigger: HTMLElement,
+    event: Event,
+  ) => void;
+  readonly onSelectView?: (view: CatalogView, event?: Event) => void;
   readonly renderResults: (
     result: CatalogSearchResult,
     snapshot: ProfileSnapshot,
@@ -123,6 +170,8 @@ function ProfileTaskSearch({
   profiler,
   viewInteraction,
   onVisibleCount,
+  quickAdd,
+  onOpenTask,
   renderResults,
 }: Props) {
   const [controller] = useState(() => createTokenInputController());
@@ -185,6 +234,18 @@ function ProfileTaskSearch({
     () => displayedSearchResult(result.rows, result.rowsQuery),
     [result.rows, result.rowsQuery],
   );
+  const displayedHasText = Boolean(result.rowsQuery?.input);
+  const displayedHasFilters =
+    (result.rowsQuery?.filter?.predicates.length ?? 0) >
+    (project === undefined ? 0 : 1);
+  const activeQuery = displayedHasText || displayedHasFilters;
+  const spotlightItems = useMemo(
+    () =>
+      activeQuery && displayed && result.rowsSnapshot
+        ? computeTaskSpotlight(displayed.tasks, result.rowsSnapshot)
+        : [],
+    [activeQuery, displayed, result.rowsSnapshot],
+  );
   const visibleCount = result.rows?.tasks.length;
   useLayoutEffect(() => {
     onVisibleCount?.(visibleCount);
@@ -217,6 +278,14 @@ function ProfileTaskSearch({
     setEdit(undefined);
     controller.focus();
   }
+  function clearSearchText(event: Event) {
+    const applied = commitChips(value);
+    controller.setValue(applied ? searchInput(applied).chips : draft.chips, {
+      event,
+    });
+    controller.focus();
+  }
+
   function applyFilters(filters: readonly Token[], event: Event) {
     const source = draft.draft.ok ? draft.draft.text : draft.source;
     controller.setValue([...filters, ...(source ? [source] : [])], {
@@ -224,6 +293,13 @@ function ProfileTaskSearch({
       event,
     });
   }
+
+  const [applyFiltersCallback] = useState(() => latestCallback(applyFilters));
+  const [selectOrderCallback] = useState(() => latestCallback(selectOrder));
+  useLayoutEffect(() => {
+    applyFiltersCallback.update(applyFilters);
+    selectOrderCallback.update(selectOrder);
+  });
 
   return (
     <div className="task-search">
@@ -256,7 +332,10 @@ function ProfileTaskSearch({
             }}
             onSubmit={(current, { event }) => commit(current, event)}
             renderToken={(token) => (
-              <TokenInputToken className="task-search-chip">
+              <TokenInputToken
+                className="task-search-chip"
+                data-filter-tone={filterChipTone(token.value)}
+              >
                 <Button
                   type="button"
                   className="task-search-chip-button"
@@ -319,14 +398,7 @@ function ProfileTaskSearch({
               className="shell-control task-search-clear"
               aria-label="Clear search"
               title="Clear search"
-              onClick={(event) => {
-                const applied = commitChips(value);
-                controller.setValue(
-                  applied ? searchInput(applied).chips : draft.chips,
-                  { event: event.nativeEvent },
-                );
-                controller.focus();
-              }}
+              onClick={(event) => clearSearchText(event.nativeEvent)}
             >
               ×
             </Button>
@@ -337,40 +409,26 @@ function ProfileTaskSearch({
           projects={snapshot.catalog.projects}
           tags={snapshot.catalog.tags}
           compact={compact}
+          planning={view !== "all"}
+          today={snapshot.view_clock.day}
           profiler={profiler}
-          apply={applyFilters}
+          apply={applyFiltersCallback.call}
         />
         {!compact && view === "all" && (
-          <Select
-            items={orderItems}
-            value={order}
-            onValueChange={(next, details) => {
-              const choice = planningOrders.find(([id]) => id === next);
-              if (choice) selectOrder(choice[0], details.event);
-            }}
-          >
-            <SelectLabel className="sr-only">Task order</SelectLabel>
-            <SelectTrigger className="shell-control task-toolbar-control">
-              <SelectValue placeholder="Order" />
-            </SelectTrigger>
-            <SelectContent className="task-search-suggestions">
-              {planningOrders.map(([id, label]) => (
-                <SelectItem key={id} value={id}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <OrderSelect order={order} onSelect={selectOrderCallback.call} />
         )}
       </div>
+      {quickAdd}
       {draft.chips.length > 0 && (
         <Button
+          type="button"
           className="shell-control task-clear-filters"
           onClick={(event) => {
             applyFilters([], event.nativeEvent);
             controller.focus();
           }}
         >
+          <Icon name="close" />
           Clear filters
         </Button>
       )}
@@ -415,9 +473,35 @@ function ProfileTaskSearch({
             )}
           </div>
         )}
-        {displayed &&
+        {activeQuery && spotlightItems.length > 1 && onOpenTask && (
+          <TaskSpotlight items={spotlightItems} onOpen={onOpenTask} />
+        )}
+        {activeQuery &&
+        displayed &&
+        displayed.tasks.length === 0 &&
+        !result.pending &&
+        !result.message ? (
+          <>
+            <EmptyState
+              title="No matching tasks"
+              ctaLabel={displayedHasText ? "Clear search" : "Clear filters"}
+              ctaVariant={displayedHasText ? "solid" : "outline"}
+              compact={compact}
+              onAction={(event) => {
+                if (displayedHasText) clearSearchText(event);
+                else {
+                  applyFilters([], event);
+                  controller.focus();
+                }
+              }}
+            />
+            <footer className="task-list-total">0 tasks</footer>
+          </>
+        ) : (
+          displayed &&
           result.rowsSnapshot &&
-          renderResults(displayed, result.rowsSnapshot)}
+          renderResults(displayed, result.rowsSnapshot)
+        )}
       </div>
     </div>
   );

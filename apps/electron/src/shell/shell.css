@@ -4,8 +4,22 @@
   overflow-y: auto;
 }
 
+.shell-pane:has(> .shell-list) {
+  overflow: hidden;
+}
+
 .shell-pane[hidden] {
   display: none;
+}
+
+.section-label {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .shell-header {
@@ -82,6 +96,10 @@
 
 .shell-pulse[data-tone="primary"] {
   background: var(--tint-primary);
+  color: color-mix(in oklch, var(--primary) 80%, var(--foreground));
+}
+
+:root[data-appearance="dark"] .shell-pulse[data-tone="primary"] {
   color: var(--link);
 }
 
@@ -91,6 +109,7 @@
 }
 
 .shell-list {
+  flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -172,6 +191,8 @@
 
 [data-layout="compact"] .shell-pane {
   padding: 10px 12px 0;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 [data-layout="compact"] .shell-detail {
@@ -212,4 +233,41 @@
   gap: var(--region);
   padding-block-end: var(--region);
   max-width: 920px;
+}
+
+.shell-settings h2 {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.shell-settings h3 {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+[data-layout="compact"] .shell-settings {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  gap: var(--apart);
+}
+
+[data-layout="compact"] .shell-settings > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+[data-layout="compact"] .shell-settings :is(code, pre, dd, p, span, a) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+[data-layout="compact"] .shell-settings pre {
+  overflow-x: auto;
 }

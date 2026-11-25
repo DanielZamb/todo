@@ -16,6 +16,7 @@ import {
 } from "./session/recovery-interactions.ts";
 import { createDesktopSession } from "./session/session.ts";
 import type { ProfileId } from "./session/session-profiles.ts";
+import { syncSystemAppearance } from "./shell/appearance-init.ts";
 import {
   commitLayout,
   inputKind,
@@ -54,6 +55,8 @@ export function DesktopApp({
     if (state.kind === "signedOut" || state.kind === "unavailable") {
       setPendingSelection(undefined);
     }
+    if (state.kind === "profile") return;
+    return syncSystemAppearance();
   }, [state.kind]);
 
   useLayoutEffect(() => {

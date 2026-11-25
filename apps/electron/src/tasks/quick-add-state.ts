@@ -1,8 +1,92 @@
 import { ClientFailure, HttpRefusal } from "@todo/client-core";
 import type { QuickAddDraft, QuickAddInput, Task } from "@todo/contract";
+import { type QuickAddSpanKind, quickAddSpans } from "./quick-add-spans.ts";
 import { timeLabel } from "./task-time.ts";
 
 export const QUICK_ADD_PRIORITIES = ["P1", "P2", "P3", "P4"] as const;
+export const MAX_QUICK_ADD_DEPENDENCIES = 13;
+export type QuickAddHintIcon = "calendarDays" | "priority" | "tags" | "folder";
+
+const dateWords = [
+  "today",
+  "tomorrow",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+] as const;
+
+export const QUICK_ADD_HINTS: readonly {
+  readonly kind: Exclude<QuickAddSpanKind, "title" | "scheduled">;
+  readonly icon: QuickAddHintIcon;
+  readonly label: string;
+  readonly insert: string;
+}[] = [
+  { kind: "due", icon: "calendarDays", label: "tomorrow", insert: "tomorrow" },
+  { kind: "priority", icon: "priority", label: "p1", insert: "p1" },
+  { kind: "tag", icon: "tags", label: "tag", insert: "#" },
+  { kind: "project", icon: "folder", label: "project", insert: "@" },
+];
+
+export function quickAddTokenName(text: string): string {
+  return text.slice(1).replace(/^["']|["']$/g, "");
+}
+
+function quoteQuickAddToken(sigil: string, name: string): string {
+  return /\s/.test(name) ? `${sigil}"${name}"` : `${sigil}${name}`;
+}
+
+export function caretWord(
+  text: string,
+  caret: number,
+): { readonly word: string; readonly start: number } {
+  const before = text.slice(0, Math.min(caret, text.length));
+  const quotedToken = /([#@])"([^"]*)$/.exec(before);
+  const word = quotedToken
+    ? quotedToken[0]
+    : (/(\S*)$/.exec(before)?.[1] ?? "");
+  return { word, start: before.length - word.length };
+}
+
+export function suggestionsFor(
+  word: string,
+  tags: readonly string[],
+  projects: readonly string[],
+): readonly string[] {
+  const lower = word.toLowerCase();
+  if (word.startsWith("#") || word.startsWith("@")) {
+    const query = quickAddTokenName(word).toLowerCase();
+    const names = word.startsWith("#") ? tags : projects;
+    return names
+      .filter(
+        (name) =>
+          name.toLowerCase().startsWith(query) && name.toLowerCase() !== query,
+      )
+      .slice(0, 5)
+      .map((name) => quoteQuickAddToken(word[0] ?? "#", name));
+  }
+  if (/^p[1-4]?$/.test(lower))
+    return ["p1", "p2", "p3", "p4"].filter(
+      (value) => value.startsWith(lower) && value !== lower,
+    );
+  if (lower.length >= 2)
+    return dateWords
+      .filter((value) => value.startsWith(lower) && value !== lower)
+      .slice(0, 3);
+  return [];
+}
+
+export function toggleQuickAddDependency(
+  current: readonly Task["id"][],
+  taskId: Task["id"],
+): readonly Task["id"][] {
+  if (current.includes(taskId)) return current.filter((id) => id !== taskId);
+  if (current.length >= MAX_QUICK_ADD_DEPENDENCIES) return current;
+  return [...current, taskId];
+}
 
 export function adjustQuickAddPriority(
   draft: QuickAddDraft,
@@ -40,9 +124,7 @@ export function quickAddInput(
 }
 
 export function hasQuickAddTokens(rawText: string): boolean {
-  return /(?:^|\s)(?:[#@]\S+|(?:due|scheduled):\S+|p[1-4](?=\s|$))/iu.test(
-    rawText,
-  );
+  return quickAddSpans(rawText).some((span) => span.kind !== "title");
 }
 
 export function quickAddChips(
@@ -105,6 +187,16 @@ export function removeQuickAddChip(
   if (chipId === "due") return { ...draft, due_at: null };
   if (chipId === "scheduled") return { ...draft, scheduled_at: null };
   return draft;
+}
+
+export function applyQuickAddIgnored(
+  draft: QuickAddDraft,
+  ignored: readonly string[],
+): QuickAddDraft {
+  return ignored.reduce(
+    (current, chipId) => removeQuickAddChip(current, chipId),
+    draft,
+  );
 }
 
 export function quickAddErrorMessage(error: unknown): string {

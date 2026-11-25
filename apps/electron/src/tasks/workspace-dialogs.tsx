@@ -30,6 +30,8 @@ import type { DraftProtectionPrompt } from "./draft-protection-state.ts";
 import { HistoryEntry } from "./history-view.tsx";
 import { ImportTasksDialog } from "./import-tasks-dialog.tsx";
 import { taskInteraction } from "./task-write.ts";
+import type { useHistoryRevert } from "./use-history-revert.ts";
+import type { useTaskHistory } from "./use-task-history.ts";
 import type { useTaskLifecycle } from "./use-task-lifecycle.ts";
 import { WorkspaceLifecycleDialogs } from "./workspace-lifecycle.tsx";
 
@@ -295,6 +297,25 @@ export function WorkspaceMoreMenu({
   );
 }
 
+export function buildEditorHistory(
+  history: ReturnType<typeof useTaskHistory>,
+  context: { readonly task: string; readonly title: (id: string) => string },
+  revert: ReturnType<typeof useHistoryRevert>,
+) {
+  return {
+    allowed: history.allowed,
+    entries: history.tab,
+    context,
+    result: history.tabResult,
+    open: history.open,
+    retry: history.retry,
+    viewOpen: Boolean(history.history),
+    watch: history.watch,
+    release: history.release,
+    revert,
+  };
+}
+
 export function workspaceCounts(snapshot: ProfileSnapshot) {
   return {
     ...snapshot.catalog.counts,
@@ -307,11 +328,13 @@ export function workspaceCounts(snapshot: ProfileSnapshot) {
 
 export function WorkspaceQuickAddButton({
   compact,
+  open = false,
   disabled,
   addButton,
   onOpen,
 }: {
   readonly compact: boolean;
+  readonly open?: boolean;
   readonly disabled: boolean;
   readonly addButton: RefObject<HTMLButtonElement | null>;
   readonly onOpen: (event: Event) => void;
@@ -323,12 +346,71 @@ export function WorkspaceQuickAddButton({
       data-variant="solid"
       aria-label={compact ? "Quick add" : undefined}
       title={compact ? "Quick add" : undefined}
+      aria-expanded={open}
       disabled={disabled}
       onClick={(event) => onOpen(event.nativeEvent)}
     >
       <Icon name="add" />
       {!compact && "Quick add"}
     </Button>
+  );
+}
+
+export function WorkspaceQuickAdd({
+  snapshot,
+  session,
+  profiler,
+  canWrite,
+  pendingRoot,
+  open,
+  addButton,
+  onClose,
+  onSelectLocalTask,
+}: {
+  readonly snapshot: ProfileSnapshot;
+  readonly session: DesktopSession;
+  readonly profiler?: ShellProfiler;
+  readonly canWrite: boolean;
+  readonly pendingRoot: boolean;
+  readonly open: boolean;
+  readonly addButton: RefObject<HTMLButtonElement | null>;
+  readonly onClose: () => void;
+  readonly onSelectLocalTask: (taskId: Task["id"], event?: Event) => void;
+}) {
+  const candidates = open
+    ? [...snapshot.tasks.values()]
+        .map((candidate) => ({
+          id: candidate.id,
+          title: candidate.title,
+          status: candidate.status,
+        }))
+        .toSorted(
+          (left, right) =>
+            left.title.localeCompare(right.title) ||
+            left.id.localeCompare(right.id),
+        )
+    : [];
+
+  return (
+    <AddTask
+      profile={snapshot.profile_id}
+      profileName={snapshot.catalog.profile.name}
+      pending={pendingRoot}
+      open={open}
+      onAdded={onClose}
+      onAddedAndEdit={(taskId, event) => {
+        onClose();
+        onSelectLocalTask(taskId, event);
+      }}
+      returnFocus={() => addButton.current}
+      session={session}
+      profiler={profiler}
+      canWrite={canWrite}
+      dismiss={onClose}
+      tags={snapshot.catalog.tags.map((tag) => tag.name)}
+      projects={snapshot.catalog.projects.map((project) => project.name)}
+      dependencyCandidates={candidates}
+    />
   );
 }
 
@@ -340,7 +422,6 @@ export function WorkspaceDialogs({
   profiles,
   canWrite,
   pendingRoot,
-  quickOpen,
   batchOpen,
   importOpen,
   discoveryOpen,
@@ -349,7 +430,6 @@ export function WorkspaceDialogs({
   lifecycle,
   addButton,
   moreButton,
-  onCloseQuick,
   onCloseBatch,
   onCloseImport,
   onCloseDiscovery,
@@ -371,7 +451,6 @@ export function WorkspaceDialogs({
   readonly profiles: readonly Profile[];
   readonly canWrite: boolean;
   readonly pendingRoot: boolean;
-  readonly quickOpen: boolean;
   readonly batchOpen: boolean;
   readonly importOpen: boolean;
   readonly discoveryOpen: boolean;
@@ -382,7 +461,6 @@ export function WorkspaceDialogs({
   readonly lifecycle: ReturnType<typeof useTaskLifecycle>;
   readonly addButton: RefObject<HTMLButtonElement | null>;
   readonly moreButton: RefObject<HTMLButtonElement | null>;
-  readonly onCloseQuick: () => void;
   readonly onCloseBatch: () => void;
   readonly onCloseImport: () => void;
   readonly onCloseDiscovery: () => void;
@@ -420,22 +498,6 @@ export function WorkspaceDialogs({
 
   return (
     <>
-      <AddTask
-        profile={snapshot.profile_id}
-        profileName={snapshot.catalog.profile.name}
-        pending={pendingRoot}
-        open={quickOpen}
-        onAdded={onCloseQuick}
-        onAddedAndEdit={(taskId, event) => {
-          onCloseQuick();
-          onSelectLocalTask(taskId, event);
-        }}
-        returnFocus={() => addButton.current}
-        session={session}
-        profiler={profiler}
-        canWrite={canWrite}
-        dismiss={onCloseQuick}
-      />
       <BatchEditDialog
         open={batchOpen}
         snapshot={snapshot}

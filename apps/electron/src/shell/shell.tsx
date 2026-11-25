@@ -84,6 +84,7 @@ export function Shell({
     project: ProjectId | undefined,
     setVisibleCount: (count: number | undefined) => void,
     order: OrderControl,
+    selectView?: (view: PlanningView, event?: Event) => void,
   ) => PlanningContent;
   queryViewResult?: boolean;
   detail?: ReactNode;
@@ -144,6 +145,7 @@ export function Shell({
         project?.id,
         setVisibleCount,
         orderControl,
+        (next, event) => select(next, event),
       );
 
   useLayoutEffect(() => {

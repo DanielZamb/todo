@@ -32,12 +32,25 @@ export type TaskDraft = Pick<
 };
 export type TaskCall = Parameters<SyncedProfileScope["submitIntent"]>[0];
 
-export function createTask(title: string): TaskCall {
+export function createTask(
+  title: string,
+  dependsOn: readonly Task["id"][] = [],
+): TaskCall {
+  if (dependsOn.length === 0) {
+    return (api, profile) =>
+      api.tasks.create({ params: { profile }, payload: { title } });
+  }
   return (api, profile) =>
-    api.tasks.create({ params: { profile }, payload: { title } });
+    api.tasks.create({
+      params: { profile },
+      payload: { title, depends_on: [...dependsOn] },
+    });
 }
 
-export function createQuickAddTask(draft: QuickAddDraft): TaskCall {
+export function createQuickAddTask(
+  draft: QuickAddDraft,
+  dependsOn: readonly Task["id"][] = [],
+): TaskCall {
   return (api, profile) =>
     api.tasks.create({
       params: { profile },
@@ -48,6 +61,7 @@ export function createQuickAddTask(draft: QuickAddDraft): TaskCall {
         ...(draft.scheduled_at ? { scheduled_at: draft.scheduled_at } : {}),
         ...(draft.tags.length > 0 ? { tag_names: [...draft.tags] } : {}),
         ...(draft.project ? { project_name: draft.project } : {}),
+        ...(dependsOn.length > 0 ? { depends_on: [...dependsOn] } : {}),
       },
     });
 }
