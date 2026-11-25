@@ -15,6 +15,7 @@
     "build": "pnpm -r build",
     "compile": "pnpm --filter @todo/server --filter @todo/cli build",
     "package:release": "bun scripts/package-release.ts",
+    "package:desktop": "bun scripts/package-electron.ts",
     "format": "biome check --write ."
   },
   "devDependencies": {
