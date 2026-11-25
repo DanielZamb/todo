@@ -39,3 +39,18 @@ pnpm run package:desktop -- --electron-app /path/to/Electron.app --release-dir d
 
 - **10/10 single-fault mutants (`M1`–`M10`) killed** against `package-electron.test.ts` + `managed-server-ipc.test.ts`:
   `M1` `Todo-Next` constant (`Q1`), `M2` `--deep` prohibition (`Q2`), `M3` `CFBundleExecutable: "Electron"` (`Q2`), `M4` offline runtime fail-closed (`Q4`), `M5` `--electron-app`/`--electron-zip` mutual exclusion (`Q4`), `M6` forbidden LaunchAgent port `14310`, `M7` `.bun-build` leftover check, `M8` `Todo.icns` `"icns"` header (`Q3`), `M9` `verifyDesktopBundleLayout` `Todo-Next` check (`Q1`), `M10` Bun startup-`HOME` `resolveAccountHome()` wiring (`Q5`).
+
+## Wave 5 Live Offline Packaging Verification
+
+Verified on `surfaces/wave5-staging` at `a8bfecbb` (`verifySignedBundle` `/usr/bin/otool -L` stdout inspection fix in `scripts/package-electron.ts`):
+
+- **Unit Suites:** `pnpm --filter @todo/electron exec vitest run test/package-electron.test.ts test/managed-server-ipc.test.ts` passed (`11/11` tests).
+- **Offline Build & DMG:** `pnpm run package:release` followed by `pnpm run package:desktop -- --release-dir ... --electron-app ... --out ... --dmg --allow-dirty` exited `0`:
+  - `/usr/bin/plutil -lint .../Todo.app/Contents/Info.plist`: `OK`
+  - `Contents/Resources/app/package.json`: `"name": "Todo-Next"`, `"productName": "Todo"`, `"todoBuildId": "a8bfecbba507db64cc185af49f6375eed33fa47e"`
+  - `Contents/Resources/bin/todo-server --version`: `todo-server build=a8bfecbba507db64cc185af49f6375eed33fa47e contract=1dd4e89fdbdf48d63c326a53595c33335cf73fe63d5ef036244b21f479c2dd3c`
+  - `/usr/bin/otool -L .../todo-server`: system libraries only (`/usr/lib/{libicucore.A.dylib,libresolv.9.dylib,libc++.1.dylib,libSystem.B.dylib}`)
+  - `/usr/bin/codesign --verify --strict --verbose=2 .../Todo.app`: `valid on disk`, `satisfies its Designated Requirement`
+  - `/usr/bin/hdiutil verify .../desktop.dmg`: `VALID`
+  - `Contents/Resources/launchagent/com.todo.server.plist.template`: `__HOME__`-tokenized paths and `TODO_PORT=4311`
+  - **Verified SHA-256 Digests:** `desktop.dmg` (`a2fe6f22b61ebaa97b90075a794881530e73dfee96f12ddeb9026f3222bf4a8c`), `todo-server` (`a41b4f738c3caaa110c86878feb8a7d7c343bb23e910676d191cc3595f2e096b`), `todo` (`4a44f73479711f894c50f6686af96f73278146b4471a4a452ddc2123acb1b812`).
