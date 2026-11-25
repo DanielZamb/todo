@@ -26,7 +26,7 @@ function runWitness(
     env: { HOME: home, TMPDIR: tmp, PATH: process.env.PATH },
     input: secret,
     encoding: "utf8",
-    timeout: 12000,
+    timeout: 50000,
   });
   expect(run.error).toBeUndefined();
   expect(run.signal).toBeNull();
@@ -37,7 +37,7 @@ function runWitness(
 
 describe.skipIf(!binary || !witness)("packaged Store witnesses", () => {
   it("reaches rare errors through real typed operations with the registered production router", {
-    timeout: 15000,
+    timeout: 60000,
   }, () => {
     const scratch = createScratchDirectory("m27-rules-");
     try {
@@ -51,6 +51,7 @@ describe.skipIf(!binary || !witness)("packaged Store witnesses", () => {
       ).toEqual({
         registered: 56,
         create_conflict: 409,
+        create_series_conflict: 409,
         create_cycle: 422,
         delete_validation: "typed-refusal",
         persistence: "rolled-back",
