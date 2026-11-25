@@ -400,10 +400,13 @@ describe("m48-electron-task-history Scenario contract", () => {
       );
       expect(ambiguous.kind).toBe("failed");
       if (ambiguous.kind === "failed") {
-        expect(ambiguous.failure.step).toBe("open-add");
-        expect(ambiguous.failure.message).toContain(
-          'Ambiguous role "button" and name "Quick add" (2 matches)',
-        );
+        expect(ambiguous.failure.kind).toBe("driver");
+        if (ambiguous.failure.kind === "driver") {
+          expect(ambiguous.failure.step).toBe("open-add");
+          expect(ambiguous.failure.message).toContain(
+            'Ambiguous role "button" and name "Quick add" (2 matches)',
+          );
+        }
       }
 
       const withLegacyDialog = {
@@ -435,10 +438,13 @@ describe("m48-electron-task-history Scenario contract", () => {
       );
       expect(staleDialog.kind).toBe("failed");
       if (staleDialog.kind === "failed") {
-        expect(staleDialog.failure.step).toBe("quick-add-bar");
-        expect(staleDialog.failure.message).toContain(
-          'Missing role "dialog" and name "Add task"',
-        );
+        expect(staleDialog.failure.kind).toBe("driver");
+        if (staleDialog.failure.kind === "driver") {
+          expect(staleDialog.failure.step).toBe("quick-add-bar");
+          expect(staleDialog.failure.message).toContain(
+            'Missing role "dialog" and name "Add task"',
+          );
+        }
       }
     });
   });
