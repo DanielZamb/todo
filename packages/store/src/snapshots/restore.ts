@@ -144,21 +144,30 @@ export function restoreSnapshot(
     const current = readManifest(directory, id).value;
     const generation = randomUUID();
     if (canZeroCopy(current, purged, live.cleanup) && sourceFacts.facts) {
-      const replaced = lease.replace({
-        stage: current.path,
-        snapshot: id,
-        generation,
-        occurred_at: instant(options.now()),
-      });
-      return {
-        live,
-        facts: sourceFacts.facts,
-        safety,
-        generation,
-        seq: replaced.seq,
-        wal_peak_bytes: replaced.wal_peak_bytes,
-      };
+      const lockedFacts = verifySnapshot(current);
+      if (
+        lockedFacts.journalMode === "delete" &&
+        lockedFacts.version === currentVersion &&
+        lockedFacts.cleanupCount === 0 &&
+        lockedFacts.facts !== null
+      ) {
+        const replaced = lease.replace({
+          stage: current.path,
+          snapshot: id,
+          generation,
+          occurred_at: instant(options.now()),
+        });
+        return {
+          live,
+          facts: lockedFacts.facts,
+          safety,
+          generation,
+          seq: replaced.seq,
+          wal_peak_bytes: replaced.wal_peak_bytes,
+        };
+      }
     }
+    verifySnapshot(current);
     const { stage, facts } = stageFor(current, purged, live.cleanup);
     try {
       const replaced = lease.replace({

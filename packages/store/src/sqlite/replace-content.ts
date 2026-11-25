@@ -3,6 +3,7 @@ import type { Instant } from "@todo/domain";
 import { DatabaseRestored } from "@todo/domain/history";
 import { Schema } from "effect";
 import { restoreActor } from "../authority/actor.ts";
+import { liveProfile } from "../authority/profiles.ts";
 import { SnapshotRefusal } from "../snapshots/refusal.ts";
 import type { StorageMeasurements } from "./measurements.ts";
 import { inTransaction } from "./transactions.ts";
@@ -205,9 +206,9 @@ function replace(writer: Database, input: ContentReplacement) {
   writer.exec(
     "DELETE FROM sqlite_sequence; INSERT INTO sqlite_sequence SELECT * FROM restore_source.sqlite_sequence;",
   );
-  // A Token for a Profile the Snapshot lacks cannot be used.
+  // A Token for a Profile the Snapshot lacks or has deleted cannot be used.
   writer.exec(
-    "DELETE FROM credentials WHERE profile IS NOT NULL AND profile NOT IN (SELECT id FROM profiles)",
+    `DELETE FROM credentials WHERE profile IS NOT NULL AND profile NOT IN (SELECT id FROM profiles WHERE ${liveProfile})`,
   );
   const generation = live.generation + 1;
   writer

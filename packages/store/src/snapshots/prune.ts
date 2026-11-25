@@ -1,8 +1,12 @@
-import { existsSync, readFileSync, unlinkSync } from "node:fs";
+import { lstatSync, readFileSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { defaultRetention, planPrune, SnapshotRetention } from "@todo/domain";
 import { Schema } from "effect";
-import { loadManifests, snapshotDirectory } from "./files.ts";
+import {
+  existingSnapshotDirectory,
+  loadManifests,
+  snapshotDirectory,
+} from "./files.ts";
 
 const decodeRetention = Schema.decodeUnknownSync(SnapshotRetention);
 
@@ -12,9 +16,17 @@ const decodeRetention = Schema.decodeUnknownSync(SnapshotRetention);
  */
 function retentionPolicy(directory: string) {
   const path = join(directory, "retention.json");
-  return existsSync(path)
-    ? decodeRetention(JSON.parse(readFileSync(path, "utf8")))
-    : defaultRetention;
+  const entry = lstatSync(path, { bigint: true, throwIfNoEntry: false });
+  if (!entry) return defaultRetention;
+  if (
+    !entry.isFile() ||
+    entry.isSymbolicLink() ||
+    entry.nlink !== 1n ||
+    entry.uid !== BigInt(process.getuid?.() ?? -1) ||
+    (entry.mode & 0o022n) !== 0n
+  )
+    throw new Error(`Expected a regular retention policy file: ${path}`);
+  return decodeRetention(JSON.parse(readFileSync(path, "utf8")));
 }
 
 /** Removes the Snapshots the policy no longer keeps; the newest always stays. */
@@ -24,18 +36,19 @@ export function pruneSnapshots(
   now: number,
 ) {
   const directory = snapshotDirectory(databasePath);
-  const manifests = existsSync(directory)
+  const hasDirectory = existingSnapshotDirectory(directory);
+  const manifests = hasDirectory
     ? loadManifests(directory).map(({ value }) => value)
     : [];
   const removed = planPrune(
     manifests,
-    existsSync(directory) ? retentionPolicy(directory) : defaultRetention,
+    hasDirectory ? retentionPolicy(directory) : defaultRetention,
     now,
   );
   if (!dryRun)
     for (const value of removed) {
-      unlinkSync(join(directory, `${value.id}.json`));
       unlinkSync(value.path);
+      unlinkSync(join(directory, `${value.id}.json`));
     }
   return {
     dry_run: dryRun,

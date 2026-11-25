@@ -299,6 +299,12 @@ function edit(
     "recurrence" in parsed.value ? parsed.value.recurrence : undefined;
   const seriesBefore =
     recurrence !== undefined ? seriesForTask(reader, before) : null;
+  if (
+    recurrence &&
+    recurrence.exdate.length >
+      Math.max(inputLimits.exdates, seriesBefore?.recurrence.exdate.length ?? 0)
+  )
+    return { ...invalid, received: seriesEdit ? attempt : received };
   const first = recurrence ? firstSeriesTime(recurrence) : null;
   if (
     seriesEdit &&

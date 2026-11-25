@@ -537,7 +537,10 @@ describe.skipIf(!binary)("packaged batch-edit and Import HTTP", () => {
           await http.call("POST", "/profiles/never-present/import", status, {
             payload: { ...payload, dry_run },
           });
-      expect(readdirSync(path)).toHaveLength(12);
+      // M8-4-PLAT-04 (decision:L3-2026-11-25-m84-platform-q1-q2, Option 4A):
+      // absent-profile and empty imports never pin pre-import Snapshots; only
+      // the initial daily Snapshot (.sqlite + .json) exists.
+      expect(readdirSync(path)).toHaveLength(2);
       const first = await http.write("POST", `${profile}/tasks`, {
         title: "Before",
         external_id: "fixed",
