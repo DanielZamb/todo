@@ -27,12 +27,20 @@ import {
 } from "./sse/connection.ts";
 
 export type Candidate15Binaries = { cli: string; server: string };
+export type Candidate15StorePrep = (context: {
+  readonly root: string;
+  readonly home: string;
+  readonly database: string;
+  readonly env: Record<string, string>;
+  readonly signal: AbortSignal;
+}) => Promise<void> | void;
 type StartOptions = {
   binaries: Candidate15Binaries;
   profile: string;
   build: string;
   evidence?: GroupEvidence;
   listening?: (pgid: number, port: number) => void;
+  prepareStore?: Candidate15StorePrep;
   signal: AbortSignal;
 };
 type CliOptions = { stdin?: string; signal?: AbortSignal };
@@ -75,7 +83,15 @@ async function waitForListener(
 }
 
 export function withCandidate15Session<A>(
-  { binaries, profile, build, evidence, listening, signal }: StartOptions,
+  {
+    binaries,
+    profile,
+    build,
+    evidence,
+    listening,
+    prepareStore,
+    signal,
+  }: StartOptions,
   use: (session: Candidate15Session) => Promise<A>,
 ): Promise<A> {
   return withScratch("c15-session", async (root, env) => {
@@ -83,6 +99,16 @@ export function withCandidate15Session<A>(
     const database = join(root, "todo.db");
     const lifetime = new AbortController();
     const active = AbortSignal.any([signal, lifetime.signal]);
+    if (prepareStore) {
+      await prepareStore({
+        root,
+        home: env.HOME,
+        database,
+        env,
+        signal: active,
+      });
+      active.throwIfAborted();
+    }
     const pending = new PendingOperations();
     const sseCleanup = new PendingOperations();
     function track<B>(operation: Promise<B>) {

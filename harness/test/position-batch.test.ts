@@ -93,6 +93,21 @@ it("maps a Scenario to the recipe runner exactly when it has a recipe", () => {
   expect([...recipes.keys()].sort()).toEqual(withRecipe);
 });
 
+it("explains distinct remaining blockers for http-m51 and http-m55 after prepareStore hooks (P3 4768cbde)", () => {
+  const m51 = runners.get("http-m51-catalog-views-ordinary");
+  const m55 = runners.get("http-m55-dependencies");
+  expect(m51?.kind).toBe("none");
+  expect(m55?.kind).toBe("none");
+  if (m51?.kind === "none") {
+    expect(m51.reason).toContain("prepareStore");
+    expect(m51.reason).toContain("harness/src/candidate15.ts");
+  }
+  if (m55?.kind === "none") {
+    expect(m55.reason).toContain("ADR-0010");
+    expect(m55.reason).toContain("@todo/store");
+  }
+});
+
 it("builds each runner's command line as that runner takes it", () => {
   const out = "/batch/x";
   expect(commandFor("m63-oracle", "http-m63-transfer", context, out)).toEqual({

@@ -63,6 +63,25 @@
       ]
     },
     {
+      "id": "open-scheduled",
+      "surface": "electron",
+      "input": {
+        "kind": "click",
+        "role": "button",
+        "name": "Scheduled 0"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "click",
+            "role": "button",
+            "name": "Scheduled 0"
+          }
+        }
+      ]
+    },
+    {
       "id": "open-add",
       "surface": "electron",
       "input": {
@@ -82,20 +101,20 @@
       ]
     },
     {
-      "id": "add-dialog",
+      "id": "quick-add-bar",
       "surface": "electron",
       "input": {
         "kind": "read",
-        "role": "dialog",
-        "name": "Add task"
+        "role": "region",
+        "name": "Quick add"
       },
       "expect": [
         {
           "path": "",
           "value": {
             "kind": "read",
-            "role": "dialog",
-            "name": "Add task",
+            "role": "region",
+            "name": "Quick add",
             "value": null
           }
         }
@@ -136,6 +155,25 @@
             "kind": "click",
             "role": "button",
             "name": "Add task"
+          }
+        }
+      ]
+    },
+    {
+      "id": "open-all-tasks",
+      "surface": "electron",
+      "input": {
+        "kind": "click",
+        "role": "button",
+        "name": "All tasks 1"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "click",
+            "role": "button",
+            "name": "All tasks 1"
           }
         }
       ]

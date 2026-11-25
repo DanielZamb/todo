@@ -22,8 +22,11 @@ export type Runner =
   | { readonly kind: RunnerKind }
   | { readonly kind: "none"; readonly reason: string };
 
-const needsSeed =
-  "No live runner yet: this Scenario starts from seeded data (fixed Task ids and timestamps, Profile facts) that the harness cannot put into a fresh Store of either build. The seeds are in the preserved platform archive, and a seed step needs a tool outside harness/ (ADR-0010). P1 21b3086e, Tier B.";
+const m51NeedsRunner =
+  "Pre-start prepareStore hooks now exist in harness/src/rewrite/session.ts and harness/src/candidate15-session.ts (P3 4768cbde); http-m51-catalog-views-ordinary (plain SQLite seed, no @todo/* imports) only awaits Candidate15Runner.withSession passthrough in harness/src/candidate15.ts and a seeded runner script in harness/scripts/.";
+
+const m55NeedsSeed =
+  "No live runner yet: despite pre-start prepareStore hooks (P3 4768cbde), http-m55-dependencies's rewrite seed calls @todo/store (openStore, initializeOwnerAndProfile, createAuthority, authorized Append) with fixed Task ids and timestamps and needs a PLATFORM seed tool outside harness/ (ADR-0010); packages/client-core/consumers/seed-legacy.ts only inserts legacy-id profiles.";
 
 /** Scenario id to runner. The ids are the Scenarios of the position list (`position-scenarios.test.ts` pins them). */
 export const runners: ReadonlyMap<string, Runner> = new Map<string, Runner>([
@@ -34,9 +37,9 @@ export const runners: ReadonlyMap<string, Runner> = new Map<string, Runner>([
   ["cli-profile-scope", { kind: "m63-oracle" }],
   ["cli-rm-force", { kind: "m63-oracle" }],
   ["cli-rm-force-snapshots", { kind: "m63-oracle" }],
-  ["http-m51-catalog-views-ordinary", { kind: "none", reason: needsSeed }],
+  ["http-m51-catalog-views-ordinary", { kind: "none", reason: m51NeedsRunner }],
   ["http-m54-series-occurrences", { kind: "recipe-oracle" }],
-  ["http-m55-dependencies", { kind: "none", reason: needsSeed }],
+  ["http-m55-dependencies", { kind: "none", reason: m55NeedsSeed }],
   ["http-m61-attachments", { kind: "recipe-oracle" }],
   ["http-m62-batch-edit", { kind: "recipe-oracle" }],
   ["http-m62-import", { kind: "recipe-oracle" }],

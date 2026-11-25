@@ -23,8 +23,11 @@ const TIMESTAMP = "2026-01-01T00:00:00.000Z";
 
 type Stage =
   | "signed-out"
-  | "list"
+  | "all-empty"
+  | "scheduled-empty"
   | "quick-add-open"
+  | "scheduled-after-create"
+  | "all-with-task"
   | "editor-v1"
   | "editor-v2"
   | "menu-v2"
@@ -99,13 +102,40 @@ function elementsFor(
     { role: "button", name: "Quick add", node: 3 },
     { role: "button", name: "Compact mode", node: 4 },
   ];
-  if (stage === "list") return baseWide;
+  if (stage === "all-empty") {
+    return [
+      ...baseWide,
+      { role: "button", name: "Scheduled 0", node: 17 },
+      // Empty All tasks view also renders an EmptyState CTA with name "Quick add".
+      { role: "button", name: "Quick add", node: 18 },
+    ];
+  }
+  if (stage === "scheduled-empty") {
+    return [
+      ...baseWide,
+      { role: "button", name: "All tasks 0", node: 19 },
+      { role: "button", name: "Open Inbox", node: 20 },
+    ];
+  }
   if (stage === "quick-add-open") {
     return [
       ...baseWide,
-      { role: "dialog", name: "Add task" },
+      { role: "region", name: "Quick add" },
       { role: "textbox", name: "Title", node: 5 },
       { role: "button", name: "Add task", node: 6 },
+    ];
+  }
+  if (stage === "scheduled-after-create") {
+    return [
+      ...baseWide,
+      { role: "button", name: "All tasks 1", node: 21 },
+      { role: "button", name: "Open Inbox", node: 20 },
+    ];
+  }
+  if (stage === "all-with-task") {
+    return [
+      ...baseWide,
+      { role: "button", name: `Open ${createdTitle}`, node: 7 },
     ];
   }
   const editorHeader: AccessibleElement[] = [
@@ -166,7 +196,11 @@ function elementsFor(
   ];
 }
 
-function runMockElectronScenario(scenario: unknown, home: string) {
+function runMockElectronScenario(
+  scenario: unknown,
+  home: string,
+  waitMs = 200,
+) {
   let stage: Stage = "signed-out";
   let quickTitle = "";
   let draftTitle = CREATED_TITLE;
@@ -216,15 +250,20 @@ function runMockElectronScenario(scenario: unknown, home: string) {
         throw new Error(`Unexpected fill at stage=${stage} node=${node}`);
       },
       click: async (node) => {
-        if (stage === "signed-out" && node === 2) stage = "list";
-        else if (stage === "list" && node === 3) stage = "quick-add-open";
+        if (stage === "signed-out" && node === 2) stage = "all-empty";
+        else if (stage === "all-empty" && node === 17)
+          stage = "scheduled-empty";
+        else if (stage === "scheduled-empty" && node === 3)
+          stage = "quick-add-open";
         else if (
           stage === "quick-add-open" &&
           node === 6 &&
           quickTitle === CREATED_TITLE
         )
-          stage = "editor-v1";
-        else if (stage === "editor-v1" && node === 7) stage = "editor-v1";
+          stage = "scheduled-after-create";
+        else if (stage === "scheduled-after-create" && node === 21)
+          stage = "all-with-task";
+        else if (stage === "all-with-task" && node === 7) stage = "editor-v1";
         else if (stage === "editor-v1" && node === 9) stage = "editor-v2";
         else if (stage === "editor-v2" && node === 10) stage = "menu-v2";
         else if (stage === "menu-v2" && node === 12) stage = "editor-v3";
@@ -243,7 +282,7 @@ function runMockElectronScenario(scenario: unknown, home: string) {
     },
   };
 
-  const desktop = electronDriver(200);
+  const desktop = electronDriver(waitMs);
   const driver: ScenarioDriver<ElectronSession> = async (context) => {
     const input = context.input;
     const kind =
@@ -288,20 +327,42 @@ function runMockElectronScenario(scenario: unknown, home: string) {
 }
 
 describe("m48-electron-task-history Scenario contract", () => {
-  it("runs all 31 steps end-to-end against live-matching AXTree states and captures Wide + Compact PNGs", async () => {
+  it("runs all 33 steps end-to-end against live-matching AXTree states and captures Wide + Compact PNGs", async () => {
     const scenario = await loadScenario(
       new URL("../scenarios/m48-electron-task-history.json", import.meta.url),
     );
     await withScratch("m48-scenario", async (home) => {
       const result = await runMockElectronScenario(scenario, home);
       expect(result.kind).toBe("passed");
-      expect(result.steps).toHaveLength(31);
+      expect(result.steps).toHaveLength(33);
+      expect(
+        result.steps.find(({ id }) => id === "open-scheduled")?.observed,
+      ).toEqual({
+        kind: "click",
+        role: "button",
+        name: "Scheduled 0",
+      });
       expect(
         result.steps.find(({ id }) => id === "open-add")?.observed,
       ).toEqual({
         kind: "click",
         role: "button",
         name: "Quick add",
+      });
+      expect(
+        result.steps.find(({ id }) => id === "quick-add-bar")?.observed,
+      ).toEqual({
+        kind: "read",
+        role: "region",
+        name: "Quick add",
+        value: null,
+      });
+      expect(
+        result.steps.find(({ id }) => id === "open-all-tasks")?.observed,
+      ).toEqual({
+        kind: "click",
+        role: "button",
+        name: "All tasks 1",
       });
       expect(
         result.steps.find(({ id }) => id === "history-tab")?.observed,
@@ -323,6 +384,65 @@ describe("m48-electron-task-history Scenario contract", () => {
     });
   });
 
+  it("rejects empty All tasks Quick add ambiguity and obsolete Add task modal dialog", async () => {
+    const scenario = await loadScenario(
+      new URL("../scenarios/m48-electron-task-history.json", import.meta.url),
+    );
+    await withScratch("m48-negative", async (home) => {
+      const withoutScheduled = {
+        ...scenario,
+        steps: scenario.steps.filter(({ id }) => id !== "open-scheduled"),
+      };
+      const ambiguous = await runMockElectronScenario(
+        withoutScheduled,
+        home,
+        25,
+      );
+      expect(ambiguous.kind).toBe("failed");
+      if (ambiguous.kind === "failed") {
+        expect(ambiguous.failure.step).toBe("open-add");
+        expect(ambiguous.failure.message).toContain(
+          'Ambiguous role "button" and name "Quick add" (2 matches)',
+        );
+      }
+
+      const withLegacyDialog = {
+        ...scenario,
+        steps: scenario.steps.map((step) =>
+          step.id === "quick-add-bar"
+            ? {
+                ...step,
+                input: { kind: "read", role: "dialog", name: "Add task" },
+                expect: [
+                  {
+                    path: "",
+                    value: {
+                      kind: "read",
+                      role: "dialog",
+                      name: "Add task",
+                      value: null,
+                    },
+                  },
+                ],
+              }
+            : step,
+        ),
+      };
+      const staleDialog = await runMockElectronScenario(
+        withLegacyDialog,
+        home,
+        25,
+      );
+      expect(staleDialog.kind).toBe("failed");
+      if (staleDialog.kind === "failed") {
+        expect(staleDialog.failure.step).toBe("quick-add-bar");
+        expect(staleDialog.failure.message).toContain(
+          'Missing role "dialog" and name "Add task"',
+        );
+      }
+    });
+  });
+
   it("matches every live Electron renderer label, role text, and DOM selector on disk", () => {
     const root = new URL("../../", import.meta.url);
     const read = (path: string) => readFileSync(new URL(path, root), "utf8");
@@ -339,10 +459,23 @@ describe("m48-electron-task-history Scenario contract", () => {
     expect(quickAddFn).toContain('"Quick add"');
     expect(quickAddFn).not.toContain('"Add task"');
 
+    const emptyState = read("apps/electron/src/shell/empty-state.tsx");
+    expect(emptyState).toContain('ctaLabel: "Quick add"');
+    expect(emptyState).toContain('ctaLabel: "Open Inbox"');
+
+    const navigation = read("apps/electron/src/shell/navigation.tsx");
+    expect(navigation).toContain('all: "All tasks"');
+    expect(navigation).toContain('scheduled: "Scheduled"');
+    expect(navigation).toContain("<span>{label}</span>");
+
     const addTask = read("apps/electron/src/tasks/add-task.tsx");
-    expect(addTask).toContain("<DialogTitle>Add task</DialogTitle>");
-    expect(addTask).toContain("<FieldLabel>Title</FieldLabel>");
-    expect(addTask).toContain("Add task\n");
+    expect(addTask).toContain('aria-label="Quick add"');
+    expect(addTask).toContain(
+      '<label htmlFor="quick-title" className="sr-only">',
+    );
+    expect(addTask).toContain("Title\n");
+    const quickAddLine = read("apps/electron/src/tasks/quick-add-line.tsx");
+    expect(quickAddLine).toContain("Add task\n");
 
     const taskRow = read("apps/electron/src/tasks/task-row.tsx");
     expect(taskRow).toMatch(/aria-label=\{`Open \$\{title\}`\}/);
