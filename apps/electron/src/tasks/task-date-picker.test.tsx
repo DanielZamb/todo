@@ -267,3 +267,28 @@ it("drives presets, calendar, DateInput, 12h TimeInput, IANA time zone, Clear da
   expect(opened).toBe(1);
   expect(changes.length).toBe(beforeLockCount);
 });
+
+it("overrides ui-sdk 24px date-picker-trigger box sizing on text date triggers", async () => {
+  const fsSpecifier = "node:fs/promises";
+  const { readFile } = (await import(/* @vite-ignore */ fsSpecifier)) as {
+    readFile(path: URL, encoding: "utf8"): Promise<string>;
+  };
+  const css = await readFile(
+    new URL("./task-date-picker.css", import.meta.url),
+    "utf8",
+  );
+  const triggerRule = css.match(
+    /\.task-date-trigger\[data-slot="date-picker-trigger"\][\s\S]*?\}/u,
+  )?.[0];
+  expect(triggerRule).toBeDefined();
+  expect(triggerRule).toContain("width: auto;");
+  expect(triggerRule).toContain("height: auto;");
+  expect(triggerRule).toContain("overflow-wrap: break-word;");
+
+  const calendarAddRule = css.match(
+    /\.task-date-calendar-add\[data-slot="date-picker-trigger"\][\s\S]*?\}/u,
+  )?.[0];
+  expect(calendarAddRule).toBeDefined();
+  expect(calendarAddRule).toContain("width: auto;");
+  expect(calendarAddRule).toContain("height: auto;");
+});

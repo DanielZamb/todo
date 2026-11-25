@@ -1,10 +1,16 @@
 /* Reusable iOS-polished Calendar, DateInput & TimeInput popover styles. Theme tokens only. */
 
+.task-date-trigger[data-slot="date-picker-trigger"],
 .task-date-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
   gap: 6px;
+  width: auto;
+  height: auto;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100%;
   min-inline-size: 0;
   min-block-size: 30px;
   padding: 2px 8px;
@@ -16,9 +22,16 @@
   font-size: 16px;
   font-weight: 650;
   letter-spacing: -0.01em;
+  line-height: 1.3;
   text-align: start;
   white-space: normal;
+  overflow-wrap: break-word;
   cursor: pointer;
+}
+
+.task-date-trigger[data-slot="date-picker-trigger"] > svg,
+.task-date-trigger > svg {
+  flex: none;
 }
 
 .task-date-trigger:hover:not(:disabled) {
@@ -35,10 +48,15 @@
   font-weight: 500;
 }
 
+.task-date-calendar-add[data-slot="date-picker-trigger"],
 .task-date-calendar-add {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  width: auto;
+  height: auto;
+  inline-size: auto;
   block-size: 30px;
   padding-inline: 10px;
   border: 1px solid var(--border);
