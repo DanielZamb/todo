@@ -15,9 +15,10 @@ export function readProfileDeletionFacts(
 ) {
   const target = classifyProfile(reader, profile);
   const live = target.kind === "present";
-  const taskIds = live
-    ? materializeTasks(readVisibleTaskRows(reader, profile)).map(({ id }) => id)
+  const visibleTasks = live
+    ? materializeTasks(readVisibleTaskRows(reader, profile))
     : [];
+  const taskIds = visibleTasks.map(({ id }) => id);
   const tokenIds = live
     ? reader
         .all(
@@ -36,6 +37,7 @@ export function readProfileDeletionFacts(
     facts,
     target:
       target.kind === "present" ? (target.profile satisfies Profile) : null,
+    visibleTasks,
     taskIds,
     tokenIds,
   };
