@@ -59,6 +59,7 @@ type Options = {
   build: RewriteBuild;
   profileName: string;
   passphrase: string;
+  initPassphrase?: boolean;
   prepareStore?: RewriteStorePrep;
   signal: AbortSignal;
   report: (event: object) => void;
@@ -112,7 +113,15 @@ export function runInterruptedRewrite(options: Options) {
 }
 
 async function runColdStart<A>(
-  { build, profileName, passphrase, prepareStore, signal, report }: Options,
+  {
+    build,
+    profileName,
+    passphrase,
+    initPassphrase = true,
+    prepareStore,
+    signal,
+    report,
+  }: Options,
   mode:
     | { kind: "normal"; use(session: RewriteSession): Promise<A> }
     | { kind: "interrupt"; use(): Promise<A> },
@@ -169,6 +178,17 @@ async function runColdStart<A>(
         const cliEnv = { ...env, TODO_DB: database, TODO_PORT: "0" };
         assert.equal(existsSync(database), false);
         assert.equal(existsSync(`${database}.sock`), false);
+        if (!initPassphrase) {
+          assert.equal(
+            mode.kind,
+            "normal",
+            "Pre-seeded rewrite sessions do not support interrupted cold init",
+          );
+          assert.ok(
+            prepareStore !== undefined,
+            "initPassphrase: false requires prepareStore",
+          );
+        }
         if (prepareStore) {
           await prepareStore({
             root,
@@ -185,63 +205,43 @@ async function runColdStart<A>(
             exists: existsSync(database),
           });
         }
+        if (!initPassphrase) {
+          assert.ok(
+            existsSync(database),
+            "initPassphrase: false requires prepareStore to create database",
+          );
+        }
         const launch = launchIdentity(cleanup, 0);
         launches.push(launch);
-        const command = [
-          "init",
-          "--profile",
-          profileName,
-          "--password-stdin",
-          "--format",
-          "json",
-        ];
         const startup = AbortSignal.any([active, AbortSignal.timeout(8_000)]);
-        const start = () =>
-          startGroup([sandboxExec, "-f", profile, staged.cli, ...command], {
-            cwd: root,
-            env: cliEnv,
-            stdin: `${passphrase}\n`,
-            launchFd: launch.fd,
-          });
-        let child: ReturnType<typeof startGroup>;
-        try {
-          child = start();
-        } finally {
-          launch.close();
-        }
-        const cliPid = child.pgid;
-        assert.ok(cliPid);
-        groups.add(cliPid);
-        const startupEvidence = async () => {
-          const barrier = await waitFor(() => {
+        const waitBarrier = (
+          processChild: ReturnType<typeof startGroup>,
+          earlyMessage: string,
+        ) =>
+          waitFor(() => {
             assert.ok(
-              child.running,
-              `Cold init exited early (${child.status}): ${child.stdout} ${child.stderr}`,
+              processChild.running,
+              `${earlyMessage} (${processChild.status}): ${processChild.stdout} ${processChild.stderr}`,
             );
             if (!existsSync(staged.barrier)) return undefined;
             const pid = Number(readFileSync(staged.barrier, "utf8").trim());
             return pid > 1 ? pid : undefined;
           }, startup);
-          assert.notEqual(barrier, cliPid);
-          groups.add(barrier);
-          if (mode.kind === "interrupt") {
-            assert.ok(child.running && (await ownsGroup(launch, cliPid)));
-            process.kill(-cliPid, "SIGSTOP");
-            await waitFor(
-              () => processText(cliPid, "state=").startsWith("T") || undefined,
-              startup,
-            );
-          }
-          assert.equal(processText(cliPid, "comm="), staged.cli);
-          report({
-            kind: "cli-process",
-            pid: cliPid,
-            pgid: cliPid,
-            command,
-            mode: mode.kind,
-          });
+        const finishServerStartup = async (
+          barrier: number,
+          serverChild?: ReturnType<typeof startGroup>,
+        ) => {
           writeFileSync(staged.release, "", { flag: "wx", mode: 0o600 });
           const ready = await waitFor(() => {
+            if (serverChild) {
+              const serverLog = existsSync(staged.log)
+                ? readFileSync(staged.log, "utf8")
+                : "";
+              assert.ok(
+                serverChild.running,
+                `Pre-seeded server exited early (${serverChild.status}): ${serverChild.stdout} ${serverChild.stderr} ${serverLog}`,
+              );
+            }
             if (!existsSync(staged.log)) return undefined;
             const log = readFileSync(staged.log, "utf8");
             if (!log.includes("\n")) return undefined;
@@ -274,106 +274,197 @@ async function runColdStart<A>(
           report({ kind: "outside-control", ...(await lease.close()) });
           return { serverPid: barrier, port: ready.port };
         };
-        const { request, openSse, health, port, serverPid } = await withCleanup(
-          async () => {
-            const listener = await startupEvidence();
-            function assertOwned() {
-              active.throwIfAborted();
-              assert.equal(loopbackPort(listener.serverPid), listener.port);
-              assert.equal(
-                processText(listener.serverPid, "comm="),
-                build.server,
-              );
-            }
-            const request: HttpSession["request"] = (path, options) => {
-              assertOwned();
-              return pending.track(
-                requestCandidate15({
-                  root,
-                  env,
-                  profile,
-                  port: listener.port,
-                  path,
-                  options,
-                  signal: active,
-                  evidence: groupEvidence,
-                }),
-                isCleanupFailure,
-              );
-            };
-            const openSse: RewriteSession["openSse"] = (path, options) => {
-              assertOwned();
-              return openRewriteSse(
-                {
-                  root,
-                  env,
-                  profile,
-                  port: listener.port,
-                  signal: active,
-                  evidence: groupEvidence,
-                  trackCleanup(closed) {
-                    sseCleanup.track(closed, () => true);
-                  },
-                },
+        const connectTransport = async (listener: {
+          serverPid: number;
+          port: number;
+        }) => {
+          function assertOwned() {
+            active.throwIfAborted();
+            assert.equal(loopbackPort(listener.serverPid), listener.port);
+            assert.equal(
+              processText(listener.serverPid, "comm="),
+              build.server,
+            );
+          }
+          const request: HttpSession["request"] = (path, options) => {
+            assertOwned();
+            return pending.track(
+              requestCandidate15({
+                root,
+                env,
+                profile,
+                port: listener.port,
                 path,
                 options,
+                signal: active,
+                evidence: groupEvidence,
+              }),
+              isCleanupFailure,
+            );
+          };
+          const openSse: RewriteSession["openSse"] = (path, options) => {
+            assertOwned();
+            return openRewriteSse(
+              {
+                root,
+                env,
+                profile,
+                port: listener.port,
+                signal: active,
+                evidence: groupEvidence,
+                trackCleanup(closed) {
+                  sseCleanup.track(closed, () => true);
+                },
+              },
+              path,
+              options,
+            );
+          };
+          const response = await request("/health");
+          const health = await readRewriteHealth(response, build);
+          report({
+            kind: "http-health",
+            status: response.status,
+            major: health.contract_major,
+            ...health,
+          });
+          return { ...listener, assertOwned, request, openSse, health };
+        };
+        const startDirectServer = async () => {
+          let serverChild: ReturnType<typeof startGroup>;
+          try {
+            serverChild = startGroup(
+              [sandboxExec, "-f", profile, join(root, "todo-server")],
+              {
+                cwd: root,
+                env: cliEnv,
+                launchFd: launch.fd,
+              },
+            );
+          } finally {
+            launch.close();
+          }
+          const serverPid = serverChild.pgid;
+          assert.ok(serverPid);
+          groups.add(serverPid);
+          const barrier = await waitBarrier(
+            serverChild,
+            "Pre-seeded server launcher exited early",
+          );
+          assert.equal(barrier, serverPid);
+          report({
+            kind: "server-process",
+            pid: barrier,
+            pgid: barrier,
+            mode: "preseeded",
+          });
+          const listener = await finishServerStartup(barrier, serverChild);
+          return await connectTransport(listener);
+        };
+        const startColdInit = async () => {
+          const command = [
+            "init",
+            "--profile",
+            profileName,
+            "--password-stdin",
+            "--format",
+            "json",
+          ];
+          let child: ReturnType<typeof startGroup>;
+          try {
+            child = startGroup(
+              [sandboxExec, "-f", profile, staged.cli, ...command],
+              {
+                cwd: root,
+                env: cliEnv,
+                stdin: `${passphrase}\n`,
+                launchFd: launch.fd,
+              },
+            );
+          } finally {
+            launch.close();
+          }
+          const cliPid = child.pgid;
+          assert.ok(cliPid);
+          groups.add(cliPid);
+          return withCleanup(
+            async () => {
+              const barrier = await waitBarrier(
+                child,
+                "Cold init exited early",
               );
-            };
-            const response = await request("/health");
-            const health = await readRewriteHealth(response, build);
-            report({
-              kind: "http-health",
-              status: response.status,
-              major: health.contract_major,
-              ...health,
-            });
-            if (mode.kind === "interrupt") {
-              const state = processText(cliPid, "state=");
-              assert.ok(child.running && state.startsWith("T"));
-              assert.equal(child.stdout, "");
-              assert.ok(await ownsGroup(launch, cliPid));
+              assert.notEqual(barrier, cliPid);
+              groups.add(barrier);
+              if (mode.kind === "interrupt") {
+                assert.ok(child.running && (await ownsGroup(launch, cliPid)));
+                process.kill(-cliPid, "SIGSTOP");
+                await waitFor(
+                  () =>
+                    processText(cliPid, "state=").startsWith("T") || undefined,
+                  startup,
+                );
+              }
+              assert.equal(processText(cliPid, "comm="), staged.cli);
               report({
-                kind: "mid-command",
+                kind: "cli-process",
                 pid: cliPid,
                 pgid: cliPid,
-                state,
-                stdoutBytes: 0,
-                serverPid: listener.serverPid,
-                port: listener.port,
-                signal: "SIGKILL",
+                command,
+                mode: mode.kind,
               });
-              process.kill(-cliPid, "SIGKILL");
-            }
-            const status = await untilAborted(startup, () => child.exited);
-            report({
-              kind: "cli-start-result",
-              ...status,
-              stdout: child.stdout,
-              stderr: child.stderr,
-            });
-            assert.deepEqual(
-              status,
-              mode.kind === "interrupt"
-                ? { exitCode: null, signal: "SIGKILL" }
-                : { exitCode: 0, signal: null },
-            );
-            if (mode.kind === "normal") {
-              const init = Schema.decodeUnknownSync(
-                Schema.Struct({
-                  status: Schema.Literal("initialized"),
-                }),
+              const listener = await finishServerStartup(barrier);
+              const transport = await connectTransport(listener);
+              if (mode.kind === "interrupt") {
+                const state = processText(cliPid, "state=");
+                assert.ok(child.running && state.startsWith("T"));
+                assert.equal(child.stdout, "");
+                assert.ok(await ownsGroup(launch, cliPid));
+                report({
+                  kind: "mid-command",
+                  pid: cliPid,
+                  pgid: cliPid,
+                  state,
+                  stdoutBytes: 0,
+                  serverPid: listener.serverPid,
+                  port: listener.port,
+                  signal: "SIGKILL",
+                });
+                process.kill(-cliPid, "SIGKILL");
+              }
+              const status = await untilAborted(startup, () => child.exited);
+              report({
+                kind: "cli-start-result",
+                ...status,
+                stdout: child.stdout,
+                stderr: child.stderr,
+              });
+              assert.deepEqual(
+                status,
+                mode.kind === "interrupt"
+                  ? { exitCode: null, signal: "SIGKILL" }
+                  : { exitCode: 0, signal: null },
               );
-              init(JSON.parse(child.stdout));
-            } else assertOwned();
-            return { ...listener, request, openSse, health };
-          },
-          () =>
-            protectScratch(root, () =>
-              stopGroup(cliPid, groupEvidence, (pgid) =>
-                ownsGroup(launch, pgid),
+              if (mode.kind === "normal") {
+                const init = Schema.decodeUnknownSync(
+                  Schema.Struct({
+                    status: Schema.Literal("initialized"),
+                  }),
+                );
+                init(JSON.parse(child.stdout));
+              } else transport.assertOwned();
+              return transport;
+            },
+            () =>
+              protectScratch(root, () =>
+                stopGroup(cliPid, groupEvidence, (pgid) =>
+                  ownsGroup(launch, pgid),
+                ),
               ),
-            ),
-        );
+          );
+        };
+        const { request, openSse, health, port, serverPid } = initPassphrase
+          ? await startColdInit()
+          : await startDirectServer();
         if (mode.kind === "interrupt") return mode.use();
         const cliBytes: CliSession["cliBytes"] = (argv, { stdin, signal }) => {
           validateCliArgs(argv);

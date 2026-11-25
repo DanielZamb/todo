@@ -8,6 +8,7 @@ import {
 import {
   type Candidate15Binaries,
   type Candidate15Session,
+  type Candidate15StorePrep,
   withCandidate15Session,
 } from "./candidate15-session.ts";
 import { withCleanup } from "./cleanup-error.mjs";
@@ -36,7 +37,10 @@ export type Candidate15Runner = {
     sha256: Candidate15Binaries;
     version: string;
   };
-  withSession<A>(use: (session: Candidate15Session) => Promise<A>): Promise<A>;
+  withSession<A>(
+    use: (session: Candidate15Session) => Promise<A>,
+    options?: { readonly prepareStore?: Candidate15StorePrep },
+  ): Promise<A>;
 };
 
 export function withCandidate15Runner<A>(
@@ -81,7 +85,10 @@ export function withCandidate15Runner<A>(
             sha256: { cli, server },
             version: version.stdout.trimEnd(),
           },
-          withSession<A>(use: (session: Candidate15Session) => Promise<A>) {
+          withSession<A>(
+            use: (session: Candidate15Session) => Promise<A>,
+            options?: { readonly prepareStore?: Candidate15StorePrep },
+          ) {
             active.throwIfAborted();
             const operation = withCandidate15Session(
               {
@@ -89,6 +96,9 @@ export function withCandidate15Runner<A>(
                 profile,
                 build,
                 signal: active,
+                ...(options?.prepareStore && {
+                  prepareStore: options.prepareStore,
+                }),
                 ...(onGroupExit && { evidence: onGroupExit }),
                 ...(onListen && { listening: onListen }),
               },
