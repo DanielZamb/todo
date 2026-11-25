@@ -5,6 +5,11 @@ import {
 } from "@todo/client-core";
 import { type Bootstrap, type ImportReport, Task } from "@todo/contract";
 import {
+  extractImportRowSignals,
+  importOutcomeSegments,
+  summarizeImportSchema,
+} from "./import-tasks-schema.ts";
+import {
   buildImportRequest,
   captureImportDrawn,
   hasImportSnapshotDrifted,
@@ -69,6 +74,13 @@ it("indexes drawn tracked tasks and only includes open or snoozed items as close
   expect(hasImportSnapshotDrifted(drawn, makeSnapshot([openSynced], 21))).toBe(
     true,
   );
+  const appliedAt = { generation: "G", seq: 21 };
+  expect(
+    hasImportSnapshotDrifted(drawn, makeSnapshot([openSynced], 21), appliedAt),
+  ).toBe(false);
+  expect(
+    hasImportSnapshotDrifted(drawn, makeSnapshot([openSynced], 22), appliedAt),
+  ).toBe(true);
 });
 
 it("flags unknown fields, duplicates, invalid dates/priorities, and blocks unsafe requests", () => {
@@ -191,4 +203,61 @@ it("formats import report summaries and indexes rows by external_id", () => {
   expect(importRowsByExternalId(report).get("ext-existing")?.outcome).toBe(
     "updated",
   );
+  expect(importOutcomeSegments(report)).toEqual([
+    { outcome: "created", count: 0, label: "0 created" },
+    { outcome: "updated", count: 1, label: "1 updated" },
+    { outcome: "unchanged", count: 0, label: "0 unchanged" },
+    { outcome: "rejected", count: 0, label: "0 rejected" },
+  ]);
+});
+
+it("summarizes import schema fields, unknown keys, and task signals without synthetic from_version", () => {
+  const drawn = captureImportDrawn(makeSnapshot([openSynced]));
+  const doc = parseImportDocument(
+    JSON.stringify([
+      {
+        external_id: "ext-existing",
+        title: "Ship pricing page",
+        priority: "P1",
+        energy: 5,
+        estimate_min: 120,
+        project_name: "Website",
+        tag_names: ["launch"],
+        due_at: { kind: "date", date: "2026-11-19" },
+        custom_flag: true,
+      },
+    ]),
+    drawn,
+  );
+  expect(doc.ok).toBe(true);
+  if (doc.ok) {
+    const schema = summarizeImportSchema(doc.rows);
+    expect(schema.some((f) => f.key === "from_version")).toBe(false);
+    const titleField = schema.find((f) => f.key === "title");
+    expect(titleField).toMatchObject({
+      known: true,
+      targetLabel: "Title",
+      percent: 100,
+    });
+    const customField = schema.find((f) => f.key === "custom_flag");
+    expect(customField).toMatchObject({
+      known: false,
+      targetLabel: null,
+      sample: "true",
+    });
+    const first = doc.rows[0];
+    expect(first).toBeDefined();
+    if (first) {
+      expect(extractImportRowSignals(first)).toEqual({
+        priority: "P1",
+        energy: 5,
+        estimateMin: 120,
+        dueText: "Nov 19",
+        scheduledText: undefined,
+        projectName: "Website",
+        tags: ["launch"],
+        isClosed: false,
+      });
+    }
+  }
 });

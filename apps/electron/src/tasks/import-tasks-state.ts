@@ -96,7 +96,14 @@ export function captureImportDrawn(
 export function hasImportSnapshotDrifted(
   drawn: ImportDrawnState,
   live: ProfileSnapshot,
+  appliedThrough?: ProfileSnapshot["through"],
 ): boolean {
+  if (appliedThrough) {
+    return (
+      appliedThrough.generation !== live.through.generation ||
+      live.through.seq > appliedThrough.seq
+    );
+  }
   return (
     drawn.through.generation !== live.through.generation ||
     drawn.through.seq !== live.through.seq
@@ -388,7 +395,7 @@ export function parseImportDocument(
       ...(matchedTask ? { matchedTask } : {}),
       ...(effectiveVersion !== undefined ? { effectiveVersion } : {}),
       errors: validated.errors,
-      raw: stampedRaw,
+      raw: { ...entry },
     });
   }
 

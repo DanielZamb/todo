@@ -105,7 +105,14 @@ export function captureBatchDependDrawn(
 export function hasBatchDependDrifted(
   drawn: BatchDependDrawn,
   live: ProfileSnapshot,
+  appliedThrough?: ProfileSnapshot["through"],
 ): boolean {
+  if (appliedThrough) {
+    return (
+      appliedThrough.generation !== live.through.generation ||
+      live.through.seq > appliedThrough.seq
+    );
+  }
   return (
     drawn.through.generation !== live.through.generation ||
     drawn.through.seq !== live.through.seq

@@ -281,3 +281,483 @@
   color: var(--destructive);
   font-size: 13px;
 }
+
+/* Import Tasks overhaul (P3-5). Tokens only. */
+.import-dialog:has([data-wide]) {
+  inline-size: min(1040px, calc(100vw - 32px));
+}
+
+.import-dialog-root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.import-dropzone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1.5px dashed var(--border);
+  border-radius: calc(var(--radius) * 1.4);
+  background: var(--surface-well);
+}
+
+.import-dropzone[data-dragging][data-drag-accept] {
+  border-color: var(--primary);
+  background: var(--tint-primary);
+}
+
+.import-dropzone[data-dragging][data-drag-reject] {
+  border-color: var(--destructive);
+  background: var(--tint-danger);
+}
+
+.import-dropzone-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.import-dropzone-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.import-file-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.import-paste-disclosure {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.import-paste-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.import-paste-panel[hidden] {
+  display: none;
+}
+
+.import-insight {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.import-insight-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(180px, 260px);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: calc(var(--radius) * 1.4);
+  background: var(--surface-well);
+}
+
+.import-insight-icon {
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+}
+
+.import-insight-file {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.import-insight-file strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.import-insight-health {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.import-health {
+  display: flex;
+  gap: 2px;
+  block-size: 8px;
+  overflow: hidden;
+  border-radius: 9999px;
+}
+
+.import-health [data-tone="ok"],
+.import-outcome-bar [data-outcome="created"] {
+  background: var(--primary);
+}
+
+.import-health [data-tone="bad"],
+.import-outcome-bar [data-outcome="rejected"] {
+  background: var(--destructive);
+}
+
+.import-health-label {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.import-health-label strong {
+  color: var(--foreground);
+}
+
+.import-health-label strong[data-tone="bad"] {
+  color: var(--destructive);
+}
+
+.import-insight-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 20px;
+}
+
+.import-schema,
+.import-as-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.import-schema-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 2px;
+  font-size: 12px;
+}
+
+.import-schema-table th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  padding: 0 8px 6px;
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.import-schema-table td {
+  padding: 7px 8px;
+  background: var(--surface-well);
+  vertical-align: middle;
+}
+
+.import-schema-table td:first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.import-schema-table td:last-child {
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.import-schema-table td small {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 10.5px;
+}
+
+.import-schema-table tr[data-unknown] td {
+  background: var(--tint-warning);
+}
+
+.import-unknown {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.import-coverage {
+  display: block;
+  inline-size: 58px;
+  block-size: 6px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--muted-foreground) 18%, transparent);
+}
+
+.import-coverage i {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--foreground);
+}
+
+.import-sample {
+  display: block;
+  max-inline-size: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+}
+
+.import-task-list,
+.import-outcome-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-block-size: 320px;
+  overflow: auto;
+}
+
+.import-task-row,
+.import-outcome-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-well);
+}
+
+.import-task-row[data-state="rejected"],
+.import-outcome-row[data-outcome="rejected"] {
+  border-style: dashed;
+  border-color: var(--destructive);
+  background: var(--tint-danger);
+}
+
+.import-outcome-row[data-outcome="created"] {
+  border-color: color-mix(in oklch, var(--primary) 45%, var(--border));
+}
+
+.import-task-title {
+  font-size: 13.5px;
+  font-weight: calc(500 + var(--energy, 0) * 35);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.import-task-row[data-closed] .import-task-title,
+.import-outcome-row[data-outcome="unchanged"] {
+  color: var(--muted-foreground);
+}
+
+.import-ring {
+  flex: none;
+  inline-size: 15px;
+  block-size: 15px;
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 1.75px var(--muted-foreground);
+}
+
+.import-ring[data-priority="P1"] {
+  box-shadow: inset 0 0 0 1.75px var(--important);
+}
+
+.import-ring[data-priority="P2"] {
+  box-shadow: inset 0 0 0 1.75px var(--warning);
+}
+
+.import-task-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-inline-size: 0;
+  flex: 1 1 auto;
+}
+
+.import-task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.import-priority {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 5px;
+  border-radius: calc(var(--radius) * 0.6);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.import-priority[data-priority="P1"] {
+  background: var(--tint-important);
+  color: var(--important-text);
+}
+
+.import-priority[data-priority="P2"] {
+  background: var(--tint-warning);
+  color: var(--warning);
+}
+
+.import-energy {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+}
+
+.import-energy i {
+  display: block;
+  inline-size: 2.5px;
+  block-size: 5px;
+  border-radius: 1px;
+  background: color-mix(in oklch, var(--muted-foreground) 30%, transparent);
+}
+
+.import-energy i:nth-child(2) {
+  block-size: 7px;
+}
+.import-energy i:nth-child(3) {
+  block-size: 9px;
+}
+.import-energy i:nth-child(4) {
+  block-size: 11px;
+}
+.import-energy i:nth-child(5) {
+  block-size: 13px;
+}
+
+.import-energy i[data-on] {
+  background: var(--primary);
+}
+
+.import-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.import-external {
+  padding: 1px 4px;
+  border-radius: calc(var(--radius) * 0.5);
+  background: var(--background);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.import-invalid {
+  color: var(--destructive);
+  font-weight: 600;
+}
+
+.import-report {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.import-outcome-bar {
+  display: flex;
+  gap: 2px;
+  block-size: 10px;
+  overflow: hidden;
+  border-radius: 9999px;
+}
+
+.import-outcome-bar [data-outcome="updated"] {
+  background: color-mix(in oklch, var(--primary) 55%, var(--background));
+}
+
+.import-outcome-bar [data-outcome="unchanged"] {
+  background: color-mix(in oklch, var(--muted-foreground) 35%, transparent);
+}
+
+.import-outcome-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.import-outcome-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.import-outcome-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.import-outcome-chip::before {
+  content: "";
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--muted-foreground) 35%, transparent);
+}
+
+.import-outcome-chip[data-outcome="created"] {
+  color: var(--foreground);
+}
+.import-outcome-chip[data-outcome="created"]::before {
+  background: var(--primary);
+}
+
+.import-outcome-chip[data-outcome="updated"]::before {
+  background: color-mix(in oklch, var(--primary) 55%, var(--background));
+}
+
+.import-outcome-chip[data-outcome="rejected"] {
+  color: var(--destructive);
+}
+.import-outcome-chip[data-outcome="rejected"]::before {
+  background: var(--destructive);
+}
+
+@media (max-width: 720px) {
+  .import-insight-head,
+  .import-insight-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

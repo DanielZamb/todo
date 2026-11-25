@@ -3,9 +3,14 @@ import type {
   IntentOutcome,
   ProfileSnapshot,
 } from "@todo/client-core";
-import type { ImportReport, ImportRow } from "@todo/contract";
+import type { ImportReport } from "@todo/contract";
 import { Button } from "@ui-sdk/react/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@ui-sdk/react/collapsible";
 import {
   Dialog,
   DialogBackdrop,
@@ -14,23 +19,27 @@ import {
   DialogTitle,
 } from "@ui-sdk/react/dialog";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
+import {
+  FileInput,
+  FileInputDropzone,
+  FileInputTrigger,
+  type FileRejection,
+} from "@ui-sdk/react/file-input";
 import { Label } from "@ui-sdk/react/label";
 import { Textarea } from "@ui-sdk/react/textarea";
-import { type ChangeEvent, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { DesktopSession } from "../App.tsx";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import { importTasks } from "./bulk-commands.ts";
 import { importInteraction } from "./bulk-interactions.ts";
+import { ImportTasksInsight } from "./import-tasks-insight.tsx";
+import { ImportTasksReportView } from "./import-tasks-report.tsx";
 import {
   buildImportRequest,
   captureImportDrawn,
   hasImportSnapshotDrifted,
-  IMPORT_PREVIEW_LIMIT,
   type ImportDrawnState,
-  importReportSummary,
-  importRowsByExternalId,
-  type ParsedImportRow,
   parseImportDocument,
 } from "./import-tasks-state.ts";
 import { taskInteraction, useTaskWrite } from "./task-write.ts";
@@ -44,6 +53,11 @@ const SAMPLE_IMPORT_JSON = JSON.stringify(
       external_id: "sample-1",
       title: "Sample imported Task",
       priority: "P2",
+      energy: 4,
+      estimate_min: 45,
+      project_name: "Launch",
+      tag_names: ["import"],
+      due_at: { kind: "date", date: "2026-11-28" },
       status: "open",
     },
   ],
@@ -55,24 +69,15 @@ function isImportReport(report: BulkReport): report is ImportReport {
   return "created" in report.totals;
 }
 
-function rowOutcomeText(
-  parsed: ParsedImportRow,
-  serverRow: ImportRow | undefined,
-  dryRun: boolean,
-): string {
-  if (serverRow) {
-    if (serverRow.outcome === "rejected") return serverRow.error.message;
-    if (dryRun) {
-      if (serverRow.outcome === "created") return "Would create";
-      if (serverRow.outcome === "updated") return "Would update";
-      return "No change";
-    }
-    return serverRow.outcome;
-  }
-  if (parsed.errors.length > 0) return parsed.errors.join(" ");
-  if (parsed.matchedTask) return `Matches v${parsed.matchedTask.version}`;
-  return "New item";
-}
+export type ImportTasksInitialState = {
+  readonly sourceText?: string;
+  readonly fileName?: string;
+  readonly closeMissing?: boolean;
+  readonly pasteOpen?: boolean;
+  readonly report?: ImportReport;
+  readonly applied?: boolean;
+  readonly drawnThrough?: ProfileSnapshot["through"];
+};
 
 export function ImportTasksDialogBody({
   snapshot,
@@ -81,6 +86,7 @@ export function ImportTasksDialogBody({
   pending,
   write,
   onClose,
+  initial,
 }: {
   snapshot: ProfileSnapshot;
   profiler?: ShellProfiler;
@@ -88,37 +94,48 @@ export function ImportTasksDialogBody({
   pending: boolean;
   write: TaskWrite;
   onClose: () => void;
+  initial?: ImportTasksInitialState;
 }) {
-  const [drawn, setDrawn] = useState<ImportDrawnState>(() =>
-    captureImportDrawn(snapshot),
+  const [drawn, setDrawn] = useState<ImportDrawnState>(() => {
+    const base = captureImportDrawn(snapshot);
+    return initial?.drawnThrough
+      ? { ...base, through: initial.drawnThrough }
+      : base;
+  });
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [sourceText, setSourceText] = useState(() => initial?.sourceText ?? "");
+  const [fileName, setFileName] = useState<string | undefined>(
+    () => initial?.fileName,
   );
-  const [sourceText, setSourceText] = useState("");
-  const [fileName, setFileName] = useState<string>();
-  const [closeMissing, setCloseMissing] = useState(false);
-  const [report, setReport] = useState<ImportReport>();
-  const [applied, setApplied] = useState(false);
+  const [fileError, setFileError] = useState<string>();
+  const [pasteOpen, setPasteOpen] = useState(() => initial?.pasteOpen === true);
+  const [closeMissing, setCloseMissing] = useState(
+    () => initial?.closeMissing === true,
+  );
+  const [report, setReport] = useState<ImportReport | undefined>(
+    () => initial?.report,
+  );
+  const [applied, setApplied] = useState(() => initial?.applied === true);
+  const [appliedThrough, setAppliedThrough] = useState<
+    ProfileSnapshot["through"] | undefined
+  >(() =>
+    initial?.applied && initial.report && !initial.report.dry_run
+      ? (initial.report.operation_position ?? snapshot.through)
+      : undefined,
+  );
+  const [applying, setApplying] = useState(false);
   const [inspectedIndex, setInspectedIndex] = useState<number>();
 
   const busy = pending || write.state.kind === "pending";
   const unknown =
     write.state.kind === "unknown" || write.state.kind === "stale_scope";
-  const drifted = hasImportSnapshotDrifted(drawn, snapshot);
+  const drifted =
+    !applying && hasImportSnapshotDrifted(drawn, snapshot, appliedThrough);
   const parsed = parseImportDocument(sourceText, drawn, fileName);
-  const reportRows = importRowsByExternalId(report);
-  const visibleRows = parsed.ok
-    ? parsed.rows.slice(0, IMPORT_PREVIEW_LIMIT)
-    : [];
-  const inspectedRow =
-    parsed.ok && inspectedIndex !== undefined
-      ? parsed.rows[inspectedIndex]
-      : undefined;
-  const inspectedServerRow = inspectedRow
-    ? reportRows.get(inspectedRow.externalId)
-    : undefined;
-
   const requestCheck = parsed.ok
     ? buildImportRequest(parsed, { dryRun: true, closeMissing })
     : parsed;
+  const isWide = !report && parsed.ok && parsed.rows.length > 0;
 
   function recordAction(
     category: (typeof importInteraction)[keyof typeof importInteraction],
@@ -134,21 +151,35 @@ export function ImportTasksDialogBody({
     if (!unknown && write.state.kind !== "idle") write.reset();
   }
 
-  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+  function handleFilesChange(
+    files: File[],
+    details: { readonly event?: Event | undefined },
+  ) {
+    const file = files[0];
+    setSelectedFiles(files);
     if (!file || busy || applied) return;
-    recordAction(importInteraction.choose, event.nativeEvent);
+    recordAction(importInteraction.choose, details.event);
     setFileName(file.name);
+    setFileError(undefined);
     setInspectedIndex(undefined);
     clearStaleWriteFeedback();
     void file.text().then((text) => setSourceText(text));
-    event.target.value = "";
+  }
+
+  function handleFilesReject(rejected: FileRejection[]) {
+    const first = rejected[0];
+    if (!first) return;
+    setFileError(
+      `Rejected ${first.file.name}: choose a .json file (${first.reasons.join(", ")}).`,
+    );
   }
 
   function loadSample(event: Event | undefined) {
     if (busy || applied) return;
     recordAction(importInteraction.choose, event);
+    setSelectedFiles([]);
     setFileName("sample-import.json");
+    setFileError(undefined);
     setSourceText(SAMPLE_IMPORT_JSON);
     setInspectedIndex(undefined);
     clearStaleWriteFeedback();
@@ -160,10 +191,12 @@ export function ImportTasksDialogBody({
     setDrawn(captureImportDrawn(snapshot));
     setReport(undefined);
     setApplied(false);
+    setAppliedThrough(undefined);
+    setApplying(false);
     write.reset();
   }
 
-  function inspectRow(index: number, event: Event | undefined) {
+  function inspectRow(index: number, event: Event) {
     recordAction(importInteraction.inspect, event);
     setInspectedIndex((prev) => (prev === index ? undefined : index));
   }
@@ -175,23 +208,33 @@ export function ImportTasksDialogBody({
     const category = dryRun
       ? importInteraction.preview
       : importInteraction.apply;
-    write.submit(
+    if (!dryRun) setApplying(true);
+    const submitted = write.submit(
       importTasks(built.request),
       undefined,
       category,
       event,
       undefined,
       (outcome: IntentOutcome) => {
+        if (!dryRun) setApplying(false);
         if (
           (outcome.kind === "settled" || outcome.kind === "unchanged") &&
           outcome.bulkReport &&
           isImportReport(outcome.bulkReport)
         ) {
           setReport(outcome.bulkReport);
-          if (!dryRun) setApplied(true);
+          if (!dryRun) {
+            const position =
+              outcome.kind === "settled"
+                ? outcome.operation_position
+                : (outcome.bulkReport.operation_position ?? snapshot.through);
+            setAppliedThrough(position);
+            setApplied(true);
+          }
         }
       },
     );
+    if (!dryRun && !submitted) setApplying(false);
   }
 
   const writeError =
@@ -206,15 +249,24 @@ export function ImportTasksDialogBody({
             : undefined;
 
   return (
-    <>
+    <div
+      className="import-dialog-root"
+      data-wide={isWide || Boolean(report) || undefined}
+    >
       <header className="bulk-dialog-header">
         <div>
-          <DialogTitle>Import Tasks</DialogTitle>
+          <DialogTitle>
+            {report
+              ? report.dry_run
+                ? "Preview import"
+                : "Import results"
+              : "Import Tasks"}
+          </DialogTitle>
           <DialogDescription className="bulk-dialog-subtitle">
             {snapshot.catalog.profile.name} ·{" "}
             {parsed.ok
               ? `${parsed.rows.length} items${fileName ? ` · ${fileName}` : ""}`
-              : "Paste or choose JSON items"}
+              : "Choose a JSON file or paste Import items"}
           </DialogDescription>
         </div>
         <Button
@@ -251,67 +303,95 @@ export function ImportTasksDialogBody({
           </div>
         )}
 
-        <section className="bulk-section" aria-label="Import source">
-          <div className="bulk-section-head">
-            <h3 className="bulk-section-title">Import JSON</h3>
-            <div className="bulk-field-grid">
-              <label className="bulk-radio-chip">
-                Choose file
-                <input
-                  type="file"
-                  accept=".json,application/json"
-                  className="sr-only"
-                  disabled={busy || applied}
-                  onChange={handleFileChange}
-                />
-              </label>
-              <Button
-                type="button"
-                disabled={busy || applied}
-                onClick={(event) => loadSample(event.nativeEvent)}
-              >
-                Load sample
-              </Button>
-            </div>
-          </div>
-
-          <Field name="import-json">
-            <FieldLabel className="sr-only">Import JSON items</FieldLabel>
-            <Textarea
-              aria-label="Import JSON items"
-              className="bulk-textarea"
-              value={sourceText}
-              readOnly={busy || applied}
-              placeholder='[{"external_id": "ext-1", "title": "Imported Task"}]'
-              onValueChange={(value, details) => {
-                if (busy || applied) return;
-                recordAction(importInteraction.edit, details.event);
-                setSourceText(value);
-                setInspectedIndex(undefined);
-                clearStaleWriteFeedback();
-              }}
-            />
-          </Field>
-
-          <Label className="bulk-radio-chip">
-            <Checkbox
-              checked={closeMissing}
+        {!report && (
+          <section className="bulk-section" aria-label="Import source">
+            <FileInput
+              className="import-file-input"
+              accept={[".json", "application/json"]}
+              value={selectedFiles}
               disabled={busy || applied}
-              onCheckedChange={(checked, details) => {
-                if (busy || applied) return;
-                recordAction(importInteraction.edit, details.event);
-                setCloseMissing(checked === true);
-                clearStaleWriteFeedback();
-              }}
+              onValueChange={handleFilesChange}
+              onReject={handleFilesReject}
             >
-              <CheckboxIndicator>
-                <Icon name="check" />
-              </CheckboxIndicator>
-            </Checkbox>
-            Close missing tracked Tasks ({drawn.openWithExternalId.length}{" "}
-            candidates)
-          </Label>
-        </section>
+              <FileInputDropzone className="import-dropzone">
+                <div className="import-dropzone-copy">
+                  <strong>Drop a JSON file here</strong>
+                  <span className="bulk-dialog-subtitle">
+                    Matches existing Tasks by external id and validates fields
+                    before upload.
+                  </span>
+                </div>
+                <div className="import-dropzone-actions">
+                  <FileInputTrigger className="import-file-trigger">
+                    {fileName ? "Change JSON file" : "Choose JSON file"}
+                  </FileInputTrigger>
+                  <Button
+                    type="button"
+                    disabled={busy || applied}
+                    onClick={(event) => loadSample(event.nativeEvent)}
+                  >
+                    Load sample
+                  </Button>
+                </div>
+              </FileInputDropzone>
+            </FileInput>
+
+            {fileError && (
+              <p className="bulk-error" role="alert">
+                {fileError}
+              </p>
+            )}
+
+            <Collapsible
+              open={pasteOpen}
+              onOpenChange={setPasteOpen}
+              className="import-paste-disclosure"
+            >
+              <CollapsibleTrigger className="import-paste-trigger">
+                <span>Paste or edit JSON</span>
+                <Icon name={pasteOpen ? "chevronDown" : "chevronRight"} />
+              </CollapsibleTrigger>
+              <CollapsiblePanel keepMounted className="import-paste-panel">
+                <Field name="import-json">
+                  <FieldLabel className="sr-only">Import JSON items</FieldLabel>
+                  <Textarea
+                    aria-label="Import JSON items"
+                    className="bulk-textarea"
+                    value={sourceText}
+                    readOnly={busy || applied}
+                    placeholder='[{"external_id": "ext-1", "title": "Imported Task"}]'
+                    onValueChange={(value, details) => {
+                      if (busy || applied) return;
+                      recordAction(importInteraction.edit, details.event);
+                      setSourceText(value);
+                      setInspectedIndex(undefined);
+                      clearStaleWriteFeedback();
+                    }}
+                  />
+                </Field>
+              </CollapsiblePanel>
+            </Collapsible>
+
+            <Label className="bulk-radio-chip">
+              <Checkbox
+                checked={closeMissing}
+                disabled={busy || applied}
+                onCheckedChange={(checked, details) => {
+                  if (busy || applied) return;
+                  recordAction(importInteraction.edit, details.event);
+                  setCloseMissing(checked === true);
+                  clearStaleWriteFeedback();
+                }}
+              >
+                <CheckboxIndicator>
+                  <Icon name="check" />
+                </CheckboxIndicator>
+              </Checkbox>
+              Close missing tracked Tasks ({drawn.openWithExternalId.length}{" "}
+              candidates)
+            </Label>
+          </section>
+        )}
 
         {!parsed.ok && sourceText.trim().length > 0 && (
           <p className="bulk-error" role="alert">
@@ -319,172 +399,22 @@ export function ImportTasksDialogBody({
           </p>
         )}
 
-        {parsed.ok && parsed.unknownFields.length > 0 && (
-          <p className="bulk-unknown-note" role="status">
-            Unknown fields rejected by schema: {parsed.unknownFields.join(", ")}
-          </p>
-        )}
-
-        {parsed.ok && (
-          <section className="bulk-section" aria-label="Import items">
-            <div className="bulk-section-head">
-              <h3 className="bulk-section-title">
-                Items ({parsed.rows.length} total, {parsed.invalidCount}{" "}
-                invalid)
-              </h3>
-              {parsed.rows.length > IMPORT_PREVIEW_LIMIT && (
-                <span className="bulk-dialog-subtitle">
-                  Showing first {IMPORT_PREVIEW_LIMIT} of {parsed.rows.length}
-                </span>
-              )}
-            </div>
-
-            {visibleRows.length === 0 ? (
-              <p className="bulk-dialog-subtitle">No items in payload.</p>
-            ) : (
-              <ul className="bulk-list">
-                {visibleRows.map((row) => {
-                  const serverRow = reportRows.get(row.externalId);
-                  const rejected =
-                    row.errors.length > 0 || serverRow?.outcome === "rejected";
-                  const rowState = rejected
-                    ? "rejected"
-                    : serverRow?.outcome === "unchanged"
-                      ? "unchanged"
-                      : undefined;
-                  return (
-                    <li key={`${row.index}:${row.externalId}`}>
-                      <div className="bulk-list-row" data-state={rowState}>
-                        <span className="bulk-row-text">
-                          <span className="bulk-row-title">
-                            {row.externalId} · {row.title}
-                          </span>
-                          <span className="bulk-row-meta">
-                            {row.status || "open"}
-                            {row.effectiveVersion !== undefined &&
-                            row.effectiveVersion !== null
-                              ? ` · v${row.effectiveVersion}`
-                              : ""}
-                          </span>
-                        </span>
-                        <span
-                          className="bulk-row-status"
-                          data-outcome={
-                            rejected ? "rejected" : serverRow?.outcome
-                          }
-                        >
-                          {rowOutcomeText(
-                            row,
-                            serverRow,
-                            report?.dry_run ?? false,
-                          )}
-                        </span>
-                        <Button
-                          type="button"
-                          onClick={(event) =>
-                            inspectRow(row.index, event.nativeEvent)
-                          }
-                        >
-                          {inspectedIndex === row.index ? "Hide" : "Inspect"}
-                        </Button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-
-            {inspectedRow && (
-              <section
-                className="bulk-inspect-detail"
-                aria-label="Inspected item"
-              >
-                <p>
-                  <strong>External id:</strong> {inspectedRow.externalId}
-                </p>
-                {inspectedRow.matchedTask && (
-                  <p>
-                    <strong>Matched Task:</strong> {inspectedRow.matchedTask.id}{" "}
-                    (v{inspectedRow.matchedTask.version})
-                  </p>
-                )}
-                {inspectedServerRow && (
-                  <p>
-                    <strong>Outcome:</strong> {inspectedServerRow.outcome}
-                    {inspectedServerRow.changed_fields.length > 0
-                      ? ` · changed: ${inspectedServerRow.changed_fields.join(", ")}`
-                      : ""}
-                  </p>
-                )}
-                {inspectedServerRow?.outcome === "rejected" && (
-                  <p className="bulk-error">
-                    {inspectedServerRow.error.message}
-                  </p>
-                )}
-                {inspectedRow.errors.length > 0 && (
-                  <p className="bulk-error">
-                    Validation: {inspectedRow.errors.join(" ")}
-                  </p>
-                )}
-              </section>
-            )}
-          </section>
+        {parsed.ok && !report && (
+          <ImportTasksInsight
+            parsed={parsed}
+            fileName={fileName}
+            inspectedIndex={inspectedIndex}
+            onInspect={inspectRow}
+          />
         )}
 
         {report && (
-          <div className="bulk-report-box" role="status">
-            <p className="bulk-report-summary">{importReportSummary(report)}</p>
-            {(() => {
-              const parsedIds = new Set(
-                parsed.ok ? parsed.rows.map((row) => row.externalId) : [],
-              );
-              const extraRows = report.items.filter(
-                (row) => !parsedIds.has(row.external_id),
-              );
-              if (extraRows.length === 0) return null;
-              return (
-                <ul
-                  className="bulk-list"
-                  aria-label="Additional import outcomes"
-                >
-                  {extraRows.map((row) => (
-                    <li key={row.external_id}>
-                      <div
-                        className="bulk-list-row"
-                        data-state={
-                          row.outcome === "rejected" ? "rejected" : row.outcome
-                        }
-                      >
-                        <span className="bulk-row-text">
-                          <span className="bulk-row-title">
-                            {row.external_id}
-                          </span>
-                          <span className="bulk-row-meta">
-                            {row.task_id ?? "missing"}
-                            {row.from_version === null
-                              ? ""
-                              : ` · v${row.from_version}`}
-                          </span>
-                        </span>
-                        <span
-                          className="bulk-row-status"
-                          data-outcome={row.outcome}
-                        >
-                          {row.outcome === "rejected"
-                            ? row.error.message
-                            : report.dry_run
-                              ? row.outcome === "updated"
-                                ? "Would close"
-                                : row.outcome
-                              : row.outcome}
-                        </span>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              );
-            })()}
-          </div>
+          <ImportTasksReportView
+            report={report}
+            parsed={parsed}
+            inspectedIndex={inspectedIndex}
+            onInspect={inspectRow}
+          />
         )}
 
         {writeError && (
@@ -498,11 +428,13 @@ export function ImportTasksDialogBody({
         <span className="bulk-footer-status">
           {busy
             ? "Pending…"
-            : report
-              ? importReportSummary(report)
-              : !requestCheck.ok && sourceText.trim().length > 0
-                ? requestCheck.error
-                : ""}
+            : applied
+              ? "Import complete."
+              : report
+                ? "Preview ready. Import to apply changes."
+                : !requestCheck.ok && sourceText.trim().length > 0
+                  ? requestCheck.error
+                  : ""}
         </span>
         <Button
           type="button"
@@ -511,26 +443,40 @@ export function ImportTasksDialogBody({
         >
           Retry
         </Button>
-        <Button type="button" disabled={busy} onClick={onClose}>
-          {applied ? "Done" : "Cancel"}
-        </Button>
-        <Button
-          type="button"
-          disabled={!canWrite || busy || unknown || applied || !requestCheck.ok}
-          onClick={(event) => submit(true, event.nativeEvent)}
-        >
-          Preview
-        </Button>
-        <Button
-          type="button"
-          data-variant="solid"
-          disabled={!canWrite || busy || unknown || applied || !requestCheck.ok}
-          onClick={(event) => submit(false, event.nativeEvent)}
-        >
-          Import
-        </Button>
+        {applied ? (
+          <Button
+            type="button"
+            data-variant="solid"
+            data-testid="import-tasks-done"
+            disabled={busy}
+            onClick={onClose}
+          >
+            Done
+          </Button>
+        ) : (
+          <>
+            <Button type="button" disabled={busy} onClick={onClose}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={!canWrite || busy || unknown || !requestCheck.ok}
+              onClick={(event) => submit(true, event.nativeEvent)}
+            >
+              Preview
+            </Button>
+            <Button
+              type="button"
+              data-variant="solid"
+              disabled={!canWrite || busy || unknown || !requestCheck.ok}
+              onClick={(event) => submit(false, event.nativeEvent)}
+            >
+              Import
+            </Button>
+          </>
+        )}
       </footer>
-    </>
+    </div>
   );
 }
 
@@ -574,7 +520,7 @@ export function ImportTasksDialog({
       >
         <DialogBackdrop className="bulk-backdrop" />
         <DialogContent
-          className="bulk-dialog"
+          className="bulk-dialog import-dialog"
           data-testid="import-tasks-dialog"
           initialFocus={() => focusStart.current}
           finalFocus={returnFocus}
