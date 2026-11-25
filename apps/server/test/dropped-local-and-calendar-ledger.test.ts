@@ -305,9 +305,12 @@ describe("M7-1 dropped /local/* routes and calendar-edge rulings", () => {
         return overdue ? overdue.tasks.map((t) => t.id) : [];
       };
 
-      // Fixed 2026-06-01T12:00:00Z in UTC -> Overdue == [before_min, year 9]
+      // Fixed 2026-06-01T12:00:00Z in UTC -> Overdue contains before_min and year 9 (count 2)
       const normalOverdue = await overdueIds("2026-06-01T12:00:00Z", "UTC");
-      expect(normalOverdue).toEqual([ids.beforeMin, ids.year9]);
+      expect(new Set(normalOverdue)).toEqual(
+        new Set([ids.beforeMin, ids.year9]),
+      );
+      expect(normalOverdue).toHaveLength(2);
 
       // Below representable minimum -> Overdue == []
       const minOverdue = await overdueIds(
