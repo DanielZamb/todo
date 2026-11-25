@@ -16,6 +16,7 @@ import type {
   ProfilerRunId,
   ProfilerSessionApi,
 } from "../session/session-profiler.ts";
+import { formatDurationDeltaMs } from "./diagnostics-format.ts";
 import {
   commitLayoutReceipts,
   recordingsInteraction,
@@ -27,6 +28,20 @@ import {
 } from "./diagnostics-recordings-state.ts";
 import { DiagnosticsDialogBody } from "./diagnostics-view.tsx";
 import type { ShellProfiler } from "./interaction.ts";
+
+const loadText = async (path: string) => {
+  const url = new URL(path, import.meta.url);
+  const mod = (
+    globalThis as {
+      readonly process?: {
+        readonly getBuiltinModule?: (id: string) => {
+          readFileSync(u: URL, enc: "utf8"): string;
+        };
+      };
+    }
+  ).process?.getBuiltinModule?.("node:fs");
+  return mod ? mod.readFileSync(url, "utf8") : (await fetch(url)).text();
+};
 
 const runA = "00000000-0000-4000-8000-000000000001" as ProfilerRunId;
 const runB = "00000000-0000-4000-8000-000000000002" as ProfilerRunId;
@@ -615,5 +630,123 @@ describe("RecordingsPane & DiagnosticsDialogBody SSR", () => {
     );
     expect(dialogHtml).toContain("Recordings");
     expect(dialogHtml).toContain('data-testid="recordings-pane"');
+  });
+
+  it("renders P3-9 singular '1 batch', color-coded Compare deltas + proportional bars, Contract truncation + Copy, and compact scrollable run list", async () => {
+    expect(formatDurationDeltaMs(-5.2)).toBe("-5.2 ms");
+    expect(formatDurationDeltaMs(-150)).toBe("-150 ms");
+    expect(formatDurationDeltaMs(6.4)).toBe("+6.4 ms");
+    expect(formatDurationDeltaMs(0)).toBe("0.00 ms");
+    expect(formatDurationDeltaMs(null)).toBe("—");
+
+    const fakeApi: ProfilerSessionApi = {
+      listProfilerRuns: async () => ({ kind: "stale" }),
+      showProfilerRun: async () => ({ kind: "stale" }),
+      exportProfilerRun: async () => ({ kind: "stale" }),
+      compareProfilerRuns: async () => ({ kind: "stale" }),
+      ingestProfilerBatch: async () => ({ kind: "stale" }),
+    };
+
+    const contractHash = "abcdef0123456789abcdef0123456789abcdef01";
+    const baseShow = makeShow(runA);
+    const firstRow = baseShow.summary[0];
+    if (!firstRow) throw new Error("expected sample summary row");
+
+    const singleBatchRun = {
+      ...makeRunList(null).runs[0],
+      events: 1,
+      batches: 1,
+    } as NonNullable<RecordingRunList["runs"][number]>;
+
+    const html = renderToStaticMarkup(
+      <RecordingsPane
+        profilerApi={fakeApi}
+        active
+        initialState={{
+          runs: {
+            status: "ready",
+            runs: [singleBatchRun],
+            nextCursor: null,
+            recorderStatus: sampleStatus,
+          },
+          show: {
+            status: "ready",
+            show: {
+              ...baseShow,
+              run: { ...baseShow.run, contract_id: contractHash as never },
+            },
+          },
+          compare: {
+            status: "ready",
+            compare: {
+              generated_at: "2026-11-24T12:00:00.000Z" as never,
+              before: {
+                ...baseShow,
+                summary: [
+                  { ...firstRow, p99_ms: 10 },
+                  {
+                    ...firstRow,
+                    category: recordingsInteraction.compare,
+                    p99_ms: 4,
+                  },
+                ],
+              },
+              after: {
+                ...makeShow(runB),
+                summary: [
+                  { ...firstRow, p99_ms: 5.2 },
+                  {
+                    ...firstRow,
+                    category: recordingsInteraction.compare,
+                    p99_ms: 10.2,
+                  },
+                ],
+              },
+              comparable: true,
+            },
+          },
+        }}
+      />,
+    );
+
+    // P3-9 recordings: singular "1 batch" / "1 event" instead of "1 batches".
+    expect(html).toContain("1 event · 4.0 KiB · 1 batch · complete");
+    expect(html).not.toContain("1 batches");
+    expect(html).toContain(
+      'class="diagnostics-rows diagnostics-recordings-run-list"',
+    );
+
+    // P3-9 status/Run summary: Contract hash truncated on single line with Copy button.
+    expect(html).toContain(
+      `<span class="diagnostics-stat-truncate" title="${contractHash}">${contractHash}</span>`,
+    );
+    expect(html).toContain('aria-label="Copy Contract"');
+
+    // P3-9 compare: color-coded delta badges (<0 improved, >0 regressed) + proportional B/A bars.
+    expect(html).toContain(
+      '<span class="diagnostics-compare-delta" data-delta="improved">-4.8 ms</span>',
+    );
+    expect(html).toContain(
+      '<span class="diagnostics-compare-delta" data-delta="regressed">+6.2 ms</span>',
+    );
+    expect(html).toContain(
+      '<span class="diagnostics-compare-bar-fill" data-series="before" style="width:98%"></span>',
+    );
+    expect(html).toContain(
+      '<span class="diagnostics-compare-bar-fill" data-series="after" data-delta="improved" style="width:51%"></span>',
+    );
+    expect(html).toContain(
+      '<span class="diagnostics-compare-bar-fill" data-series="after" data-delta="regressed" style="width:100%"></span>',
+    );
+
+    const css = await loadText("./diagnostics-recordings.css");
+    expect(css).toContain(".diagnostics-recordings-run-list");
+    expect(css).toContain("max-block-size: 220px;");
+    expect(css).toContain('.diagnostics-compare-delta[data-delta="improved"]');
+    expect(css).toContain("color: var(--primary);");
+    expect(css).toContain("color: var(--link);");
+    expect(css).toContain("color: var(--destructive);");
+    expect(css).toContain("grid-template-columns: minmax(0, 1fr);");
+    expect(css).not.toMatch(/--(?:warning|tint-warning|popover)/u);
   });
 });

@@ -105,7 +105,7 @@ export function chips(report: Report): readonly Chip[] {
       label: "unblocks",
       count: root.out_degree,
       title: "Tasks that wait on this one",
-      tone: "unblocks",
+      tone: root.out_degree > 0 ? "unblocks" : "quiet",
     },
     {
       kind: "energy",

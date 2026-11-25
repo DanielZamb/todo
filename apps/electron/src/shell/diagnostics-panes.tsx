@@ -5,6 +5,7 @@ import {
   formatTimestamp,
   formatUptime,
   nonZeroOmitted,
+  profileRowSecondary,
   sampleStats,
 } from "./diagnostics-format.ts";
 import {
@@ -19,6 +20,7 @@ export function OverviewPane({
   snapshot,
   selectedRow,
   onSelectRow,
+  copyText,
 }: PaneProps) {
   const omittedEntries = nonZeroOmitted(snapshot);
   return (
@@ -26,8 +28,14 @@ export function OverviewPane({
       <DiagnosticsCard>
         <SectionHeading title="Runtime" />
         <StatGrid
+          copyText={copyText}
           items={[
-            ["Version", snapshot.runtime.version],
+            {
+              label: "Version",
+              value: snapshot.runtime.version,
+              truncate: true,
+              copyable: true,
+            },
             ["Uptime", formatUptime(snapshot.runtime.uptime_seconds)],
             ["Memory", formatBytes(snapshot.runtime.memory_bytes)],
             ["Poll interval", `${snapshot.poll_interval_ms} ms`],
@@ -71,7 +79,7 @@ export function OverviewPane({
                 selectedRow={selectedRow}
                 onSelectRow={onSelectRow}
                 primary={profile.name}
-                secondary={profile.id}
+                secondary={profileRowSecondary(profile.id, profile.name)}
                 badge="Active"
                 tone="primary"
                 details={[
@@ -103,7 +111,7 @@ export function OverviewPane({
                 selectedRow={selectedRow}
                 onSelectRow={onSelectRow}
                 primary={profile.name}
-                secondary={profile.id}
+                secondary={profileRowSecondary(profile.id, profile.name)}
                 badge="Deleted"
                 tone="danger"
                 details={[

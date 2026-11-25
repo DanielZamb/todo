@@ -4,20 +4,30 @@ import type { AttachManyReport } from "@todo/contract";
 import {
   ATTACHMENT_IMAGE_LIMIT,
   attachManyRowsByTaskId,
+  attachmentBadgeText,
+  attachmentCardTitle,
   attachmentDisplayName,
   attachmentTarget,
   buildAttachManyRequest,
   bytesToBase64,
   captureAttachManyDrawn,
   captureAttachmentDrawn,
+  draftFromAttachment,
+  formatAttachManyRowStatus,
   formatAttachManySummary,
+  formatAttachmentSize,
+  formatAttachmentWriteError,
+  formatFileInputRejection,
   hasAttachManyDrifted,
   hasAttachmentSnapshotDrifted,
   imageDataUrl,
+  isJiraLabel,
   MAX_NAME,
   MAX_PATH,
   MAX_URL,
   retainAttachManyTaskIds,
+  sanitizeErrorCopy,
+  splitLocationPath,
   validateAttachmentLabel,
   validateAttachmentLocation,
   validateImageUpload,
@@ -35,20 +45,47 @@ const makeSnapshot = (seq: number, tasks: readonly Task[], generation = "G1") =>
     catalog: { projects: [{ id: "p1", name: "Work" }], tags: [] },
   }) as unknown as ProfileSnapshot;
 
-it("formats attachment display name and target across kinds", () => {
+it("formats attachment display name, card title, badge, size, path split, and target across kinds", () => {
+  const linkWithLabel = {
+    id: "1",
+    kind: "link",
+    url: "https://example.com/browse/TODO-42",
+    name: "Doc",
+    label: "jira",
+    added_at: "2026-11-21T00:00:00Z",
+  } as const;
+  expect(attachmentDisplayName(linkWithLabel as never, 0)).toBe("jira");
+  expect(attachmentCardTitle(linkWithLabel as never, 0)).toBe("Doc");
+  expect(isJiraLabel(linkWithLabel.label)).toBe(true);
+  expect(attachmentBadgeText(linkWithLabel as never)).toEqual({
+    text: "Jira",
+    jira: true,
+  });
+
   expect(
-    attachmentDisplayName(
+    attachmentCardTitle(
       {
-        id: "1",
+        id: "2",
         kind: "link",
-        url: "https://example.com",
-        name: "Doc",
-        label: "Launch spec",
+        url: "https://docs.example.org/spec",
         added_at: "2026-11-21T00:00:00Z",
       } as never,
       0,
     ),
-  ).toBe("Launch spec");
+  ).toBe("docs.example.org");
+
+  expect(
+    attachmentCardTitle(
+      {
+        id: "3",
+        kind: "file",
+        path: "/work/notes/roadmap-summary.md",
+        added_at: "2026-11-21T00:00:00Z",
+      } as never,
+      0,
+    ),
+  ).toBe("roadmap-summary.md");
+
   expect(
     attachmentDisplayName(
       {
@@ -68,6 +105,104 @@ it("formats attachment display name and target across kinds", () => {
       added_at: "2026-11-21T00:00:00Z",
     } as never),
   ).toBe("/tmp/a.txt");
+
+  expect(formatAttachmentSize(512)).toBe("512 B");
+  expect(formatAttachmentSize(1536)).toBe("1.5 KB");
+  expect(formatAttachmentSize(2 * 1024 * 1024)).toBe("2.0 MB");
+
+  expect(splitLocationPath("/var/folders/very-long-filename-tail.png")).toEqual(
+    {
+      dir: "/var/folders",
+      stem: "/very-long-filen",
+      tail: "ame-tail.png",
+    },
+  );
+});
+
+it("sanitizes error prefixes, HTTP write refusals, FileInput rejections, Batch row errors, and row drafts", () => {
+  expect(sanitizeErrorCopy("error 4 - Conflict: Version mismatch")).toBe(
+    "Conflict: Version mismatch",
+  );
+  expect(sanitizeErrorCopy("HTTP 409: error 2 - Invalid location")).toBe(
+    "Invalid location",
+  );
+  expect(sanitizeErrorCopy("   ")).toBe(
+    "Could not complete the Attachment request.",
+  );
+
+  expect(
+    formatAttachmentWriteError({
+      kind: "refused",
+      reason: "error 4 - Version conflict",
+      current: null,
+      refusal: { status: 409, body: {} } as never,
+    }),
+  ).toBe(
+    "Task changed elsewhere. Reload to refresh Attachments before writing.",
+  );
+  expect(
+    formatAttachmentWriteError({
+      kind: "failed",
+      error: { message: "error 2 - Attachment name is too long." } as never,
+    }),
+  ).toBe("Attachment name is too long.");
+  expect(
+    formatAttachmentWriteError({
+      kind: "unknown",
+      code: "write_outcome_unknown",
+      reason: "Connection lost before acknowledgment.",
+      recovery: { kind: "history" },
+    }),
+  ).toBe("Connection lost before acknowledgment.");
+  expect(formatAttachmentWriteError({ kind: "stale_scope" })).toBe(
+    "The authorized scope changed. Open History or Reload before trying again.",
+  );
+
+  expect(formatFileInputRejection(["file-type"])).toBe(
+    "Supported image types: PNG, JPEG, GIF, or WebP.",
+  );
+  expect(formatFileInputRejection(["file-too-large"])).toBe(
+    "Image exceeds the 20 MiB upload limit.",
+  );
+  expect(formatFileInputRejection(["file-too-small"])).toBe(
+    "Image file is empty.",
+  );
+  expect(formatFileInputRejection(["too-many-files"])).toBe(
+    "Upload one image at a time.",
+  );
+
+  expect(
+    formatAttachManyRowStatus(
+      {
+        task_id: "t1" as Task["id"],
+        from_version: 1 as Task["version"],
+        current_version: 9 as Task["version"],
+        outcome: "rejected",
+        attached: 0,
+        error: {
+          exit_code: 4,
+          exit_meaning: "Conflict",
+          code: "conflict",
+          message: "error 4 - Version mismatch",
+        },
+      },
+      true,
+    ),
+  ).toBe("Version mismatch (v9)");
+
+  expect(
+    draftFromAttachment({
+      id: "att-1",
+      kind: "link",
+      url: "https://example.com/spec",
+      label: "jira",
+      added_at: "2026-11-21T00:00:00Z",
+    } as never),
+  ).toEqual({
+    kind: "link",
+    url: "https://example.com/spec",
+    label: "jira",
+  });
 });
 
 it("validates link URIs, file/image paths, names, and labels", () => {

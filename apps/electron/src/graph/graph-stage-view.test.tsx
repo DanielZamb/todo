@@ -1,6 +1,10 @@
 import { expect, it } from "@effect/vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createGraphCanvasHandle } from "./graph-canvas.ts";
+import {
+  computeFitViewport,
+  createGraphCanvasHandle,
+  MIN_FIT_ZOOM,
+} from "./graph-canvas.ts";
 import { diamond, graphOf, id, task } from "./graph-fixture.ts";
 import { layout } from "./graph-layout.ts";
 import {
@@ -14,6 +18,20 @@ import {
   GraphStageView,
   type GraphStageViewProps,
 } from "./graph-stage-view.tsx";
+
+const loadText = async (path: string) => {
+  const url = new URL(path, import.meta.url);
+  const mod = (
+    globalThis as {
+      readonly process?: {
+        readonly getBuiltinModule?: (id: string) => {
+          readFileSync(u: URL, enc: "utf8"): string;
+        };
+      };
+    }
+  ).process?.getBuiltinModule?.("node:fs");
+  return mod ? mod.readFileSync(url, "utf8") : (await fetch(url)).text();
+};
 
 const none = () => undefined;
 const gateFor =
@@ -86,7 +104,7 @@ function draw(
   );
 }
 
-it("draws header chips, diagram nodes on the longest chain, and the whole graph toggle", () => {
+it("draws header chips, diagram nodes on the longest chain with dual SVG markers, and the whole graph toggle", () => {
   const near = draw();
   expect(near).toContain("Blocked");
   expect(near).toContain('data-testid="dependency-graph-overview"');
@@ -94,12 +112,38 @@ it("draws header chips, diagram nodes on the longest chain, and the whole graph 
   expect(near).toContain("4 of 5 Tasks shown");
   expect(near.match(/data-graph-node/gu)).toHaveLength(4);
   expect(near).toContain("Longest chain · 4");
+
+  // Dual markers route critical-path edges to #graph-arrow-path (--important) and non-path edges to #graph-arrow.
+  expect(near).toContain('id="graph-arrow"');
+  expect(near).toContain('fill="var(--muted-foreground)"');
+  expect(near).toContain('id="graph-arrow-path"');
+  expect(near).toContain('fill="var(--important)"');
+  expect(near).toContain('marker-end="url(#graph-arrow-path)"');
+  expect(near).toContain('marker-end="url(#graph-arrow)"');
+
+  // Rail panel ordering matches DESIGN.md: Selected Task -> Longest chain -> What you can do now -> Depends on -> Blocks -> Graph details -> Tasks in diagram.
+  const order = [
+    'aria-label="Selected Task"',
+    'data-section="longest-chain"',
+    'data-section="lightest-next"',
+    'data-section="depends-on"',
+    'data-section="blocks"',
+    "Graph details",
+    "Tasks in diagram ·",
+  ].map((needle) => near.indexOf(needle));
+  for (let i = 1; i < order.length; i += 1) {
+    expect(order[i]).toBeGreaterThan(order[i - 1] ?? -1);
+  }
+  expect(near).toContain('data-variant="solid"');
+  expect(near).toContain("Right-click to edit its Dependencies.");
+
   const whole = draw({}, showWhole(openStage(id("top")), true));
   expect(whole).toContain("Show nearby Tasks");
   expect(whole).toContain("5 of 5 Tasks shown");
+  expect(whole).toContain('data-active="true"');
 });
 
-it("draws no toggle for a Task with no Dependencies, and one node", () => {
+it("draws no toggle for a Task with no Dependencies, quiet 0 unblocks chip, and one node", () => {
   const { report, chain } = graphOf(diamond.tasks, diamond.waits, "side");
   const state = openStage(id("side"));
   const html = renderToStaticMarkup(
@@ -126,10 +170,17 @@ it("draws no toggle for a Task with no Dependencies, and one node", () => {
   expect(html).toContain("Single Task");
   expect(html).not.toContain("Longest chain");
   expect(html.match(/data-graph-node/gu)).toHaveLength(1);
+  // P2-4: 0 unblocks uses quiet tone instead of high-contrast dark pill.
+  expect(html).toContain(
+    'data-tone="quiet" data-kind="unblocks" data-count="0"',
+  );
 });
 
-it("draws Compact as a List or a Diagram, never both", () => {
+it("draws Compact as a List or a Diagram with SegmentedControl testids, never both", () => {
   const list = draw({ compact: true, diagram: false });
+  expect(list).toContain('data-testid="dependency-graph-mode"');
+  expect(list).toContain('data-testid="dependency-graph-list"');
+  expect(list).toContain('data-testid="dependency-graph-diagram"');
   expect(list).toContain('aria-label="Dependency view"');
   expect(list).toContain("dependency-graph-details");
   expect(list).not.toContain("Task Dependency diagram");
@@ -137,6 +188,9 @@ it("draws Compact as a List or a Diagram, never both", () => {
   expect(diagram).toContain("Task Dependency diagram");
   expect(diagram).not.toContain("dependency-graph-details");
   expect(diagram).toContain("Show the whole graph");
+  expect(diagram).toContain('aria-label="Zoom in"');
+  expect(diagram).toContain('aria-label="Zoom out"');
+  expect(diagram).toContain('data-testid="dependency-graph-reset"');
   expect(draw()).not.toContain('aria-label="Dependency view"');
 });
 
@@ -160,19 +214,20 @@ it("says 'Task not found.' without a code when the root is gone", () => {
   expect(html).toContain('<h2 id="graph-stage-title">top</h2>');
 });
 
-it("marks a closed Task struck and keeps a Task with no Energy without a meter", () => {
+it("marks a closed Task struck in node and preview card and omits unconditional purple card border on P3 non-chain card", () => {
   const { report, chain } = graphOf(
     [
-      task("a", { energy: null }),
+      task("a", { energy: null, priority: "P3" }),
       task("b", {
         status: "done",
+        priority: "P2",
         completed_at: "2026-11-21T00:00:00Z" as never,
       }),
     ],
     [["b", "a"]],
-    "a",
+    "b",
   );
-  const state = openStage(id("a"));
+  const state = openStage(id("b"));
   const html = renderToStaticMarkup(
     <GraphStageView
       report={report}
@@ -181,7 +236,7 @@ it("marks a closed Task struck and keeps a Task with no Energy without a meter",
       visible={visibleIds(state, report)}
       state={state}
       searchQuery=""
-      rootTitle="a"
+      rootTitle="b"
       compact={false}
       diagram
       online
@@ -197,8 +252,44 @@ it("marks a closed Task struck and keeps a Task with no Energy without a meter",
       .map(([tag]) => tag)
       .find((tag) => tag.includes(`data-task-id="${name}"`)) ?? "";
   expect(node("b")).toContain('data-state="done"');
+  expect(node("b")).toContain('data-priority="P2"');
   expect(node("b")).toContain("graph-meter");
   expect(node("a")).not.toContain("graph-meter");
+  // Closed card carries data-state="closed".
+  expect(html).toContain(
+    'class="graph-card" aria-label="Selected Task" data-state="closed"',
+  );
+
+  // Standalone P3 root (not on a chain) omits data-path so card keeps quiet --border.
+  const isolated = graphOf(
+    [task("solo", { priority: "P3", energy: null })],
+    [],
+    "solo",
+  );
+  const soloState = openStage(id("solo"));
+  const soloHtml = renderToStaticMarkup(
+    <GraphStageView
+      report={isolated.report}
+      chain={isolated.chain}
+      layout={layout(isolated.report, visibleIds(soloState, isolated.report))}
+      visible={visibleIds(soloState, isolated.report)}
+      state={soloState}
+      searchQuery=""
+      rootTitle="solo"
+      compact={false}
+      diagram
+      online
+      projects={new Map()}
+      handle={createGraphCanvasHandle()}
+      menuOpen={false}
+      copied={false}
+      actions={actions}
+    />,
+  );
+  const cardTag =
+    soloHtml.match(/<section class="graph-card"[^>]*>/u)?.[0] ?? "";
+  expect(cardTag).toContain('data-priority="P3"');
+  expect(cardTag).not.toContain('data-path="true"');
 });
 
 function largeGraph() {
@@ -336,6 +427,107 @@ it("draws 'Search these Tasks' strictly above 10 Tasks, filters all lists with h
   expect(noMatchRail).not.toContain("Prepare release notes");
   expect(noMatchRail).toContain("Tasks in diagram · 0");
 });
+
+it("enforces Pack 2 visual & layout fixes (P2-1, P2-2, P2-4, P2-5, P2-6, P2-9)", async () => {
+  const [stageCss, railCss, iconsSource] = await Promise.all([
+    loadText("./graph-stage.css"),
+    loadText("./graph-rail.css"),
+    loadText("./graph-icons.tsx"),
+  ]);
+
+  // P2-1: flex column .graph-stage + flex: 1 1 0 .graph-body (no 3-row grid collapse).
+  const stageRule = stageCss.match(/\.graph-stage\s*\{[^}]+\}/u)?.[0] ?? "";
+  expect(stageRule).toContain("display: flex;");
+  expect(stageRule).toContain("flex-direction: column;");
+  expect(stageRule).not.toContain("grid-template-rows");
+  const bodyRule = stageCss.match(/\.graph-body\s*\{[^}]+\}/u)?.[0] ?? "";
+  expect(bodyRule).toContain("flex: 1 1 0;");
+
+  // P2-2: multi-line rail row buttons + section gap.
+  const rowOpenRule =
+    railCss.match(/\.graph-row-open\[data-slot="button"\]\s*\{[^}]+\}/u)?.[0] ??
+    "";
+  expect(rowOpenRule).toContain("block-size: auto;");
+  expect(rowOpenRule).toContain("white-space: normal;");
+  expect(rowOpenRule).toContain("justify-items: start;");
+  expect(railCss).toContain("gap: var(--near);");
+  expect(railCss).toContain("gap: var(--apart);");
+
+  // P2-4: P2 theme tokens (--warning / --tint-warning) without raw oklch literals, dark-mode --link energy meter, conditional card purple border.
+  const p2NodeRule =
+    stageCss.match(
+      /\.graph-node\[data-priority="P2"\] \.graph-priority\s*\{[^}]+\}/u,
+    )?.[0] ?? "";
+  expect(p2NodeRule).toContain("background: var(--warning);");
+  expect(p2NodeRule).not.toContain("var(--primary)");
+  expect(p2NodeRule).not.toContain("oklch(");
+  const p2PillRule =
+    railCss.match(/\.graph-pill\[data-priority="P2"\]\s*\{[^}]+\}/u)?.[0] ?? "";
+  expect(p2PillRule).toContain("background: var(--tint-warning);");
+  expect(p2PillRule).toContain("color: var(--warning);");
+  expect(p2PillRule).not.toContain("oklch(");
+  expect(railCss).toContain(
+    ':root[data-appearance="dark"] .graph-meter i[data-on]',
+  );
+  expect(railCss).toContain("background: var(--link);");
+  const baseCardRule = railCss.match(/\.graph-card\s*\{[^}]+\}/u)?.[0] ?? "";
+  expect(baseCardRule).not.toContain("var(--important)");
+  expect(railCss).toContain(
+    '.graph-card[data-state="open"][data-priority="P1"]',
+  );
+
+  // P2-5: single focus ring on search group, non-overlapping priority dot, purple chain rail, open-shackle unlock icon.
+  expect(railCss).toContain(
+    '.graph-search-field[data-slot="input-group"]:has(:focus-visible)',
+  );
+  expect(railCss).toContain(
+    '.graph-search-field [data-slot="input"]:focus-visible {\n  outline: none;',
+  );
+  expect(stageCss).toContain("background-color: var(--surface-sunk);");
+  expect(stageCss).toMatch(/\.graph-priority\s*\{[^}]*position:\s*static;/u);
+  expect(railCss).toContain(".graph-chain ol::before");
+  expect(iconsSource).toContain("M7 11V6a5 5 0 0 1 8.8-3.2");
+
+  // P2-6: Compact scrollable chip strip.
+  expect(stageCss).toContain("overflow-x: auto;");
+  expect(stageCss).toContain("scrollbar-width: none;");
+  expect(stageCss).toContain(
+    '.graph-stage[data-compact] .graph-chips li[data-kind="shape"]',
+  );
+
+  // P2-9: readable MIN_FIT_ZOOM floor centered on root for wide 12-Task 6-rank graphs, full fit for small graphs.
+  const twelveTasks = Array.from({ length: 12 }, (_, i) =>
+    task(`t${i + 1}`, { title: `Step ${i + 1}` }),
+  );
+  const sixRankWaits: Array<[string, string]> = [
+    ["t2", "t1"],
+    ["t3", "t2"],
+    ["t4", "t3"],
+    ["t5", "t4"],
+    ["t6", "t5"],
+    ["t7", "t1"],
+    ["t8", "t2"],
+    ["t9", "t3"],
+    ["t10", "t4"],
+    ["t11", "t5"],
+    ["t12", "t6"],
+  ];
+  const wideGraph = graphOf(twelveTasks, sixRankWaits, "t4");
+  const wideLayout = layout(wideGraph.report, wideTasks(wideGraph.report));
+  expect(computeFitViewport(800, 600, wideLayout, id("t4"))).toMatchObject({
+    zoom: MIN_FIT_ZOOM,
+  });
+  const small = graphOf(diamond.tasks, diamond.waits, "top");
+  const smallLayout = layout(
+    small.report,
+    visibleIds(openStage(id("top")), small.report),
+  );
+  expect(computeFitViewport(1100, 700, smallLayout, id("top"))).toBeUndefined();
+});
+
+function wideTasks(report: GraphStageViewProps["report"]) {
+  return (report?.nodes ?? []).map((entry) => entry.task.id);
+}
 
 it("enables Edit Dependencies and Add dependency for both root and non-root Tasks, and disables with reason when gated", () => {
   const { report } = graphOf(diamond.tasks, diamond.waits, "top");

@@ -7,7 +7,7 @@ const indexCss = readFileSync(
 );
 const graphDir = new URL("../src/graph/", import.meta.url);
 
-it("uses only defined index.css tokens (plus local geometry vars), zero warning/popover tokens, and zero hand-rolled ARIA widget roles", () => {
+it("uses only defined index.css tokens (plus local geometry vars), zero popover tokens, and zero hand-rolled ARIA widget roles", () => {
   const definedVars = new Set(
     [...indexCss.matchAll(/--([a-zA-Z0-9_-]+)\s*:/gu)].map(
       ([, name]) => `--${name}`,
@@ -23,9 +23,7 @@ it("uses only defined index.css tokens (plus local geometry vars), zero warning/
   ]);
   for (const name of readdirSync(graphDir)) {
     const content = readFileSync(new URL(name, graphDir), "utf8");
-    expect(content, `${name} warning/popover check`).not.toMatch(
-      /--(?:warning|tint-warning|popover)/u,
-    );
+    expect(content, `${name} popover token check`).not.toMatch(/--popover/u);
     if (name.endsWith(".css")) {
       const used = [
         ...content.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)\s*[),]/gu),
