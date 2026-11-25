@@ -34,6 +34,7 @@ function buildMockM72Elements(state: {
   moreFilters: boolean;
   quickAddOpen: boolean;
   filterActive: boolean;
+  batchPreviewed: boolean;
   imported: boolean;
 }): AccessibleElement[] {
   const t = M72_FIXTURE_SPEC.tasks;
@@ -65,7 +66,13 @@ function buildMockM72Elements(state: {
     { role: "menuitem", name: "Edit Tasks…", value: null },
     { role: "heading", name: "Edit Tasks", value: null },
     { role: "checkbox", name: `${t.projectOther} P3`, value: null },
-    { role: "checkbox", name: `${t.otherProject} P2`, value: null },
+    {
+      role: "checkbox",
+      name: state.batchPreviewed
+        ? `${t.otherProject} P2 ${M72_FIXTURE_SPEC.otherProjectName} E1 v1 Ready (v1)`
+        : `${t.otherProject} P2`,
+      value: null,
+    },
     { role: "radio", name: "P4", value: null },
     { role: "button", name: "Preview", value: null },
     { role: "button", name: "Apply", value: null },
@@ -155,6 +162,7 @@ describe("M7-2 16-checkbox real-use suite & Candidate 15 parity prep", () => {
       appearance: "light" as "light" | "dark",
       quickAddOpen: false,
       filterActive: false,
+      batchPreviewed: false,
       narrowFooter: false,
       moreFilters: false,
       seriesDialog: "none" as "none" | "create" | "edit",
@@ -206,6 +214,8 @@ describe("M7-2 16-checkbox real-use suite & Candidate 15 parity prep", () => {
           state.moreFilters = false;
         }
         if (el.name.startsWith("More filters")) state.moreFilters = true;
+        if (el.name === "Preview") state.batchPreviewed = true;
+        if (el.name === "Done") state.batchPreviewed = false;
         if (el.name === "Dark appearance") state.appearance = "dark";
         if (el.name === "Light appearance") state.appearance = "light";
         if (el.name === "Quick add") state.quickAddOpen = true;

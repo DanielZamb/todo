@@ -340,12 +340,13 @@ export function buildSignInScenario(
 }
 
 function stepsForCheckbox(id: M72CheckboxId): readonly unknown[] {
-  const t = M72_FIXTURE_SPEC.tasks;
+  const f = M72_FIXTURE_SPEC;
+  const t = f.tasks;
   switch (id) {
     case "project-filter-select":
       return [
         ...openFiltersSteps(),
-        clickPrefixStep("pick-project", "button", M72_FIXTURE_SPEC.projectName),
+        clickPrefixStep("pick-project", "button", f.projectName),
         clickStep("apply-project-filter", "button", "Apply filters"),
         readStep("alpha-p1-visible", "button", `Open ${t.projectTagP1}`),
         waitAbsentStep("beta-hidden", "button", `Open ${t.otherProject}`),
@@ -357,7 +358,7 @@ function stepsForCheckbox(id: M72CheckboxId): readonly unknown[] {
       return [
         ...openFiltersSteps(),
         clickPrefixStep("open-more-filters", "button", "More filters"),
-        clickStep("pick-tag", "button", `#${M72_FIXTURE_SPEC.tagName}`),
+        clickStep("pick-tag", "button", `#${f.tagName}`),
         clickStep("apply-tag-filter", "button", "Apply filters"),
         readStep("tag-match-visible", "button", `Open ${t.projectTagP1}`),
         waitAbsentStep("non-tag-hidden", "button", `Open ${t.projectOther}`),
@@ -397,6 +398,11 @@ function stepsForCheckbox(id: M72CheckboxId): readonly unknown[] {
         clickPrefixStep("select-beta-task", "checkbox", t.otherProject),
         clickStep("batch-priority-p4", "radio", "P4"),
         clickStep("batch-preview", "button", "Preview"),
+        readStep(
+          "batch-preview-ready",
+          "checkbox",
+          `${t.otherProject} P2 ${f.otherProjectName} E1 v1 Ready (v1)`,
+        ),
         clickStep("batch-apply", "button", "Apply"),
         clickStep("batch-done", "button", "Done"),
         captureStep(id),
@@ -411,18 +417,14 @@ function stepsForCheckbox(id: M72CheckboxId): readonly unknown[] {
           "import-json-items",
           "textbox",
           "Import JSON items",
-          JSON.stringify([M72_FIXTURE_SPEC.importedTask]),
+          JSON.stringify([f.importedTask]),
         ),
         clickStep("import-preview-btn", "button", "Preview"),
         readStep("import-preview-heading", "heading", "Preview import"),
         clickStep("import-apply-btn", "button", "Import"),
         readStep("import-results-heading", "heading", "Import results"),
         clickStep("import-done-btn", "button", "Done"),
-        readStep(
-          "imported-task-row",
-          "button",
-          `Open ${M72_FIXTURE_SPEC.importedTask.title}`,
-        ),
+        readStep("imported-task-row", "button", `Open ${f.importedTask.title}`),
         captureStep(id),
       ];
     case "appearance-toggle":
@@ -445,30 +447,17 @@ function stepsForCheckbox(id: M72CheckboxId): readonly unknown[] {
       return [
         clickStep("open-quick-add", "button", "Quick add"),
         readStep("quick-add-bar", "region", "Quick add"),
-        fillStep(
-          "quick-add-title",
-          "textbox",
-          "Title",
-          M72_FIXTURE_SPEC.quickAddTitle,
-        ),
+        fillStep("quick-add-title", "textbox", "Title", f.quickAddTitle),
         clickStep("quick-add-submit", "button", "Add task"),
         waitAbsentStep("quick-add-closed", "region", "Quick add"),
-        readStep(
-          "quick-added-row",
-          "button",
-          `Open ${M72_FIXTURE_SPEC.quickAddTitle}`,
-        ),
+        readStep("quick-added-row", "button", `Open ${f.quickAddTitle}`),
         captureStep(id),
       ];
     case "sidebar-projects-open":
       return [
         readStep("projects-nav", "navigation", "Projects"),
-        clickPrefixStep(
-          "open-alpha-project",
-          "button",
-          M72_FIXTURE_SPEC.projectName,
-        ),
-        readStep("alpha-heading", "heading", M72_FIXTURE_SPEC.projectName),
+        clickPrefixStep("open-alpha-project", "button", f.projectName),
+        readStep("alpha-heading", "heading", f.projectName),
         readStep("alpha-row", "button", `Open ${t.projectTagP1}`),
         waitAbsentStep("beta-excluded", "button", `Open ${t.otherProject}`),
         clickPrefixStep("return-all-from-project", "button", "All tasks"),
@@ -485,11 +474,7 @@ function stepsForCheckbox(id: M72CheckboxId): readonly unknown[] {
     case "group-counts-filtered":
       return [
         ...openFiltersSteps(),
-        clickPrefixStep(
-          "pick-alpha-group-filter",
-          "button",
-          M72_FIXTURE_SPEC.projectName,
-        ),
+        clickPrefixStep("pick-alpha-group-filter", "button", f.projectName),
         clickStep("apply-alpha-group-filter", "button", "Apply filters"),
         step(
           "verify-filtered-group-counts",
@@ -508,7 +493,7 @@ function stepsForCheckbox(id: M72CheckboxId): readonly unknown[] {
         ),
         ...openFiltersSteps(),
         clickPrefixStep("open-more-for-footer", "button", "More filters"),
-        clickStep("pick-urgent-tag", "button", `#${M72_FIXTURE_SPEC.tagName}`),
+        clickStep("pick-urgent-tag", "button", `#${f.tagName}`),
         clickStep("apply-urgent-filter", "button", "Apply filters"),
         step(
           "verify-narrow-footer",
@@ -561,7 +546,7 @@ function stepsForCheckbox(id: M72CheckboxId): readonly unknown[] {
         captureStep(id),
       ];
     case "series-custom-rule-skip": {
-      const rule = M72_FIXTURE_SPEC.customRrule;
+      const rule = f.customRrule;
       return [
         clickStep("open-custom-series", "button", `Open ${t.customSeries}`),
         readStep("editor-open", "region", "Edit task"),
