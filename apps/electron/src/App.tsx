@@ -36,11 +36,13 @@ import {
 } from "./shell/settings-window-app.tsx";
 import { useCrossProfileDiscoveryShow } from "./shell/use-discovery-show.ts";
 import { useDesktopNotifications } from "./shell/use-notifications.ts";
+import "./shell/other-profile-draft-banner.css";
 import type { Task } from "./tasks/commands.ts";
 import {
   isTrayComposerLocation,
   TrayComposerApp,
 } from "./tasks/tray-composer-app.tsx";
+import { useChooserDraftProfileIds } from "./tasks/use-cross-profile-drafts.ts";
 import { TaskWorkspace } from "./tasks/workspace.tsx";
 
 export type DesktopSession = ReturnType<typeof createDesktopSession>;
@@ -63,6 +65,10 @@ export function DesktopApp({
   const root = useRef<HTMLDivElement>(null);
   const latestStateRef = useRef(state);
   latestStateRef.current = state;
+  const chooserDrafts = useChooserDraftProfileIds(
+    bridge,
+    state.kind === "choosing",
+  );
   const discoveryShow = useCrossProfileDiscoveryShow(profiler, state, root);
   useEffect(() => {
     void session.restore();
@@ -349,18 +355,33 @@ export function DesktopApp({
             {signOutStatus}
             {state.profiles.length > 0 ? (
               <div className="access-profiles">
-                {state.profiles.map(({ id, name }) => (
-                  <Button
-                    key={id}
-                    onClick={(event) => {
-                      discoveryShow.supersede();
-                      setPendingSelection(undefined);
-                      session.choose(id, source(event.nativeEvent));
-                    }}
-                  >
-                    {profileLabel(state.profiles, id, name)}
-                  </Button>
-                ))}
+                {state.profiles.map(({ id, name }) => {
+                  const label = profileLabel(state.profiles, id, name);
+                  const hasDraft = chooserDrafts.has(id);
+                  return (
+                    <Button
+                      key={id}
+                      className="access-profile-button"
+                      aria-label={label}
+                      aria-description={hasDraft ? "Unsaved draft" : undefined}
+                      onClick={(event) => {
+                        discoveryShow.supersede();
+                        setPendingSelection(undefined);
+                        session.choose(id, source(event.nativeEvent));
+                      }}
+                    >
+                      <span>{label}</span>
+                      {hasDraft && (
+                        <span
+                          className="access-profile-draft-badge"
+                          data-testid={`chooser-draft-badge-${id}`}
+                        >
+                          Draft
+                        </span>
+                      )}
+                    </Button>
+                  );
+                })}
               </div>
             ) : (
               !state.loading && (

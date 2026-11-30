@@ -21,6 +21,7 @@ import {
   fetchReconnectedProfileList,
 } from "./session-bridges.ts";
 import { createAdminScopeStore } from "./session-diagnostics.ts";
+import { resolveInitialProfileId } from "./session-profile-selection.ts";
 import { createSessionStatePersistence } from "./session-state-persistence.ts";
 import {
   type History,
@@ -166,6 +167,7 @@ export function createDesktopSession(
     if (!connection || !session) return;
     stopProfile();
     selection = id;
+    persistence.rememberLastProfile(id);
     publish({ kind: "choosing", profiles, loading: true });
     const credential = session.value;
     const token = selectSeq;
@@ -269,10 +271,13 @@ export function createDesktopSession(
         signal.throwIfAborted();
         session = { value, stored: true };
       }
+      const lastProfileId =
+        list.length > 1 ? await persistence.loadLastProfileId() : undefined;
+      signal.throwIfAborted();
       directory.commit(() => {
         profiles = list;
-        const only = list.length === 1 ? list[0] : undefined;
-        if (only) select(only.id);
+        const initial = resolveInitialProfileId(list, lastProfileId);
+        if (initial) select(initial);
         else publish({ kind: "choosing", profiles }, "completed");
       });
     } catch (error) {

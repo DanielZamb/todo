@@ -4,6 +4,7 @@ import { Effect, Option, Schema } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { booleanFlag } from "./argv.ts";
 import { type AuthSelection, selectionFromConfig } from "./auth-recovery.ts";
+import { clearActiveProfile, writeActiveProfile } from "./cli-state.ts";
 import {
   type CommandHost,
   cliRoot,
@@ -22,8 +23,10 @@ import {
   lookupOutput,
   ProfileDeletionReport15,
   ProfileListResponse15,
+  ProfileUseResponse,
   profileDeleteOutput,
   profileListOutput,
+  profileUseOutput,
 } from "./profile-shape.ts";
 import { withGuide } from "./reference.ts";
 import type { TaskSettings } from "./task-scope.ts";
@@ -55,8 +58,8 @@ export function profileDeleteFailure(
   return asCliFailure(error, selection);
 }
 
-/** `profile` (`profile list`, `profile delete`) and `lookup` commands (`d9a9ef9a:apps/cli/src/main.ts:2327-2439`). */
-export function profileCommands(host: CommandHost) {
+/** `profile` (`profile list`, `profile use`, `profile delete`) and `lookup` commands (`d9a9ef9a:apps/cli/src/main.ts:2327-2439`). */
+export function profileCommands(host: CommandHost, directory?: string) {
   const list = Command.make(
     "list",
     { projects: booleanFlag("projects") },
@@ -145,8 +148,68 @@ export function profileCommands(host: CommandHost) {
       }),
   ).pipe(withGuide("profile delete"));
 
+  const use = Command.make(
+    "use",
+    {
+      name: Argument.String("name").pipe(Argument.optional),
+      clear: booleanFlag("clear"),
+    },
+    ({ name, clear }) =>
+      Effect.gen(function* () {
+        const cfg = yield* cliRoot;
+        const targetName = Option.getOrUndefined(name);
+        if (targetName !== undefined && clear) {
+          return yield* Effect.fail(
+            invalidArgs("Pass either <name> or --clear, not both."),
+          );
+        }
+        if (targetName === undefined && !clear) {
+          return yield* Effect.fail(
+            invalidArgs("Pass a Profile <name> or --clear."),
+          );
+        }
+        const configDir = directory ?? host.directory;
+        if (!configDir) {
+          return yield* Effect.fail(
+            invalidArgs("CLI configuration directory is unavailable."),
+          );
+        }
+        const generated = host.now
+          ? new Date(host.now()).toISOString()
+          : generatedAt();
+        const payload = yield* Effect.try({
+          try: () =>
+            clear || targetName === undefined
+              ? (() => {
+                  clearActiveProfile(configDir);
+                  return {
+                    generated_at: generated,
+                    active_profile: null,
+                    effective_profile: "default",
+                    cleared: true,
+                  };
+                })()
+              : (() => {
+                  const state = writeActiveProfile(configDir, targetName);
+                  return {
+                    generated_at: generated,
+                    active_profile: state.active_profile,
+                    effective_profile: state.active_profile ?? "default",
+                    cleared: false,
+                  };
+                })(),
+          catch: (error) => asCliFailure(error),
+        });
+        yield* host.write(
+          cfg.format === "json"
+            ? printJson(ProfileUseResponse, payload)
+            : profileUseOutput(payload),
+        );
+      }),
+  ).pipe(withGuide("profile use"));
+
   const profile = Command.make("profile").pipe(
-    Command.withSubcommands([list, remove]),
+    Command.withSubcommands([list, use, remove]),
     withGuide("profile"),
   );
 

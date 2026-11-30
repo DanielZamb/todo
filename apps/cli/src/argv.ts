@@ -246,6 +246,8 @@ export function prepareArgv(input: readonly string[]) {
     args,
     command: named,
     format,
+    help,
+    hasExplicitProfile: flags.has("--profile"),
     graphMermaid,
     humanHelp,
     readOnly: isReadOnlyInvocation({

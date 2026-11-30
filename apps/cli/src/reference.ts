@@ -83,6 +83,7 @@ import {
   LookupResponse15,
   ProfileDeletionReport15,
   ProfileListResponse15,
+  ProfileUseResponse,
 } from "./profile-shape.ts";
 import { RemoveResponse } from "./remove-shape.ts";
 import { ServerResponse } from "./server-output.ts";
@@ -254,6 +255,7 @@ const schemas = new Map<string, Schema.Constraint>([
   ["lookup", LookupResponse15],
   ["profile", TextResponse],
   ["profile list", ProfileListResponse15],
+  ["profile use", ProfileUseResponse],
   ["profile delete", ProfileDeletionReport15],
   ["parse", ParseResponse15],
   ["diagnostics", DiagnosticsResponse],

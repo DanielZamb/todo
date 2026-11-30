@@ -213,7 +213,23 @@ describe("desktop-state persistence", () => {
 
       const pureMem = createMemoryDesktopStateStore();
       pureMem.setQuickAddDraft("work", "Draft");
+      pureMem.setEditorDraft("home", {
+        taskId: "t-1",
+        title: "Editor draft",
+        updatedAt: "2026-11-30T10:00:00Z",
+      });
+      expect(pureMem.getLastProfileId()).toBe("home");
+      expect(pureMem.getDraftSummaries("home")).toEqual([
+        {
+          profileId: "work",
+          hasQuickAddDraft: true,
+          quickAddPreview: "Draft",
+          editorDraftCount: 0,
+          editorDrafts: [],
+        },
+      ]);
       pureMem.clearAll();
+      expect(pureMem.getLastProfileId()).toBeUndefined();
       expect(pureMem.readState().profiles).toEqual({});
     } finally {
       scratch.remove();

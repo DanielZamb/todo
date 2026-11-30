@@ -131,6 +131,15 @@ const bridge: DesktopBridge = {
       ipcRenderer.invoke(channels.stateSetQuickAddDraft, { profileId, draft }),
     clearProfile: (profileId) =>
       ipcRenderer.invoke(channels.stateClearProfile, profileId),
+    getLastProfileId: () => ipcRenderer.invoke(channels.stateGetLastProfileId),
+    setLastProfileId: (profileId) =>
+      ipcRenderer.invoke(channels.stateSetLastProfileId, profileId),
+    setEditorDraft: (profileId, draft) =>
+      ipcRenderer.invoke(channels.stateSetEditorDraft, { profileId, draft }),
+    clearEditorDraft: (profileId, taskId) =>
+      ipcRenderer.invoke(channels.stateClearEditorDraft, { profileId, taskId }),
+    getDraftSummaries: () =>
+      ipcRenderer.invoke(channels.stateGetDraftSummaries),
   },
   clipboard: {
     copyTaskId: (taskId) =>

@@ -38,6 +38,11 @@ export const channels = {
   stateGetQuickAddDraft: "todo:state:get-quick-add-draft",
   stateSetQuickAddDraft: "todo:state:set-quick-add-draft",
   stateClearProfile: "todo:state:clear-profile",
+  stateGetLastProfileId: "todo:state:get-last-profile-id",
+  stateSetLastProfileId: "todo:state:set-last-profile-id",
+  stateSetEditorDraft: "todo:state:set-editor-draft",
+  stateClearEditorDraft: "todo:state:clear-editor-draft",
+  stateGetDraftSummaries: "todo:state:get-draft-summaries",
   clipboardCopyTaskId: "todo:clipboard:copy-task-id",
   clipboardCopyMermaid: "todo:clipboard:copy-mermaid",
   clipboardReadImage: "todo:clipboard:read-image",
@@ -316,6 +321,20 @@ export interface DesktopPersistedCursorState {
   readonly materializedView?: DesktopPersistedMaterializedView;
 }
 
+export interface DesktopEditorDraft {
+  readonly taskId: string;
+  readonly title: string;
+  readonly updatedAt: string;
+}
+
+export interface DesktopProfileDraftSummary {
+  readonly profileId: string;
+  readonly hasQuickAddDraft: boolean;
+  readonly quickAddPreview?: string;
+  readonly editorDraftCount: number;
+  readonly editorDrafts: readonly DesktopEditorDraft[];
+}
+
 export interface DesktopStateBridge {
   getInitialSnapshot(
     profileId: string,
@@ -327,6 +346,11 @@ export interface DesktopStateBridge {
   getQuickAddDraft(profileId: string): Promise<string>;
   setQuickAddDraft(profileId: string, draft: string): Promise<void>;
   clearProfile(profileId: string): Promise<void>;
+  getLastProfileId?(): Promise<string | null>;
+  setLastProfileId?(profileId: string | null): Promise<void>;
+  setEditorDraft?(profileId: string, draft: DesktopEditorDraft): Promise<void>;
+  clearEditorDraft?(profileId: string, taskId: string): Promise<void>;
+  getDraftSummaries?(): Promise<readonly DesktopProfileDraftSummary[]>;
 }
 
 export interface DesktopClipboardImage {

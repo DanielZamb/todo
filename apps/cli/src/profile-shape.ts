@@ -62,6 +62,13 @@ export const profileListResponse15 = <S extends Schema.Constraint>(
 export const LookupResponse15 = lookupResponse15(LookupMatch);
 export const ProfileListResponse15 = profileListResponse15(ProfileSummary);
 
+export const ProfileUseResponse = Schema.Struct({
+  generated_at: Schema.String,
+  active_profile: Schema.NullOr(Schema.String),
+  effective_profile: Schema.String,
+  cleared: Schema.Boolean,
+});
+
 export const shellQuote = (value: string) =>
   /^[a-zA-Z0-9_./:-]+$/u.test(value)
     ? value
@@ -134,6 +141,15 @@ export const profileDeleteOutput = (
 ) =>
   `${dryRun ? "Would delete" : "Deleted"} Profile "${report.profile.name}"; ${report.tasks_affected} Tasks; ${report.access_tokens_revoked} Access Tokens revoked\n`;
 
+export const profileUseOutput = (res: {
+  readonly active_profile: string | null;
+  readonly effective_profile: string;
+  readonly cleared: boolean;
+}) =>
+  res.cleared
+    ? `Active Profile cleared (default: ${JSON.stringify(res.effective_profile)})\n`
+    : `Active Profile set to ${JSON.stringify(res.active_profile)}\n`;
+
 function guide(
   purpose: string,
   synopsis: string,
@@ -172,6 +188,19 @@ export const profileGuides = {
     [
       "todo profile delete personal --dry-run",
       "todo profile delete personal --with-tasks --format json",
+    ],
+  ),
+  "profile use": guide(
+    "Set or clear the local default CLI Profile stored in cli-state.json.",
+    "todo profile use [<name>] [--clear]",
+    [
+      "--clear (default false, clear the stored default Profile and revert to default)",
+    ],
+    "json returns generated_at, active_profile (string or null), effective_profile, and cleared. Explicit --profile always overrides the stored default.",
+    [
+      "todo profile use work",
+      "todo profile use --clear",
+      "todo profile use work --format json",
     ],
   ),
   lookup: guide(
