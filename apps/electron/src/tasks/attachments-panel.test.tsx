@@ -122,7 +122,7 @@ function makeEditing(
   };
 }
 
-it("renders @ui-sdk/react/file-input dropzone, <ul> card list with mixed cards, Jira badge, Copied image size, HiddenValue, loaded <img>, and inline label editor", () => {
+it("renders @ui-sdk/react/file-input dropzone, <ul> card list with mixed cards, Jira badge, Copied image size, context-menu path rows without HiddenValue, loaded <img>, and inline label editor", () => {
   const html = renderToStaticMarkup(
     <AttachmentsPanel
       editing={makeEditing()}
@@ -144,7 +144,11 @@ it("renders @ui-sdk/react/file-input dropzone, <ul> card list with mixed cards, 
   expect(html).toContain('<ul class="attachment-list"');
   expect(html).not.toContain("<dl>");
   expect(html).not.toContain("<section");
-  expect(html).toContain("Reveal Launch plan");
+  expect(html).not.toContain("Reveal Launch plan");
+  expect(html).not.toContain('data-slot="switch"');
+  expect(html).toContain('data-slot="menu-context-trigger"');
+  expect(html).toContain('data-testid="attachment-path-att-link"');
+  expect(html).toContain('data-testid="attachment-path-att-file"');
   expect(html).toContain('data-jira="true"');
   expect(html).toContain("Copied image · 1.5 KB");
   expect(html).toContain('data-testid="preview-image-att-img"');
@@ -467,7 +471,11 @@ it("renders P3-2 inline validation error visibly inside Popover, non-collapsed i
 
 it("satisfies CSS token, ARIA role, path, and <600-line hygiene across all attachments modules", async () => {
   const names = [
+    "attachment-validation.ts",
     "attachment-state.ts",
+    "attachment-native-hooks.ts",
+    "use-attachment-desktop.ts",
+    "task-editor-sections.tsx",
     "attachments-icons.tsx",
     "attachments-preview-dialog.tsx",
     "attachment-compose.tsx",
@@ -613,4 +621,52 @@ it("wires image decode onError fallback in AttachmentRow", async () => {
   expect(src).toContain("setFailedPreviewUrl(previewUrl)");
   expect(src).toContain("onError={() => setFailedPreviewUrl(previewUrl)}");
   expect(src).toContain("Couldn’t display image preview.");
+});
+
+it("distinguishes unsaved draft, conflict, and unknown write blocks from offline in AttachManyDialogBody", () => {
+  const renderBatch = (
+    writeBlock: "draft" | "conflict" | "unknown" | "offline",
+  ) =>
+    renderToStaticMarkup(
+      <Dialog open>
+        <AttachManyDialogBody
+          snapshot={makeSnapshot(10, [baseTask, otherTask])}
+          priorityTaskIds={[taskId]}
+          canWrite={false}
+          writeBlock={writeBlock}
+          pending={false}
+          write={{
+            state: { kind: "idle" },
+            submit: () => false,
+            reset: () => {},
+            surface: { current: null },
+            receipt: { current: null },
+          }}
+          onClose={() => {}}
+        />
+      </Dialog>,
+    );
+
+  const draftHtml = renderBatch("draft");
+  expect(draftHtml).toContain(
+    "Save or discard your Task draft before previewing or batch attaching.",
+  );
+  expect(draftHtml).not.toContain("Offline (read only)");
+
+  const conflictHtml = renderBatch("conflict");
+  expect(conflictHtml).toContain(
+    "Resolve the Task conflict before previewing or batch attaching.",
+  );
+  expect(conflictHtml).not.toContain("Offline (read only)");
+
+  const unknownHtml = renderBatch("unknown");
+  expect(unknownHtml).toContain(
+    "Check History or reload before previewing or batch attaching.",
+  );
+  expect(unknownHtml).not.toContain("Offline (read only)");
+
+  const offlineHtml = renderBatch("offline");
+  expect(offlineHtml).toContain(
+    "Offline (read only): reconnect to preview or batch attach.",
+  );
 });

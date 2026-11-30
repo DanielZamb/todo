@@ -1,24 +1,43 @@
 import { expect, it } from "@effect/vitest";
+import type { ProfileSnapshot } from "@todo/client-core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { TaskEditor } from "./task-editor.tsx";
 import { CompactNav } from "./task-editor-compact.tsx";
+import {
+  buildAttachmentEditing,
+  buildDependencyEditing,
+  sectionWriteBlockReason,
+} from "./task-editor-sections.tsx";
 import { parkedAfterClose } from "./task-editor-state.ts";
 import { fixtureTask } from "./task-fixture.ts";
 
 const task = fixtureTask();
 const catalog = { projects: [], tags: [], profile: { name: "Work" } } as never;
 const relations = { state: "free", dependsOn: [], blocks: [] } as const;
+const editorSnapshot = {
+  profile_id: "profile-1",
+  through: { generation: "G1", seq: 1 },
+  tasks: new Map([[task.id, task]]),
+  dependencies: new Map(),
+  catalog: {
+    projects: [],
+    tags: [],
+    profile: { id: "profile-1", name: "Work" },
+  },
+} as unknown as ProfileSnapshot;
 
 function render({
   compact = false,
   canWrite = true,
   draft,
   forTask = task,
+  snapshot,
 }: {
   compact?: boolean;
   canWrite?: boolean;
   forTask?: typeof task;
   draft?: { title: string; priority: "P2"; energy: null };
+  snapshot?: ProfileSnapshot;
 } = {}) {
   globalThis.matchMedia = ((query: string) => ({
     matches: compact,
@@ -37,6 +56,7 @@ function render({
       openCreated={() => {}}
       openNeighbour={() => {}}
       relations={relations}
+      snapshot={snapshot}
       history={{
         allowed: true,
         entries: undefined,
@@ -419,4 +439,190 @@ it("routes editorRecurrenceMenu attach/detach cleanly and carries base.version o
     onStartAttach: () => {},
   });
   expect(doneAction).toBeUndefined();
+});
+
+it("decouples dirty draft guidance per section from genuine offline read-only state", () => {
+  const dirtyAttachmentsHtml = render({
+    snapshot: editorSnapshot,
+    canWrite: true,
+    draft: {
+      title: "Unsaved draft title",
+      priority: "P2",
+      energy: null,
+    },
+  });
+  expect(dirtyAttachmentsHtml).toContain(
+    "Save or discard your Task draft before changing Attachments.",
+  );
+  expect(dirtyAttachmentsHtml).not.toContain("Offline (read only)");
+  expect(dirtyAttachmentsHtml).not.toContain(
+    "Dependencies are read-only while offline",
+  );
+
+  const offlineAttachmentsHtml = render({
+    snapshot: editorSnapshot,
+    canWrite: false,
+  });
+  expect(offlineAttachmentsHtml).toContain(
+    "Attachments are read-only while offline or writes are unavailable.",
+  );
+  expect(offlineAttachmentsHtml).not.toContain(
+    "Dependencies are read-only while offline",
+  );
+
+  const dirtyDeps = buildDependencyEditing({
+    snapshot: editorSnapshot,
+    session: {} as never,
+    task,
+    canWrite: true,
+    dirty: true,
+    hasConflict: false,
+    unknown: false,
+    busy: false,
+    bridge: { copyText: async () => {} } as never,
+  });
+  expect(dirtyDeps?.canWrite).toBe(false);
+  expect(dirtyDeps?.reason).toBe(
+    "Save or discard your Task draft before editing Dependencies.",
+  );
+
+  const offlineDeps = buildDependencyEditing({
+    snapshot: editorSnapshot,
+    session: {} as never,
+    task,
+    canWrite: false,
+    dirty: true,
+    hasConflict: false,
+    unknown: false,
+    busy: false,
+    bridge: { copyText: async () => {} } as never,
+  });
+  expect(offlineDeps?.canWrite).toBe(false);
+  expect(offlineDeps?.reason).toBe(
+    "Dependencies are read-only while offline or writes are unavailable.",
+  );
+
+  for (const [label, gate, expected] of [
+    [
+      "offline",
+      {
+        canWrite: false,
+        dirty: true,
+        hasConflict: true,
+        unknown: true,
+        busy: true,
+      },
+      {
+        dependencies:
+          "Dependencies are read-only while offline or writes are unavailable.",
+        attachments:
+          "Attachments are read-only while offline or writes are unavailable.",
+        task: "Offline (read only): reconnect to save Task changes.",
+      },
+    ],
+    [
+      "conflict",
+      {
+        canWrite: true,
+        dirty: true,
+        hasConflict: true,
+        unknown: false,
+        busy: false,
+      },
+      {
+        dependencies: "Resolve the Task conflict before editing Dependencies.",
+        attachments: "Resolve the Task conflict before changing Attachments.",
+        task: "Resolve the Task conflict before saving changes.",
+      },
+    ],
+    [
+      "unknown",
+      {
+        canWrite: true,
+        dirty: true,
+        hasConflict: false,
+        unknown: true,
+        busy: false,
+      },
+      {
+        dependencies: "Check History or reload before editing Dependencies.",
+        attachments: "Check History or reload before changing Attachments.",
+        task: "Check History or reload before saving Task changes.",
+      },
+    ],
+    [
+      "dirty",
+      {
+        canWrite: true,
+        dirty: true,
+        hasConflict: false,
+        unknown: false,
+        busy: false,
+      },
+      {
+        dependencies:
+          "Save or discard your Task draft before editing Dependencies.",
+        attachments:
+          "Save or discard your Task draft before changing Attachments.",
+        task: "Save or discard your unsaved Task draft first.",
+      },
+    ],
+    [
+      "busy",
+      {
+        canWrite: true,
+        dirty: false,
+        hasConflict: false,
+        unknown: false,
+        busy: true,
+      },
+      {
+        dependencies: "A change is still being saved.",
+        attachments: "A change is still being saved.",
+        task: "A change is still being saved.",
+      },
+    ],
+  ] as const) {
+    for (const section of ["dependencies", "attachments", "task"] as const) {
+      expect(
+        sectionWriteBlockReason(section, gate),
+        `${label}:${section}`,
+      ).toBe(expected[section]);
+    }
+  }
+
+  for (const [block, flags, expectedReason] of [
+    [
+      "offline",
+      { canWrite: false, dirty: false, hasConflict: false, unknown: false },
+      "Attachments are read-only while offline or writes are unavailable.",
+    ],
+    [
+      "conflict",
+      { canWrite: true, dirty: false, hasConflict: true, unknown: false },
+      "Resolve the Task conflict before changing Attachments.",
+    ],
+    [
+      "unknown",
+      { canWrite: true, dirty: false, hasConflict: false, unknown: true },
+      "Check History or reload before changing Attachments.",
+    ],
+    [
+      "draft",
+      { canWrite: true, dirty: true, hasConflict: false, unknown: false },
+      "Save or discard your Task draft before changing Attachments.",
+    ],
+  ] as const) {
+    const attEdit = buildAttachmentEditing({
+      snapshot: editorSnapshot,
+      session: {} as never,
+      task,
+      ...flags,
+      busy: false,
+      bridge: { copyText: async () => {} } as never,
+    });
+    expect(attEdit?.canWrite, block).toBe(false);
+    expect(attEdit?.writeBlock, block).toBe(block);
+    expect(attEdit?.reason, block).toBe(expectedReason);
+  }
 });
