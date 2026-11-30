@@ -41,6 +41,7 @@ export function createSessionStatePersistence(
   const stateBridge = bridge.state;
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let pendingSnapshot: ProfileSnapshot | undefined;
+  let lastRemembered: ProfileId | undefined;
 
   function cancelPending() {
     if (saveTimer !== undefined) {
@@ -60,8 +61,24 @@ export function createSessionStatePersistence(
       .catch(() => {});
   }
 
+  function rememberLastProfile(profileId: ProfileId) {
+    lastRemembered = profileId;
+    if (!stateBridge?.setLastProfileId) return;
+    void stateBridge.setLastProfileId(profileId).catch(() => {});
+  }
+
   return {
     enabled: Boolean(stateBridge),
+    async loadLastProfileId(): Promise<string | undefined> {
+      if (!stateBridge?.getLastProfileId) return undefined;
+      try {
+        const id = await stateBridge.getLastProfileId();
+        return typeof id === "string" && id.length > 0 ? id : undefined;
+      } catch {
+        return undefined;
+      }
+    },
+    rememberLastProfile,
     async loadInitialSnapshot(
       profileId: ProfileId,
     ): Promise<ProfileSnapshot | undefined> {
@@ -78,6 +95,9 @@ export function createSessionStatePersistence(
       }
     },
     scheduleSave(snapshot: ProfileSnapshot) {
+      if (snapshot.profile_id !== lastRemembered) {
+        rememberLastProfile(snapshot.profile_id);
+      }
       if (!stateBridge) return;
       pendingSnapshot = snapshot;
       if (saveTimer !== undefined) clearTimeout(saveTimer);
@@ -101,6 +121,7 @@ export function createSessionStatePersistence(
     cancelPending,
     flushPending,
     clearProfile(profileId: ProfileId) {
+      if (lastRemembered === profileId) lastRemembered = undefined;
       if (pendingSnapshot?.profile_id === profileId) cancelPending();
       if (!stateBridge) return;
       void stateBridge.clearProfile(profileId).catch(() => {});

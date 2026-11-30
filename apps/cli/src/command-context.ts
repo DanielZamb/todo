@@ -39,6 +39,7 @@ export type ManagedServerTarget = {
 };
 
 export type CommandHost = {
+  readonly directory?: string;
   readonly trace: ReturnType<typeof cliTrace>;
   readonly write: CliWriter;
   readonly graphMermaid: boolean;
@@ -81,6 +82,7 @@ export function commandHost(
 ): CommandHost {
   const hostHome = options.home ?? homedir();
   return {
+    directory,
     trace,
     write,
     graphMermaid,

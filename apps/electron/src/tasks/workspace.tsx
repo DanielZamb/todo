@@ -15,6 +15,7 @@ import {
 import { TaskSearch } from "../search/task-search.tsx";
 import { inputKind } from "../shell/interaction.ts";
 import type { ShellAction } from "../shell/navigation.tsx";
+import { OtherProfileDraftBanner } from "../shell/other-profile-draft-banner.tsx";
 import { Shell } from "../shell/shell.tsx";
 import { useBatchEditSession } from "./batch-edit-selection.tsx";
 import type { Task } from "./commands.ts";
@@ -31,7 +32,6 @@ import { parkedAfterClose } from "./task-editor-state.ts";
 import { TaskList } from "./task-list.tsx";
 import { taskInteraction } from "./task-write.ts";
 import { useDesktopMenuActions } from "./use-desktop-menu-actions.ts";
-import { useDraftProtection } from "./use-draft-protection.ts";
 import {
   resolveHistoryRevertVersion,
   useHistoryRevert,
@@ -43,7 +43,6 @@ import {
   buildWorkspaceBulkActions,
   buildWorkspaceConnection,
   buildWorkspaceHistoryContext,
-  buildWorkspaceProfile,
   compactNow,
   findTaskOpener,
   keyboard,
@@ -62,6 +61,7 @@ import {
   WorkspaceHistoryPanel,
   WorkspaceProfileSettings,
 } from "./workspace-lifecycle.tsx";
+import { useWorkspaceProfileDrafts } from "./workspace-profile.ts";
 
 export function TaskWorkspace(props: TaskWorkspaceProps) {
   const [graphOpen, setGraphOpen] = useState(false);
@@ -200,13 +200,26 @@ const WorkspaceMain = memo(function WorkspaceMain(
     canWrite,
     profiler,
   });
-  const draftGuard = useDraftProtection({
+  const {
+    crossProfileDrafts,
+    draftGuard,
+    selectProfile,
+    profileNavigation,
+    onDirtyDraftChange,
+  } = useWorkspaceProfileDrafts({
+    bridge,
     session,
-    profileId: snapshot.profile_id,
+    snapshot,
+    profiles,
     canWrite,
     profiler,
-    onClearParked: (taskId) =>
-      setParked((previous) => parkedAfterClose(previous, taskId, undefined)),
+    quickOpen,
+    parked,
+    setParked,
+    signOutError: state.signOutError,
+    signingOut: Boolean(state.signingOut),
+    onOpenModal: setProfileModal,
+    onRequestDeleteProfile: setDeleteProfileTarget,
   });
 
   useWorkspaceSelectionSync({
@@ -403,7 +416,7 @@ const WorkspaceMain = memo(function WorkspaceMain(
       initialDraft={parked.get(task.id)}
       back={back}
       pending={pending.has(task.id)}
-      onDirtyDraftChange={draftGuard.setDirtyDraft}
+      onDirtyDraftChange={onDirtyDraftChange}
       {...host}
     />
   );
@@ -435,28 +448,7 @@ const WorkspaceMain = memo(function WorkspaceMain(
           counts={counts}
           projects={snapshot.catalog.projects}
           compactActions={[...bulkActions, reconnectAction]}
-          profile={buildWorkspaceProfile({
-            snapshot,
-            profiles,
-            canWrite,
-            hasProvisioning: Boolean(bridge.provisioning),
-            profiler,
-            signOutError: state.signOutError,
-            signingOut: Boolean(state.signingOut),
-            onSelectProfile: (id, profileName, event) =>
-              draftGuard.guardNavigation(
-                { kind: "profile", targetId: id, label: profileName },
-                event,
-                () => session.choose(id, keyboard(event, compactNow())),
-              ),
-            onOpenProfilesProjects: () => setProfileModal("profiles-projects"),
-            onOpenDiscovery: () => setProfileModal("discovery"),
-            onOpenCreateProfile: () => setProfileModal("create"),
-            onSignOut: (event) => {
-              void session.signOut(keyboard(event, compactNow()));
-            },
-            onRequestDeleteProfile: setDeleteProfileTarget,
-          })}
+          profile={profileNavigation}
           detail={batch.panel ?? panel}
           detailLabel={batch.panel ? "Edit Tasks" : undefined}
           record={place.inShell ? historyView : undefined}
@@ -507,6 +499,12 @@ const WorkspaceMain = memo(function WorkspaceMain(
                   onOpen={toggleQuickAdd}
                 />
               </>
+            ),
+            toolbar: (
+              <OtherProfileDraftBanner
+                drafts={crossProfileDrafts.otherProfileDrafts}
+                onSwitch={selectProfile}
+              />
             ),
             status: !panel && connection,
             list: (
@@ -568,7 +566,10 @@ const WorkspaceMain = memo(function WorkspaceMain(
           onCloseImport={() => setImportOpen(false)}
           onCloseProfileModal={() => setProfileModal(undefined)}
           onCloseDeleteProfile={() => setDeleteProfileTarget(undefined)}
-          onDeletedTask={setDeletedHistoryTask}
+          onDeletedTask={(taskId) => {
+            setDeletedHistoryTask(taskId);
+            crossProfileDrafts.clearEditorDraft(taskId);
+          }}
           onPurgedTask={() => setDeletedHistoryTask(undefined)}
           onOpenHistory={history.open}
           onOpenTransferredTask={onOpenTransferredTask}
