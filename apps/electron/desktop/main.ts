@@ -37,16 +37,83 @@ import {
   createScratchNotificationAdapter,
 } from "./notifications.ts";
 import { configureScratch, scratchRecord } from "./scratch.ts";
+import { createTrayIconImage } from "./tray-icon.ts";
 import { loadDesktopWindow } from "./window-load.ts";
 import { windowMode } from "./window-mode.ts";
 
+export const ELECTRON_USERDATA_NAME = "Todo-Next";
+export const TODO_ELECTRON_USER_DATA_DIR_ENV = "TODO_ELECTRON_USER_DATA_DIR";
+
+function hasExplicitUserDataDirArg(argv: readonly string[]): boolean {
+  return argv.some(
+    (arg) => arg === "--user-data-dir" || arg.startsWith("--user-data-dir="),
+  );
+}
+
+/**
+ * Resolves the pre-cutover `userData` override (`Todo-Next` under `appData`),
+ * preserving `--scratch`, explicit `--user-data-dir`, and cutover overrides.
+ */
+export function resolveDesktopUserDataPath(input: {
+  readonly scratch: boolean;
+  readonly appDataPath: string;
+  readonly argv?: readonly string[];
+  readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly hasUserDataDirSwitch?: boolean;
+  readonly userDataName?: string;
+}): string | undefined {
+  if (input.scratch) return undefined;
+  const argv = input.argv ?? [];
+  if (input.hasUserDataDirSwitch || hasExplicitUserDataDirArg(argv)) {
+    return undefined;
+  }
+  const envOverride = input.env?.[TODO_ELECTRON_USER_DATA_DIR_ENV]?.trim();
+  if (envOverride) {
+    if (!isAbsolute(envOverride)) {
+      throw new Error(`${TODO_ELECTRON_USER_DATA_DIR_ENV} must be absolute.`);
+    }
+    return resolve(envOverride);
+  }
+  const dirName = input.userDataName?.trim() || ELECTRON_USERDATA_NAME;
+  return join(input.appDataPath, dirName);
+}
+
+export function configureDesktopUserData(
+  desktopApp: {
+    getPath(name: "appData"): string;
+    setPath(name: "userData", path: string): void;
+    readonly commandLine?: { hasSwitch(name: string): boolean };
+  },
+  options: {
+    readonly scratch: boolean;
+    readonly argv?: readonly string[];
+    readonly env?: Readonly<Record<string, string | undefined>>;
+    readonly userDataName?: string;
+  },
+): string | undefined {
+  const resolved = resolveDesktopUserDataPath({
+    scratch: options.scratch,
+    appDataPath: desktopApp.getPath("appData"),
+    ...(options.argv ? { argv: options.argv } : {}),
+    ...(options.env ? { env: options.env } : {}),
+    ...(options.userDataName ? { userDataName: options.userDataName } : {}),
+    hasUserDataDirSwitch: Boolean(
+      desktopApp.commandLine?.hasSwitch("user-data-dir"),
+    ),
+  });
+  if (resolved !== undefined) {
+    desktopApp.setPath("userData", resolved);
+  }
+  return resolved;
+}
+
 const scratchMode = process.argv.includes("--scratch");
-const entry = pathToFileURL(
-  join(app.getAppPath(), "dist/renderer/index.html"),
-).href;
 let startupPhase = "configure";
 
 async function main() {
+  const entry = pathToFileURL(
+    join(app.getAppPath(), "dist/renderer/index.html"),
+  ).href;
   const noSandbox = app.commandLine.hasSwitch("no-sandbox");
   if (
     scratchMode
@@ -57,6 +124,11 @@ async function main() {
   )
     throw new Error("Chromium launch flags do not match Todo's launch mode.");
   const scratch = scratchMode ? configureScratch(app) : undefined;
+  configureDesktopUserData(app, {
+    scratch: Boolean(scratch),
+    argv: process.argv,
+    env: process.env,
+  });
   const database =
     scratch?.database ??
     process.env.TODO_DB ??
@@ -235,7 +307,7 @@ async function main() {
     mainWindow: window,
     setMainCompact: windowMode(window),
     createWindow: (options) => new BrowserWindow(options),
-    createTray: () => new Tray(nativeImage.createEmpty()),
+    createTray: () => new Tray(createTrayIconImage(nativeImage)),
     getWorkArea: () => screen.getPrimaryDisplay().workArea,
     onChildWindowCreated: installChildBridge,
     diagnosticsWindow,
@@ -325,14 +397,16 @@ async function main() {
   app.quit();
 }
 
-void main().catch((error: unknown) => {
-  process.stderr.write("Todo Desktop failed to start or load its window.\n");
-  if (scratchMode)
-    scratchRecord("startup-failed", {
-      phase: startupPhase,
-      ...(error instanceof Error &&
-        "code" in error &&
-        typeof error.code === "string" && { code: error.code }),
-    });
-  app.exit(1);
-});
+if ("electron" in process.versions) {
+  void main().catch((error: unknown) => {
+    process.stderr.write("Todo Desktop failed to start or load its window.\n");
+    if (scratchMode)
+      scratchRecord("startup-failed", {
+        phase: startupPhase,
+        ...(error instanceof Error &&
+          "code" in error &&
+          typeof error.code === "string" && { code: error.code }),
+      });
+    app.exit(1);
+  });
+}
