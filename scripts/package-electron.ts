@@ -17,6 +17,7 @@ import { CONTRACT_ID } from "../packages/contract/src/contract-id.ts";
 import sqlite from "../vendor/sqlite/manifest.json";
 import { cleanBunBuildTemporaries } from "./compile.ts";
 import {
+  buildActoolCompileArgs,
   buildAppCodesignArgs,
   buildDesktopManifest,
   buildDittoExtractArgs,
@@ -25,7 +26,10 @@ import {
   buildPackagedAppManifest,
   desktopBundleTrackedFiles,
   ELECTRON_APP_NAME,
+  ELECTRON_ASSETS_CAR_FILE,
   ELECTRON_ICON_FILE,
+  ELECTRON_ICON_SOURCE_REL,
+  ELECTRON_STOCK_ICON_FILE,
   LAUNCH_AGENT_TEMPLATE_NAME,
   parseElectronPackageArgs,
   renderLaunchAgentTemplate,
@@ -207,10 +211,12 @@ export function packageElectron(argv: readonly string[]): void {
     ),
   });
   const pkgDir = join(repo, "apps/electron/packaging");
-  const icnsSrc = join(pkgDir, ELECTRON_ICON_FILE);
+  const iconSrcDir = join(repo, ELECTRON_ICON_SOURCE_REL);
   const entitlements = join(pkgDir, "entitlements.mac.plist");
-  if (!existsSync(icnsSrc) || !existsSync(entitlements))
-    throw new Error(`Missing packaging assets under ${pkgDir}`);
+  if (!existsSync(join(iconSrcDir, "icon.json")) || !existsSync(entitlements))
+    throw new Error(
+      `Missing packaging assets under ${iconSrcDir} or ${pkgDir}`,
+    );
   runCmd("/usr/bin/plutil", ["-lint", entitlements], repo);
 
   const scratch = createScratchDirectory("todo-desktop-");
@@ -252,8 +258,10 @@ export function packageElectron(argv: readonly string[]): void {
     runCmd("/usr/bin/ditto", [baseApp, appPath], repo);
 
     const resDir = join(appPath, "Contents/Resources");
-    const defaultAsar = join(resDir, "default_app.asar");
-    if (existsSync(defaultAsar)) unlinkSync(defaultAsar);
+    for (const stale of ["default_app.asar", ELECTRON_STOCK_ICON_FILE]) {
+      const target = join(resDir, stale);
+      if (existsSync(target)) unlinkSync(target);
+    }
 
     const stagedApp = join(resDir, "app");
     const distDir = join(repo, "apps/electron/dist");
@@ -284,7 +292,18 @@ export function packageElectron(argv: readonly string[]): void {
         );
     }
     cleanBunBuildTemporaries(stagedBin);
-    copyAtomic(icnsSrc, join(resDir, ELECTRON_ICON_FILE), 0o644);
+    const actoolPartialPlist = join(scratch.path, "actool-icon-partial.plist");
+    runCmd(
+      "/usr/bin/xcrun",
+      buildActoolCompileArgs({
+        iconSourceDir: iconSrcDir,
+        resourcesDir: resDir,
+        partialInfoPlist: actoolPartialPlist,
+      }),
+      repo,
+    );
+    chmodSync(join(resDir, ELECTRON_ASSETS_CAR_FILE), 0o644);
+    chmodSync(join(resDir, ELECTRON_ICON_FILE), 0o644);
 
     const launchPlist = join(resDir, "launchagent", LAUNCH_AGENT_TEMPLATE_NAME);
     mkdirSync(dirname(launchPlist), { recursive: true, mode: 0o755 });
@@ -294,6 +313,7 @@ export function packageElectron(argv: readonly string[]): void {
     const infoPlist = join(appPath, "Contents/Info.plist");
     for (const u of buildInfoPlistUpdates(meta))
       setPlistKey(infoPlist, u.key, u.type, u.value, repo);
+    runCmd("/usr/bin/plutil", ["-convert", "xml1", infoPlist], repo);
     runCmd("/usr/bin/plutil", ["-lint", infoPlist], repo);
     verifyDesktopBundleLayout(appPath, {
       expectedBuildId: buildId,

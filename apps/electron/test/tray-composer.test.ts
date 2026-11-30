@@ -180,8 +180,8 @@ function fakeComposerWindow(
 }
 
 it("validates tray composer bounds, handoff ids, and webPreferences", () => {
-  expect(TRAY_TITLE).toBe("+");
-  expect(TRAY_TOOLTIP).toBe("Todo quick add");
+  expect(TRAY_TITLE).toBe("");
+  expect(TRAY_TOOLTIP).toBe("Todo — Quick Add");
   expect(computeTrayComposerBounds(undefined)).toEqual({
     width: TRAY_COMPOSER_WIDTH,
     height: TRAY_COMPOSER_HEIGHT,
@@ -283,8 +283,8 @@ it("clicks Tray to open composer, handles handoff/sign-in and blur", async () =>
     });
 
     expect(controller.isEnabled()).toBe(true);
-    expect(trayRef.title).toBe("+");
-    expect(trayRef.tooltip).toBe("Todo quick add");
+    expect(trayRef.title).toBe("");
+    expect(trayRef.tooltip).toBe("Todo — Quick Add");
 
     controller.setAppearance("dark", 1);
     trayRef.click();

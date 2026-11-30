@@ -5,7 +5,10 @@ import { describe, expect, it } from "@effect/vitest";
 import { ClientFailure } from "@todo/client-core";
 import { withScratch } from "../../../harness/src/scratch.ts";
 import { assetPolicy } from "../desktop/asset-policy.ts";
-import { installBrowserPolicy } from "../desktop/browser-policy.ts";
+import {
+  DESKTOP_CONTENT_SECURITY_POLICY,
+  installBrowserPolicy,
+} from "../desktop/browser-policy.ts";
 import {
   encryptedCredentials,
   memoryCredentials,
@@ -225,6 +228,214 @@ describe("desktop boundaries", () => {
         { kind: "blocked", resource: "download" },
         { kind: "allowed", resource: "mainFrame" },
         { kind: "blocked", resource: "image" },
+      ]);
+    });
+  });
+
+  it("allows devtools:// requests without overwriting DevTools CSP headers while keeping entryPage and external guards intact", async () => {
+    await withScratch("e43-devtools-policy", async (root) => {
+      const directory = join(root, "app");
+      await mkdir(directory);
+      const entry = pathToFileURL(join(directory, "index.html")).href;
+      const policy = assetPolicy(entry, () => "http://127.0.0.1:49157");
+
+      // DevTools URLs are allowed as webRequest subresources/frames, never as app entryPage or webSocket.
+      expect(
+        policy.allowRequest(
+          "devtools://devtools/bundled/devtools_app.html",
+          "mainFrame",
+        ),
+      ).toBe(true);
+      expect(
+        policy.allowRequest(
+          "devtools://devtools/bundled/entrypoints/devtools_app/devtools_app.js",
+          "script",
+        ),
+      ).toBe(true);
+      expect(
+        policy.allowRequest(
+          "devtools://devtools/bundled/devtools_app.css",
+          "stylesheet",
+        ),
+      ).toBe(true);
+      expect(
+        policy.allowRequest(
+          "devtools://devtools/bundled/frame.html",
+          "subFrame",
+        ),
+      ).toBe(true);
+      expect(
+        policy.allowRequest("devtools://devtools/bundled/ws", "webSocket"),
+      ).toBe(false);
+      expect(policy.allowRequest("devtools://", "mainFrame")).toBe(false);
+      expect(policy.allowRequest("devtools:alert(1)", "script")).toBe(false);
+      expect(
+        policy.entryPage("devtools://devtools/bundled/devtools_app.html"),
+      ).toBe(false);
+      expect(policy.allowRequest(entry, "subFrame")).toBe(false);
+      expect(policy.allowRequest("https://example.invalid/", "script")).toBe(
+        false,
+      );
+
+      const contentHandlers = new Map<string, (...args: unknown[]) => void>();
+      let beforeRequestHandler:
+        | ((
+            details: { url: string; resourceType: string },
+            callback: (res: { cancel: boolean }) => void,
+          ) => void)
+        | undefined;
+      let headersReceivedHandler:
+        | ((
+            details: {
+              url?: string;
+              resourceType: string;
+              responseHeaders?: Record<string, string[]>;
+            },
+            callback: (res: {
+              responseHeaders?: Record<string, string[]>;
+            }) => void,
+          ) => void)
+        | undefined;
+
+      const fakeContents = {
+        on(event: string, fn: (...args: unknown[]) => void) {
+          contentHandlers.set(event, fn);
+          return fakeContents;
+        },
+        setWindowOpenHandler() {},
+        session: {
+          on() {},
+          setPermissionCheckHandler() {},
+          setPermissionRequestHandler() {},
+          webRequest: {
+            onBeforeRequest(
+              fn: (
+                details: { url: string; resourceType: string },
+                callback: (res: { cancel: boolean }) => void,
+              ) => void,
+            ) {
+              beforeRequestHandler = fn;
+            },
+            onHeadersReceived(
+              fn: (
+                details: {
+                  url?: string;
+                  resourceType: string;
+                  responseHeaders?: Record<string, string[]>;
+                },
+                callback: (res: {
+                  responseHeaders?: Record<string, string[]>;
+                }) => void,
+              ) => void,
+            ) {
+              headersReceivedHandler = fn;
+            },
+          },
+        },
+      };
+
+      const decisions: Array<{ kind: string; resource: string }> = [];
+      installBrowserPolicy(fakeContents as never, policy, (d) =>
+        decisions.push(d),
+      );
+
+      const reqResults: boolean[] = [];
+      beforeRequestHandler?.(
+        {
+          url: "devtools://devtools/bundled/devtools_app.html",
+          resourceType: "mainFrame",
+        },
+        (r) => reqResults.push(r.cancel),
+      );
+      beforeRequestHandler?.(
+        {
+          url: "devtools://devtools/bundled/devtools_app.js",
+          resourceType: "script",
+        },
+        (r) => reqResults.push(r.cancel),
+      );
+      beforeRequestHandler?.(
+        { url: "https://example.invalid/evil.js", resourceType: "script" },
+        (r) => reqResults.push(r.cancel),
+      );
+      expect(reqResults).toEqual([false, false, true]);
+
+      let devToolsHeadersRes:
+        | { responseHeaders?: Record<string, string[]> }
+        | undefined;
+      headersReceivedHandler?.(
+        {
+          url: "devtools://devtools/bundled/devtools_app.html",
+          resourceType: "mainFrame",
+          responseHeaders: { "Content-Security-Policy": ["script-src 'self'"] },
+        },
+        (res) => {
+          devToolsHeadersRes = res;
+        },
+      );
+      expect(devToolsHeadersRes).toEqual({});
+
+      let appHeadersRes:
+        | { responseHeaders?: Record<string, string[]> }
+        | undefined;
+      headersReceivedHandler?.(
+        {
+          url: entry,
+          resourceType: "mainFrame",
+          responseHeaders: { "X-App": ["1"] },
+        },
+        (res) => {
+          appHeadersRes = res;
+        },
+      );
+      expect(appHeadersRes).toEqual({
+        responseHeaders: {
+          "X-App": ["1"],
+          "Content-Security-Policy": [DESKTOP_CONTENT_SECURITY_POLICY],
+        },
+      });
+
+      let fallbackHeadersRes:
+        | { responseHeaders?: Record<string, string[]> }
+        | undefined;
+      headersReceivedHandler?.(
+        {
+          resourceType: "mainFrame",
+          responseHeaders: { "X-Fallback": ["1"] },
+        },
+        (res) => {
+          fallbackHeadersRes = res;
+        },
+      );
+      expect(fallbackHeadersRes).toEqual({
+        responseHeaders: {
+          "X-Fallback": ["1"],
+          "Content-Security-Policy": [DESKTOP_CONTENT_SECURITY_POLICY],
+        },
+      });
+
+      let prevented = 0;
+      const navEvent = (url: string, isMainFrame = true) => ({
+        url,
+        isMainFrame,
+        preventDefault() {
+          prevented++;
+        },
+      });
+      contentHandlers.get("will-frame-navigate")?.(
+        navEvent("devtools://devtools/bundled/devtools_app.html", true),
+      );
+      contentHandlers.get("will-redirect")?.(
+        navEvent("devtools://devtools/bundled/devtools_app.html", true),
+      );
+      expect(prevented).toBe(2);
+
+      expect(decisions).toEqual([
+        { kind: "allowed", resource: "mainFrame" },
+        { kind: "allowed", resource: "script" },
+        { kind: "blocked", resource: "script" },
+        { kind: "blocked", resource: "navigation" },
+        { kind: "blocked", resource: "redirect" },
       ]);
     });
   });

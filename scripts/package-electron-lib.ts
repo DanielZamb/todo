@@ -15,7 +15,13 @@ export const ELECTRON_USERDATA_NAME = "Todo-Next";
 export const ELECTRON_BUNDLE_ID = "com.todo.desktop";
 /** `Q2`: retain upstream `Contents/MacOS/Electron` binary instead of renaming it. */
 export const ELECTRON_EXECUTABLE_NAME = "Electron";
+export const ELECTRON_ICON_NAME = "Todo";
 export const ELECTRON_ICON_FILE = "Todo.icns";
+export const ELECTRON_ICON_SOURCE_REL = "design/icon/Todo.icon";
+export const ELECTRON_ASSETS_CAR_FILE = "Assets.car";
+export const ELECTRON_STOCK_ICON_FILE = "electron.icns";
+export const ELECTRON_NOTIFICATION_ALERT_STYLE = "alert";
+export const ELECTRON_ACTOOL_MIN_DEPLOYMENT_TARGET = "26.0";
 export const LAUNCH_AGENT_LABEL = "com.todo.server";
 export const LAUNCH_AGENT_TEMPLATE_NAME = "com.todo.server.plist.template";
 export const DEFAULT_LAUNCH_AGENT_PORT = 4311;
@@ -25,6 +31,7 @@ export const FORBIDDEN_LAUNCH_AGENT_PORTS: ReadonlySet<number> = new Set([
 ]);
 
 const ICNS_MAGIC = "icns";
+const ASSETS_CAR_MAGIC = "BOMStore";
 const MACHINE_PATH_PATTERN = /\/(?:Users|home)\/[A-Za-z0-9._-]+\//u;
 const FORBIDDEN_APP_ENTRIES = ["src", "test", "node_modules"] as const;
 
@@ -253,12 +260,37 @@ export function buildPackagedAppManifest(input: {
   };
 }
 
-/** Returns `Contents/Info.plist` keys enforcing `CFBundleExecutable: "Electron"` (`Q2`) & `Todo.icns` (`Q3`). */
+/** Returns `xcrun actool` arguments to compile `design/icon/Todo.icon` into `Assets.car` + `Todo.icns`. */
+export function buildActoolCompileArgs(input: {
+  readonly iconSourceDir: string;
+  readonly resourcesDir: string;
+  readonly partialInfoPlist: string;
+  readonly appIcon?: string;
+  readonly minimumDeploymentTarget?: string;
+}): readonly string[] {
+  return [
+    "actool",
+    input.iconSourceDir,
+    "--compile",
+    input.resourcesDir,
+    "--app-icon",
+    input.appIcon ?? ELECTRON_ICON_NAME,
+    "--platform",
+    "macosx",
+    "--minimum-deployment-target",
+    input.minimumDeploymentTarget ?? ELECTRON_ACTOOL_MIN_DEPLOYMENT_TARGET,
+    "--output-partial-info-plist",
+    input.partialInfoPlist,
+  ];
+}
+
+/** Returns `Contents/Info.plist` keys enforcing `CFBundleExecutable: "Electron"` (`Q2`), compiled `Todo` icon, and alert style. */
 export function buildInfoPlistUpdates(input: {
   readonly version: string;
   readonly buildId: string;
   readonly contractId: string;
   readonly iconFile?: string;
+  readonly iconName?: string;
 }): ReadonlyArray<{
   readonly key: string;
   readonly type: "string" | "bool";
@@ -272,7 +304,13 @@ export function buildInfoPlistUpdates(input: {
     ["CFBundleDisplayName", "string", ELECTRON_PRODUCT_NAME],
     ["CFBundleExecutable", "string", ELECTRON_EXECUTABLE_NAME],
     ["CFBundleIdentifier", "string", ELECTRON_BUNDLE_ID],
-    ["CFBundleIconFile", "string", input.iconFile ?? ELECTRON_ICON_FILE],
+    ["CFBundleIconFile", "string", input.iconFile ?? ELECTRON_ICON_NAME],
+    ["CFBundleIconName", "string", input.iconName ?? ELECTRON_ICON_NAME],
+    [
+      "NSUserNotificationAlertStyle",
+      "string",
+      ELECTRON_NOTIFICATION_ALERT_STYLE,
+    ],
     ["CFBundleShortVersionString", "string", meta.version],
     ["CFBundleVersion", "string", input.buildId],
     ["TodoBuildId", "string", input.buildId],
@@ -368,7 +406,15 @@ export function buildDmgCreateArgs(
   return [...srcArgs, "-ov", "-format", "UDZO", dmgPath];
 }
 
-/** Verifies staged `Todo.app` bundle contents, `Q1`–`Q3` invariants, and machine-path cleanliness. */
+function readPlistStringValue(plistXml: string, key: string): string | null {
+  const match = new RegExp(
+    `<key>${key}</key>\\s*<string>([^<]*)</string>`,
+    "u",
+  ).exec(plistXml);
+  return match?.[1] ?? null;
+}
+
+/** Verifies staged `Todo.app` bundle contents, `Q1`–`Q3` invariants, compiled icon assets, alert style, and machine-path cleanliness. */
 export function verifyDesktopBundleLayout(
   appPath: string,
   options?: {
@@ -391,6 +437,23 @@ export function verifyDesktopBundleLayout(
     if (!existsSync(join(appPath, rel)))
       throw new Error(`Missing required desktop bundle entry: ${rel}`);
   }
+  if (
+    existsSync(join(appPath, "Contents/Resources", ELECTRON_STOCK_ICON_FILE))
+  ) {
+    throw new Error(
+      `Unexpected stock Electron icon left in bundle: Contents/Resources/${ELECTRON_STOCK_ICON_FILE}`,
+    );
+  }
+  const carHeader = readFileSync(
+    join(appPath, "Contents/Resources", ELECTRON_ASSETS_CAR_FILE),
+  )
+    .subarray(0, ASSETS_CAR_MAGIC.length)
+    .toString("ascii");
+  if (carHeader !== ASSETS_CAR_MAGIC) {
+    throw new Error(
+      `Invalid ${ELECTRON_ASSETS_CAR_FILE} header (expected ${ASSETS_CAR_MAGIC}): got ${JSON.stringify(carHeader)}.`,
+    );
+  }
   const iconHeader = readFileSync(
     join(appPath, "Contents/Resources", ELECTRON_ICON_FILE),
   )
@@ -400,6 +463,22 @@ export function verifyDesktopBundleLayout(
     throw new Error(
       `Invalid .icns header in Contents/Resources/${ELECTRON_ICON_FILE}: got ${JSON.stringify(iconHeader)}.`,
     );
+  }
+  const infoPlistText = readFileSync(
+    join(appPath, "Contents/Info.plist"),
+    "utf8",
+  );
+  for (const [key, expected] of [
+    ["CFBundleIconFile", ELECTRON_ICON_NAME],
+    ["CFBundleIconName", ELECTRON_ICON_NAME],
+    ["NSUserNotificationAlertStyle", ELECTRON_NOTIFICATION_ALERT_STYLE],
+  ] as const) {
+    const actual = readPlistStringValue(infoPlistText, key);
+    if (actual !== expected) {
+      throw new Error(
+        `Contents/Info.plist ${key} must be ${JSON.stringify(expected)}; got ${JSON.stringify(actual)}.`,
+      );
+    }
   }
   const appDir = join(appPath, "Contents/Resources/app");
   for (const dir of FORBIDDEN_APP_ENTRIES) {
@@ -464,6 +543,7 @@ export function desktopBundleTrackedFiles(): ReadonlyArray<
 > {
   return [
     ["Contents/Info.plist", 0o644],
+    [`Contents/Resources/${ELECTRON_ASSETS_CAR_FILE}`, 0o644],
     [`Contents/Resources/${ELECTRON_ICON_FILE}`, 0o644],
     ["Contents/Resources/app/package.json", 0o644],
     [`Contents/Resources/launchagent/${LAUNCH_AGENT_TEMPLATE_NAME}`, 0o644],
