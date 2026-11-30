@@ -9,11 +9,17 @@ import type {
   AttachManyPayload,
   UploadAttachmentPayload,
 } from "./attachment-commands.ts";
+import {
+  validateElectronAttachmentTarget,
+  validateElectronFilePath,
+  validateElectronLinkUrl,
+} from "./attachment-validation.ts";
 import type { Task } from "./commands.ts";
 
 export type TaskAttachment = NonNullable<Task["attachments"]>[number];
 export type AttachmentKind = AttachLocation["kind"];
 export type ImageMimeType = UploadAttachmentPayload["mime_type"];
+export type AttachmentWriteBlock = "offline" | "conflict" | "unknown" | "draft";
 
 export const ATTACHMENT_IMAGE_LIMIT = 20 * 1024 * 1024;
 export const MAX_PATH = 4_096;
@@ -106,8 +112,9 @@ export function splitLocationPath(location: string): {
   readonly stem: string;
   readonly tail: string;
 } {
+  const schemeEnd = location.indexOf("://");
   const split = location.lastIndexOf("/");
-  if (split < 0) {
+  if (split < 0 || (schemeEnd >= 0 && split <= schemeEnd + 2)) {
     return {
       dir: "",
       stem: location.slice(0, Math.max(0, location.length - 12)),
@@ -248,61 +255,19 @@ export function validateAttachmentLocation(
 ):
   | { readonly ok: true; readonly location: AttachLocation }
   | { readonly ok: false; readonly error: string } {
-  const value = rawTarget.trim();
-  if (!value) {
-    return {
-      ok: false,
-      error:
-        kind === "link"
-          ? "Enter a link URL."
-          : "Enter an absolute path starting with /.",
-    };
-  }
   if (kind === "link") {
-    if (value.length > MAX_URL)
-      return {
-        ok: false,
-        error: `URL must be at most ${MAX_URL} characters.`,
-      };
-    if (!/^[a-z][a-z\d+.-]*:[^\s]*$/iu.test(value))
-      return {
-        ok: false,
-        error: "Enter a valid URI such as https://example.com.",
-      };
-    for (const ch of value) {
-      const code = ch.charCodeAt(0);
-      if (code <= 32 || code === 127)
-        return { ok: false, error: "URL cannot contain control characters." };
-    }
-    try {
-      const uri = new URL(value);
-      if (
-        (uri.protocol === "http:" || uri.protocol === "https:") &&
-        uri.hostname === ""
-      ) {
-        return { ok: false, error: "HTTP(S) URLs must include a host name." };
-      }
-    } catch {
-      return { ok: false, error: "Enter a valid URL." };
-    }
-    return { ok: true, location: { kind: "link", url: value } };
+    const check = validateElectronLinkUrl(rawTarget);
+    if (!check.ok) return { ok: false, error: check.error };
+    return { ok: true, location: { kind: "link", url: check.url } };
   }
-  if (value.length > MAX_PATH)
-    return {
-      ok: false,
-      error: `Path must be at most ${MAX_PATH} characters.`,
-    };
-  if (!/^\/[^\0]*$/u.test(value))
-    return {
-      ok: false,
-      error: "File or image path must be an absolute path starting with /.",
-    };
+  const check = validateElectronFilePath(rawTarget);
+  if (!check.ok) return { ok: false, error: check.error };
   return {
     ok: true,
     location:
       kind === "file"
-        ? { kind: "file", path: value }
-        : { kind: "image", path: value },
+        ? { kind: "file", path: check.path }
+        : { kind: "image", path: check.path },
   };
 }
 
@@ -487,6 +452,10 @@ export function buildAttachManyRequest(
       ok: false,
       error: `Add at most ${MAX_ATTACHMENTS_PER_TASK} Attachments per batch.`,
     };
+  for (const attachment of attachments) {
+    const check = validateElectronAttachmentTarget(attachment);
+    if (!check.ok) return { ok: false, error: check.error };
+  }
   const items = chosen.map((task) => ({
     task_id: task.id,
     // Always carry the drawn View Version, never the live Version after background drift.
@@ -517,4 +486,85 @@ export function attachManyRowsByTaskId(
     if (row.task_id) map.set(row.task_id, row);
   }
   return map;
+}
+
+export function resolveLightboxView(
+  attachments: readonly TaskAttachment[],
+  previews: Readonly<Record<string, AttachmentImage>>,
+  lightboxId: TaskAttachment["id"] | undefined,
+): {
+  readonly title: string;
+  readonly src: string | undefined;
+  readonly caption: string | undefined;
+} {
+  const index = lightboxId
+    ? attachments.findIndex((item) => item.id === lightboxId)
+    : -1;
+  const attachment = index >= 0 ? attachments[index] : undefined;
+  const image = lightboxId ? previews[lightboxId] : undefined;
+  const src = image ? imageDataUrl(image) : undefined;
+  const byteSize =
+    attachment?.kind === "image"
+      ? (attachment as { readonly byte_size?: number }).byte_size
+      : undefined;
+  return {
+    title: attachment
+      ? attachmentCardTitle(attachment, index)
+      : "Image preview",
+    src: attachment ? src : undefined,
+    caption:
+      byteSize !== undefined
+        ? `Copied image · ${formatAttachmentSize(byteSize)}`
+        : attachment?.kind === "image"
+          ? attachment.path
+          : undefined,
+  };
+}
+
+export async function prepareImageUploadPayload(
+  file: File,
+  nameInput: string,
+  labelInput: string,
+  onReading?: () => void,
+): Promise<
+  | {
+      readonly ok: true;
+      readonly payload: Omit<UploadAttachmentPayload, "from_version">;
+    }
+  | { readonly ok: false; readonly error: string }
+> {
+  const precheck = validateImageUpload(
+    file.type,
+    file.size,
+    nameInput,
+    labelInput,
+  );
+  if (!precheck.ok) return precheck;
+  onReading?.();
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const check = validateImageUpload(
+      file.type,
+      bytes.byteLength,
+      nameInput,
+      labelInput,
+    );
+    if (!check.ok) return check;
+    const fileName = check.name ?? (file.name.trim() || undefined);
+    return {
+      ok: true,
+      payload: {
+        mime_type: check.mimeType,
+        data: bytesToBase64(bytes),
+        ...(fileName === undefined ? {} : { name: fileName }),
+        ...(check.label === undefined ? {} : { label: check.label }),
+      },
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error ? error.message : "Could not read image file.",
+    };
+  }
 }

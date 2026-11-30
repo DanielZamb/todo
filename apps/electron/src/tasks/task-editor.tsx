@@ -51,6 +51,7 @@ import {
 import { TaskEditorHeader } from "./task-editor-header.tsx";
 import { EditorContext, focusField, LeadFields } from "./task-editor-lead.tsx";
 import {
+  buildAttachmentEditing,
   buildDependencyEditing,
   TaskEditorConflictPortal,
   type TaskEditorHost,
@@ -256,16 +257,18 @@ export function TaskEditor({
   const backgroundLocked = modalOpen
     ? !canWrite || unknown || Boolean(retrying && conflict)
     : locked;
-  const backgroundAttachments =
-    modalOpen && dependencyEditing
-      ? {
-          ...dependencyEditing,
-          busy: false,
-          ...(canWrite
-            ? { reason: "Save or discard your changes first." }
-            : {}),
-        }
-      : dependencyEditing;
+  const backgroundAttachments = buildAttachmentEditing({
+    snapshot,
+    session,
+    task,
+    canWrite,
+    dirty,
+    hasConflict: Boolean(conflict),
+    unknown,
+    busy: backgroundBusy,
+    profiler,
+    bridge,
+  });
   const today = localToday();
   const seriesCandidates =
     seriesOpen && !seriesRule && seriesMode === "create"

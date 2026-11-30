@@ -12,6 +12,10 @@ import {
 } from "../shell/interaction.ts";
 import { attachmentInteraction } from "./attachment-interactions.ts";
 import type { TaskAttachment } from "./attachment-state.ts";
+import {
+  attachmentBlockReason,
+  validateElectronLinkUrl,
+} from "./attachment-validation.ts";
 
 export type AttachmentDesktopRowState = {
   readonly busyAction?: "open" | "reveal";
@@ -28,29 +32,8 @@ export function attachmentMarkedMissing(attachment: TaskAttachment): boolean {
   return (attachment as { readonly exists?: boolean }).exists === false;
 }
 
-function hasWhitespaceOrControl(value: string): boolean {
-  if (/\s/u.test(value)) return true;
-  for (let index = 0; index < value.length; index += 1) {
-    const code = value.charCodeAt(index);
-    if (code <= 31 || code === 127) return true;
-  }
-  return false;
-}
-
 export function canOpenAttachmentLink(url: string): boolean {
-  if (url.length === 0 || url.length > 4096 || hasWhitespaceOrControl(url))
-    return false;
-  try {
-    const parsed = new URL(url);
-    return (
-      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
-      Boolean(parsed.hostname) &&
-      parsed.username === "" &&
-      parsed.password === ""
-    );
-  } catch {
-    return false;
-  }
+  return validateElectronLinkUrl(url).ok;
 }
 
 export function canOpenAttachment(
@@ -59,9 +42,8 @@ export function canOpenAttachment(
   missing = false,
 ): boolean {
   if (!desktop?.openAttachment) return false;
-  if (attachment.kind === "link") {
-    return canOpenAttachmentLink(attachment.url);
-  }
+  if (attachmentBlockReason(attachment) !== undefined) return false;
+  if (attachment.kind === "link") return true;
   return !missing && !attachmentMarkedMissing(attachment);
 }
 
@@ -72,6 +54,7 @@ export function canRevealAttachment(
 ): boolean {
   if (!desktop?.revealAttachment) return false;
   if (attachment.kind === "link") return false;
+  if (attachmentBlockReason(attachment) !== undefined) return false;
   return !missing && !attachmentMarkedMissing(attachment);
 }
 
