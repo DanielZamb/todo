@@ -1,0 +1,212 @@
+/* Graph sidebar storytelling card, directional flow cues, and promoted Mermaid export styles. Defined index.css tokens only. */
+
+.graph-story {
+  display: grid;
+  gap: var(--near);
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface-sunk);
+  min-inline-size: 0;
+}
+
+.graph-story-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--near);
+}
+
+.graph-copy-mermaid[data-slot="button"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: auto;
+  min-block-size: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.graph-copy-mermaid[data-slot="button"]:hover {
+  background: var(--surface-well);
+}
+
+.graph-copy-mermaid[data-slot="button"][data-copied] {
+  border-color: color-mix(in oklch, var(--primary) 45%, var(--border));
+  background: var(--tint-primary);
+  color: var(--primary-active);
+}
+
+:root[data-appearance="dark"]
+  .graph-copy-mermaid[data-slot="button"][data-copied] {
+  color: var(--link);
+}
+
+.graph-copy-mermaid svg {
+  inline-size: 13px;
+  block-size: 13px;
+  flex-shrink: 0;
+}
+
+.graph-flow-track {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.graph-flow-step {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.graph-flow-step[data-tone="blocked"] {
+  border-style: dashed;
+  border-color: var(--muted-foreground);
+}
+
+.graph-flow-step[data-tone="ready"] {
+  border-color: color-mix(in oklch, var(--primary) 42%, var(--border));
+  background: var(--tint-primary);
+}
+
+.graph-flow-step[data-tone="unlocks"] {
+  border-color: color-mix(in oklch, var(--important) 36%, var(--border));
+  background: var(--tint-important);
+}
+
+.graph-flow-step[data-tone="closed"] {
+  color: var(--muted-foreground);
+}
+
+.graph-flow-step-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted-foreground);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.graph-flow-step-label svg {
+  inline-size: 11px;
+  block-size: 11px;
+  flex-shrink: 0;
+}
+
+.graph-flow-step-value {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.graph-flow-arrow {
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.graph-story-narrative {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.graph-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--near);
+}
+
+.graph-flow-cue {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 9999px;
+  background: var(--surface-well);
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.graph-flow-cue[data-flow="ready"] {
+  background: var(--tint-primary);
+  color: var(--primary-active);
+}
+
+.graph-flow-cue[data-flow="downstream"] {
+  background: var(--tint-important);
+  color: var(--important-text);
+}
+
+:root[data-appearance="dark"] .graph-flow-cue[data-flow="ready"] {
+  color: var(--link);
+}
+
+.graph-section[data-section="depends-on"],
+.graph-section[data-section="blocks"] {
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--border);
+}
+
+.graph-section[data-section="blocks"] {
+  border-inline-start-color: color-mix(
+    in oklch,
+    var(--important) 52%,
+    var(--border)
+  );
+}
+
+.graph-chain-step {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  min-inline-size: 18px;
+  block-size: 18px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: var(--surface-well);
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.graph-chain li[data-root] .graph-chain-step {
+  background: var(--important);
+  color: var(--important-foreground);
+}
+
+.graph-chain-root-tag {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  background: var(--tint-important);
+  color: var(--important-text);
+  font-size: 10.5px;
+  font-weight: 650;
+}

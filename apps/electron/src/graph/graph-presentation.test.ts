@@ -5,11 +5,13 @@ import {
   chainSummary,
   chips,
   countTasks,
+  graphFlowStory,
   nodeName,
   nodeSignal,
   panelLists,
   previewStatus,
   relation,
+  sectionFlowCue,
   shapeLabel,
 } from "./graph-presentation.ts";
 
@@ -231,4 +233,69 @@ it("splits the panel lists into main workflow sections and details", () => {
     ["ancestors", ["base", "left", "right"]],
     ["descendants", ["tail"]],
   ]);
+});
+
+it("summarizes blocker-to-unlock flow stories and section flow cues cleanly", () => {
+  expect(graphFlowStory(report("top"))).toEqual({
+    stateLabel: "Blocked",
+    stateTone: "blocked",
+    openBlockers: 2,
+    totalBlockers: 2,
+    unlocksCount: 1,
+    readyNextCount: 1,
+    blockersLabel: "2 open",
+    unlocksLabel: "1 Task",
+    narrative:
+      "Blocked by 2 open Dependencies; finishing it unlocks 1 Task. 1 ready step can start now.",
+  });
+
+  expect(graphFlowStory(report("base"))).toEqual({
+    stateLabel: "Ready",
+    stateTone: "ready",
+    openBlockers: 0,
+    totalBlockers: 0,
+    unlocksCount: 2,
+    readyNextCount: 1,
+    blockersLabel: "0 open",
+    unlocksLabel: "2 Tasks",
+    narrative: "Ready now and unlocks 2 Tasks.",
+  });
+
+  expect(graphFlowStory(report("side"))).toEqual({
+    stateLabel: "Ready",
+    stateTone: "ready",
+    openBlockers: 0,
+    totalBlockers: 0,
+    unlocksCount: 0,
+    readyNextCount: 1,
+    blockersLabel: "0 open",
+    unlocksLabel: "0 Tasks",
+    narrative: "Ready now with no direct blockers or downstream Tasks.",
+  });
+
+  const closedReport = graphOf(
+    [finished("doneRoot", "done"), task("waiter")],
+    [["waiter", "doneRoot"]],
+    "doneRoot",
+  ).report;
+  expect(graphFlowStory(closedReport)).toMatchObject({
+    stateLabel: "Closed",
+    stateTone: "closed",
+    unlocksCount: 1,
+    narrative: "Closed (done); 1 downstream Task linked.",
+  });
+
+  expect(sectionFlowCue("lightest-next")).toEqual({
+    label: "Start here",
+    flow: "ready",
+  });
+  expect(sectionFlowCue("depends-on")).toEqual({
+    label: "Upstream",
+    flow: "upstream",
+  });
+  expect(sectionFlowCue("blocks")).toEqual({
+    label: "Downstream",
+    flow: "downstream",
+  });
+  expect(sectionFlowCue("ancestors")).toBeUndefined();
 });

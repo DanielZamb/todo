@@ -12,6 +12,9 @@ import {
   createNotificationControllerState,
   type NotificationNavigationResult,
   type NotificationUiState,
+  TEST_NOTIFICATION_CONFIRMATION,
+  TEST_NOTIFICATION_GUIDANCE,
+  TEST_NOTIFICATION_NOTICE,
 } from "./notification-state.ts";
 import type { NotificationSettingsController } from "./use-notifications.ts";
 
@@ -198,6 +201,36 @@ it("renders NotificationSettings enabled, disabled, unsupported, recent items, a
   );
   expect(unsupportedHtml).toContain("Unavailable");
   expect(unsupportedHtml).toContain("Native notifications are not supported.");
+
+  const testFeedbackHtml = renderToStaticMarkup(
+    <NotificationSettings
+      profileName="Work"
+      controller={makeUiController({
+        hostAvailable: true,
+        busy: false,
+        status: { enabled: true, supported: true, permission: "granted" },
+        notice: TEST_NOTIFICATION_NOTICE,
+        recent: [
+          {
+            id: "test-1",
+            kind: "test",
+            title: "Todo reminder test",
+            body: "Notifications are enabled for Work.",
+            profileName: "Work",
+          },
+        ],
+      })}
+    />,
+  );
+  expect(testFeedbackHtml).toContain('data-testid="notification-status"');
+  expect(testFeedbackHtml).toContain('data-kind="test"');
+  expect(testFeedbackHtml).toContain(TEST_NOTIFICATION_CONFIRMATION);
+  expect(testFeedbackHtml).toContain(
+    'data-testid="notification-test-guidance"',
+  );
+  expect(testFeedbackHtml).toContain("System Settings &gt; Notifications");
+  expect(testFeedbackHtml).toContain("Focus");
+  expect(testFeedbackHtml).toContain("asynchronously");
 });
 
 it("manages I28 notificationPermission, testNotification, and openNotification lifecycles and receipts", async () => {
@@ -283,12 +316,17 @@ it("manages I28 notificationPermission, testNotification, and openNotification l
   expect(permReceipts[0]?.outcome).toBe("completed");
   permReceipts[0]?.interaction.end(permReceipts[0].outcome);
 
-  // 2. testNotification covers shown and failure guidance paths.
+  // 2. testNotification covers shown feedback + macOS guidance and failure guidance paths.
   await controller.sendTest("Work");
   expect(prof.started.at(-1)?.category).toEqual({
     inventory_id: "I28",
     subtype: "testNotification",
   });
+  expect(controller.getState().notice).toBe(TEST_NOTIFICATION_NOTICE);
+  expect(controller.getState().notice).toContain(
+    TEST_NOTIFICATION_CONFIRMATION,
+  );
+  expect(controller.getState().notice).toContain(TEST_NOTIFICATION_GUIDANCE);
   expect(controller.getState().recent[0]).toMatchObject({
     id: "test-1",
     kind: "test",
@@ -297,6 +335,15 @@ it("manages I28 notificationPermission, testNotification, and openNotification l
   const testReceipts = controller.takeReadyReceipts(activeProfile, false);
   expect(testReceipts[0]?.outcome).toBe("completed");
   testReceipts[0]?.interaction.end("completed");
+
+  // Asynchronous status push with failureGuidance clears any stale test notice.
+  controller.applyStatusPush({
+    enabled: true,
+    supported: true,
+    permission: "denied",
+    failureGuidance: NOTIFICATION_FAILURE_GUIDANCE,
+  });
+  expect(controller.getState().notice).toBeUndefined();
 
   testMode = "failed";
   await controller.sendTest("Work");

@@ -36,6 +36,12 @@ export {
   UNAVAILABLE_HOST_STATUS,
 } from "./notification-types.ts";
 
+export const TEST_NOTIFICATION_CONFIRMATION =
+  "Test notification requested — handed off to Notification Center.";
+export const TEST_NOTIFICATION_GUIDANCE =
+  "macOS Notification Center delivers alerts asynchronously. If no banner appears, allow alerts for Todo in System Settings > Notifications and check Focus or Do Not Disturb.";
+export const TEST_NOTIFICATION_NOTICE = `${TEST_NOTIFICATION_CONFIRMATION} ${TEST_NOTIFICATION_GUIDANCE}`;
+
 type InteractionSlot = "permission" | "test" | "open";
 
 type InFlightSlot = {
@@ -190,7 +196,10 @@ export function createNotificationControllerState({
     applyStatusPush(status: NotificationStatus) {
       if (disposed) return;
       statusRequestGen++;
-      publish({ status });
+      publish(
+        { status },
+        status.failureGuidance ? { notice: true } : undefined,
+      );
     },
 
     async handleReminder(event: ReminderDelivery, profileName: string) {
@@ -390,7 +399,7 @@ export function createNotificationControllerState({
             {
               busy: false,
               status: cleanStatus,
-              notice: "Test notification sent.",
+              notice: TEST_NOTIFICATION_NOTICE,
               recent: appendRecentNotification(state.recent, item),
             },
             undefined,
