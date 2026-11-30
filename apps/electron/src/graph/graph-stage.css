@@ -388,3 +388,83 @@
 .graph-node[data-priority="P2"] .graph-priority {
   background: var(--warning);
 }
+
+.graph-zoom {
+  position: absolute;
+  inset-inline-end: var(--group);
+  inset-block-end: var(--group);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bound);
+  margin: 0;
+  padding: var(--bound);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.25);
+}
+
+.graph-zoom button[data-slot="tooltip-trigger"] {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--foreground);
+}
+
+.graph-zoom button[data-slot="tooltip-trigger"]:hover {
+  background: var(--surface-well);
+}
+
+.graph-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--near);
+  padding: var(--near) var(--group);
+  border-block-start: 1px solid var(--border);
+  background: var(--surface-sunk);
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.graph-foot button[data-slot="button"] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--near);
+  block-size: auto;
+  min-block-size: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.graph-foot button[data-slot="button"][data-active] {
+  border-color: color-mix(in oklch, var(--primary) 45%, transparent);
+  background: var(--tint-primary);
+  font-weight: 600;
+}
+
+.graph-gone {
+  display: grid;
+  flex: 1 1 0;
+  min-block-size: 0;
+  align-content: start;
+  justify-items: start;
+  gap: var(--near);
+  padding: var(--group) clamp(16px, 3vw, 32px);
+}
+
+.graph-gone p {
+  margin: 0;
+}

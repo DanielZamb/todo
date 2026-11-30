@@ -20,7 +20,10 @@ import {
   panelLists,
   previewStatus,
   relation,
+  sectionFlowCue,
 } from "./graph-presentation.ts";
+import { GraphFlowStoryCard } from "./graph-story.tsx";
+import "./graph-story.css";
 import {
   evaluateGraphSearch,
   type FilteredPanelList,
@@ -79,7 +82,13 @@ function RelationRow({
           <DescriptionMatch task={{ ...entry.task, search_matches: matches }} />
         )}
         <span className="graph-row-meta">
-          {[entry.task.status, project].filter(Boolean).join(" · ")}
+          {[
+            previewStatus(entry),
+            entry.task.energy ? `Energy ${entry.task.energy}` : undefined,
+            project,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
       </Button>
       <Menu
@@ -134,11 +143,19 @@ function List({
     list.ids.length,
     searchActive,
   );
+  const cue = sectionFlowCue(list.key);
   return (
     <section className="graph-section" data-section={list.key}>
-      <h3>
-        {list.title} <span>· {list.ids.length}</span>
-      </h3>
+      <div className="graph-section-head">
+        <h3>
+          {list.title} <span>· {list.ids.length}</span>
+        </h3>
+        {cue && (
+          <span className="graph-flow-cue" data-flow={cue.flow}>
+            {cue.label}
+          </span>
+        )}
+      </div>
       {list.caption && <p className="graph-caption">{list.caption}</p>}
       {emptyMessage !== undefined ? (
         <p
@@ -359,6 +376,11 @@ export function Rail({
         menuOpen={menuOpen}
         actions={actions}
       />
+      <GraphFlowStoryCard
+        report={report}
+        copied={copied}
+        onCopyMermaid={actions.copyMermaid}
+      />
       {summary && (
         <section
           className="graph-section graph-chain"
@@ -367,7 +389,7 @@ export function Rail({
           <h3>{summary.heading}</h3>
           <p className="graph-caption">{summary.caption}</p>
           <ol>
-            {chain.map((id) => {
+            {chain.map((id, index) => {
               const entry = taskOf(report, id);
               return (
                 <li key={id} data-root={id === state.root || undefined}>
@@ -376,9 +398,15 @@ export function Rail({
                     title={entry?.task.title ?? id}
                     onClick={(event) => actions.preview(id, event.nativeEvent)}
                   >
+                    <span className="graph-chain-step" aria-hidden="true">
+                      {index + 1}
+                    </span>
                     <span className="graph-chain-title">
                       {entry?.task.title ?? id}
                     </span>
+                    {id === state.root && (
+                      <span className="graph-chain-root-tag">This Task</span>
+                    )}
                     {entry?.task.energy ? (
                       <span className="graph-chain-energy">
                         {entry.task.energy}
@@ -487,13 +515,6 @@ export function Rail({
               matchesByTask={matchesByTask}
             />
           ))}
-          <Button
-            type="button"
-            data-testid="dependency-graph-copy-mermaid"
-            onClick={actions.copyMermaid}
-          >
-            {copied ? "Copied Mermaid" : "Copy as Mermaid"}
-          </Button>
         </CollapsiblePanel>
       </Collapsible>
       <Collapsible>

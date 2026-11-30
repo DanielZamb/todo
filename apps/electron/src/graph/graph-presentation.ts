@@ -195,3 +195,114 @@ export function panelLists(report: Report): {
     ],
   };
 }
+
+export type GraphFlowStory = {
+  readonly stateLabel: "Closed" | "Blocked" | "Ready" | "Open";
+  readonly stateTone: "closed" | "blocked" | "ready" | "quiet";
+  readonly openBlockers: number;
+  readonly totalBlockers: number;
+  readonly unlocksCount: number;
+  readonly readyNextCount: number;
+  readonly blockersLabel: string;
+  readonly unlocksLabel: string;
+  readonly narrative: string;
+};
+
+const countWord = (count: number, singular: string, plural = `${singular}s`) =>
+  `${count} ${count === 1 ? singular : plural}`;
+
+/** Builds a blocker-to-unlock flow story and narrative sentence for the graph rail. */
+export function graphFlowStory(report: Report): GraphFlowStory | undefined {
+  const root = report.nodes.find((node) => node.task.id === report.task_id);
+  if (!root) return undefined;
+  const byId = new Map(report.nodes.map((node) => [node.task.id, node]));
+  const blockers = report.edges
+    .filter((edge) => edge.dependent_id === root.task.id)
+    .map((edge) => byId.get(edge.blocker_id))
+    .filter((node): node is Node => node !== undefined);
+  const totalBlockers = blockers.length;
+  const openBlockers = blockers.filter(
+    (node) => node.task.status === "open" || node.task.status === "snoozed",
+  ).length;
+  const unlocksCount = report.edges.filter(
+    (edge) => edge.blocker_id === root.task.id,
+  ).length;
+  const readyNextCount = report.lightest_next.length;
+  const closed =
+    root.task.status === "done" || root.task.status === "cancelled";
+
+  const stateLabel = closed
+    ? "Closed"
+    : root.blocked
+      ? "Blocked"
+      : root.ready
+        ? "Ready"
+        : "Open";
+  const stateTone = closed
+    ? "closed"
+    : root.blocked
+      ? "blocked"
+      : root.ready
+        ? "ready"
+        : "quiet";
+
+  let narrative: string;
+  if (closed) {
+    narrative =
+      unlocksCount > 0
+        ? `Closed (${root.task.status}); ${countWord(unlocksCount, "downstream Task")} linked.`
+        : `Closed (${root.task.status}) with no downstream Tasks.`;
+  } else if (root.blocked) {
+    const unlockClause =
+      unlocksCount > 0
+        ? `; finishing it unlocks ${countTasks(unlocksCount)}.`
+        : ".";
+    const nextClause =
+      readyNextCount > 0
+        ? ` ${countWord(readyNextCount, "ready step")} can start now.`
+        : "";
+    narrative = `Blocked by ${countWord(openBlockers, "open Dependency", "open Dependencies")}${unlockClause}${nextClause}`;
+  } else {
+    const prefix = root.ready ? "Ready now" : "Open";
+    if (unlocksCount > 0) {
+      narrative = `${prefix} and unlocks ${countTasks(unlocksCount)}.`;
+    } else if (totalBlockers > 0) {
+      narrative = `${prefix}; all direct Dependencies are closed.`;
+    } else {
+      narrative = `${prefix} with no direct blockers or downstream Tasks.`;
+    }
+  }
+
+  return {
+    stateLabel,
+    stateTone,
+    openBlockers,
+    totalBlockers,
+    unlocksCount,
+    readyNextCount,
+    blockersLabel: `${openBlockers} open`,
+    unlocksLabel: countTasks(unlocksCount),
+    narrative,
+  };
+}
+
+export type SectionFlowCue = {
+  readonly label: string;
+  readonly flow: "ready" | "upstream" | "downstream";
+};
+
+/** Returns a short directional badge for main workflow sections in the graph rail. */
+export function sectionFlowCue(
+  key: PanelList["key"],
+): SectionFlowCue | undefined {
+  switch (key) {
+    case "lightest-next":
+      return { label: "Start here", flow: "ready" };
+    case "depends-on":
+      return { label: "Upstream", flow: "upstream" };
+    case "blocks":
+      return { label: "Downstream", flow: "downstream" };
+    default:
+      return undefined;
+  }
+}
