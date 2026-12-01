@@ -491,6 +491,17 @@ button.attachment-name:disabled,
   block-size: 28px;
   padding: 0;
   border-radius: var(--radius);
+  color: var(--muted-foreground);
+}
+
+.attachment-icon-btn[data-slot]:hover:not(:disabled, [data-disabled]) {
+  color: var(--foreground);
+}
+
+.attachment-icon-btn[data-slot]:is(:disabled, [data-disabled]) {
+  opacity: 0.35;
+  color: var(--muted-foreground);
+  cursor: not-allowed;
 }
 
 .attachment-icon-btn svg {

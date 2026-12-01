@@ -39,7 +39,7 @@
 }
 
 .graph-copy-mermaid[data-slot="button"][data-copied] {
-  border-color: color-mix(in oklch, var(--primary) 45%, var(--border));
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
   background: var(--tint-primary);
   color: var(--primary-active);
 }
@@ -59,7 +59,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   min-inline-size: 0;
 }
 
@@ -67,7 +67,7 @@
   display: grid;
   gap: 2px;
   min-inline-size: 0;
-  padding: 8px;
+  padding: 7px 6px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--card);
@@ -79,12 +79,12 @@
 }
 
 .graph-flow-step[data-tone="ready"] {
-  border-color: color-mix(in oklch, var(--primary) 42%, var(--border));
+  border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
   background: var(--tint-primary);
 }
 
 .graph-flow-step[data-tone="unlocks"] {
-  border-color: color-mix(in oklch, var(--important) 36%, var(--border));
+  border-color: color-mix(in srgb, var(--important) 36%, var(--border));
   background: var(--tint-important);
 }
 
@@ -95,14 +95,12 @@
 .graph-flow-step-label {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   color: var(--muted-foreground);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 650;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -175,7 +173,7 @@
 
 .graph-section[data-section="blocks"] {
   border-inline-start-color: color-mix(
-    in oklch,
+    in srgb,
     var(--important) 52%,
     var(--border)
   );

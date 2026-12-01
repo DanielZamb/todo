@@ -175,7 +175,7 @@ export function AttachmentCompose({
                   aria-label="Attachment name"
                   value={nameText}
                   readOnly={!canInteract}
-                  placeholder="Optional display name"
+                  placeholder="Display name"
                   onValueChange={onNameChange}
                 />
               </Field>

@@ -124,7 +124,7 @@
 }
 
 .notification-settings-banner[data-kind="test"] {
-  border: 1px solid color-mix(in oklch, var(--primary) 35%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border));
   background: var(--tint-primary);
 }
 
@@ -312,14 +312,13 @@
 
 .due-reminder-banner {
   position: fixed;
-  inset-block-start: var(--group);
+  inset-block-end: var(--group);
   inset-inline-end: var(--group);
   z-index: 55;
   width: min(420px, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
   min-width: 0;
-  border: 1px solid color-mix(in oklch, var(--primary) 55%, var(--border));
-  border-inline-start: 3px solid var(--primary);
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--border));
   border-radius: var(--radius-xl);
   background: var(--card);
   color: var(--foreground);
@@ -387,8 +386,22 @@
 @media (max-width: 540px) {
   .due-reminder-banner {
     inset-inline: var(--near);
-    inset-block-start: var(--near);
+    inset-block-end: var(--near);
     width: auto;
     max-width: none;
   }
+}
+
+:root[data-appearance="dark"] .notification-live-eyebrow,
+:root[data-appearance="dark"] .due-reminder-banner-eyebrow,
+:root[data-appearance="dark"] .due-reminder-banner-icon {
+  color: var(--link);
+}
+
+:root[data-appearance="dark"] .notification-settings-banner[data-kind="test"] {
+  border-color: color-mix(in srgb, var(--link) 35%, var(--border));
+}
+
+:root[data-appearance="dark"] .due-reminder-banner {
+  border-color: color-mix(in srgb, var(--link) 42%, var(--border));
 }
