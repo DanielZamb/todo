@@ -96,3 +96,41 @@ Under `4768cbde Q1` Option A, `harness/src/rewrite/session.ts` stays untouched o
 
 - Add optional `initPassphrase?: boolean` (default `true`) on `runColdStart` options in `harness/src/rewrite/session.ts`: when `false`, omit `--password-stdin` when invoking `todo init --profile <profileName> --format json` after `prepareStore` runs `m55-dependencies-seed`.
 - Verified in both unit and compiled packaged runs above: when the Owner row and `default` Profile already exist, `todo init --profile default --format json` without `--password-stdin` exits `0`, appends `0` extra `op_log` rows, and keeps `DELETE Hidden` at `initial:12` and `added` at `initial:13`.
+
+---
+
+## 6. Hotfix Addendum (2026-11-30, `decision:L3-2026-11-30-platform-m55-seed-clock-fix`)
+
+### 6.1 Root Cause & Fix
+
+- **Root cause:** `apps/server/test/fixtures/m55-dependencies-seed-lib.ts` previously passed `now: fixedNow` (`M55_BASELINE_TIMESTAMP = "2026-11-20T12:00:00.000Z"`) to `createAuthority`, issuing an internal seed `Session` with a 7-day `expires_at` (`"2026-11-27T12:00:00.000Z"`). Once wall-clock time passed `"2026-11-27T12:00:00.000Z"`, startup `credentialCleanup` on real-clock `todo-server` pruned that expired `Session` (`cleanupExpired` at `Operation log` `seq: 9`), shifting `apps/server/test/packaged-m55-seed.test.ts` expectations (`12`, `13`, etc.) by `+1`.
+- **Fix:** Updated `createAuthority` in `apps/server/test/fixtures/m55-dependencies-seed-lib.ts` to use `now: () => Math.max(ms, Date.now())`, keeping the issued `Session` unexpired against current wall-clock time while preserving `initializeOwnerAndProfile(..., fixedNow)` and `authority.append({ ..., occurredAt: instant })` pinned to `M55_BASELINE_TIMESTAMP` (`last_seq: 8`, seeded `Task` `created_at` / `updated_at` equal to `M55_BASELINE_TIMESTAMP`).
+
+### 6.2 Reproduction, Regression Test & Mutant (`M9_seed_session_clock`)
+
+- **Pre-fix compiled reproduction (`server-packaged-m55-seed`, §5 `sandbox-exec`):** **`rc=1`** (`DELETE Hidden` returned `operation_position: { generation: "initial", seq: 13 }` instead of `12`).
+- **Pre-fix regression test (`apps/server/test/m55-dependencies-seed.test.ts`):** **`rc=1`** (`4` passed, `1` failed; `runCredentialCleanup(store, Date.now)` returned `deleted: 1` instead of `0`).
+- **Post-fix unit suite (`m55-dependencies-seed.test.ts`):** **`rc=0`**, **`5/5` passed** (`runCredentialCleanup(store, Date.now)` returns `deleted: 0` with `nextExpiry > Date.now()`; `credentialCleanup(store, observe).tick()` records `0` spans and positive wait; `marker` remains `{ generation: 1, seq: 8 }`; `0` `cleanupExpired` rows in `op_log`; all `6` seeded `Tasks` keep `M55_BASELINE_TIMESTAMP`).
+- **Rule-removal mutant (`M9_seed_session_clock`):** Temporarily reverted `createAuthority` back to `{ now: fixedNow }`:
+  - Mutant run: **KILLED (`rc=1`)** (`4` passed, `1` failed on `expect(pass.deleted).toBe(0)`).
+  - Byte-identical restore verified (`shasum -a 256` = `fd8d9eca6a826d0f593ad0626cb44ae35b76aa3bad03995a687a7d9c15b6f8d6`), re-run: **`rc=0`**, **`5/5` passed**.
+
+### 6.3 Post-Fix Compiled Packaged Verification (`server-packaged-m55-seed`)
+
+- **Section-5 `sandbox-exec` isolation:** Profile SHA-256 `7f34755b080e2be71cfbb2bdbff45f4dedc7ff5790ff22c1bebbdd83a9044ac7`; `node scripts/packaged/controls.mjs` passed `5/5` (`9/9` checks, `rc=0`).
+- **Compiled binary SHA-256s:**
+  - `m55-dependencies-seed`: `32496c52fc5f088b7baf6b9ae221bf51e2a0b908d1ee4cf58d732f7b24a18f47`
+  - `libtodo-sqlite3.dylib`: `30f339f1b3d751830fb5dc9c56bbf0961e32ae0e3770d32c28ad9367f5bde4ff`
+  - `todo-server`: `26b8b71177d22942f6f4dad3d12bbf8e78ef15e99313140158bb92c81cce2460`
+  - `todo`: `f077c4edbcb1b7b3ee25e9dc3764113e057ca023069ef501f0ba65a21a2a41ec`
+- **Result:** `server-packaged-m55-seed` (`apps/server/test/packaged-m55-seed.test.ts`): **`rc=0`**, **`1/1` passed** (`1767ms`, `0` failed, `0` skipped).
+
+### 6.4 PLATFORM Fixture Audit (`apps/server/test/fixtures/`, `packages/store/test/fixtures/`)
+
+- `apps/server/test/fixtures/m55-dependencies-seed-lib.ts`: only PLATFORM fixture that seeded a `Session` with a fixed-past expiry into a database later served by real-clock `todo-server` (resolved by this hotfix).
+- `apps/server/test/fixtures/profile-list-seed.ts`: active credentials expire `"2090-01-01T00:00:00.000Z"`; `profile-list-expired` intentionally uses `"2024-02-04T05:06:07.000Z"` to verify startup `cleanupExpired` in `profile-list-runtime.test.ts`, and `delete` mode asserts relative `last + 1`.
+- `packages/store/test/fixtures/c15-fixture.ts`: all seeded credentials expire `"2099-01-01T00:00:00Z"`, and `todo-server migrate` omits legacy Sessions (`packaged-migrate.test.ts`).
+- `apps/server/test/fixtures/http-store-witness.ts`: `rules` mode executes in-process starting from `Date.now()` and advances time explicitly; `seed` mode appends only `ProfileDeleted` plus a projection trigger fault.
+- `apps/server/test/fixtures/quick-add-store.ts`: `fault` mode writes a malformed `expires_at` (`'not-an-instant'`) for `fault-witness` and `tombstone` mode records `ProfileDeleted`.
+- `packages/store/test/fixtures/v8-store/`: opened only in-process by `packages/store/test/fixtures/snapshot-runtime.ts` with fixed clock `"2026-11-21T10:11:12.000Z"`, never served by real-clock `todo-server`.
+- Remaining store and server runtime fixtures run in-process under controlled clocks or authenticate live via HTTP against `todo-server` at wall-clock time; no other PLATFORM packaged fixture is affected.
