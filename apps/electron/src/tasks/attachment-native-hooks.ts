@@ -6,7 +6,92 @@ import {
   ALLOWED_IMAGE_MIMES,
   type AttachmentDraftItem,
 } from "./attachment-state.ts";
+import {
+  formatRejectedChosenFilesError,
+  partitionChosenFilePaths,
+} from "./attachment-validation.ts";
 import type { Task, TaskCall } from "./commands.ts";
+
+export type AttachmentNativeHandlerArgs = {
+  readonly fileChooser?: DesktopBridge["fileChooser"];
+  readonly clipboard?: DesktopBridge["clipboard"];
+  readonly canInteract: boolean;
+  readonly task: Pick<Task, "id" | "version">;
+  readonly clearErrors: () => void;
+  readonly submitAttach: (
+    call: TaskCall,
+    taskId: Task["id"],
+    category: (typeof attachmentInteraction)["attachFile"],
+    event: Event | undefined,
+    onDone: () => void,
+  ) => void;
+  readonly markResyncPending: () => void;
+  readonly onOpenBatchItems: (
+    items: readonly AttachmentDraftItem[],
+    rejectedNotice?: string,
+  ) => void;
+  readonly onSubmitImageFile: (
+    file: File,
+    source: "paste",
+    event: Event | undefined,
+  ) => void;
+  readonly onLocalError: (message: string) => void;
+};
+
+export async function chooseAttachmentFiles({
+  fileChooser,
+  canInteract,
+  task,
+  clearErrors,
+  submitAttach,
+  markResyncPending,
+  onOpenBatchItems,
+  onLocalError,
+}: Omit<
+  AttachmentNativeHandlerArgs,
+  "clipboard" | "onSubmitImageFile"
+>): Promise<void> {
+  if (!fileChooser || !canInteract) return;
+  try {
+    const picked = await fileChooser.chooseFiles({
+      title: "Attach files",
+      buttonLabel: "Attach",
+    });
+    if (picked.length === 0) return;
+    const { valid, rejected } = partitionChosenFilePaths(picked);
+    const singleValid = valid[0];
+    if (!singleValid) {
+      onLocalError(formatRejectedChosenFilesError(rejected, 0));
+      return;
+    }
+    if (picked.length === 1) {
+      clearErrors();
+      submitAttach(
+        attachToTask(task.id, task.version, {
+          kind: "file",
+          path: singleValid,
+        }),
+        task.id,
+        attachmentInteraction.attachFile,
+        undefined,
+        markResyncPending,
+      );
+      return;
+    }
+    const rejectedNotice =
+      rejected.length > 0
+        ? formatRejectedChosenFilesError(rejected, valid.length)
+        : undefined;
+    if (rejectedNotice) onLocalError(rejectedNotice);
+    else clearErrors();
+    onOpenBatchItems(
+      valid.map((path) => ({ kind: "file" as const, path })),
+      rejectedNotice,
+    );
+  } catch {
+    onLocalError("Could not open the file chooser.");
+  }
+}
 
 function findClipboardImageFile(
   clipboardData: DataTransfer | null | undefined,
@@ -37,52 +122,18 @@ export function useAttachmentNativeHandlers({
   onOpenBatchItems,
   onSubmitImageFile,
   onLocalError,
-}: {
-  readonly fileChooser?: DesktopBridge["fileChooser"];
-  readonly clipboard?: DesktopBridge["clipboard"];
-  readonly canInteract: boolean;
-  readonly task: Pick<Task, "id" | "version">;
-  readonly clearErrors: () => void;
-  readonly submitAttach: (
-    call: TaskCall,
-    taskId: Task["id"],
-    category: (typeof attachmentInteraction)["attachFile"],
-    event: Event | undefined,
-    onDone: () => void,
-  ) => void;
-  readonly markResyncPending: () => void;
-  readonly onOpenBatchItems: (items: readonly AttachmentDraftItem[]) => void;
-  readonly onSubmitImageFile: (
-    file: File,
-    source: "paste",
-    event: Event | undefined,
-  ) => void;
-  readonly onLocalError: (message: string) => void;
-}) {
-  async function chooseFiles() {
-    if (!fileChooser || !canInteract) return;
-    try {
-      const picked = await fileChooser.chooseFiles({
-        title: "Attach files",
-        buttonLabel: "Attach",
-      });
-      const first = picked[0];
-      if (!first) return;
-      if (picked.length === 1) {
-        clearErrors();
-        submitAttach(
-          attachToTask(task.id, task.version, { kind: "file", path: first }),
-          task.id,
-          attachmentInteraction.attachFile,
-          undefined,
-          markResyncPending,
-        );
-        return;
-      }
-      onOpenBatchItems(picked.map((path) => ({ kind: "file" as const, path })));
-    } catch {
-      onLocalError("Could not open the file chooser.");
-    }
+}: AttachmentNativeHandlerArgs) {
+  function chooseFiles() {
+    void chooseAttachmentFiles({
+      fileChooser,
+      canInteract,
+      task,
+      clearErrors,
+      submitAttach,
+      markResyncPending,
+      onOpenBatchItems,
+      onLocalError,
+    });
   }
 
   function handlePaste(event: ReactClipboardEvent<HTMLElement>) {
@@ -115,9 +166,7 @@ export function useAttachmentNativeHandlers({
 
   return {
     canChooseFiles: Boolean(fileChooser),
-    chooseFiles: () => {
-      void chooseFiles();
-    },
+    chooseFiles,
     handlePaste,
   };
 }

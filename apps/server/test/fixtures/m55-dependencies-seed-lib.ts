@@ -314,7 +314,9 @@ export async function seedM55Dependencies(
           );
         }
 
-        const authority = createAuthority(store, { now: fixedNow });
+        const authority = createAuthority(store, {
+          now: () => Math.max(ms, Date.now()),
+        });
         const session = yield* Effect.promise(() =>
           authority.signIn(options.passphrase),
         );

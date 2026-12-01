@@ -106,12 +106,11 @@ export function detectReminderScanWindow(
     return undefined;
   }
 
-  const isNoViewChangePatch =
-    prev.tasks === next.tasks &&
+  const isNoEntityChangePatch =
     prev.dependencies === next.dependencies &&
     prev.graph === next.graph &&
     prev.series === next.series &&
-    prev.catalog === next.catalog;
+    (prev.tasks === next.tasks || hasSameTaskVersions(prev, next));
   const isMultiSeqAdvance = next.through.seq > prev.through.seq + 1;
   const isUnchangedTaskBootstrap =
     prev.tasks !== next.tasks &&
@@ -120,7 +119,11 @@ export function detectReminderScanWindow(
     prev.series !== next.series &&
     hasSameTaskVersions(prev, next);
 
-  if (!isNoViewChangePatch && !isMultiSeqAdvance && !isUnchangedTaskBootstrap) {
+  if (
+    !isNoEntityChangePatch &&
+    !isMultiSeqAdvance &&
+    !isUnchangedTaskBootstrap
+  ) {
     return undefined;
   }
 

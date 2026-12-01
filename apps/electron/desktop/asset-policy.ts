@@ -2,6 +2,18 @@ import { realpathSync } from "node:fs";
 import { isAbsolute, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
+export function isDevToolsUrl(raw: string | undefined): boolean {
+  if (typeof raw !== "string" || !/^devtools:\/\//iu.test(raw)) {
+    return false;
+  }
+  try {
+    const url = new URL(raw);
+    return url.protocol === "devtools:" && url.host.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export function assetPolicy(entry: string, origin: () => string | undefined) {
   const root = realpathSync(fileURLToPath(new URL(".", entry)));
 
@@ -25,6 +37,7 @@ export function assetPolicy(entry: string, origin: () => string | undefined) {
   return {
     entryPage,
     allowRequest(raw: string, resource: string) {
+      if (isDevToolsUrl(raw)) return resource !== "webSocket";
       if (resource === "mainFrame") return entryPage(raw);
       if (resource === "subFrame" || resource === "webSocket") return false;
       try {

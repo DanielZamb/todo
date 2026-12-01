@@ -2,6 +2,7 @@ import type { IntentOutcome } from "@todo/client-core";
 import type { AttachmentImage } from "@todo/contract";
 import { Button } from "@ui-sdk/react/button";
 import { useEffect, useRef, useState } from "react";
+import type { DesktopBridge } from "../../desktop/bridge.ts";
 import { AttachManyDialog } from "./attach-many-dialog.tsx";
 import {
   attachToTask,
@@ -17,18 +18,16 @@ import {
   type AttachmentDraftItem,
   type AttachmentDrawn,
   type AttachmentKind,
-  attachmentCardTitle,
-  bytesToBase64,
+  type AttachmentWriteBlock,
   captureAttachmentDrawn,
   draftFromAttachment,
-  formatAttachmentSize,
   formatAttachmentWriteError,
   hasAttachmentSnapshotDrifted,
-  imageDataUrl,
+  prepareImageUploadPayload,
+  resolveLightboxView,
   type TaskAttachment,
   validateAttachmentDraft,
   validateAttachmentLabel,
-  validateImageUpload,
 } from "./attachment-state.ts";
 import { AttachmentsIcon } from "./attachments-icons.tsx";
 import {
@@ -41,7 +40,10 @@ import { useTaskWrite } from "./task-write.ts";
 import { useAttachmentDesktop } from "./use-attachment-desktop.ts";
 import "./attachments.css";
 
-export type AttachmentEditing = DependencyEditing;
+export type AttachmentEditing = DependencyEditing & {
+  readonly writeBlock?: AttachmentWriteBlock;
+  readonly copyText?: DesktopBridge["copyText"];
+};
 
 export type AttachmentsPanelInitialState = {
   readonly previews?: Readonly<Record<string, AttachmentImage>>;
@@ -115,6 +117,9 @@ export function AttachmentsPanel({
   const [batchSeedItems, setBatchSeedItems] = useState<
     readonly AttachmentDraftItem[] | undefined
   >();
+  const [batchSeedWarning, setBatchSeedWarning] = useState<
+    string | undefined
+  >();
 
   const resyncRef = useRef<PendingResync | null>(null);
   const mountedRef = useRef(true);
@@ -147,8 +152,9 @@ export function AttachmentsPanel({
     clearErrors,
     submitAttach: write.submit,
     markResyncPending,
-    onOpenBatchItems: (items) => {
+    onOpenBatchItems: (items, rejectedNotice) => {
       setBatchSeedItems(items);
+      setBatchSeedWarning(rejectedNotice);
       setBatchOpen(true);
     },
     onSubmitImageFile: (file, source, ev) => {
@@ -259,64 +265,39 @@ export function AttachmentsPanel({
     event: Event | undefined,
   ) {
     if (!canInteract) return;
-    const precheck = validateImageUpload(
-      file.type,
-      file.size,
+    const prepared = await prepareImageUploadPayload(
+      file,
       nameText,
       labelText,
+      () => {
+        clearErrors();
+        setUploadingFile(true);
+      },
     );
-    if (!precheck.ok) {
-      setLocalError(precheck.error);
+    if (!mountedRef.current) return;
+    setUploadingFile(false);
+    if (!prepared.ok) {
+      setLocalError(prepared.error);
       return;
     }
-    clearErrors();
-    setUploadingFile(true);
-    try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      if (!mountedRef.current) return;
-      const check = validateImageUpload(
-        file.type,
-        bytes.byteLength,
-        nameText,
-        labelText,
-      );
-      if (!check.ok) {
-        setLocalError(check.error);
-        return;
-      }
-      const category =
-        source === "paste"
-          ? attachmentInteraction.pasteImage
-          : source === "drop"
-            ? attachmentInteraction.dropImage
-            : attachmentInteraction.attachFile;
-      const fileName = check.name ?? (file.name.trim() || undefined);
-      write.submit(
-        // Always carry the drawn View Version, never the live Version at click.
-        uploadTaskImage(drawn.task.id, drawn.task.version, {
-          mime_type: check.mimeType,
-          data: bytesToBase64(bytes),
-          ...(fileName === undefined ? {} : { name: fileName }),
-          ...(check.label === undefined ? {} : { label: check.label }),
-        }),
-        drawn.task.id,
-        category,
-        event,
-        () => {
-          markResyncPending();
-          setNameText("");
-          setLabelText("");
-        },
-      );
-    } catch (error) {
-      if (mountedRef.current) {
-        setLocalError(
-          error instanceof Error ? error.message : "Could not read image file.",
-        );
-      }
-    } finally {
-      if (mountedRef.current) setUploadingFile(false);
-    }
+    const category =
+      source === "paste"
+        ? attachmentInteraction.pasteImage
+        : source === "drop"
+          ? attachmentInteraction.dropImage
+          : attachmentInteraction.attachFile;
+    write.submit(
+      // Always carry the drawn View Version, never the live Version at click.
+      uploadTaskImage(drawn.task.id, drawn.task.version, prepared.payload),
+      drawn.task.id,
+      category,
+      event,
+      () => {
+        markResyncPending();
+        setNameText("");
+        setLabelText("");
+      },
+    );
   }
 
   function submitLabelUpdate(
@@ -386,19 +367,11 @@ export function AttachmentsPanel({
     unknown ||
     (effectiveWrite.kind === "refused" &&
       effectiveWrite.refusal.status === 409);
-  const lightboxIndex = previewState.lightboxId
-    ? attachments.findIndex((item) => item.id === previewState.lightboxId)
-    : -1;
-  const lightboxAttachment =
-    lightboxIndex >= 0 ? attachments[lightboxIndex] : undefined;
-  const lightboxImage = previewState.lightboxId
-    ? previewState.previews[previewState.lightboxId]
-    : undefined;
-  const lightboxSrc = lightboxImage ? imageDataUrl(lightboxImage) : undefined;
-  const lightboxSize =
-    lightboxAttachment?.kind === "image"
-      ? (lightboxAttachment as { readonly byte_size?: number }).byte_size
-      : undefined;
+  const lightbox = resolveLightboxView(
+    attachments,
+    previewState.previews,
+    previewState.lightboxId,
+  );
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: compact field view hides descendant <section> without [data-active]
@@ -461,6 +434,7 @@ export function AttachmentsPanel({
         onAttach={handleAttach}
         onOpenBatch={() => {
           setBatchSeedItems(undefined);
+          setBatchSeedWarning(undefined);
           setBatchOpen(true);
         }}
         onChooseFiles={
@@ -523,10 +497,12 @@ export function AttachmentsPanel({
                     ? undefined
                     : () => {
                         setBatchSeedItems([draftFromAttachment(attachment)]);
+                        setBatchSeedWarning(undefined);
                         setBatchOpen(true);
                       }
                 }
                 onOpenLightbox={() => previewState.setLightboxId(attachment.id)}
+                onCopyTarget={editing.copyText}
               />
             </li>
           ))}
@@ -559,20 +535,10 @@ export function AttachmentsPanel({
       )}
 
       <AttachmentsPreviewDialog
-        open={Boolean(lightboxAttachment && lightboxSrc)}
-        title={
-          lightboxAttachment
-            ? attachmentCardTitle(lightboxAttachment, lightboxIndex)
-            : "Image preview"
-        }
-        src={lightboxSrc}
-        caption={
-          lightboxSize !== undefined
-            ? `Copied image · ${formatAttachmentSize(lightboxSize)}`
-            : lightboxAttachment?.kind === "image"
-              ? lightboxAttachment.path
-              : undefined
-        }
+        open={Boolean(lightbox.src)}
+        title={lightbox.title}
+        src={lightbox.src}
+        caption={lightbox.caption}
         onOpenChange={(open) => {
           if (!open) previewState.setLightboxId(undefined);
         }}
@@ -587,10 +553,14 @@ export function AttachmentsPanel({
         session={editing.session}
         profiler={editing.profiler}
         canWrite={editing.canWrite}
+        writeBlock={editing.writeBlock}
+        readOnlyReason={editing.canWrite ? undefined : editing.reason}
+        seedWarning={batchSeedWarning}
         pending={editing.busy}
         onClose={() => {
           setBatchOpen(false);
           setBatchSeedItems(undefined);
+          setBatchSeedWarning(undefined);
         }}
       />
     </div>

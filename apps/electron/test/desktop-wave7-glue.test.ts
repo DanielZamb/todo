@@ -350,6 +350,22 @@ describe("Wave 7 desktop glue", () => {
           }) as never,
         clearProfile: (pid: string) =>
           wc.invoke(channels.stateClearProfile, pid) as never,
+        getLastProfileId: () =>
+          wc.invoke(channels.stateGetLastProfileId) as never,
+        setLastProfileId: (pid: string | null) =>
+          wc.invoke(channels.stateSetLastProfileId, pid) as never,
+        setEditorDraft: (pid: string, draft: unknown) =>
+          wc.invoke(channels.stateSetEditorDraft, {
+            profileId: pid,
+            draft,
+          }) as never,
+        clearEditorDraft: (pid: string, taskId: string) =>
+          wc.invoke(channels.stateClearEditorDraft, {
+            profileId: pid,
+            taskId,
+          }) as never,
+        getDraftSummaries: () =>
+          wc.invoke(channels.stateGetDraftSummaries) as never,
       };
       const persistence = createSessionStatePersistence({
         state: stateBridge,
@@ -362,13 +378,54 @@ describe("Wave 7 desktop glue", () => {
       expect(loaded?.tasks.get(Task.fields.id.make("task-glue-1"))?.title).toBe(
         "Wire Wave 7",
       );
+      await stateBridge.setLastProfileId("work");
+      expect(await stateBridge.getLastProfileId()).toBe("work");
+      await stateBridge.setEditorDraft("home", {
+        taskId: "t-glue",
+        title: "Glue draft",
+        updatedAt: "2026-11-30T10:00:00Z",
+      });
+      expect(await stateBridge.getDraftSummaries()).toEqual([
+        {
+          profileId: "home",
+          hasQuickAddDraft: false,
+          editorDraftCount: 1,
+          editorDrafts: [
+            {
+              taskId: "t-glue",
+              title: "Glue draft",
+              updatedAt: "2026-11-30T10:00:00Z",
+            },
+          ],
+        },
+      ]);
+      await stateBridge.clearEditorDraft("home", "t-glue");
+      expect(await stateBridge.getDraftSummaries()).toEqual([]);
 
       // Invalid prototype key and untrusted frame refusal
       await expect(
         wc.invoke(channels.stateGetInitialSnapshot, "__proto__"),
       ).rejects.toThrow();
       await expect(
+        wc.invoke(channels.stateSetLastProfileId, "__proto__"),
+      ).rejects.toThrow();
+      await expect(
+        wc.invoke(channels.stateSetEditorDraft, {
+          profileId: "work",
+          draft: {
+            taskId: "__proto__",
+            title: "Bad",
+            updatedAt: "2026-11-30T10:00:00Z",
+          },
+        }),
+      ).rejects.toThrow();
+      await expect(
         wc.invoke(channels.stateGetQuickAddDraft, "work", {
+          url: "https://untrusted.invalid/",
+        }),
+      ).rejects.toThrow();
+      await expect(
+        wc.invoke(channels.stateGetDraftSummaries, undefined, {
           url: "https://untrusted.invalid/",
         }),
       ).rejects.toThrow();

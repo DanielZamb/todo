@@ -76,6 +76,7 @@ export const completionSubcommands = {
   ],
   profile: [
     { name: "list", summary: "List Profiles" },
+    { name: "use", summary: "Set or clear the default CLI Profile" },
     { name: "delete", summary: "Delete an empty Profile" },
   ],
   diagnostics: [

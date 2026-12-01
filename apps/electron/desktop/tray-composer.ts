@@ -4,8 +4,8 @@ import type { DesktopAppearance } from "./bridge.ts";
 import { validateDesktopAppearance } from "./diagnostics-window.ts";
 import { loadDesktopWindow } from "./window-load.ts";
 
-export const TRAY_TITLE = "+";
-export const TRAY_TOOLTIP = "Todo quick add";
+export const TRAY_TITLE = "";
+export const TRAY_TOOLTIP = "Todo — Quick Add";
 export const TRAY_COMPOSER_HASH = "tray-quick-add";
 export const TRAY_COMPOSER_TITLE = "Quick add — Todo";
 export const TRAY_COMPOSER_WIDTH = 440;

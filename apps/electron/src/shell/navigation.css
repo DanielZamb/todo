@@ -252,3 +252,36 @@
 :root[data-appearance="dark"] .shell-menu [data-destructive] {
   color: var(--destructive);
 }
+
+.shell-profile-draft-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--primary);
+}
+
+:root[data-appearance="dark"] .shell-profile-draft-dot {
+  background: var(--link);
+}
+
+.shell-profile-draft-badge {
+  flex: none;
+  margin-inline-start: auto;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--background) 18%, var(--foreground));
+  color: var(--background);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.shell-menu .shell-profile-draft-badge + [data-slot="menu-item-indicator"] {
+  margin-inline-start: 0;
+}
+
+:root[data-appearance="dark"] .shell-profile-draft-badge {
+  background: var(--tint-primary);
+  color: var(--link);
+}

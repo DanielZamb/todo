@@ -79,6 +79,8 @@ const published: Readonly<Record<string, string>> = {
     "773fca19d4f4f71a478d59cf22d3fdb8070f7cb9af0cf49153ec8868a5ff648a",
   "profile list":
     "891944503f8746cf901a3779717e3bb02c7b65699b864b803ee78ef30c9c7985",
+  "profile use":
+    "e609d7bc85b82adc95c85c73beff2c43e1bc2c7a97b5dbf63822727b37b46cb3",
   profiler: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
   "profiler compare":
     "d730d6453c9dd24c7df2e919c53f46b4fcc939d59a3048f5876d6d1866c3ce55",

@@ -3,6 +3,7 @@
 **Rulings & Scope:**
 - `decisions.md#owner answer RW-2 (batch 5, 25 open Ledger rows)`
 - `decision:L3-2026-11-25-surfaces-wave6-esc-batch1` (`L3-ESC-01`, `L3-ESC-02`, `L3-ESC-03`, `L3-ESC-04`, Wave 7 Task `107ff633`)
+- `decision:L3-2026-11-30-m85-fix-wave` (`Bug #1`–`Bug #5` + `UX #1`–`UX #6` Fix Wave, unit report `docs/units/M8-5-fix-wave.md`, Option `1.A` approved difference)
 - Landed Wave 7 (`107ff633` / merge `d15054fc`, unit report `docs/units/P2-107ff633.md`) & Wave 8 (`257c072e`, unit report `docs/units/M7-6-surfaces.md`, `UI REVIEWER` `14/14` PASS + `1,710/1,710` Capability Ledger green)
 - Target candidate reference commit: `d9a9ef9a`
 
@@ -45,16 +46,16 @@ Under `decision:L3-2026-11-25-surfaces-wave6-esc-batch1` (`L3-ESC-01`), these 12
 
 These two `electron.native.*` rows are approved differences already implemented (`RW-1` / `L3-ESC-02`) that explicitly require real-OS owner checks at M8-5:
 
-### 2.1 `electron.native.attachment-open` (`decision:L3-2026-11-25-surfaces-wave6-esc-batch1`, `L3-ESC-02`)
-Candidate reference: `d9a9ef9a:apps/electron/src/attachment-native.ts:81` | Rewrite unit proof: `apps/electron/test/desktop-shell-paths.test.ts` + `docs/units/M6-9.md`.
+### 2.1 `electron.native.attachment-open` (`decision:L3-2026-11-25-surfaces-wave6-esc-batch1`, `L3-ESC-02`; updated per `decision:L3-2026-11-30-m85-fix-wave` Option `1.A`)
+Candidate reference: `d9a9ef9a:apps/electron/src/attachment-native.ts:81` | Rewrite unit proof: `apps/electron/test/desktop-shell-paths.test.ts` + `docs/units/M8-5-fix-wave.md`.
 
-- [ ] Attach an eligible `.md` file inside `<attachmentsRoot>` and click **Open** -> opens directly in **Obsidian** (`md.obsidian`).
-- [ ] Attach an eligible uppercase `.MD` file inside `<attachmentsRoot>` and click **Open** -> opens directly in **Obsidian** (`md.obsidian`).
+- [ ] Attach an eligible `.md` file inside `<attachmentsRoot>` **and** an existing OS-picked `.md` file outside `<attachmentsRoot>` (`Option 1.A` approved difference) and click **Open** -> both open directly in **Obsidian** (`md.obsidian`).
+- [ ] Attach an eligible uppercase `.MD` file (inside `<attachmentsRoot>` or in-place regular local file outside `<attachmentsRoot>`) and click **Open** -> opens directly in **Obsidian** (`md.obsidian`).
 - [ ] Temporarily test with Obsidian unavailable/not installed -> opening `.md` and `.MD` falls back cleanly to the macOS system default Markdown handler (`shell.openPath`).
-- [ ] Open a non-Markdown eligible file (e.g. `.txt`, `.png`, `.pdf`) -> opens via macOS system default handler (never Obsidian).
+- [ ] Open a non-Markdown eligible local file (e.g. `.txt`, `.png`, `.pdf`, in-place regular file or inside `<attachmentsRoot>`) -> opens via macOS system default handler (never Obsidian).
 - [ ] Attach an `https://example.com/guide.md` URL and click **Open** -> opens in the default web browser via `shell.openExternal` (never Obsidian).
-- [ ] Click **Reveal** (Show in Finder) on `.md`, `.MD`, and other eligible files -> highlights exact file in Finder (`shell.showItemInFolder`, never Obsidian).
-- [ ] Verify unsafe targets (`.sh` / `.app`, outside-root path, symlink escape, `file:///etc/passwd`, `https://user:pass@example.com/`) are refused before any application lookup.
+- [ ] Click **Reveal** (**Show in Finder** / context menu) on `.md`, `.MD`, and other eligible regular local files (including in-place files outside `<attachmentsRoot>`) -> highlights exact file in Finder (`shell.showItemInFolder`, never Obsidian).
+- [ ] Verify unsafe targets (`.sh` / `.app` bundles, relative / `..` traversal, NUL bytes, symlink escape, non-regular files, executable POSIX mode bits on Open, `file:///etc/passwd`, `https://user:pass@example.com/`) are rejected cleanly at attach time and refused before any application lookup (and any pre-existing unsafe rows render as clearly blocked).
 
 ### 2.2 `electron.native.notification-show` (`RW-1` item 32)
 Candidate reference: `d9a9ef9a:apps/electron/src/main.ts:150` | Rewrite proof: `apps/electron/desktop/bridge.ts`, `apps/electron/test/desktop-notifications.test.ts`, `M6-9` (`m69-notifications`).
@@ -71,7 +72,7 @@ All `10` `electron.native.*` rows (`3` Track 1 `approved-difference` + `7` Bucke
 
 ### 3.1 Track 1 Landed `approved-difference` Items (`3` Rows)
 - [ ] **Settings window (`electron.native.menu-settings`, `RW-1` item 13):** Select `Todo > Settings` and press `Cmd+,`; confirm Settings opens in its own dedicated `BrowserWindow` while the main Task window stays open and interactive.
-- [ ] **Menu bar Tray composer (`electron.native.tray`, `RW-1` item 2):** Click the macOS menu bar Tray icon (`+`, tooltip `Todo quick add`); verify the standalone menu bar Quick add composer accepts Task creation while the main window stays hidden, and displays sign-in guidance when signed out.
+- [ ] **Menu bar Tray composer (`electron.native.tray`, `RW-1` item 2, `UX #5`):** Click the macOS menu bar monochrome Todo template Tray icon (tooltip `Todo — Quick Add`, no `+` text title); verify it adapts to light/dark menu bar appearances, the standalone menu bar Quick add composer accepts Task creation while the main window stays hidden, and sign-in guidance displays when signed out.
 - [ ] **On-disk Patch Cursor persistence (`electron.native.cursor-persistence`, `RW-2` row 5):** Save per-Profile Patch Cursor and generation in stock `state.json`; relaunch with matching materialized view -> resumes from saved cut without duplicate ops; relaunch without matching view -> requests clean Bootstrap once.
 
 ### 3.2 Bucket C Landed `parity` Items (`7` Rows)
@@ -83,10 +84,23 @@ All `10` `electron.native.*` rows (`3` Track 1 `approved-difference` + `7` Bucke
 - [ ] **App menu View roles (`electron.native.menu-view`, `L3-ESC-03`, `main.ts:480`):** Verify View menu Reload, Force Reload, Toggle Developer Tools, Zoom In/Out/Actual Size, and Toggle Full Screen dispatch cleanly.
 - [ ] **Native window lifecycle (`electron.native.window-lifecycle`, `main.ts:507`):** Click red window close button -> window hides without quitting (`app` remains active in Dock); click Dock icon (`activate`) -> main window reopens; press `Cmd+Q` / `Todo > Quit` -> stream closes cleanly and process exits `0`.
 
+### 3.3 M8-5 Fix Wave Owner Hands-On Verification (`Bugs #1`–`#5` & `UX #1`–`#6`, `11` Items)
+- [ ] **Connected dirty-draft tab copy (`Bug #1`):** While online, edit a Task title without saving and switch to **Dependencies**, **Attachments**, and **Batch attach** -> verify tab-specific save/discard draft guidance appears and `"Offline (read only)"` does **NOT** appear while connected; disconnect network -> offline read-only banner appears cleanly.
+- [ ] **Developer Tools policy (`Bug #2`):** Choose `View > Toggle Developer Tools` -> DevTools opens cleanly without CSP/request blocking while external URL navigation in app windows stays blocked.
+- [ ] **In-place OS-picked attachments (`Bug #3`, Option `1.A`):** Pick `.md` and `.txt` files outside `<dbDir>/attachments` -> Open launches `.md`/`.MD` in Obsidian (fallback to OS default) and `.txt` in OS default, Reveal highlights the file in Finder, and unsafe files remain blocked.
+- [ ] **Due reminders, Notification Center alert style, Settings feedback, & main-window banner (`Bug #4`):** Create a Task with a near-future reminder -> verify native macOS Notification Center alert (`NSUserNotificationAlertStyle = "alert"`), live in-app `<DueReminderBanner />` toast in the main window with **Open task** / **Dismiss**, and clear inline delivery + System Settings / Focus guidance on **Send test notification** in Settings.
+- [ ] **Non-scratch `Todo-Next` userData directory (`Bug #5`):** Launch stock `Todo.app` -> verify `state.json`, window bounds, and `credential-*` files are written under `~/Library/Application Support/Todo-Next/` rather than `~/Library/Application Support/Todo/`.
+- [ ] **Graph sidebar storytelling & promoted `Copy as Mermaid` (`UX #1`):** Open the Dependency Graph panel -> verify `Copy as Mermaid` is directly accessible outside any collapsible section and blocker/unlocks flow storytelling + directional cues read clearly.
+- [ ] **Attachment right-click context menu (`UX #2`):** Right-click (or focus + Shift+F10) an attachment row -> verify the `@ui-sdk/react` context menu opens with full path/URL, `Copy path`/`Copy URL`, `Open`, `Reveal in Finder`, `Rename label`, and `Detach`.
+- [ ] **Unsafe attachment validation & blocked rendering (`UX #3`):** Attempt to attach `file:///...`, `https://user:pass@...`, `.sh`, or `.app` paths via compose, file chooser, and batch attach -> inline validation rejects them; any pre-existing unsafe attachment stored on a Task renders visibly blocked / non-clickable with `Detach` + `Copy` available.
+- [ ] **Purple `Todo.icon` Dock & Finder icon (`UX #4`):** Open Finder / Dock / `Cmd+Tab` on packaged `Todo.app` -> verify the compiled purple rounded-card Todo app icon renders crisply (`Assets.car` + `Todo.icns`, stock `electron.icns` absent).
+- [ ] **Monochrome Todo Tray template icon (`UX #5`):** Inspect the macOS menu bar beside system icons in both Light and Dark menu bar styles -> crisp monochrome rounded-card + checkmark silhouette with no `+` text label.
+- [ ] **Last-active Profile & cross-profile draft awareness (`UX #6`):** Switch Profiles (`Personal` -> type draft -> switch to `Work`), quit (`Cmd+Q`) and relaunch stock `Todo.app` -> relaunches into last-active `Work`, shows `"Unsaved draft in Personal"` banner with one-click `Switch` and subtle draft badge in profile switcher/chooser; in CLI test `todo profile use <name>` / `--clear` and read-only stderr draft hint in `md`/`table` while `--format json` stdout remains clean.
+
 ---
 
 ## Section 4 — Owner Hands-On Sign-Off
 
-| Check Date | Rewrite Build SHA | macOS Version | Test Account Name | Obsidian Bundle Present | Section 1 (`12`) | Section 2 (`2`) | Section 3 (`10`) | Notes / Follow-ups |
+| Check Date | Rewrite Build SHA | macOS Version | Test Account Name | Obsidian Bundle Present | Section 1 (`12`) | Section 2 (`2`) | Section 3 (`10 + 11`) | Notes / Follow-ups |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `_YYYY-MM-DD_` | `_commit-sha_` | `_macOS X.Y_` | `_todo-test_` | `[ ] Yes / [ ] Tested Fallback` | `[ ] Pass` | `[ ] Pass` | `[ ] Pass` |  |

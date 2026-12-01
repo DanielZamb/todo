@@ -5,6 +5,7 @@ import {
   isAbsolute,
   join,
   normalize,
+  parse,
   relative,
   resolve,
   sep,
@@ -12,6 +13,7 @@ import {
 import type {
   AttachmentOpenInput,
   AttachmentRevealInput,
+  DesktopShellActionErrorCode,
   DesktopShellActionResult,
   DesktopShellBridge,
   SnapshotRevealInput,
@@ -163,6 +165,19 @@ type ContainedFileFailure = Extract<
   { readonly ok: false }
 >;
 
+type LocalFileSuccess = {
+  readonly ok: true;
+  readonly path: string;
+  readonly stat: Stats;
+};
+
+function fail(
+  code: DesktopShellActionErrorCode,
+  message: string,
+): ContainedFileFailure {
+  return { ok: false, code, message };
+}
+
 function hasTraversalSegment(candidate: string): boolean {
   return candidate.split(/[/\\]+/u).includes("..");
 }
@@ -179,11 +194,9 @@ function strictlyInside(root: string, target: string): string | undefined {
   return rel;
 }
 
-export function resolveContainedFile(
-  rootDir: string,
+function validateCandidatePathInput(
   candidatePath: unknown,
-  options: { readonly checkBundleSegments?: boolean } = {},
-): ContainedFileSuccess | ContainedFileFailure {
+): { readonly ok: true; readonly path: string } | ContainedFileFailure {
   if (
     typeof candidatePath !== "string" ||
     candidatePath.length === 0 ||
@@ -191,46 +204,133 @@ export function resolveContainedFile(
     Buffer.byteLength(candidatePath, "utf8") > MAX_DESKTOP_PATH_BYTES ||
     !isAbsolute(candidatePath)
   ) {
-    return {
-      ok: false,
-      code: "invalid_path",
-      message: "File path must be an absolute path.",
-    };
+    return fail("invalid_path", "File path must be an absolute path.");
   }
   if (hasTraversalSegment(candidatePath)) {
-    return {
-      ok: false,
-      code: "outside_root",
-      message: "Relative parent path segments are not allowed.",
-    };
+    return fail(
+      "outside_root",
+      "Relative parent path segments are not allowed.",
+    );
   }
+  return { ok: true, path: candidatePath };
+}
+
+function isAllowedMacRootSymlink(
+  current: string,
+  isLast: boolean,
+  index: number,
+): string | undefined {
+  if (isLast || index !== 0 || process.platform !== "darwin") {
+    return undefined;
+  }
+  if (current !== "/var" && current !== "/tmp") return undefined;
+  try {
+    const resolved = realpathSync(current);
+    if (resolved === "/private/var" || resolved === "/private/tmp") {
+      return resolved;
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
+function hasRefusedBundleAncestor(targetPath: string): boolean {
+  const rootPrefix = parse(targetPath).root;
+  const segments = targetPath
+    .slice(rootPrefix.length)
+    .split(sep)
+    .filter(Boolean);
+  for (let index = 0; index < segments.length - 1; index += 1) {
+    const segment = segments[index];
+    if (
+      segment &&
+      REFUSED_BUNDLE_SEGMENTS.has(extname(segment).toLowerCase())
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function walkPathSegments(
+  baseDir: string,
+  segments: readonly string[],
+  options: {
+    readonly checkBundleSegments?: boolean;
+    readonly allowMacRootSymlinks?: boolean;
+  } = {},
+): LocalFileSuccess | ContainedFileFailure {
+  if (segments.length === 0) {
+    return fail("invalid_path", "File path must identify a file.");
+  }
+  let current = baseDir;
+  let leafStat: Stats | undefined;
+  for (let index = 0; index < segments.length; index += 1) {
+    const segment = segments[index];
+    if (!segment || segment === "." || segment === "..") {
+      return fail("outside_root", "Invalid path segment.");
+    }
+    const isLast = index === segments.length - 1;
+    if (
+      options.checkBundleSegments &&
+      !isLast &&
+      REFUSED_BUNDLE_SEGMENTS.has(extname(segment).toLowerCase())
+    ) {
+      return fail(
+        "executable_refused",
+        "Executable or application bundles cannot be opened.",
+      );
+    }
+    current = join(current, segment);
+    const entry = lstatSync(current, { throwIfNoEntry: false });
+    if (!entry) return fail("not_found", "File no longer exists.");
+    if (entry.isSymbolicLink()) {
+      const macRoot = options.allowMacRootSymlinks
+        ? isAllowedMacRootSymlink(current, isLast, index)
+        : undefined;
+      if (macRoot) {
+        current = macRoot;
+        continue;
+      }
+      return fail(
+        "symlink_refused",
+        "Symbolic links cannot be opened or revealed.",
+      );
+    }
+    if (isLast) {
+      if (!entry.isFile()) {
+        return fail("invalid_path", "Target must be a regular file.");
+      }
+      leafStat = entry;
+    } else if (!entry.isDirectory()) {
+      return fail("invalid_path", "Parent path is not a directory.");
+    }
+  }
+  if (!leafStat) return fail("not_found", "File no longer exists.");
+  return { ok: true, path: current, stat: leafStat };
+}
+
+export function resolveContainedFile(
+  rootDir: string,
+  candidatePath: unknown,
+  options: { readonly checkBundleSegments?: boolean } = {},
+): ContainedFileSuccess | ContainedFileFailure {
+  const validated = validateCandidatePathInput(candidatePath);
+  if (!validated.ok) return validated;
 
   const rootStat = lstatSync(rootDir, { throwIfNoEntry: false });
-  if (!rootStat) {
-    return {
-      ok: false,
-      code: "not_found",
-      message: "Managed folder does not exist yet.",
-    };
-  }
+  if (!rootStat) return fail("not_found", "Managed folder does not exist yet.");
   if (rootStat.isSymbolicLink()) {
-    return {
-      ok: false,
-      code: "symlink_refused",
-      message: "Symbolic link folders are not allowed.",
-    };
+    return fail("symlink_refused", "Symbolic link folders are not allowed.");
   }
   if (!rootStat.isDirectory()) {
-    return {
-      ok: false,
-      code: "outside_root",
-      message: "Managed folder is not a directory.",
-    };
+    return fail("outside_root", "Managed folder is not a directory.");
   }
 
   const canonicalRoot = realpathSync(rootDir);
   const resolvedRoot = resolve(rootDir);
-  const normalizedCandidate = normalize(candidatePath);
+  const normalizedCandidate = normalize(validated.path);
 
   let lexicalRel = strictlyInside(canonicalRoot, normalizedCandidate);
   if (
@@ -241,134 +341,80 @@ export function resolveContainedFile(
     lexicalRel = strictlyInside(resolvedRoot, normalizedCandidate);
   }
   if (lexicalRel === undefined) {
-    return {
-      ok: false,
-      code: "outside_root",
-      message: "File lies outside the permitted Todo folder.",
-    };
+    return fail("outside_root", "File lies outside the permitted Todo folder.");
   }
 
   const segments = lexicalRel.split(sep).filter(Boolean);
-  if (segments.length === 0) {
-    return {
-      ok: false,
-      code: "invalid_path",
-      message: "File path must identify a file.",
-    };
-  }
+  const walked = walkPathSegments(canonicalRoot, segments, {
+    ...(options.checkBundleSegments === undefined
+      ? {}
+      : { checkBundleSegments: options.checkBundleSegments }),
+  });
+  if (!walked.ok) return walked;
 
-  let current = canonicalRoot;
-  let leafStat: Stats | undefined;
-  for (let index = 0; index < segments.length; index += 1) {
-    const segment = segments[index];
-    if (!segment || segment === "." || segment === "..") {
-      return {
-        ok: false,
-        code: "outside_root",
-        message: "Invalid path segment.",
-      };
-    }
-    const isLast = index === segments.length - 1;
-    if (
-      options.checkBundleSegments &&
-      !isLast &&
-      REFUSED_BUNDLE_SEGMENTS.has(extname(segment).toLowerCase())
-    ) {
-      return {
-        ok: false,
-        code: "executable_refused",
-        message: "Executable or application bundles cannot be opened.",
-      };
-    }
-    current = join(current, segment);
-    const entry = lstatSync(current, { throwIfNoEntry: false });
-    if (!entry) {
-      return {
-        ok: false,
-        code: "not_found",
-        message: "File no longer exists.",
-      };
-    }
-    if (entry.isSymbolicLink()) {
-      return {
-        ok: false,
-        code: "symlink_refused",
-        message: "Symbolic links cannot be opened or revealed.",
-      };
-    }
-    if (isLast) {
-      if (!entry.isFile()) {
-        return {
-          ok: false,
-          code: "invalid_path",
-          message: "Target must be a regular file.",
-        };
-      }
-      leafStat = entry;
-    } else if (!entry.isDirectory()) {
-      return {
-        ok: false,
-        code: "invalid_path",
-        message: "Parent path is not a directory.",
-      };
-    }
-  }
-
-  if (!leafStat) {
-    return {
-      ok: false,
-      code: "not_found",
-      message: "File no longer exists.",
-    };
-  }
-
-  const realTarget = realpathSync(current);
+  const realTarget = realpathSync(walked.path);
   const realRel = strictlyInside(canonicalRoot, realTarget);
   if (realRel === undefined) {
-    return {
-      ok: false,
-      code: "outside_root",
-      message: "File resolves outside the permitted Todo folder.",
-    };
+    return fail(
+      "outside_root",
+      "File resolves outside the permitted Todo folder.",
+    );
   }
 
   return {
     ok: true,
     path: realTarget,
-    stat: leafStat,
+    stat: walked.stat,
     canonicalRoot,
     relativePath: realRel,
   };
 }
 
-export function resolveContainedAttachmentPath(
-  database: string,
+/** Resolves an existing regular local Attachment file in-place without symlink, bundle, or executable hazards. */
+export function resolveLocalAttachmentPath(
   candidatePath: unknown,
   options: { readonly checkExecutable: boolean },
-): ContainedFileSuccess | ContainedFileFailure {
-  const contained = resolveContainedFile(
-    attachmentsRootForDatabase(database),
-    candidatePath,
-    { checkBundleSegments: true },
-  );
-  if (!contained.ok) return contained;
+): LocalFileSuccess | ContainedFileFailure {
+  const validated = validateCandidatePathInput(candidatePath);
+  if (!validated.ok) return validated;
 
-  const extension = extname(contained.path).toLowerCase();
+  const normalized = normalize(validated.path);
+  const rootPrefix = parse(normalized).root;
+  const segments = normalized
+    .slice(rootPrefix.length)
+    .split(sep)
+    .filter(Boolean);
+  const walked = walkPathSegments(rootPrefix, segments, {
+    checkBundleSegments: true,
+    allowMacRootSymlinks: true,
+  });
+  if (!walked.ok) return walked;
+
+  let realTarget: string;
+  try {
+    realTarget = realpathSync(walked.path);
+  } catch {
+    return fail("not_found", "File no longer exists.");
+  }
+
+  if (hasRefusedBundleAncestor(realTarget)) {
+    return fail(
+      "executable_refused",
+      "Executable or application bundles cannot be opened.",
+    );
+  }
+
+  const extension = extname(realTarget).toLowerCase();
   if (REFUSED_EXECUTABLE_EXTENSIONS.has(extension)) {
-    return {
-      ok: false,
-      code: "executable_refused",
-      message: "Executable files, scripts, and bundles cannot be opened.",
-    };
+    return fail(
+      "executable_refused",
+      "Executable files, scripts, and bundles cannot be opened.",
+    );
   }
-  if (options.checkExecutable && (contained.stat.mode & 0o111) !== 0) {
-    return {
-      ok: false,
-      code: "executable_refused",
-      message: "Executable files cannot be opened.",
-    };
+  if (options.checkExecutable && (walked.stat.mode & 0o111) !== 0) {
+    return fail("executable_refused", "Executable files cannot be opened.");
   }
-  return contained;
+  return { ok: true, path: realTarget, stat: walked.stat };
 }
 
 export function resolveContainedSnapshotPath(
@@ -446,8 +492,8 @@ export function createDesktopShellActions({
         }
       }
 
-      // Enforce all containment, symlink, existence, and executable refusals before any app lookup.
-      const resolved = resolveContainedAttachmentPath(database, input.path, {
+      // Enforce all validation, symlink, existence, and executable refusals before any app lookup.
+      const resolved = resolveLocalAttachmentPath(input.path, {
         checkExecutable: true,
       });
       if (!resolved.ok) return resolved;
@@ -496,7 +542,7 @@ export function createDesktopShellActions({
           message: "Links cannot be revealed in Finder.",
         };
       }
-      const resolved = resolveContainedAttachmentPath(database, input.path, {
+      const resolved = resolveLocalAttachmentPath(input.path, {
         checkExecutable: false,
       });
       if (!resolved.ok) return resolved;

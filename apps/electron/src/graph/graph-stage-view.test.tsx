@@ -70,21 +70,21 @@ const actions: GraphStageActions = {
   viewportMoved: none,
 };
 
-function draw(
+function drawGraph(
+  graph: Pick<ReturnType<typeof graphOf>, "report" | "chain">,
+  state: StageState,
   overrides: Partial<GraphStageViewProps> = {},
-  state: StageState = openStage(id("top")),
 ) {
-  const { report, chain } = graphOf(diamond.tasks, diamond.waits, "top");
-  const visible = visibleIds(state, report);
+  const visible = overrides.visible ?? visibleIds(state, graph.report);
   return renderToStaticMarkup(
     <GraphStageView
-      report={report}
-      chain={chain}
-      layout={layout(report, visible)}
+      report={graph.report}
+      chain={graph.chain}
+      layout={layout(graph.report, visible)}
       visible={visible}
       state={state}
       searchQuery=""
-      rootTitle="top"
+      rootTitle={graph.report.task_id}
       compact={false}
       diagram
       online
@@ -93,15 +93,26 @@ function draw(
       menuOpen={false}
       copied={false}
       {...overrides}
-      actions={{
-        ...actions,
-        editGate: gateFor(
-          overrides.report === undefined ? report : overrides.report,
-        ),
-        ...overrides.actions,
-      }}
+      actions={{ ...actions, ...overrides.actions }}
     />,
   );
+}
+
+function draw(
+  overrides: Partial<GraphStageViewProps> = {},
+  state: StageState = openStage(id("top")),
+) {
+  const graph = graphOf(diamond.tasks, diamond.waits, "top");
+  return drawGraph(graph, state, {
+    ...overrides,
+    actions: {
+      ...actions,
+      editGate: gateFor(
+        overrides.report === undefined ? graph.report : overrides.report,
+      ),
+      ...overrides.actions,
+    },
+  });
 }
 
 it("draws header chips, diagram nodes on the longest chain with dual SVG markers, and the whole graph toggle", () => {
@@ -144,26 +155,9 @@ it("draws header chips, diagram nodes on the longest chain with dual SVG markers
 });
 
 it("draws no toggle for a Task with no Dependencies, quiet 0 unblocks chip, and one node", () => {
-  const { report, chain } = graphOf(diamond.tasks, diamond.waits, "side");
-  const state = openStage(id("side"));
-  const html = renderToStaticMarkup(
-    <GraphStageView
-      report={report}
-      chain={chain}
-      layout={layout(report, visibleIds(state, report))}
-      visible={visibleIds(state, report)}
-      state={state}
-      searchQuery=""
-      rootTitle="side"
-      compact={false}
-      diagram
-      online
-      projects={new Map()}
-      handle={createGraphCanvasHandle()}
-      menuOpen={false}
-      copied={false}
-      actions={actions}
-    />,
+  const html = drawGraph(
+    graphOf(diamond.tasks, diamond.waits, "side"),
+    openStage(id("side")),
   );
   expect(html).not.toContain("dependency-graph-overview");
   expect(html).toContain("1 of 1 Task shown");
@@ -215,7 +209,7 @@ it("says 'Task not found.' without a code when the root is gone", () => {
 });
 
 it("marks a closed Task struck in node and preview card and omits unconditional purple card border on P3 non-chain card", () => {
-  const { report, chain } = graphOf(
+  const bGraph = graphOf(
     [
       task("a", { energy: null, priority: "P3" }),
       task("b", {
@@ -227,26 +221,7 @@ it("marks a closed Task struck in node and preview card and omits unconditional 
     [["b", "a"]],
     "b",
   );
-  const state = openStage(id("b"));
-  const html = renderToStaticMarkup(
-    <GraphStageView
-      report={report}
-      chain={chain}
-      layout={layout(report, visibleIds(state, report))}
-      visible={visibleIds(state, report)}
-      state={state}
-      searchQuery=""
-      rootTitle="b"
-      compact={false}
-      diagram
-      online
-      projects={new Map()}
-      handle={createGraphCanvasHandle()}
-      menuOpen={false}
-      copied={false}
-      actions={actions}
-    />,
-  );
+  const html = drawGraph(bGraph, openStage(id("b")));
   const node = (name: string) =>
     [...html.matchAll(/<button[^>]*data-graph-node[^>]*>.*?<\/button>/gu)]
       .map(([tag]) => tag)
@@ -266,26 +241,7 @@ it("marks a closed Task struck in node and preview card and omits unconditional 
     [],
     "solo",
   );
-  const soloState = openStage(id("solo"));
-  const soloHtml = renderToStaticMarkup(
-    <GraphStageView
-      report={isolated.report}
-      chain={isolated.chain}
-      layout={layout(isolated.report, visibleIds(soloState, isolated.report))}
-      visible={visibleIds(soloState, isolated.report)}
-      state={soloState}
-      searchQuery=""
-      rootTitle="solo"
-      compact={false}
-      diagram
-      online
-      projects={new Map()}
-      handle={createGraphCanvasHandle()}
-      menuOpen={false}
-      copied={false}
-      actions={actions}
-    />,
-  );
+  const soloHtml = drawGraph(isolated, openStage(id("solo")));
   const cardTag =
     soloHtml.match(/<section class="graph-card"[^>]*>/u)?.[0] ?? "";
   expect(cardTag).toContain('data-priority="P3"');
@@ -325,56 +281,28 @@ function largeGraph() {
 }
 
 it("draws 'Search these Tasks' strictly above 10 Tasks, filters all lists with highlights, and renders 'No matching Tasks'", () => {
-  const { report, chain } = largeGraph();
+  const graph = largeGraph();
   const baseState = openStage(id("hub"));
-  const eleven = visibleIds(baseState, report);
+  const eleven = visibleIds(baseState, graph.report);
   expect(eleven).toHaveLength(11);
 
   const tenVisible = eleven.slice(0, 10);
-  const atTen = renderToStaticMarkup(
-    <GraphStageView
-      report={report}
-      chain={chain}
-      layout={layout(report, tenVisible)}
-      visible={tenVisible}
-      state={baseState}
-      searchQuery="release"
-      rootTitle="Hub root"
-      compact={false}
-      diagram
-      online
-      projects={new Map()}
-      handle={createGraphCanvasHandle()}
-      menuOpen={false}
-      copied={false}
-      actions={actions}
-    />,
-  );
+  const atTen = drawGraph(graph, baseState, {
+    visible: tenVisible,
+    searchQuery: "release",
+    rootTitle: "Hub root",
+  });
   expect(atTen).not.toContain('data-testid="dependency-graph-search"');
   expect(atTen).not.toContain("Search these Tasks");
   expect(atTen).toContain("Blocker task 3");
   expect(atTen).not.toContain('<mark class="task-search-match">');
 
   const drawEleven = (searchQuery: string) =>
-    renderToStaticMarkup(
-      <GraphStageView
-        report={report}
-        chain={chain}
-        layout={layout(report, eleven)}
-        visible={eleven}
-        state={baseState}
-        searchQuery={searchQuery}
-        rootTitle="Hub root"
-        compact={false}
-        diagram
-        online
-        projects={new Map()}
-        handle={createGraphCanvasHandle()}
-        menuOpen={false}
-        copied={false}
-        actions={actions}
-      />,
-    );
+    drawGraph(graph, baseState, {
+      visible: eleven,
+      searchQuery,
+      rootTitle: "Hub root",
+    });
 
   // 11 drawn Tasks with empty query renders the search field with matching accessible name & unfiltered rows.
   const emptyQueryHtml = drawEleven("");
@@ -582,5 +510,63 @@ it("enables Edit Dependencies and Add dependency for both root and non-root Task
   expect(dirtyHtml).toContain('data-testid="dependency-graph-edit-reason"');
   expect(dirtyHtml).toContain(
     "This Task has unsaved changes in the editor. Save or discard them first.",
+  );
+});
+
+it("promotes Copy as Mermaid outside Collapsible and upgrades Graph sidebar storytelling", async () => {
+  const html = draw();
+  const rail = html.slice(
+    html.indexOf('data-testid="dependency-graph-details"'),
+  );
+  const mermaidIdx = rail.indexOf(
+    'data-testid="dependency-graph-copy-mermaid"',
+  );
+  const firstCollapsibleIdx = rail.indexOf('data-slot="collapsible"');
+
+  expect(mermaidIdx).toBeGreaterThan(-1);
+  expect(firstCollapsibleIdx).toBeGreaterThan(-1);
+  expect(mermaidIdx).toBeLessThan(firstCollapsibleIdx);
+  expect(rail.slice(firstCollapsibleIdx)).not.toContain(
+    'data-testid="dependency-graph-copy-mermaid"',
+  );
+  expect(rail).toContain("Copy as Mermaid");
+
+  const copiedRail = draw({ copied: true });
+  expect(copiedRail).toContain("Copied Mermaid");
+  expect(copiedRail).toContain('data-copied="true"');
+
+  // Storytelling hierarchy: Dependency flow track, narrative, directional cues, numbered chain steps.
+  expect(rail).toContain('data-testid="dependency-graph-story"');
+  expect(rail).toContain('data-testid="dependency-graph-flow-track"');
+  expect(rail).toContain('data-testid="dependency-graph-narrative"');
+  expect(rail).toContain(
+    "Blocked by 2 open Dependencies; finishing it unlocks 1 Task.",
+  );
+  expect(rail).toContain("→");
+  expect(rail).toContain('data-flow="ready"');
+  expect(rail).toContain("Start here");
+  expect(rail).toContain('data-flow="upstream"');
+  expect(rail).toContain("Upstream");
+  expect(rail).toContain('data-flow="downstream"');
+  expect(rail).toContain("Downstream");
+  expect(rail).toContain('class="graph-chain-step"');
+  expect(rail).toContain('class="graph-chain-root-tag"');
+
+  const [indexCss, storyCss] = await Promise.all([
+    loadText("../index.css"),
+    loadText("./graph-story.css"),
+  ]);
+  const definedVars = new Set(
+    [...indexCss.matchAll(/--([a-zA-Z0-9_-]+)\s*:/gu)].map(
+      ([, name]) => `--${name}`,
+    ),
+  );
+  const usedVars = [
+    ...storyCss.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)\s*[),]/gu),
+  ].map(([, v]) => v as string);
+  expect(usedVars.length).toBeGreaterThan(0);
+  expect(usedVars.filter((v) => !definedVars.has(v))).toEqual([]);
+  expect(storyCss).not.toMatch(
+    new RegExp(`--(?:tint-)?warning|--${"popover"}`, "u"),
   );
 });

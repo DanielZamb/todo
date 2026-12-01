@@ -242,6 +242,50 @@ it("validates link URIs, file/image paths, names, and labels", () => {
     ok: true,
     location: { kind: "image", path: "/tmp/diagram.png" },
   });
+  expect(validateAttachmentLocation("file", "/work/docs/notes.md")).toEqual({
+    ok: true,
+    location: { kind: "file", path: "/work/docs/notes.md" },
+  });
+  expect(validateAttachmentLocation("file", "/work/docs/README.MD")).toEqual({
+    ok: true,
+    location: { kind: "file", path: "/work/docs/README.MD" },
+  });
+
+  for (const unsafeUrl of [
+    "file:///etc/passwd",
+    "javascript:alert(1)",
+    "mailto:owner@example.com",
+    "data:text/html,<script>alert(1)</script>",
+    "https://user:pass@example.com/",
+    "https://user@example.com/",
+    "https://:@example.com/",
+  ]) {
+    expect(
+      validateAttachmentLocation("link", unsafeUrl),
+      unsafeUrl,
+    ).toMatchObject({ ok: false });
+  }
+
+  for (const unsafePath of [
+    "/work/run.sh",
+    "/work/SCRIPT.SH",
+    "/Applications/Evil.app",
+    "/work/Evil.app/Contents/MacOS/bin",
+    "/work/bundle.pkg/Payload",
+    "/work/../etc/passwd",
+    "/work/foo/..",
+    "relative/path.txt",
+    "/bad\0path",
+  ]) {
+    expect(
+      validateAttachmentLocation("file", unsafePath),
+      unsafePath,
+    ).toMatchObject({ ok: false });
+    expect(
+      validateAttachmentLocation("image", unsafePath),
+      unsafePath,
+    ).toMatchObject({ ok: false });
+  }
 
   expect(validateOptionalName("  ", "Name")).toEqual({
     ok: true,
@@ -342,6 +386,30 @@ it("detects single-Task and batch drift and carries drawn from_version, never li
   ).toMatchObject({
     ok: false,
   });
+  expect(
+    buildAttachManyRequest(
+      batchDrawn,
+      new Set([task1.id]),
+      [{ kind: "link", url: "file:///etc/passwd" }],
+      true,
+    ),
+  ).toMatchObject({ ok: false });
+  expect(
+    buildAttachManyRequest(
+      batchDrawn,
+      new Set([task1.id]),
+      [{ kind: "file", path: "/work/run.sh" }],
+      true,
+    ),
+  ).toMatchObject({ ok: false });
+  expect(
+    buildAttachManyRequest(
+      batchDrawn,
+      new Set([task1.id]),
+      [{ kind: "file", path: "/work/Evil.app/Contents/Info.plist" }],
+      true,
+    ),
+  ).toMatchObject({ ok: false });
 
   const built = buildAttachManyRequest(
     batchDrawn,

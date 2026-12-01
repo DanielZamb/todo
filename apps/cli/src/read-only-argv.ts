@@ -49,6 +49,7 @@ const nonReadOnlyFlags = new Set([
   "--scope",
   "--target-profile",
   "--expires-at",
+  "--clear",
 ]);
 
 /** Returns true when a flag (or its `--no-` negation) carries write, routing, or interactive intent. */

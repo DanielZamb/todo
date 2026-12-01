@@ -26,6 +26,7 @@ import {
   ATTACHMENT_IMAGE_LIMIT,
   type AttachmentKind,
   formatFileInputRejection,
+  validateAttachmentDraft,
 } from "./attachment-state.ts";
 import { AttachmentsIcon } from "./attachments-icons.tsx";
 
@@ -81,6 +82,13 @@ export function AttachmentCompose({
   readonly onRejectImage?: (message: string) => void;
 }) {
   const [fileInputController] = useState(() => createFileInputController());
+  const liveCheck =
+    targetText.trim().length > 0 || targetText.includes("\0")
+      ? validateAttachmentDraft(kind, targetText, nameText, labelText)
+      : undefined;
+  const displayedError =
+    validationError ??
+    (liveCheck && !liveCheck.ok ? liveCheck.error : undefined);
 
   function handleImageFiles(
     files: readonly File[],
@@ -148,7 +156,7 @@ export function AttachmentCompose({
                 aria-label={
                   kind === "link" ? "Attachment URL" : "Attachment path"
                 }
-                aria-invalid={Boolean(validationError) || undefined}
+                aria-invalid={Boolean(displayedError) || undefined}
                 value={targetText}
                 readOnly={!canInteract}
                 placeholder={
@@ -167,7 +175,7 @@ export function AttachmentCompose({
                   aria-label="Attachment name"
                   value={nameText}
                   readOnly={!canInteract}
-                  placeholder="Optional display name"
+                  placeholder="Display name"
                   onValueChange={onNameChange}
                 />
               </Field>
@@ -184,13 +192,13 @@ export function AttachmentCompose({
               </Field>
             </div>
 
-            {validationError && (
+            {displayedError && (
               <p
                 className="attachments-error attachments-inline-error"
                 role="alert"
                 data-testid="attachment-validation-error"
               >
-                {validationError}
+                {displayedError}
               </p>
             )}
 
@@ -201,7 +209,9 @@ export function AttachmentCompose({
               <Button
                 type="button"
                 data-variant="solid"
-                disabled={!canInteract}
+                disabled={
+                  !canInteract || (liveCheck !== undefined && !liveCheck.ok)
+                }
                 onClick={(event) => onAttach(event.nativeEvent)}
               >
                 Attach
