@@ -1,13 +1,27 @@
 import { expect, it } from "@effect/vitest";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { vi } from "vitest";
 import type { DesktopBridge } from "../../desktop/bridge.ts";
+import { DesktopApp, type DesktopSession } from "../App.tsx";
 import { DueReminderBanner } from "./due-reminder-banner.tsx";
 import {
   createNotificationControllerState,
   type NotificationUiState,
 } from "./notification-state.ts";
 import type { NotificationSettingsController } from "./use-notifications.ts";
+
+vi.mock("react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react")>();
+  return {
+    ...actual,
+    useSyncExternalStore: (
+      _subscribe: unknown,
+      getSnapshot: () => unknown,
+      _getServerSnapshot?: () => unknown,
+    ) => getSnapshot(),
+  };
+});
 
 function makeController(
   state: NotificationUiState,
@@ -239,4 +253,30 @@ it("defines due-reminder-banner styles in notification-settings.css using only v
   expect(bannerTsx).not.toMatch(
     /role="(?:dialog|tablist|tab|tabpanel|switch|menu|listbox|toolbar|tree)"/u,
   );
+});
+
+it("mounts DueReminderBanner with the live notifications controller in DesktopApp", async () => {
+  const loadText = async (path: string) =>
+    await (await fetch(new URL(path, import.meta.url))).text();
+  const appTsx = await loadText("../App.tsx");
+  expect(appTsx).toContain(
+    'import { DueReminderBanner } from "./shell/due-reminder-banner.tsx";',
+  );
+  expect(appTsx).toContain("<DueReminderBanner controller={notifications} />");
+
+  const fakeSession = {
+    subscribe: () => () => {},
+    getView: () => ({ kind: "starting" as const }),
+    takeReceipt: () => undefined,
+    restore: async () => {},
+    close: () => {},
+    pollRemindersForRange: async () => [],
+  } as unknown as DesktopSession;
+  const fakeBridge = {
+    setCompact: async () => {},
+  } as unknown as DesktopBridge;
+  const html = renderToStaticMarkup(
+    <DesktopApp bridge={fakeBridge} session={fakeSession} />,
+  );
+  expect(html).toContain("Checking for a saved credential");
 });

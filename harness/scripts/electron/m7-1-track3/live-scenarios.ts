@@ -107,7 +107,7 @@ export const TRACK3_LIVE_BATCHES: readonly Track3LiveBatchMeta[] = [
     5,
     "m71-t3-dependencies-graph-drag",
     "Dependencies tab, picker add, batch dependencies modal, graph diagram, details, Mermaid",
-    "tasks/task-detail-tabs.tsx|tasks/dependency-summary.tsx|tasks/dependency-dialog.tsx|tasks/batch-depend-dialog.tsx|graph/graph-stage-view.tsx|graph/graph-rail.tsx",
+    "tasks/task-detail-tabs.tsx|tasks/dependency-summary.tsx|tasks/dependency-dialog.tsx|tasks/batch-depend-dialog.tsx|graph/graph-stage-view.tsx|graph/graph-rail.tsx|graph/graph-story.tsx",
     "Dependencies|Add dependency|Search Tasks in this Profile|Batch…|Batch dependencies|Close Batch dependencies|View Dependencies|Graph details|Copy as Mermaid|Close Dependencies",
   ),
   batch(

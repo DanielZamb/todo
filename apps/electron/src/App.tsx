@@ -25,6 +25,7 @@ import {
   DiagnosticsWindowApp,
   isDiagnosticsWindowLocation,
 } from "./shell/diagnostics-window-app.tsx";
+import { DueReminderBanner } from "./shell/due-reminder-banner.tsx";
 import {
   commitLayout,
   inputKind,
@@ -422,7 +423,12 @@ export function DesktopApp({
         );
     }
   }
-  return <div ref={root}>{page()}</div>;
+  return (
+    <div ref={root}>
+      {page()}
+      <DueReminderBanner controller={notifications} />
+    </div>
+  );
 }
 
 function profileLabel(
