@@ -2,10 +2,12 @@ import { mkdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { ProfileId, TaskId } from "@todo/domain";
+import type { SpanSample } from "@todo/profiler";
 import {
   createAuthority,
   initializeOwnerAndProfile,
   openStore,
+  runCredentialCleanup,
 } from "@todo/store";
 import { Effect } from "effect";
 import { vi } from "vitest";
@@ -20,6 +22,7 @@ vi.mock("../../../packages/store/src/sqlite/engine.ts", () => ({
 }));
 
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import { credentialCleanup } from "../src/credential-cleanup.ts";
 import {
   M55_BASELINE_TIMESTAMP,
   M55_SEED_TASKS,
@@ -364,6 +367,73 @@ describe("P3 4768cbde m55-dependencies-seed helper", () => {
           }),
         ).rejects.toMatchObject({ exitCode: 1 });
       }
+    } finally {
+      scratch.remove();
+    }
+  });
+
+  it("keeps seeded session unexpired at current wall-clock time so startup credentialCleanup deletes 0 rows and preserves seq 8", async () => {
+    const scratch = createScratchDirectory("m55-seed-cleanup-");
+    try {
+      const dbPath = join(scratch.path, ".todo", "todo.db");
+      await seedM55Dependencies({ dbPath, home: scratch.path, passphrase });
+
+      await Effect.runPromise(
+        Effect.scoped(
+          Effect.gen(function* () {
+            const store = yield* openStore({
+              path: dbPath,
+              walByteLimit: 4 * 1024 * 1024,
+            });
+
+            const pass = runCredentialCleanup(store, Date.now);
+            expect(pass.deleted).toBe(0);
+            expect(pass.nextExpiry).not.toBeNull();
+            if (pass.nextExpiry !== null) {
+              expect(pass.nextExpiry).toBeGreaterThan(Date.now());
+            }
+
+            const spans: SpanSample[] = [];
+            const cleanup = credentialCleanup(store, (sample) => {
+              spans.push(sample);
+            });
+            const waitMs = cleanup.tick();
+            expect(spans).toEqual([]);
+            expect(waitMs).not.toBeNull();
+            if (waitMs !== null) {
+              expect(waitMs).toBeGreaterThan(0);
+            }
+
+            expect(store.readCut(() => null).marker).toEqual({
+              generation: 1,
+              seq: 8,
+            });
+
+            const cleanupRows = store.readCut((reader) =>
+              reader.all(
+                `SELECT seq FROM op_log WHERE json_extract(event, '$.action') = 'cleanupExpired'`,
+              ),
+            ).value;
+            expect(cleanupRows).toEqual([]);
+
+            const taskTimestamps = store.readCut((reader) =>
+              reader.all(
+                `SELECT id,
+                  json_extract(payload, '$.created_at') AS created_at,
+                  json_extract(payload, '$.updated_at') AS updated_at
+                FROM tasks ORDER BY id`,
+              ),
+            ).value;
+            expect(taskTimestamps).toEqual(
+              M55_SEED_TASKS.map((spec) => ({
+                id: spec.id,
+                created_at: M55_BASELINE_TIMESTAMP,
+                updated_at: M55_BASELINE_TIMESTAMP,
+              })),
+            );
+          }),
+        ),
+      );
     } finally {
       scratch.remove();
     }
