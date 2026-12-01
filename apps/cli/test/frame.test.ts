@@ -160,6 +160,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "profile",
       "profile delete",
       "profile list",
+      "profile use",
       "profiler",
       "profiler compare",
       "profiler export",

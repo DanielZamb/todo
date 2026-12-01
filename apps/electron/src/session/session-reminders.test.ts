@@ -629,4 +629,119 @@ describe("session-reminders (patches.stream + readHistory)", () => {
 
     unsub();
   });
+
+  it("detects and delivers ReminderFired when a single-seq patch also updates catalog metadata", {
+    timeout: 5_000,
+  }, async () => {
+    const taskA = makeTask(dueTaskA);
+    const prev = makeSnapshot([taskA], 10, "initial");
+
+    // 1. Single-seq patch updating catalog metadata (e.g. overdue tick) keeps tasks ref-equal.
+    const catalogUpdatedPatch = makeEmptyPatch(prev, 11, {
+      catalog: {
+        ...prev.catalog,
+        counts: { ...prev.catalog.counts, overdue: 1 },
+        views: {
+          ...prev.catalog.views,
+          overdue: [{ name: "Overdue", task_ids: [dueTaskA] }],
+        },
+      },
+    });
+    const catalogChangedNext = applyMust(prev, catalogUpdatedPatch);
+    expect(catalogChangedNext.catalog).not.toBe(prev.catalog);
+    expect(catalogChangedNext.tasks).toBe(prev.tasks);
+    expect(detectReminderScanWindow(prev, catalogChangedNext)).toEqual({
+      profileId: workProfile,
+      generation: "initial",
+      fromSeq: 10,
+      toSeq: 11,
+      candidates: [{ taskId: dueTaskA, dueKeys: ["2026-11-24T12:00:00.000Z"] }],
+    });
+
+    // 2. Single-seq patch re-emitting identical task versions alongside catalog update also scans.
+    const sameVersionUpsertedNext = applyMust(
+      prev,
+      makeEmptyPatch(prev, 11, {
+        tasks: { upserted: [makeTask(dueTaskA)], removed: [] },
+        catalog: catalogUpdatedPatch.catalog,
+      }),
+    );
+    expect(sameVersionUpsertedNext.tasks).not.toBe(prev.tasks);
+    expect(sameVersionUpsertedNext.catalog).not.toBe(prev.catalog);
+    expect(detectReminderScanWindow(prev, sameVersionUpsertedNext)).toEqual({
+      profileId: workProfile,
+      generation: "initial",
+      fromSeq: 10,
+      toSeq: 11,
+      candidates: [{ taskId: dueTaskA, dueKeys: ["2026-11-24T12:00:00.000Z"] }],
+    });
+
+    // 3. Single-seq patch changing dependencies (with tasks unchanged) still skips polling.
+    const depChangedNext = applyMust(
+      prev,
+      makeEmptyPatch(prev, 11, {
+        dependencies: {
+          added: [
+            {
+              dependent_id: dueTaskA,
+              blocker_id: dueTaskB,
+              created_at: at,
+            } as unknown as NonNullable<Patch["dependencies"]["added"]>[number],
+          ],
+          removed: [],
+        },
+      }),
+    );
+    expect(detectReminderScanWindow(prev, depChangedNext)).toBeUndefined();
+
+    // 4. End-to-end subscribeSnapshotReminders polls and delivers ReminderFired on catalog update.
+    let snap = prev;
+    let view: View = makeProfileView(snap);
+    const listeners = new Set<() => void>();
+    const delivered: ReminderDelivery[] = [];
+    const scanned: Array<{ fromSeq: number; toSeq: number }> = [];
+
+    const unsub = subscribeSnapshotReminders({
+      subscribe: (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      getView: () => view,
+      pollRemindersForRange: async (window) => {
+        scanned.push({ fromSeq: window.fromSeq, toSeq: window.toSeq });
+        return [
+          {
+            seq: 11,
+            generation: window.generation,
+            profileId: workProfile,
+            taskId: dueTaskA,
+            dueAt: "2026-11-24T12:00:00.000Z",
+            title: "Overdue catalog tick reminder",
+          },
+        ];
+      },
+      onReminder: async (event) => {
+        delivered.push(event);
+      },
+    });
+
+    snap = applyMust(snap, catalogUpdatedPatch);
+    view = makeProfileView(snap);
+    for (const listener of [...listeners]) listener();
+    await flushMicrotasks();
+
+    expect(scanned).toEqual([{ fromSeq: 10, toSeq: 11 }]);
+    expect(delivered).toEqual([
+      {
+        seq: 11,
+        generation: "initial",
+        profileId: workProfile,
+        taskId: dueTaskA,
+        dueAt: "2026-11-24T12:00:00.000Z",
+        title: "Overdue catalog tick reminder",
+      },
+    ]);
+
+    unsub();
+  });
 });

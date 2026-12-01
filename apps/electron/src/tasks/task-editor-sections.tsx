@@ -4,6 +4,8 @@ import { createPortal } from "react-dom";
 import type { DesktopBridge } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
+import type { AttachmentWriteBlock } from "./attachment-state.ts";
+import type { AttachmentEditing } from "./attachments-panel.tsx";
 import type { Task } from "./commands.ts";
 import type { useConflictResolutionPane } from "./conflict-interactions.ts";
 import { type MergeValues, valuesOf } from "./conflict-merge.ts";
@@ -65,6 +67,74 @@ export type TaskEditorProps = TaskEditorHost & {
   onDirtyDraftChange?: (draft: EditorDraft | undefined) => void;
 };
 
+export type TaskEditorSection = "dependencies" | "attachments" | "task";
+
+export type EditorWriteGate = {
+  readonly canWrite: boolean;
+  readonly dirty: boolean;
+  readonly hasConflict: boolean;
+  readonly unknown: boolean;
+  readonly busy: boolean;
+};
+
+export function resolveWriteBlock(
+  gate: Omit<EditorWriteGate, "busy">,
+): AttachmentWriteBlock | undefined {
+  if (!gate.canWrite) return "offline";
+  if (gate.hasConflict) return "conflict";
+  if (gate.unknown) return "unknown";
+  if (gate.dirty) return "draft";
+  return undefined;
+}
+
+const OFFLINE_SECTION_REASON: Record<TaskEditorSection, string> = {
+  dependencies:
+    "Dependencies are read-only while offline or writes are unavailable.",
+  attachments:
+    "Attachments are read-only while offline or writes are unavailable.",
+  task: "Offline (read only): reconnect to save Task changes.",
+};
+
+const CONFLICT_SECTION_REASON: Record<TaskEditorSection, string> = {
+  dependencies: "Resolve the Task conflict before editing Dependencies.",
+  attachments: "Resolve the Task conflict before changing Attachments.",
+  task: "Resolve the Task conflict before saving changes.",
+};
+
+const UNKNOWN_SECTION_REASON: Record<TaskEditorSection, string> = {
+  dependencies: "Check History or reload before editing Dependencies.",
+  attachments: "Check History or reload before changing Attachments.",
+  task: "Check History or reload before saving Task changes.",
+};
+
+const DRAFT_SECTION_REASON: Record<TaskEditorSection, string> = {
+  dependencies: "Save or discard your Task draft before editing Dependencies.",
+  attachments: "Save or discard your Task draft before changing Attachments.",
+  task: "Save or discard your unsaved Task draft first.",
+};
+
+export function sectionWriteBlockReason(
+  section: TaskEditorSection,
+  gate: EditorWriteGate,
+): string | undefined {
+  const block = resolveWriteBlock(gate);
+  if (block === "offline") return OFFLINE_SECTION_REASON[section];
+  if (block === "conflict") return CONFLICT_SECTION_REASON[section];
+  if (block === "unknown") return UNKNOWN_SECTION_REASON[section];
+  if (block === "draft") return DRAFT_SECTION_REASON[section];
+  if (gate.busy) return "A change is still being saved.";
+  return undefined;
+}
+
+type SectionEditingInput = EditorWriteGate & {
+  readonly snapshot?: ProfileSnapshot;
+  readonly session: DesktopSession;
+  readonly task: Task;
+  readonly profiler?: ShellProfiler | undefined;
+  readonly bridge: DesktopBridge;
+  readonly onDialogOpen?: (open: boolean) => void;
+};
+
 export function buildDependencyEditing({
   snapshot,
   session,
@@ -77,36 +147,53 @@ export function buildDependencyEditing({
   profiler,
   bridge,
   onDialogOpen,
-}: {
-  readonly snapshot?: ProfileSnapshot;
-  readonly session: DesktopSession;
-  readonly task: Task;
-  readonly canWrite: boolean;
-  readonly dirty: boolean;
-  readonly hasConflict: boolean;
-  readonly unknown: boolean;
-  readonly busy: boolean;
-  readonly profiler?: ShellProfiler | undefined;
-  readonly bridge: DesktopBridge;
-  readonly onDialogOpen?: (open: boolean) => void;
-}): DependencyEditing | undefined {
+}: SectionEditingInput): DependencyEditing | undefined {
   if (!snapshot) return undefined;
+  const gate = { canWrite, dirty, hasConflict, unknown, busy };
+  const block = resolveWriteBlock(gate);
   return {
     session,
     snapshot,
     task,
-    canWrite: canWrite && !dirty && !hasConflict && !unknown,
+    canWrite: block === undefined,
     busy,
-    reason: !canWrite
-      ? "Dependencies are read-only while offline or writes are unavailable."
-      : busy
-        ? "A change is still being saved."
-        : "Save or discard your changes first.",
+    reason: sectionWriteBlockReason("dependencies", gate),
     profiler,
     desktop: bridge.desktop,
     fileChooser: bridge.fileChooser,
     clipboard: bridge.clipboard,
     ...(onDialogOpen ? { onDialogOpen } : {}),
+  };
+}
+
+export function buildAttachmentEditing({
+  snapshot,
+  session,
+  task,
+  canWrite,
+  dirty,
+  hasConflict,
+  unknown,
+  busy,
+  profiler,
+  bridge,
+}: Omit<SectionEditingInput, "onDialogOpen">): AttachmentEditing | undefined {
+  if (!snapshot) return undefined;
+  const gate = { canWrite, dirty, hasConflict, unknown, busy };
+  const writeBlock = resolveWriteBlock(gate);
+  return {
+    session,
+    snapshot,
+    task,
+    canWrite: writeBlock === undefined,
+    busy,
+    writeBlock,
+    reason: sectionWriteBlockReason("attachments", gate),
+    profiler,
+    desktop: bridge.desktop,
+    fileChooser: bridge.fileChooser,
+    clipboard: bridge.clipboard,
+    copyText: bridge.copyText,
   };
 }
 

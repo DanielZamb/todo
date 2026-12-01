@@ -6,6 +6,9 @@ import {
   permissionBadgeLabel,
   permissionBadgeTone,
   shouldShowPermissionBadge,
+  TEST_NOTIFICATION_CONFIRMATION,
+  TEST_NOTIFICATION_GUIDANCE,
+  TEST_NOTIFICATION_NOTICE,
 } from "./notification-state.ts";
 import type { NotificationSettingsController } from "./use-notifications.ts";
 import "./notification-settings.css";
@@ -121,10 +124,26 @@ export function NotificationSettings({
       {notice && (
         <div
           className="notification-settings-banner"
+          data-kind={notice === TEST_NOTIFICATION_NOTICE ? "test" : undefined}
           role="status"
+          aria-live="polite"
           data-testid="notification-status"
         >
-          <p>{notice}</p>
+          {notice === TEST_NOTIFICATION_NOTICE ? (
+            <>
+              <p className="notification-status-lead">
+                {TEST_NOTIFICATION_CONFIRMATION}
+              </p>
+              <p
+                className="notification-status-hint"
+                data-testid="notification-test-guidance"
+              >
+                {TEST_NOTIFICATION_GUIDANCE}
+              </p>
+            </>
+          ) : (
+            <p>{notice}</p>
+          )}
         </div>
       )}
 

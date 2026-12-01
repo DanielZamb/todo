@@ -24,6 +24,15 @@ import type {
   Through,
   ViewClock,
 } from "@todo/contract";
+import type { DesktopProfileDraftSummary } from "./bridge.ts";
+import {
+  createDraftStoreMethods,
+  isSafeStateKey,
+  mergeProfileState,
+  type PersistedEditorDraft,
+  parseEditorDrafts,
+  parseLastProfileId,
+} from "./desktop-state-drafts.ts";
 
 export const DESKTOP_STATE_FILE = "state.json";
 export const DESKTOP_STATE_VERSION = 1;
@@ -52,10 +61,12 @@ export type PersistedCursorState = {
 export type PersistedProfileState = {
   readonly cursorState?: PersistedCursorState;
   readonly quickAddDraft?: string;
+  readonly editorDrafts?: Readonly<Record<string, PersistedEditorDraft>>;
 };
 
 export type DesktopStateData = {
   readonly version: typeof DESKTOP_STATE_VERSION;
+  readonly lastProfileId?: string;
   readonly profiles: Readonly<Record<string, PersistedProfileState>>;
 };
 
@@ -68,12 +79,20 @@ export interface DesktopStateStore {
   getInitialSnapshot(profileId: string): ProfileSnapshot | undefined;
   getQuickAddDraft(profileId: string): string;
   setQuickAddDraft(profileId: string, draft: string): void;
+  getLastProfileId(): string | undefined;
+  setLastProfileId(profileId: string | null): void;
+  getEditorDrafts(
+    profileId: string,
+  ): Readonly<Record<string, PersistedEditorDraft>>;
+  setEditorDraft(profileId: string, draft: PersistedEditorDraft): void;
+  clearEditorDraft(profileId: string, taskId: string): void;
+  getDraftSummaries(
+    excludeProfileId?: string,
+  ): readonly DesktopProfileDraftSummary[];
   clearProfile(profileId: string): void;
   clearAll(): void;
   readState(): DesktopStateData;
 }
-
-const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 function emptyDesktopState(): DesktopStateData {
   return { version: DESKTOP_STATE_VERSION, profiles: {} };
@@ -92,7 +111,7 @@ function isNonNegativeInt(value: unknown): value is number {
 }
 
 function isValidProfileId(profileId: string): boolean {
-  return profileId.length > 0 && !FORBIDDEN_KEYS.has(profileId);
+  return isSafeStateKey(profileId);
 }
 
 function parseThrough(raw: unknown): Through | undefined {
@@ -296,14 +315,16 @@ function parseProfileState(raw: unknown): PersistedProfileState | undefined {
     Buffer.byteLength(raw.quickAddDraft, "utf8") <= MAX_QUICK_ADD_DRAFT_BYTES
       ? raw.quickAddDraft
       : undefined;
+  const editorDrafts =
+    raw.editorDrafts === undefined
+      ? undefined
+      : parseEditorDrafts(raw.editorDrafts);
 
-  if (cursorState === undefined && quickAddDraft === undefined) {
-    return undefined;
-  }
-  return {
-    ...(cursorState === undefined ? {} : { cursorState }),
-    ...(quickAddDraft === undefined ? {} : { quickAddDraft }),
-  };
+  return mergeProfileState(undefined, {
+    cursorState,
+    quickAddDraft,
+    editorDrafts,
+  });
 }
 
 /** Parses persisted `state.json` payloads, returning clean empty state on corruption. */
@@ -313,6 +334,7 @@ export function parseDesktopState(raw: unknown): DesktopStateData {
   }
   if (!isRecord(raw.profiles)) return emptyDesktopState();
 
+  const lastProfileId = parseLastProfileId(raw.lastProfileId);
   const entries: Array<[string, PersistedProfileState]> = [];
   for (const [profileId, value] of Object.entries(raw.profiles)) {
     if (!isValidProfileId(profileId)) continue;
@@ -321,6 +343,7 @@ export function parseDesktopState(raw: unknown): DesktopStateData {
   }
   return {
     version: DESKTOP_STATE_VERSION,
+    ...(lastProfileId === undefined ? {} : { lastProfileId }),
     profiles: Object.fromEntries(entries),
   };
 }
@@ -454,49 +477,60 @@ function createStoreWithPersistence(
       : undefined;
   }
 
-  function updateProfiles(
+  function updateState(
     nextProfiles: Readonly<Record<string, PersistedProfileState>>,
+    nextLastProfileId: string | undefined,
   ): void {
     const next: DesktopStateData = {
       version: DESKTOP_STATE_VERSION,
+      ...(nextLastProfileId === undefined
+        ? {}
+        : { lastProfileId: nextLastProfileId }),
       profiles: nextProfiles,
     };
     state = next;
     persist(next);
   }
 
+  function requireValidProfileId(profileId: string): void {
+    if (!isValidProfileId(profileId)) {
+      throw new Error("Todo desktop state received an invalid Profile id.");
+    }
+  }
+
+  function writeProfileEntry(
+    profileId: string,
+    merged: PersistedProfileState | undefined,
+    nextLastProfileId: string | undefined = state.lastProfileId,
+  ): void {
+    const nextProfiles =
+      merged === undefined
+        ? withoutProfile(state.profiles, profileId)
+        : { ...state.profiles, [profileId]: merged };
+    updateState(nextProfiles, nextLastProfileId);
+  }
+
   return {
     getProfileState: readOwnProfile,
     setProfileCursorState(profileId, cursorState) {
-      if (!isValidProfileId(profileId)) {
-        throw new Error("Todo desktop state received an invalid Profile id.");
-      }
+      requireValidProfileId(profileId);
       const existing = readOwnProfile(profileId);
       if (cursorState === null) {
         if (!existing?.cursorState) return;
-        if (existing.quickAddDraft !== undefined) {
-          updateProfiles({
-            ...state.profiles,
-            [profileId]: { quickAddDraft: existing.quickAddDraft },
-          });
-        } else {
-          updateProfiles(withoutProfile(state.profiles, profileId));
-        }
+        writeProfileEntry(
+          profileId,
+          mergeProfileState(existing, { cursorState: undefined }),
+        );
         return;
       }
       const normalized = parseCursorState(cursorState);
       if (!normalized) {
         throw new Error("Todo desktop state received an invalid cursor state.");
       }
-      updateProfiles({
-        ...state.profiles,
-        [profileId]: {
-          cursorState: normalized,
-          ...(existing?.quickAddDraft === undefined
-            ? {}
-            : { quickAddDraft: existing.quickAddDraft }),
-        },
-      });
+      writeProfileEntry(
+        profileId,
+        mergeProfileState(existing, { cursorState: normalized }),
+      );
     },
     getInitialSnapshot(profileId) {
       return resolveInitialSnapshot(
@@ -504,47 +538,15 @@ function createStoreWithPersistence(
         readOwnProfile(profileId)?.cursorState,
       );
     },
-    getQuickAddDraft(profileId) {
-      return readOwnProfile(profileId)?.quickAddDraft ?? "";
-    },
-    setQuickAddDraft(profileId, draft) {
-      if (!isValidProfileId(profileId)) {
-        throw new Error("Todo desktop state received an invalid Profile id.");
-      }
-      if (Buffer.byteLength(draft, "utf8") > MAX_QUICK_ADD_DRAFT_BYTES) {
-        throw new Error("Todo quick add draft exceeds maximum size.");
-      }
-      const existing = readOwnProfile(profileId);
-      if (draft.length === 0) {
-        if (!existing?.quickAddDraft) return;
-        if (existing.cursorState !== undefined) {
-          updateProfiles({
-            ...state.profiles,
-            [profileId]: { cursorState: existing.cursorState },
-          });
-        } else {
-          updateProfiles(withoutProfile(state.profiles, profileId));
-        }
-        return;
-      }
-      updateProfiles({
-        ...state.profiles,
-        [profileId]: {
-          ...(existing?.cursorState === undefined
-            ? {}
-            : { cursorState: existing.cursorState }),
-          quickAddDraft: draft,
-        },
-      });
-    },
-    clearProfile(profileId) {
-      if (!readOwnProfile(profileId)) return;
-      updateProfiles(withoutProfile(state.profiles, profileId));
-    },
-    clearAll() {
-      if (Object.keys(state.profiles).length === 0) return;
-      updateProfiles({});
-    },
+    ...createDraftStoreMethods<PersistedCursorState>({
+      maxQuickAddDraftBytes: MAX_QUICK_ADD_DRAFT_BYTES,
+      getState: () => state,
+      requireValidProfileId,
+      readOwnProfile,
+      withoutProfile,
+      updateState,
+      writeProfileEntry,
+    }),
     readState: () => state,
   };
 }

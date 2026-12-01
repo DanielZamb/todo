@@ -6,6 +6,7 @@ import { Console, Effect, Option, type Schema } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 import { booleanFlag, prepareArgv } from "./argv.ts";
 import { parseCredentialSelectionFromArgv } from "./auth-recovery.ts";
+import { resolveDefaultCliProfile } from "./cli-state.ts";
 import {
   type CliWriter,
   type CommandHost,
@@ -14,6 +15,10 @@ import {
 } from "./command-context.ts";
 import { completionScript, parseCompletionShell } from "./completion.ts";
 import { configKey, readConfig, writeConfig } from "./config.ts";
+import {
+  readDesktopDraftHint,
+  shouldEmitDesktopDraftHint,
+} from "./desktop-draft-hint.ts";
 import { diagnosticsCommands } from "./diagnostics-commands.ts";
 import { renderFailure } from "./failure-output.ts";
 import { firstRun } from "./first-run.ts";
@@ -209,7 +214,7 @@ export function cliCommandTree(host: CommandHost, directory: string) {
       tokenCommand(host),
       ...taskCommands(host),
       snapshotCommands(host),
-      ...profileCommands(host),
+      ...profileCommands(host, directory),
       ...diagnosticsCommands(host),
       profilerCommand(host),
       config,
@@ -223,6 +228,34 @@ export function cliCommandTree(host: CommandHost, directory: string) {
   return app;
 }
 
+const BARE_GROUP_COMMANDS = new Set([
+  "schema",
+  "man",
+  "completion",
+  "config",
+  "profile",
+  "server",
+  "snapshot",
+  "profiler",
+  "token",
+  "review",
+  "sync",
+]);
+
+function withDefaultProfileArgv(
+  args: readonly string[],
+  profile: string,
+): string[] {
+  const dashDash = args.indexOf("--");
+  if (dashDash < 0) return [...args, "--profile", profile];
+  return [
+    ...args.slice(0, dashDash),
+    "--profile",
+    profile,
+    ...args.slice(dashDash),
+  ];
+}
+
 export async function runCli(
   input: readonly string[],
   build: string,
@@ -232,6 +265,8 @@ export async function runCli(
     args,
     command,
     format,
+    help,
+    hasExplicitProfile,
     graphMermaid,
     direct,
     requireServer,
@@ -295,6 +330,22 @@ export async function runCli(
   const { textResponse } = responders(write);
 
   const app = cliCommandTree(host, directory);
+  const canInjectDefaultProfile =
+    !hasExplicitProfile &&
+    !help &&
+    !humanHelp &&
+    args.length > 0 &&
+    !(args.length === 1 && (args[0] === "--version" || args[0] === "-v")) &&
+    command !== undefined &&
+    command !== "profile.use" &&
+    !BARE_GROUP_COMMANDS.has(command);
+  const effectiveArgs = (() => {
+    if (!canInjectDefaultProfile) return args;
+    const defaultProfile = resolveDefaultCliProfile(directory);
+    return defaultProfile === "default"
+      ? args
+      : withDefaultProfileArgv(args, defaultProfile);
+  })();
 
   try {
     validate();
@@ -311,13 +362,14 @@ export async function runCli(
         );
       if (humanHelp) await run(textResponse(format, onboarding));
       else {
-        const command = Command.runWith(app, { version, renderErrors: false })(
-          args.length ? args : ["--help"],
-        );
+        const cliCommand = Command.runWith(app, {
+          version,
+          renderErrors: false,
+        })(effectiveArgs.length ? effectiveArgs : ["--help"]);
         const program = Effect.gen(function* () {
           const console = yield* Console.Console;
           const messages: string[] = [];
-          yield* command.pipe(
+          yield* cliCommand.pipe(
             Effect.provideService(Console.Console, {
               ...console,
               log: (...values: readonly unknown[]) => {
@@ -332,6 +384,26 @@ export async function runCli(
           }
         });
         await run(program);
+        if (
+          shouldEmitDesktopDraftHint({
+            command,
+            format,
+            help,
+            humanHelp: Boolean(humanHelp),
+            graphMermaid,
+          })
+        ) {
+          const currentProfile = hasExplicitProfile
+            ? parseCredentialSelectionFromArgv(args).profile
+            : resolveDefaultCliProfile(directory);
+          const hint = readDesktopDraftHint({
+            home: resolvedHome,
+            currentProfile,
+          });
+          if (hint) {
+            process.stderr.write(terminalSafe(hint));
+          }
+        }
       }
     }
     finishCommand("completed");
@@ -346,7 +418,7 @@ export async function runCli(
         )
       : attachAuthRecovery(
           asCliFailure(error),
-          parseCredentialSelectionFromArgv(input),
+          parseCredentialSelectionFromArgv(effectiveArgs),
         );
     result =
       failure.exitCode === 4

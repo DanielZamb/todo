@@ -13,6 +13,10 @@ import {
   serializeProfileSnapshot,
 } from "./desktop-state.ts";
 import {
+  validateEditorDraftInput,
+  validateEditorDraftTaskId,
+} from "./desktop-state-drafts.ts";
+import {
   type DiagnosticsWindowBridgeHost,
   validateDesktopAppearance,
 } from "./diagnostics-window.ts";
@@ -196,6 +200,38 @@ export function installDiagnosticsAndNativeBridge({
     handle(channels.stateClearProfile, (profileId) => {
       stateStore.clearProfile(validateNativeProfileId(profileId));
     });
+    handle(
+      channels.stateGetLastProfileId,
+      () => stateStore.getLastProfileId() ?? null,
+    );
+    handle(channels.stateSetLastProfileId, (value) => {
+      stateStore.setLastProfileId(
+        value === null ? null : validateNativeProfileId(value),
+      );
+    });
+    handle(channels.stateSetEditorDraft, (value) => {
+      if (typeof value !== "object" || value === null || Array.isArray(value)) {
+        throw new Error("Todo editor draft payload must be an object.");
+      }
+      const record = value as Record<string, unknown>;
+      stateStore.setEditorDraft(
+        validateNativeProfileId(record.profileId),
+        validateEditorDraftInput(record.draft),
+      );
+    });
+    handle(channels.stateClearEditorDraft, (value) => {
+      if (typeof value !== "object" || value === null || Array.isArray(value)) {
+        throw new Error("Todo editor draft clear payload must be an object.");
+      }
+      const record = value as Record<string, unknown>;
+      stateStore.clearEditorDraft(
+        validateNativeProfileId(record.profileId),
+        validateEditorDraftTaskId(record.taskId),
+      );
+    });
+    handle(channels.stateGetDraftSummaries, () =>
+      stateStore.getDraftSummaries(),
+    );
   }
 
   const clipboardHandler = native?.clipboard;

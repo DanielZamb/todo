@@ -27,6 +27,7 @@ import {
   type AttachManyDrawn,
   type AttachmentDraftItem,
   type AttachmentKind,
+  type AttachmentWriteBlock,
   attachManyRowsByTaskId,
   buildAttachManyRequest,
   captureAttachManyDrawn,
@@ -37,6 +38,7 @@ import {
   retainAttachManyTaskIds,
   validateAttachmentDraft,
 } from "./attachment-state.ts";
+import { validateElectronAttachmentTarget } from "./attachment-validation.ts";
 import type { Task } from "./commands.ts";
 import { useTaskWrite } from "./task-write.ts";
 import "./attachments.css";
@@ -65,6 +67,43 @@ function isAttachManyReport(outcome: IntentOutcome): outcome is Extract<
   );
 }
 
+export function batchReadOnlyNotice(
+  canWrite: boolean,
+  writeBlock?: AttachmentWriteBlock,
+  readOnlyReason?: string,
+): string | undefined {
+  if (canWrite) return undefined;
+  switch (writeBlock) {
+    case "draft":
+      return "Save or discard your Task draft before previewing or batch attaching.";
+    case "conflict":
+      return "Resolve the Task conflict before previewing or batch attaching.";
+    case "unknown":
+      return "Check History or reload before previewing or batch attaching.";
+    case "offline":
+      return "Offline (read only): reconnect to preview or batch attach.";
+    default:
+      return (
+        readOnlyReason ??
+        "Offline (read only): reconnect to preview or batch attach."
+      );
+  }
+}
+
+function partitionSeedItems(items: readonly AttachmentDraftItem[]): {
+  readonly valid: readonly AttachmentDraftItem[];
+  readonly rejectedError: string | undefined;
+} {
+  const valid: AttachmentDraftItem[] = [];
+  let rejectedError: string | undefined;
+  for (const item of items) {
+    const check = validateElectronAttachmentTarget(item);
+    if (check.ok) valid.push(item);
+    else rejectedError ??= check.error;
+  }
+  return { valid, rejectedError };
+}
+
 export type AttachManyInitialState = {
   readonly selected?: readonly Task["id"][];
   readonly queued?: readonly AttachmentDraftItem[];
@@ -79,6 +118,9 @@ export function AttachManyDialogBody({
   seedItems,
   initialSelectedIds,
   canWrite,
+  writeBlock,
+  readOnlyReason,
+  seedWarning,
   pending,
   write,
   onClose,
@@ -90,6 +132,9 @@ export function AttachManyDialogBody({
   seedItems?: readonly AttachmentDraftItem[];
   initialSelectedIds?: readonly Task["id"][];
   canWrite: boolean;
+  writeBlock?: AttachmentWriteBlock;
+  readOnlyReason?: string;
+  seedWarning?: string;
   pending: boolean;
   write: TaskWrite;
   onClose: () => void;
@@ -100,6 +145,7 @@ export function AttachManyDialogBody({
     ...(seedItems ?? []),
     ...(initial?.queued ?? []),
   ];
+  const seedPartition = partitionSeedItems(initialItems);
   const [drawn, setDrawn] = useState<AttachManyDrawn>(() =>
     captureAttachManyDrawn(snapshot, priorityTaskIds),
   );
@@ -111,9 +157,12 @@ export function AttachManyDialogBody({
   );
   const [targetText, setTargetText] = useState("");
   const [labelText, setLabelText] = useState("");
-  const nextQueuedId = useRef(initialItems.length + 1);
+  const nextQueuedId = useRef(seedPartition.valid.length + 1);
   const [queued, setQueued] = useState<readonly QueuedDraft[]>(() =>
-    initialItems.map((item, id) => ({ id: id + 1, item })),
+    seedPartition.valid.map((item, id) => ({ id: id + 1, item })),
+  );
+  const [seedError, setSeedError] = useState<string | undefined>(
+    () => seedWarning ?? seedPartition.rejectedError,
   );
   const [report, setReport] = useState<AttachManyReport | undefined>(
     () => initial?.report,
@@ -140,6 +189,7 @@ export function AttachManyDialogBody({
     setQueued((prev) => [...prev, { id, item: draftCheck.item }]);
     setTargetText("");
     setLabelText("");
+    setSeedError(undefined);
     setReport(undefined);
     if (!unknown && write.state.kind !== "idle") write.reset();
   }
@@ -149,6 +199,7 @@ export function AttachManyDialogBody({
     const nextDrawn = captureAttachManyDrawn(snapshot, priorityTaskIds);
     setDrawn(nextDrawn);
     setSelectedIds((prev) => retainAttachManyTaskIds(prev, nextDrawn));
+    setSeedError(undefined);
     setReport(undefined);
     setApplied(false);
     write.reset();
@@ -182,6 +233,11 @@ export function AttachManyDialogBody({
   }
 
   const writeError = formatAttachmentWriteError(write.state);
+  const readOnlyBanner = batchReadOnlyNotice(
+    canWrite,
+    writeBlock,
+    readOnlyReason,
+  );
 
   return (
     <>
@@ -204,10 +260,20 @@ export function AttachManyDialogBody({
       </header>
 
       <div className="attach-many-scroll">
-        {!canWrite && (
+        {readOnlyBanner && (
           <div className="attachments-banner" role="status">
-            <p>Offline (read only): reconnect to preview or batch attach.</p>
+            <p>{readOnlyBanner}</p>
           </div>
+        )}
+
+        {seedError && (
+          <p
+            className="attachments-error attachments-inline-error"
+            role="alert"
+            data-testid="attach-many-seed-error"
+          >
+            {seedError}
+          </p>
         )}
 
         {drifted && (
@@ -428,6 +494,9 @@ export function AttachManyDialog({
   session,
   profiler,
   canWrite,
+  writeBlock,
+  readOnlyReason,
+  seedWarning,
   pending,
   onClose,
 }: {
@@ -440,6 +509,9 @@ export function AttachManyDialog({
   session: DesktopSession;
   profiler?: ShellProfiler;
   canWrite: boolean;
+  writeBlock?: AttachmentWriteBlock;
+  readOnlyReason?: string;
+  seedWarning?: string;
   pending: boolean;
   onClose: () => void;
 }) {
@@ -481,6 +553,9 @@ export function AttachManyDialog({
                 seedItems={seedItems}
                 initialSelectedIds={initialSelectedIds}
                 canWrite={canWrite}
+                writeBlock={writeBlock}
+                readOnlyReason={readOnlyReason}
+                seedWarning={seedWarning}
                 pending={pending}
                 write={write}
                 onClose={handleClose}

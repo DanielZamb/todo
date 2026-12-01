@@ -36,7 +36,7 @@ import {
 const SNAPSHOT_UUID = "11111111-1111-4111-8111-111111111111";
 const OTHER_UUID = "22222222-2222-4222-8222-222222222222";
 
-it("contains Attachment open/reveal strictly inside canonical <dbDir>/attachments and refuses symlinks, traversals, executables, and bundles", async () => {
+it("allows valid local Attachment open/reveal in-place while refusing symlinks, traversals, non-regular files, executables, and bundles", async () => {
   const scratch = createScratchDirectory("elec-att-paths-");
   try {
     const db = join(scratch.path, "todo.db");
@@ -63,6 +63,26 @@ it("contains Attachment open/reveal strictly inside canonical <dbDir>/attachment
     symlinkSync(outsideFile, leafSymlink);
     const dirSymlink = join(attachmentsRoot, "dir-escape");
     symlinkSync(externalDir, dirSymlink);
+
+    const outsideBundleDir = join(
+      externalDir,
+      "Outside.app",
+      "Contents",
+      "MacOS",
+    );
+    mkdirSync(outsideBundleDir, { recursive: true, mode: 0o700 });
+    const outsideInBundle = join(outsideBundleDir, "doc.txt");
+    writeFileSync(outsideInBundle, "outside-payload", { mode: 0o600 });
+
+    const outsideExec = join(externalDir, "outside-run.txt");
+    writeFileSync(outsideExec, "#!/bin/sh\n", { mode: 0o755 });
+    chmodSync(outsideExec, 0o755);
+
+    const outsideSymlink = join(externalDir, "outside-link.txt");
+    symlinkSync(outsideFile, outsideSymlink);
+
+    const outsideDangerous = join(externalDir, "outside-evil.sh");
+    writeFileSync(outsideDangerous, "#!/bin/sh\n", { mode: 0o600 });
 
     const bundleDir = join(nestedDir, "Evil.app", "Contents", "MacOS");
     mkdirSync(bundleDir, { recursive: true, mode: 0o700 });
@@ -98,6 +118,30 @@ it("contains Attachment open/reveal strictly inside canonical <dbDir>/attachment
     ).toEqual({ ok: true });
     expect(revealed).toEqual([realpathSync(validNote)]);
 
+    // Option 1.A: valid regular local files outside <dbDir>/attachments open and reveal in-place.
+    opened.length = 0;
+    revealed.length = 0;
+    expect(
+      await actions.openAttachment({ kind: "file", path: siblingFile }),
+    ).toEqual({ ok: true });
+    expect(
+      await actions.openAttachment({ kind: "file", path: outsideFile }),
+    ).toEqual({ ok: true });
+    expect(opened).toEqual([
+      realpathSync(siblingFile),
+      realpathSync(outsideFile),
+    ]);
+    expect(
+      await actions.revealAttachment({ kind: "file", path: siblingFile }),
+    ).toEqual({ ok: true });
+    expect(
+      await actions.revealAttachment({ kind: "file", path: outsideFile }),
+    ).toEqual({ ok: true });
+    expect(revealed).toEqual([
+      realpathSync(siblingFile),
+      realpathSync(outsideFile),
+    ]);
+
     openPathErr = "Application could not open file";
     const failedOpen = await actions.openAttachment({
       kind: "file",
@@ -107,28 +151,38 @@ it("contains Attachment open/reveal strictly inside canonical <dbDir>/attachment
     openPathErr = "";
 
     const rawTraversal = `${nestedDir}/../notes.txt`;
-    const escapedTraversal = join(
-      nestedDir,
-      "..",
-      "..",
-      "..",
-      "outside",
-      "secret.txt",
-    );
+    const escapedTraversal = `${nestedDir}/../../../outside/secret.txt`;
     for (const [label, path, expectedCode] of [
-      ["sibling-prefix", siblingFile, "outside_root"],
-      ["outside-root", outsideFile, "outside_root"],
+      ["relative-path", "outside/secret.txt", "invalid_path"],
+      ["null-byte", `${outsideFile}\0.txt`, "invalid_path"],
+      ["directory-target", externalDir, "invalid_path"],
+      ["device-target", "/dev/null", "invalid_path"],
       ["raw-traversal", rawTraversal, "outside_root"],
       ["escaped-traversal", escapedTraversal, "outside_root"],
       ["leaf-symlink", leafSymlink, "symlink_refused"],
       ["dir-symlink", join(dirSymlink, "secret.txt"), "symlink_refused"],
+      ["outside-symlink", outsideSymlink, "symlink_refused"],
       ["missing-file", join(nestedDir, "missing.txt"), "not_found"],
       ["chmod-exec", execScript, "executable_refused"],
+      ["outside-chmod-exec", outsideExec, "executable_refused"],
       ["bundle-segment", nestedInBundle, "executable_refused"],
+      ["outside-bundle-segment", outsideInBundle, "executable_refused"],
+      ["outside-dangerous-ext", outsideDangerous, "executable_refused"],
     ] as const) {
       const res = await actions.openAttachment({ kind: "file", path });
       expect(res.ok, `${label} must fail`).toBe(false);
       if (!res.ok) expect(res.code, label).toBe(expectedCode);
+    }
+
+    for (const [label, path, expectedCode] of [
+      ["reveal-outside-symlink", outsideSymlink, "symlink_refused"],
+      ["reveal-outside-bundle", outsideInBundle, "executable_refused"],
+      ["reveal-outside-ext", outsideDangerous, "executable_refused"],
+      ["reveal-directory", externalDir, "invalid_path"],
+    ] as const) {
+      const rev = await actions.revealAttachment({ kind: "file", path });
+      expect(rev.ok, `${label} must fail`).toBe(false);
+      if (!rev.ok) expect(rev.code, label).toBe(expectedCode);
     }
 
     for (const ext of [
@@ -491,7 +545,6 @@ it("opens .md and .MD attachments in Obsidian (md.obsidian) when installed, fall
 
     // 1. Unsafe targets MUST refuse before any application lookup.
     for (const [label, candidate, expectedCode] of [
-      ["outside-md", outsideMd, "outside_root"],
       [
         "traversal-md",
         `${nestedDir}/../notes/../../outside/secret.md`,
@@ -550,25 +603,39 @@ it("opens .md and .MD attachments in Obsidian (md.obsidian) when installed, fall
       "https://example.com/README.MD",
     ]);
 
-    // 4. Finder Reveal always uses showItemInFolder (never Obsidian).
+    // 4. Finder Reveal always uses showItemInFolder (never Obsidian), including in-place outside Markdown.
     expect(
       await actions.revealAttachment({ kind: "file", path: mdLower }),
     ).toEqual({ ok: true });
     expect(
       await actions.revealAttachment({ kind: "file", path: mdUpper }),
     ).toEqual({ ok: true });
+    expect(
+      await actions.revealAttachment({ kind: "file", path: outsideMd }),
+    ).toEqual({ ok: true });
     expect(openerAttempts).toHaveLength(0);
     expect(lookupCalls).toHaveLength(0);
-    expect(revealed).toEqual([realpathSync(mdLower), realpathSync(mdUpper)]);
+    expect(revealed).toEqual([
+      realpathSync(mdLower),
+      realpathSync(mdUpper),
+      realpathSync(outsideMd),
+    ]);
 
-    // 5. Eligible .md and .MD open in md.obsidian with exact canonical path when installed.
+    // 5. Eligible .md and .MD (including outside attachments) open in md.obsidian with exact canonical path when installed.
     expect(
       await actions.openAttachment({ kind: "file", path: mdLower }),
     ).toEqual({ ok: true });
     expect(
       await actions.openAttachment({ kind: "file", path: mdUpper }),
     ).toEqual({ ok: true });
-    expect(lookupCalls).toEqual([OBSIDIAN_BUNDLE_ID, OBSIDIAN_BUNDLE_ID]);
+    expect(
+      await actions.openAttachment({ kind: "file", path: outsideMd }),
+    ).toEqual({ ok: true });
+    expect(lookupCalls).toEqual([
+      OBSIDIAN_BUNDLE_ID,
+      OBSIDIAN_BUNDLE_ID,
+      OBSIDIAN_BUNDLE_ID,
+    ]);
     expect(bundleOpenCalls).toEqual([
       {
         bundleId: OBSIDIAN_BUNDLE_ID,
@@ -580,6 +647,11 @@ it("opens .md and .MD attachments in Obsidian (md.obsidian) when installed, fall
         filePath: realpathSync(mdUpper),
         appPath: "/Applications/Obsidian.app",
       },
+      {
+        bundleId: OBSIDIAN_BUNDLE_ID,
+        filePath: realpathSync(outsideMd),
+        appPath: "/Applications/Obsidian.app",
+      },
     ]);
     expect(systemOpened).toHaveLength(0);
 
@@ -589,8 +661,14 @@ it("opens .md and .MD attachments in Obsidian (md.obsidian) when installed, fall
     expect(
       await actions.openAttachment({ kind: "file", path: mdLower }),
     ).toEqual({ ok: true });
+    expect(
+      await actions.openAttachment({ kind: "file", path: outsideMd }),
+    ).toEqual({ ok: true });
     expect(bundleOpenCalls).toHaveLength(0);
-    expect(systemOpened).toEqual([realpathSync(mdLower)]);
+    expect(systemOpened).toEqual([
+      realpathSync(mdLower),
+      realpathSync(outsideMd),
+    ]);
 
     // 7. stubOsShell (bundleOpener: undefined) records via openPath without Launch Services.
     const stubOpened: string[] = [];

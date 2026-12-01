@@ -1,5 +1,5 @@
 import type { WebContents } from "electron";
-import type { assetPolicy } from "./asset-policy.ts";
+import { type assetPolicy, isDevToolsUrl } from "./asset-policy.ts";
 
 export type { assetPolicy } from "./asset-policy.ts";
 
@@ -35,7 +35,7 @@ export function installBrowserPolicy(
       });
     });
     session.webRequest.onHeadersReceived?.((details, callback) => {
-      if (details.resourceType !== "mainFrame") {
+      if (details.resourceType !== "mainFrame" || isDevToolsUrl(details.url)) {
         callback({});
         return;
       }

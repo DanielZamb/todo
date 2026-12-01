@@ -101,6 +101,8 @@ const withoutInteraction: Record<string, string> = {
 const outsideVocabulary: Record<string, string> = {
   catalog:
     "`catalog` has no C02 vocabulary subtype yet; registered in `taskCommands` without modifying `@todo/profiler` or `command-names.ts`",
+  "profile.use":
+    "UX #6 local CLI default Profile state command; registered in `profileCommands` without modifying `@todo/profiler` or `command-names.ts`",
   "token.issue":
     "`token` subcommands live on `matrix.tsv` and have no C01 vocabulary rows yet",
   "token.list":

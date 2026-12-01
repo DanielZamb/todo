@@ -54,7 +54,9 @@ export type ShellAction = {
 export type ProfileNavigation = {
   id: string;
   name: string;
+  otherProfileDraftCount?: number;
   profiles: readonly (Pick<ShellAction, "id" | "name"> & {
+    hasDraft?: boolean;
     select: (event: Event | undefined) => void;
   })[];
   actions: readonly ShellAction[];
@@ -98,15 +100,24 @@ function ProfileItems({ profile }: { profile: ProfileNavigation }) {
         }
       >
         <MenuGroupLabel>Profiles</MenuGroupLabel>
-        {profile.profiles.map(({ id, name }) => (
+        {profile.profiles.map(({ id, name, hasDraft }) => (
           <MenuRadioItem
             key={id}
             value={id}
             label={name}
             aria-label={name}
+            aria-description={hasDraft ? "Unsaved draft" : undefined}
             closeOnSelect
           >
             <span>{name}</span>
+            {hasDraft && (
+              <span
+                className="shell-profile-draft-badge"
+                data-testid={`profile-draft-badge-${id}`}
+              >
+                Draft
+              </span>
+            )}
             <MenuItemIndicator />
           </MenuRadioItem>
         ))}
@@ -149,11 +160,23 @@ export function Sidebar({
           <MenuTrigger
             className="shell-profile"
             aria-label={`Profile: ${profile.name}`}
+            aria-description={
+              (profile.otherProfileDraftCount ?? 0) > 0
+                ? "Unsaved drafts in other Profiles"
+                : undefined
+            }
           >
             <span className="shell-profile-mark" aria-hidden="true">
               {Array.from(profile.name)[0]}
             </span>
             <span className="truncate grow text-start">{profile.name}</span>
+            {(profile.otherProfileDraftCount ?? 0) > 0 && (
+              <span
+                className="shell-profile-draft-dot"
+                aria-hidden="true"
+                data-testid="sidebar-other-draft-dot"
+              />
+            )}
             <Icon name="chevrons" />
           </MenuTrigger>
           <MenuContent
@@ -316,6 +339,13 @@ export function CompactNavigation({
             />
           )}
         </span>
+        {(profile?.otherProfileDraftCount ?? 0) > 0 && (
+          <span
+            className="shell-profile-draft-dot"
+            aria-hidden="true"
+            data-testid="compact-other-draft-dot"
+          />
+        )}
         <Icon name="chevrons" />
       </MenuTrigger>
       <MenuContent
