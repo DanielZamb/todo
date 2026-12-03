@@ -7,8 +7,17 @@ import { EngineIdentity, requireEngineIdentity } from "./engine-identity.ts";
 
 let verifiedEngine: Readonly<EngineIdentity> | undefined;
 
+/** Returns the OS-appropriate SQLite Engine sidecar file name. */
+export function engineSidecarNameFor(
+  platform: NodeJS.Platform = process.platform,
+): string {
+  if (platform === "darwin") return "libtodo-sqlite3.dylib";
+  if (platform === "win32") return "libtodo-sqlite3.dll";
+  return "libtodo-sqlite3.so";
+}
+
 /** The Engine's file name: it must sit in the same folder as the server binary. */
-export const engineSidecarName = "libtodo-sqlite3.dylib";
+export const engineSidecarName = engineSidecarNameFor(process.platform);
 
 /**
  * Resolves the canonical directory holding `execPath` so symlinked binaries still
@@ -22,7 +31,7 @@ export function resolveExecutableDir(execPath: string): string {
   }
 }
 
-/** Returns the expected path to `libtodo-sqlite3.dylib` beside the resolved `execPath`. */
+/** Returns the expected path to the SQLite sidecar beside the resolved `execPath`. */
 export function engineSidecarPath(execPath: string): string {
   return join(resolveExecutableDir(execPath), engineSidecarName);
 }
@@ -35,7 +44,11 @@ export function loadPackagedEngine(): Readonly<EngineIdentity> {
       `SQLite Engine sidecar must be a file beside the server: ${path}`,
     );
   }
-  if (!Database.setCustomSQLite(path)) {
+  const customLoaded = Database.setCustomSQLite(path);
+  // On macOS, Bun dynamically loads Apple's older SQLite unless setCustomSQLite succeeds.
+  // On Windows/Linux, Bun statically links SQLite and setCustomSQLite may return false;
+  // we still unconditionally verify sqlite_version() and sqlite_source_id() against the manifest below.
+  if (!customLoaded && process.platform === "darwin") {
     throw new Error(`Could not select SQLite Engine sidecar: ${path}`);
   }
 

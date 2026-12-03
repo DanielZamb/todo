@@ -27,10 +27,15 @@ export function sessionFile(database: string, selection: CredentialSelection) {
   const directory = `${database}.credentials`;
   const path = join(directory, `session-${hash}`);
 
+  const isPosix = process.platform !== "win32";
+
   function privateDirectory(create = false) {
     if (create) mkdirSync(directory, { recursive: true, mode: 0o700 });
     const stat = lstatSync(directory, { throwIfNoEntry: false });
-    if (stat && (!stat.isDirectory() || (stat.mode & 0o777) !== 0o700))
+    if (
+      stat &&
+      (!stat.isDirectory() || (isPosix && (stat.mode & 0o777) !== 0o700))
+    )
       throw new CliFailure(
         1,
         "runtime_error",
@@ -44,13 +49,15 @@ export function sessionFile(database: string, selection: CredentialSelection) {
       if (privateDirectory()) {
         const fd = openSync(
           path,
-          constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+          constants.O_RDONLY |
+            (constants.O_NOFOLLOW ?? 0) |
+            (constants.O_NONBLOCK ?? 0),
         );
         try {
           const stat = fstatSync(fd);
           if (
             stat.isFile() &&
-            (stat.mode & 0o777) === 0o600 &&
+            (!isPosix || (stat.mode & 0o777) === 0o600) &&
             stat.size <= 4096
           ) {
             const token = readFileSync(fd, "utf8");

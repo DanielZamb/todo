@@ -1,9 +1,21 @@
+import { createHash } from "node:crypto";
 import { createConnection } from "node:net";
 import {
   ClientFailure,
   RequestNotSent,
   type SocketExchange,
 } from "@todo/client-core";
+
+function resolveConnectPath(socketPath: string): string {
+  if (process.platform !== "win32" || socketPath.startsWith("\\\\.\\pipe\\")) {
+    return socketPath;
+  }
+  const digest = createHash("sha256")
+    .update(socketPath.toLowerCase())
+    .digest("hex")
+    .slice(0, 32);
+  return `\\\\.\\pipe\\todo-${digest}`;
+}
 
 export const unixExchange: SocketExchange = ({
   socketPath,
@@ -13,7 +25,8 @@ export const unixExchange: SocketExchange = ({
 }) =>
   new Promise((resolve, reject) => {
     signal.throwIfAborted();
-    const socket = createConnection({ path: socketPath });
+    const isWindows = process.platform === "win32";
+    const socket = createConnection({ path: resolveConnectPath(socketPath) });
     const chunks: Buffer[] = [];
     let bytes = 0;
     let sent = false;
@@ -23,7 +36,8 @@ export const unixExchange: SocketExchange = ({
     socket.setTimeout(5000, abort);
     socket.once("connect", () => {
       sent = true;
-      socket.end(frame);
+      if (isWindows) socket.write(frame);
+      else socket.end(frame);
     });
     socket.on("data", (chunk: Buffer) => {
       bytes += chunk.byteLength;

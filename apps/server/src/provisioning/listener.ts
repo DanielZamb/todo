@@ -30,6 +30,14 @@ const stat = (path: string) =>
 const hasCode = (error: unknown, code: string) =>
   error instanceof Error && "code" in error && error.code === code;
 
+function windowsNamedPipePath(socketPath: string): string {
+  const digest = createHash("sha256")
+    .update(socketPath.toLowerCase())
+    .digest("hex")
+    .slice(0, 32);
+  return `\\\\.\\pipe\\todo-${digest}`;
+}
+
 function checkSocketLength(path: string) {
   const bytes = Buffer.byteLength(path, "utf8");
   if (process.platform === "darwin" && bytes >= 104) {
@@ -139,20 +147,27 @@ export async function listenForProvisioning(
 ) {
   const path = provisioningSocketPath(store.databasePath);
   checkSocketLength(path);
+  const isWindows = process.platform === "win32";
   const uid = BigInt(process.getuid?.() ?? -1);
-  if (!privateDirectory(stat(dirname(path)), uid))
+  if (isWindows) {
+    if (!stat(dirname(path))?.isDirectory())
+      throw new Error("Expected a private directory for provisioning");
+  } else if (!privateDirectory(stat(dirname(path)), uid)) {
     throw new Error("Expected a private 0700 directory for provisioning");
+  }
 
-  const candidates = stageCandidates(store.databasePath);
-  recoverSocket(path, candidates, uid);
-  const staging = reserveStage(candidates);
-  const stagedSocket = join(staging.path, "s");
+  const candidates = isWindows ? [] : stageCandidates(store.databasePath);
+  if (!isWindows) recoverSocket(path, candidates, uid);
+  const staging = isWindows ? undefined : reserveStage(candidates);
+  const stagedSocket = staging
+    ? join(staging.path, "s")
+    : windowsNamedPipePath(path);
   const sockets = new Set<Socket>();
   const decoding = new Set<Socket>();
   let operation: Promise<void> | undefined;
   let published: Identity | undefined;
   let closing: Promise<void> | undefined;
-  const server = createServer({ allowHalfOpen: true }, (socket) => {
+  const server = createServer({ allowHalfOpen: !isWindows }, (socket) => {
     sockets.add(socket);
     socket.on("error", () => socket.destroy());
     socket.on("close", () => {
@@ -209,7 +224,7 @@ export async function listenForProvisioning(
             );
           await operation;
         } finally {
-          if (sameInode(stat(staging.path), staging.identity))
+          if (staging && sameInode(stat(staging.path), staging.identity))
             rmdirSync(staging.path);
         }
       }
@@ -218,7 +233,7 @@ export async function listenForProvisioning(
   };
 
   try {
-    checkSocketLength(stagedSocket);
+    if (!isWindows) checkSocketLength(stagedSocket);
     await new Promise<void>((resolve, reject) => {
       server.once("error", reject);
       server.listen(stagedSocket, () => {
@@ -226,13 +241,15 @@ export async function listenForProvisioning(
         resolve();
       });
     });
-    const inode = stat(stagedSocket);
-    if (!inode?.isSocket() || inode.uid !== uid)
-      throw new Error("Expected an owned provisioning socket");
-    chmodSync(stagedSocket, 0o600);
-    linkSync(stagedSocket, path);
-    published = inode;
-    return { path, close };
+    if (!isWindows) {
+      const inode = stat(stagedSocket);
+      if (!inode?.isSocket() || inode.uid !== uid)
+        throw new Error("Expected an owned provisioning socket");
+      chmodSync(stagedSocket, 0o600);
+      linkSync(stagedSocket, path);
+      published = inode;
+    }
+    return { path: isWindows ? stagedSocket : path, close };
   } catch (error) {
     await close();
     throw error;

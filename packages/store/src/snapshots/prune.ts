@@ -18,12 +18,14 @@ function retentionPolicy(directory: string) {
   const path = join(directory, "retention.json");
   const entry = lstatSync(path, { bigint: true, throwIfNoEntry: false });
   if (!entry) return defaultRetention;
+  const isPosix = process.platform !== "win32";
   if (
     !entry.isFile() ||
     entry.isSymbolicLink() ||
     entry.nlink !== 1n ||
-    entry.uid !== BigInt(process.getuid?.() ?? -1) ||
-    (entry.mode & 0o022n) !== 0n
+    (isPosix &&
+      (entry.uid !== BigInt(process.getuid?.() ?? -1) ||
+        (entry.mode & 0o022n) !== 0n))
   )
     throw new Error(`Expected a regular retention policy file: ${path}`);
   return decodeRetention(JSON.parse(readFileSync(path, "utf8")));

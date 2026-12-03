@@ -25,7 +25,9 @@ export function resolveExecutableDir(execPath: string): string {
 
 /** Resolves the sibling `todo-server` binary path beside the canonical executable. */
 export function resolveSiblingServer(execPath: string): string {
-  return join(resolveExecutableDir(execPath), "todo-server");
+  const binary =
+    process.platform === "win32" ? "todo-server.exe" : "todo-server";
+  return join(resolveExecutableDir(execPath), binary);
 }
 
 export function resolveDatabase(
@@ -56,10 +58,22 @@ export function siblingServer(
     signal.throwIfAborted();
     const child = spawn(resolveSiblingServer(executable), [], {
       detached: true,
+      windowsHide: true,
       env: {
         HOME: env.HOME,
         PATH: env.PATH,
         TMPDIR: env.TMPDIR,
+        ...(process.platform === "win32"
+          ? {
+              APPDATA: env.APPDATA,
+              COMSPEC: env.COMSPEC,
+              LOCALAPPDATA: env.LOCALAPPDATA,
+              SystemRoot: env.SystemRoot,
+              TEMP: env.TEMP,
+              TMP: env.TMP,
+              USERPROFILE: env.USERPROFILE,
+            }
+          : {}),
         TODO_ALLOWED_HOSTS: env.TODO_ALLOWED_HOSTS,
         TODO_DB: database,
         TODO_PORT: env.TODO_PORT,

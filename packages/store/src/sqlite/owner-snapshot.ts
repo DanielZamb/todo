@@ -72,6 +72,7 @@ export function copiedFacts(path: string): CopiedFacts {
 }
 
 export function syncFile(path: string) {
+  if (process.platform === "win32" && lstatSync(path).isDirectory()) return;
   const fd = openSync(path, "r");
   try {
     fsyncSync(fd);

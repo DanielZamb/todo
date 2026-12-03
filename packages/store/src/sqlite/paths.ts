@@ -8,14 +8,17 @@ import {
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 
+const isPosix = process.platform !== "win32";
+
 export function privateFile(path: string) {
   const entry = lstatSync(path, { bigint: true, throwIfNoEntry: false });
   if (
     entry &&
     (!entry.isFile() ||
       entry.nlink !== 1n ||
-      entry.uid !== BigInt(process.getuid?.() ?? -1) ||
-      (entry.mode & 0o7777n) !== 0o600n)
+      (isPosix &&
+        (entry.uid !== BigInt(process.getuid?.() ?? -1) ||
+          (entry.mode & 0o7777n) !== 0o600n)))
   ) {
     throw new Error(`Expected a single-link regular 0600 file: ${path}`);
   }
@@ -39,7 +42,10 @@ export function privatePath(path: string, createDirectory = false) {
   if (!entry.isDirectory()) {
     throw new Error(`Expected a private 0700 directory: ${directory}`);
   }
-  if (entry.uid !== process.getuid?.() || (entry.mode & 0o7777) !== 0o700) {
+  if (
+    isPosix &&
+    (entry.uid !== process.getuid?.() || (entry.mode & 0o7777) !== 0o700)
+  ) {
     throw new Error(`Expected a private 0700 directory: ${directory}`, {
       cause: Object.assign(new Error("Directory permissions refused"), {
         code: "EACCES",
@@ -54,7 +60,7 @@ export function createPrivateFile(path: string) {
     path,
     constants.O_CREAT |
       constants.O_EXCL |
-      constants.O_NOFOLLOW |
+      (constants.O_NOFOLLOW ?? 0) |
       constants.O_RDWR,
     0o600,
   );

@@ -7,7 +7,7 @@
     "typecheck": "bun --bun ../../node_modules/typescript/bin/tsc --noEmit -p .",
     "test": "bun --bun ./node_modules/vitest/vitest.mjs run --passWithNoTests",
     "build": "pnpm run build:engine && pnpm run build:server",
-    "build:engine": "bun ../../scripts/build-sqlite.ts ../../.scratch/bin/libtodo-sqlite3.dylib",
+    "build:engine": "bun ../../scripts/build-sqlite.ts --dir ../../.scratch/bin",
     "build:server": "bun ../../scripts/compile.ts src/main.ts ../../.scratch/bin/todo-server"
   },
   "dependencies": {

@@ -20,7 +20,9 @@ export function loadCursorKey(database: string) {
   try {
     fd = openSync(
       path,
-      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+      constants.O_RDONLY |
+        (constants.O_NOFOLLOW ?? 0) |
+        (constants.O_NONBLOCK ?? 0),
     );
   } catch (error) {
     if (!(error instanceof Error && "code" in error && error.code === "ENOENT"))
@@ -44,11 +46,12 @@ export function loadCursorKey(database: string) {
   }
   try {
     const stat = fstatSync(fd);
+    const isPosix = process.platform !== "win32";
     if (
       !stat.isFile() ||
       stat.nlink !== 1 ||
-      stat.uid !== process.getuid?.() ||
-      (stat.mode & 0o7777) !== 0o600 ||
+      (isPosix &&
+        (stat.uid !== process.getuid?.() || (stat.mode & 0o7777) !== 0o600)) ||
       stat.size !== keyBytes
     )
       throw new Error("Expected a private 32-byte Cursor key");

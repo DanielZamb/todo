@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { createConnection } from "node:net";
 import {
@@ -6,6 +7,17 @@ import {
   type SocketExchange,
 } from "@todo/client-core";
 
+function resolveConnectPath(socketPath: string): string {
+  if (process.platform !== "win32" || socketPath.startsWith("\\\\.\\pipe\\")) {
+    return socketPath;
+  }
+  const digest = createHash("sha256")
+    .update(socketPath.toLowerCase())
+    .digest("hex")
+    .slice(0, 32);
+  return `\\\\.\\pipe\\todo-${digest}`;
+}
+
 export const unixExchange: SocketExchange = async ({
   socketPath,
   frame,
@@ -13,7 +25,11 @@ export const unixExchange: SocketExchange = async ({
   signal,
 }) => {
   signal.throwIfAborted();
-  const socket = createConnection({ path: socketPath, signal });
+  const isWindows = process.platform === "win32";
+  const socket = createConnection({
+    path: resolveConnectPath(socketPath),
+    signal,
+  });
   socket.setTimeout(5000, () => {
     socket.destroy(new Error("Todo provisioning socket timed out."));
   });
@@ -31,7 +47,8 @@ export const unixExchange: SocketExchange = async ({
     }
     const chunks: Buffer[] = [];
     let bytes = 0;
-    socket.end(frame);
+    if (isWindows) socket.write(frame);
+    else socket.end(frame);
     for await (const chunk of socket) {
       if (!Buffer.isBuffer(chunk))
         throw new Error("Expected bytes from the Todo provisioning socket.");

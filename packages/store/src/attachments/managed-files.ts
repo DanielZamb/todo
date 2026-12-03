@@ -29,6 +29,7 @@ const hex = (value: string) => Buffer.from(value, "utf8").toString("hex");
 const uid = process.geteuid?.();
 
 function privateEntry(stats: Stats) {
+  if (process.platform === "win32") return true;
   return (uid === undefined || stats.uid === uid) && !(stats.mode & 0o077);
 }
 
@@ -115,14 +116,18 @@ export function managedAttachments(database: string, override?: string) {
       privateDirectory(target);
       for (const name of readdirSync(target)) unlinkSync(join(target, name));
       rmdirSync(target);
-      const fd = openSync(
-        profilePath,
-        constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW,
-      );
-      try {
-        fsyncSync(fd);
-      } finally {
-        closeSync(fd);
+      if (process.platform !== "win32") {
+        const fd = openSync(
+          profilePath,
+          constants.O_RDONLY |
+            (constants.O_DIRECTORY ?? 0) |
+            (constants.O_NOFOLLOW ?? 0),
+        );
+        try {
+          fsyncSync(fd);
+        } finally {
+          closeSync(fd);
+        }
       }
     },
 
@@ -137,7 +142,7 @@ export function managedAttachments(database: string, override?: string) {
         constants.O_WRONLY |
           constants.O_CREAT |
           constants.O_EXCL |
-          constants.O_NOFOLLOW,
+          (constants.O_NOFOLLOW ?? 0),
         0o600,
       );
       const entry = fstatSync(fd);
@@ -178,7 +183,9 @@ export function managedAttachments(database: string, override?: string) {
           return null;
         const fd = openSync(
           file,
-          constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+          constants.O_RDONLY |
+            (constants.O_NOFOLLOW ?? 0) |
+            (constants.O_NONBLOCK ?? 0),
         );
         try {
           const stats = fstatSync(fd);

@@ -56,13 +56,15 @@ const maxReplyBytes = provisioningHeaderBytes + provisioningPayloadLimit;
 const isProvisioningWrite = (message: ProvisioningRequest) =>
   message.kind === "init" || message.kind === "reset-passphrase";
 
+const absoluteDatabasePath = /^(?:\/|[A-Za-z]:[\\/]|\\\\)/u;
+
 export function localSocket({
   databasePath,
   platform,
   exchange,
   observe,
 }: LocalClientOptions) {
-  if (!databasePath.startsWith("/"))
+  if (!absoluteDatabasePath.test(databasePath))
     throw invalidArgs("TODO_DB must be absolute.");
   const socketPath = provisioningSocketPath(databasePath);
   const bytes = new TextEncoder().encode(socketPath).byteLength;

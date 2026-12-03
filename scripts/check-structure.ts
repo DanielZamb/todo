@@ -128,7 +128,7 @@ for (const ws of workspaces) {
     )
       fail(domainIsPure, `${relative(root, file)} uses Bun.password`);
     for (const spec of importsOf(file)) {
-      const where = relative(root, file);
+      const where = relative(root, file).replaceAll("\\", "/");
       const isStorePackage =
         spec === "@todo/store" || spec.startsWith("@todo/store/");
       const isSqlite = spec === "bun:sqlite";
@@ -166,7 +166,10 @@ for (const file of sourceFiles(serverRoot)) {
   if (file.startsWith(serverTests)) continue;
   for (const spec of importsOf(file)) {
     if (spec === "@todo/client-core" || spec.startsWith("@todo/client-core/"))
-      fail(serverTestsUseClientCore, `${relative(root, file)} imports ${spec}`);
+      fail(
+        serverTestsUseClientCore,
+        `${relative(root, file).replaceAll("\\", "/")} imports ${spec}`,
+      );
   }
 }
 
