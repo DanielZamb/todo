@@ -10,7 +10,6 @@ import {
   type RunCall,
   type RunResult,
   realHomeDatabaseMessage,
-  realHomeMessage,
   serverDestination,
 } from "../../src/managed-server/index.ts";
 import { counter, memoryFiles } from "./memory-ports.ts";
@@ -173,27 +172,51 @@ function makeHarness(
   };
 }
 
-it("refuses EVERY verb including status when HOME matches realHome pre-M8-6, with zero fs copies or child launches", async () => {
-  const { ports, runCalls, probeCalls } = makeHarness({ home: accountHome });
-  const server = createManagedServer(ports);
-  for (const act of [
-    () => server.status(),
-    () => server.install({ database: "/scratch/d.db" }),
-    () => server.update(),
-    () => server.repair(),
-    () => server.restart(),
-    () => server.uninstall(),
+it("allows status and real-home .todo installs when HOME matches accountHome post-cutover while still refusing legacy folders", async () => {
+  const okHarness = makeHarness({ home: accountHome });
+  const okServer = createManagedServer(okHarness.ports);
+  const statusReport = await okServer.status();
+  expect(statusReport.label).toBe("com.todo.server");
+  expect(statusReport.installed).toBe(false);
+  const installedReport = await okServer.install({
+    database: `${accountHome}/.todo/todo.db`,
+    port: 4311,
+  });
+  expect(installedReport.installed).toBe(true);
+  expect(installedReport.configuration?.database).toBe(
+    `${accountHome}/.todo/todo.db`,
+  );
+
+  const blocked = makeHarness({
+    home: accountHome,
+    initialFiles: { "/scratch/real-alias": "link" },
+    links: { "/scratch/real-alias": accountHome },
+  });
+  const blockedServer = createManagedServer(blocked.ports);
+  for (const database of [
+    `${accountHome}/Library/Application Support/Todo/todo.db`,
+    "/scratch/real-alias/.todo-cli/todo.db",
   ]) {
-    const err = await failure(act);
-    expect(err.code).toBe("real_home_refused");
-    expect(err.exitCode).toBe(1);
-    expect(err.message).toBe(realHomeMessage);
+    const err = await failure(() =>
+      blockedServer.install({ database, port: 4311 }),
+    );
+    expect(err.code, database).toBe("real_home_refused");
+    expect(err.exitCode, database).toBe(1);
+    expect(err.message, database).toBe(realHomeDatabaseMessage);
   }
-  expect(runCalls).toEqual([]);
-  expect(probeCalls).toEqual([]);
+  const sameHomeLegacyErr = await failure(() =>
+    blockedServer.install({
+      database: `${accountHome}/.todo-cli/todo.db`,
+      port: 4311,
+    }),
+  );
+  expect(sameHomeLegacyErr.code).toBe("invalid_args");
+  expect(sameHomeLegacyErr.exitCode).toBe(2);
+  expect(blocked.runCalls).toEqual([]);
+  expect(blocked.probeCalls).toEqual([]);
 });
 
-it("refuses install when canonicalized --db falls inside realHome/.todo, .todo-cli, or Application Support/Todo", async () => {
+it("refuses install when canonicalized --db falls inside legacy realHome .todo-cli or Application Support/Todo while allowing realHome/.todo post-cutover", async () => {
   const { ports, runCalls, probeCalls } = makeHarness({
     initialFiles: {
       "/scratch/real-alias": "link",
@@ -202,10 +225,10 @@ it("refuses install when canonicalized --db falls inside realHome/.todo, .todo-c
   });
   const server = createManagedServer(ports);
   for (const database of [
-    `${accountHome}/.todo/todo.db`,
     `${accountHome}/.todo-cli/todo.db`,
     `${accountHome}/Library/Application Support/Todo/todo.db`,
-    "/scratch/real-alias/.todo/sub/nested.db",
+    "/scratch/real-alias/.todo-cli/sub/nested.db",
+    "/scratch/real-alias/Library/Application Support/Todo/todo.db",
   ]) {
     const err = await failure(() => server.install({ database, port: 4311 }));
     expect(err.code, database).toBe("real_home_refused");
@@ -214,6 +237,16 @@ it("refuses install when canonicalized --db falls inside realHome/.todo, .todo-c
   }
   expect(runCalls).toEqual([]);
   expect(probeCalls).toEqual([]);
+
+  const allowed = makeHarness({ home: scratchHome });
+  const installed = await createManagedServer(allowed.ports).install({
+    database: `${accountHome}/.todo/todo.db`,
+    port: 4311,
+  });
+  expect(installed.installed).toBe(true);
+  expect(installed.configuration?.database).toBe(
+    `${accountHome}/.todo/todo.db`,
+  );
 });
 
 it("keeps status strictly read-only: strips TODO_* from --version, adds /bin to PATH, never copies or installs", async () => {

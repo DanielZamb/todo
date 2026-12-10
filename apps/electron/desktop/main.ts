@@ -41,7 +41,7 @@ import { createTrayIconImage } from "./tray-icon.ts";
 import { loadDesktopWindow } from "./window-load.ts";
 import { windowMode } from "./window-mode.ts";
 
-export const ELECTRON_USERDATA_NAME = "Todo-Next";
+export const ELECTRON_USERDATA_NAME = "todo-v2";
 export const TODO_ELECTRON_USER_DATA_DIR_ENV = "TODO_ELECTRON_USER_DATA_DIR";
 
 function hasExplicitUserDataDirArg(argv: readonly string[]): boolean {
@@ -51,8 +51,8 @@ function hasExplicitUserDataDirArg(argv: readonly string[]): boolean {
 }
 
 /**
- * Resolves the pre-cutover `userData` override (`Todo-Next` under `appData`),
- * preserving `--scratch`, explicit `--user-data-dir`, and cutover overrides.
+ * Resolves the `userData` override (`todo-v2` under `appData`),
+ * preserving `--scratch`, explicit `--user-data-dir`, and env overrides.
  */
 export function resolveDesktopUserDataPath(input: {
   readonly scratch: boolean;

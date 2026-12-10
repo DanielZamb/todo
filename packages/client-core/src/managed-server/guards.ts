@@ -5,15 +5,15 @@ import type { ManagedServerFiles, ManagedServerPorts } from "./ports.ts";
 // The rules that say no before anything is copied, written or run (P2 36eba94c). Each is pure but for `refuseRealHome` and
 // `refuseRealHomeDatabase`, which ask the file port for canonical paths.
 
-// The managed server is not installed into the person's own home folder until the switch to this app. There is no flag, no
-// environment variable and no option for it: the only switch is this constant, and M8-6 flips it by a commit. A test pins it.
-export const managedServerCutover = false;
+// The managed server installs into the person's own home folder after M8-6 cutover while still protecting legacy `.todo-cli` and
+// `Application Support/Todo` folders. There is no CLI flag, environment variable, or option for it: the switch is this constant, and tests pin it.
+export const managedServerCutover = true;
 
 export const realHomeMessage =
   "The managed server isn't installed into your own home folder yet. That comes with the switch to this app, and only you can decide when that happens.";
 
 export const realHomeDatabaseMessage =
-  "Cannot point a pre-cutover managed server install at the real-home Todo or Todo-cli folder.";
+  "Cannot point a managed server install at the legacy Todo-cli or Application Support Todo folder.";
 
 /** The refusal for a service whose HOME is the account's home, both as real paths, before the switch; nothing otherwise. */
 export function realHomeRefusal(
@@ -65,37 +65,40 @@ export async function canonicalPath(
   }
 }
 
-/** Throws `real_home_refused` when the service's HOME is the account's, by real path: `HOME=` and links to the real home fail. */
+/** Throws `real_home_refused` when the service's HOME is the account's, by real path: `HOME=` and links to the real home fail pre-cutover. */
 export async function refuseRealHome(
   ports: Pick<ManagedServerPorts, "home" | "realHome" | "files">,
+  cutover: boolean = managedServerCutover,
 ) {
   const [home, accountHome] = await Promise.all([
     canonicalPath(ports.home, ports.files),
     canonicalPath(ports.realHome(), ports.files),
   ]);
-  const refusal = realHomeRefusal(home, accountHome, managedServerCutover);
+  const refusal = realHomeRefusal(home, accountHome, cutover);
   if (refusal !== undefined) throw runtimeFailure("real_home_refused", refusal);
 }
 
 const inside = (path: string, folder: string) =>
   path === folder || path.startsWith(`${folder}/`);
 
-/** Refuses pre-cutover installs whose database path resolves inside the account's live `.todo`, `.todo-cli`, or Application Support Todo folder. */
+/** Refuses installs whose database path resolves inside protected real-home folders (`.todo-cli` and `Application Support/Todo` post-cutover, plus `.todo` pre-cutover). */
 export async function refuseRealHomeDatabase(
   database: string,
   ports: Pick<ManagedServerPorts, "realHome" | "files">,
+  cutover: boolean = managedServerCutover,
 ) {
-  if (managedServerCutover) return;
   const [resolvedDb, accountHome] = await Promise.all([
     canonicalPath(database, ports.files),
     canonicalPath(ports.realHome(), ports.files),
   ]);
   const prefix = accountHome === "/" ? "" : accountHome;
-  const protectedFolders = [
-    `${prefix}/.todo`,
-    `${prefix}/.todo-cli`,
-    `${prefix}/Library/Application Support/Todo`,
-  ];
+  const protectedFolders = cutover
+    ? [`${prefix}/.todo-cli`, `${prefix}/Library/Application Support/Todo`]
+    : [
+        `${prefix}/.todo`,
+        `${prefix}/.todo-cli`,
+        `${prefix}/Library/Application Support/Todo`,
+      ];
   if (protectedFolders.some((folder) => inside(resolvedDb, folder)))
     throw runtimeFailure("real_home_refused", realHomeDatabaseMessage);
 }

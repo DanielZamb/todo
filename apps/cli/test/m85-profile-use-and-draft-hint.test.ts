@@ -306,14 +306,14 @@ describe("M8-5 UX #6 CLI: read-only desktop draft awareness hint", () => {
       const home = join(scratch.path, "home");
       const defaultStatePath = resolveDesktopStatePath({ home, env: {} });
       expect(defaultStatePath).toBe(
-        join(home, "Library", "Application Support", "Todo-Next", "state.json"),
+        join(home, "Library", "Application Support", "todo-v2", "state.json"),
       );
       expect(
         readDesktopDraftHint({ home, currentProfile: "work", env: {} }),
       ).toBeUndefined();
       expect(existsSync(home)).toBe(false);
 
-      mkdirSync(join(home, "Library", "Application Support", "Todo-Next"), {
+      mkdirSync(join(home, "Library", "Application Support", "todo-v2"), {
         recursive: true,
         mode: 0o700,
       });
@@ -399,7 +399,7 @@ describe("M8-5 UX #6 CLI: read-only desktop draft awareness hint", () => {
         home,
         "Library",
         "Application Support",
-        "Todo-Next",
+        "todo-v2",
       );
       mkdirSync(desktopDir, { recursive: true, mode: 0o700 });
       const stateFile = join(desktopDir, "state.json");
@@ -457,7 +457,7 @@ describe("M8-5 UX #6 CLI: read-only desktop draft awareness hint", () => {
 
       // Read-only meta commands never emit the hint or modify HOME
       const metaHome = join(scratch.path, "meta-home");
-      mkdirSync(join(metaHome, "Library", "Application Support", "Todo-Next"), {
+      mkdirSync(join(metaHome, "Library", "Application Support", "todo-v2"), {
         recursive: true,
         mode: 0o700,
       });
@@ -466,7 +466,7 @@ describe("M8-5 UX #6 CLI: read-only desktop draft awareness hint", () => {
           metaHome,
           "Library",
           "Application Support",
-          "Todo-Next",
+          "todo-v2",
           "state.json",
         ),
         makeDesktopStateJson({
