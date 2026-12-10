@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   chmodSync,
@@ -17,8 +17,15 @@ import { CONTRACT_ID } from "../packages/contract/src/contract-id.ts";
 import sqlite from "../vendor/sqlite/manifest.json";
 import { cleanBunBuildTemporaries } from "./compile.ts";
 import {
+  assertTeamIdentifierParity,
+  buildCodesignDisplayArgs,
+  buildDeepCodesignVerifyArgs,
+  buildInsideOutCodesignPlan,
+  ELECTRON_MAIN_FRAMEWORK_REL,
+  runCodesignPlan,
+} from "./package-electron-codesign.ts";
+import {
   buildActoolCompileArgs,
-  buildAppCodesignArgs,
   buildDesktopManifest,
   buildDittoExtractArgs,
   buildDmgCreateArgs,
@@ -69,6 +76,31 @@ function runCmd(
     encoding: "utf8",
     stdio: stdio === "inherit" ? "inherit" : ["ignore", "pipe", "pipe"],
   });
+}
+
+function runCmdCombined(
+  cmd: string,
+  args: readonly string[],
+  cwd: string,
+): string {
+  const res = spawnSync(cmd, [...args], {
+    cwd,
+    env: process.env,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  if (res.error) throw res.error;
+  if (res.signal) {
+    throw new Error(
+      `${cmd} terminated by signal ${res.signal}: ${res.stderr ?? ""}`,
+    );
+  }
+  if (res.status !== 0) {
+    throw new Error(
+      `${cmd} ${args.join(" ")} exited ${String(res.status)}: ${res.stderr ?? ""}`,
+    );
+  }
+  return `${res.stdout ?? ""}\n${res.stderr ?? ""}`;
 }
 
 function copyAtomic(from: string, to: string, mode: number): void {
@@ -320,19 +352,25 @@ export function packageElectron(argv: readonly string[]): void {
       expectedContractId: CONTRACT_ID,
     });
 
-    // Sign ONLY Todo.app wrapper (no `--deep`) so Resources/bin/* keep __BUN intact.
-    runCmd(
-      "/usr/bin/codesign",
-      buildAppCodesignArgs(appPath, {
-        ...(opts.signIdentity
-          ? { identity: opts.signIdentity, entitlementsPath: entitlements }
-          : {}),
-      }),
-      repo,
+    // Sign Frameworks + Helper apps inside-out, then Todo.app (no `--deep`) so Resources/bin/* keep __BUN intact.
+    const codesignPlan = buildInsideOutCodesignPlan(appPath, {
+      ...(opts.signIdentity
+        ? { identity: opts.signIdentity, entitlementsPath: entitlements }
+        : {}),
+    });
+    runCodesignPlan(codesignPlan, (args) =>
+      runCmd("/usr/bin/codesign", args, repo),
     );
 
     if (!opts.skipVerify)
-      verifySignedBundle(appPath, stagedBin, scratch.path, buildId, repo);
+      verifySignedBundle(
+        appPath,
+        stagedBin,
+        scratch.path,
+        buildId,
+        repo,
+        opts.signIdentity,
+      );
 
     if (opts.dmgPath) {
       const dmgStage = join(scratch.path, "dmg-stage");
@@ -386,6 +424,7 @@ function verifySignedBundle(
   scratchPath: string,
   buildId: string,
   repo: string,
+  signIdentity?: string,
 ): void {
   const [srv, dylib, cli] = [
     join(stagedBin, SERVER_BINARY_NAME),
@@ -403,6 +442,24 @@ function verifySignedBundle(
   );
   for (const target of [appPath, srv, cli, dylib])
     runCmd("/usr/bin/codesign", buildCodesignVerifyArgs(target), repo);
+  if (signIdentity !== undefined) {
+    runCmd("/usr/bin/codesign", buildDeepCodesignVerifyArgs(appPath), repo);
+    const mainFrameworkPath = join(appPath, ELECTRON_MAIN_FRAMEWORK_REL);
+    assertTeamIdentifierParity({
+      appPath,
+      appDisplayOutput: runCmdCombined(
+        "/usr/bin/codesign",
+        buildCodesignDisplayArgs(appPath),
+        repo,
+      ),
+      frameworkPath: mainFrameworkPath,
+      frameworkDisplayOutput: runCmdCombined(
+        "/usr/bin/codesign",
+        buildCodesignDisplayArgs(mainFrameworkPath),
+        repo,
+      ),
+    });
+  }
   const vHome = join(scratchPath, "verify-home");
   const vTmp = join(scratchPath, "verify-tmp");
   mkdirSync(vHome, { recursive: true, mode: 0o700 });
