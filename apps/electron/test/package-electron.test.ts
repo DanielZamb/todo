@@ -295,14 +295,14 @@ describe("M7-5 Part B Electron packaging helpers (port-free)", () => {
     ).toThrow(/network downloads are disabled/);
   });
 
-  it("enforces Q1 Todo-Next userData isolation and Q2/Q3 Info.plist + codesign invariants", () => {
+  it("enforces todo-v2 userData isolation and Q2/Q3 Info.plist + codesign invariants", () => {
     const manifest = buildPackagedAppManifest({
       version: "0.1.0",
       buildId: SAMPLE_SHA,
       contractId: CONTRACT_ID,
     });
     expect(manifest.name).toBe(ELECTRON_USERDATA_NAME);
-    expect(ELECTRON_USERDATA_NAME).toBe("Todo-Next");
+    expect(ELECTRON_USERDATA_NAME).toBe("todo-v2");
     expect(manifest.productName).toBe("Todo");
     expect(manifest.main).toBe("dist/desktop/main.cjs");
 
@@ -440,7 +440,7 @@ describe("M7-5 Part B Electron packaging helpers (port-free)", () => {
         expectedBuildId: SAMPLE_SHA,
         expectedContractId: CONTRACT_ID,
       });
-      expect(checked.appManifest.name).toBe("Todo-Next");
+      expect(checked.appManifest.name).toBe("todo-v2");
 
       expect(() =>
         verifyDesktopBundleLayout(
@@ -448,7 +448,7 @@ describe("M7-5 Part B Electron packaging helpers (port-free)", () => {
             appName: "Todo",
           }),
         ),
-      ).toThrow(/Todo-Next/);
+      ).toThrow(/todo-v2/);
 
       expect(() =>
         verifyDesktopBundleLayout(
@@ -556,7 +556,7 @@ describe("M7-5 Part B Electron packaging helpers (port-free)", () => {
         ],
       });
       expect(manifest.files.map((f) => f.path)).toEqual(["a.txt", "b.txt"]);
-      expect(manifest.userDataName).toBe("Todo-Next");
+      expect(manifest.userDataName).toBe("todo-v2");
       expect(manifest.executable).toBe("Electron");
     } finally {
       scratch.remove();

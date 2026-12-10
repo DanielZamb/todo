@@ -10,8 +10,8 @@ import {
 
 export const ELECTRON_APP_NAME = "Todo.app";
 export const ELECTRON_PRODUCT_NAME = "Todo";
-/** Pre-cutover userData directory name (`Q1`): keeps packaged Todo-Next separate until M8-6. */
-export const ELECTRON_USERDATA_NAME = "Todo-Next";
+/** Post-cutover userData directory name: isolates desktop state in `todo-v2`. */
+export const ELECTRON_USERDATA_NAME = "todo-v2";
 export const ELECTRON_BUNDLE_ID = "com.todo.desktop";
 /** `Q2`: retain upstream `Contents/MacOS/Electron` binary instead of renaming it. */
 export const ELECTRON_EXECUTABLE_NAME = "Electron";
@@ -241,7 +241,7 @@ function assertBundleMeta(
   return { version: v, contractId: c };
 }
 
-/** Builds `Contents/Resources/app/package.json` with isolated pre-cutover `userData` (`Q1`). */
+/** Builds `Contents/Resources/app/package.json` with `todo-v2` `userData` isolation. */
 export function buildPackagedAppManifest(input: {
   readonly version: string;
   readonly buildId: string;
@@ -501,7 +501,7 @@ export function verifyDesktopBundleLayout(
   ) as PackagedAppManifest;
   if (appManifest.name !== ELECTRON_USERDATA_NAME) {
     throw new Error(
-      `Packaged app package.json name must be ${JSON.stringify(ELECTRON_USERDATA_NAME)} pre-cutover (Q1); got ${JSON.stringify(appManifest.name)}.`,
+      `Packaged app package.json name must be ${JSON.stringify(ELECTRON_USERDATA_NAME)}; got ${JSON.stringify(appManifest.name)}.`,
     );
   }
   if (appManifest.main !== "dist/desktop/main.cjs") {

@@ -9,7 +9,7 @@ export type DesktopOtherProfileDraft = {
   readonly editorDraftCount: number;
 };
 
-const DESKTOP_APP_DIR = "Todo-Next";
+const DESKTOP_APP_DIR = "todo-v2";
 const DESKTOP_STATE_FILE = "state.json";
 const DESKTOP_STATE_VERSION = 1;
 const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);

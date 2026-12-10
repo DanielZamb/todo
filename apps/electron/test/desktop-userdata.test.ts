@@ -40,8 +40,8 @@ vi.mock("electron", () => ({
 }));
 
 describe("Bug #5 desktop userData resolution and isolation", () => {
-  it("matches packaged ELECTRON_USERDATA_NAME ('Todo-Next') and resolves non-scratch userData under appData", () => {
-    expect(ELECTRON_USERDATA_NAME).toBe("Todo-Next");
+  it("matches packaged ELECTRON_USERDATA_NAME ('todo-v2') and resolves non-scratch userData under appData", () => {
+    expect(ELECTRON_USERDATA_NAME).toBe("todo-v2");
     expect(ELECTRON_USERDATA_NAME).toBe(PACKAGED_USERDATA_NAME);
 
     const scratch = createScratchDirectory("elec-userdata-");
@@ -54,7 +54,7 @@ describe("Bug #5 desktop userData resolution and isolation", () => {
           argv: ["Todo"],
           env: {},
         }),
-      ).toBe(join(appData, "Todo-Next"));
+      ).toBe(join(appData, "todo-v2"));
 
       expect(
         resolveDesktopUserDataPath({
@@ -136,7 +136,7 @@ describe("Bug #5 desktop userData resolution and isolation", () => {
     }
   });
 
-  it("applies userData via configureDesktopUserData before whenReady in main.ts and persists state, bounds, and credentials inside Todo-Next", () => {
+  it("applies userData via configureDesktopUserData before whenReady in main.ts and persists state, bounds, and credentials inside todo-v2", () => {
     const scratch = createScratchDirectory("elec-userdata-persist-");
     try {
       const appData = join(scratch.path, "Application Support");
@@ -164,11 +164,11 @@ describe("Bug #5 desktop userData resolution and isolation", () => {
         argv: ["Electron", "dist/desktop/main.cjs"],
         env: {},
       });
-      expect(configured).toBe(join(appData, "Todo-Next"));
+      expect(configured).toBe(join(appData, "todo-v2"));
       expect(setCalls).toEqual([
-        { name: "userData", value: join(appData, "Todo-Next") },
+        { name: "userData", value: join(appData, "todo-v2") },
       ]);
-      expect(currentUserData).toBe(join(appData, "Todo-Next"));
+      expect(currentUserData).toBe(join(appData, "todo-v2"));
 
       // Scratch and --user-data-dir must never invoke app.setPath("userData", ...).
       setCalls.length = 0;
@@ -190,13 +190,13 @@ describe("Bug #5 desktop userData resolution and isolation", () => {
       ).toBeUndefined();
       expect(setCalls).toEqual([]);
 
-      // Verify state.json, window bounds, and credential-<sha256> persist in Todo-Next, never legacy Todo.
+      // Verify state.json, window bounds, and credential-<sha256> persist in todo-v2, never legacy Todo.
       mkdirSync(currentUserData, { recursive: true, mode: 0o700 });
       const stateStore = createDesktopStateStore({
         userData: currentUserData,
         scratch: false,
       });
-      stateStore.setQuickAddDraft("work", "Verify Todo-Next userData path");
+      stateStore.setQuickAddDraft("work", "Verify todo-v2 userData path");
       saveSettingsBounds(join(currentUserData, SETTINGS_WINDOW_BOUNDS_FILE), {
         width: 880,
         height: 680,

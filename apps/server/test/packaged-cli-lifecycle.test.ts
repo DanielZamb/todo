@@ -318,18 +318,39 @@ describe.skipIf(!cliBinary || !serverBinary)(
         const c15Path = plantC15Plist(fake);
         const c15Before = digest(c15Path);
 
-        // 1. Pre-cutover real-home refusal (`server status` is read-only: writes nothing to real HOME).
-        const realHomeRun = runCli(
-          symlinkCli,
-          ["server", "status", "--format", "json"],
-          fake,
-          realAccountHome(),
-        );
-        expect(realHomeRun.status).toBe(1);
-        expect(JSON.parse(realHomeRun.stdout)).toMatchObject({
-          code: "real_home_refused",
-          exit_code: 1,
-        });
+        // 1. Legacy real-home database folders are refused post-cutover under scratch HOME without calling launchctl.
+        for (const legacyDb of [
+          join(realAccountHome(), ".todo-cli", "todo.db"),
+          join(
+            realAccountHome(),
+            "Library",
+            "Application Support",
+            "Todo",
+            "todo.db",
+          ),
+        ]) {
+          const legacyRun = runCli(
+            symlinkCli,
+            [
+              "server",
+              "install",
+              "--db",
+              legacyDb,
+              "--port",
+              "4311",
+              "--label",
+              fake.label,
+              "--format",
+              "json",
+            ],
+            fake,
+          );
+          expect(legacyRun.status, legacyDb).toBe(1);
+          expect(JSON.parse(legacyRun.stdout), legacyDb).toMatchObject({
+            code: "real_home_refused",
+            exit_code: 1,
+          });
+        }
 
         // 2. Reserved ports 4310 and 14310 are rejected at argument validation (exit 2).
         const db = join(fake.home, "data", "todo.db");

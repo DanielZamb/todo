@@ -30,8 +30,8 @@ const failure = async (run: () => unknown) => {
   throw new Error("no failure");
 };
 
-it("stays off until the switch to this app flips it on purpose (M8-6)", () => {
-  expect(managedServerCutover).toBe(false);
+it("enables the managed server cutover flag (M8-6)", () => {
+  expect(managedServerCutover).toBe(true);
 });
 
 it("says, in product words, why the real home folder is refused, and how it will change", () => {
@@ -50,14 +50,17 @@ it("refuses the account's home before the switch, and nothing else", () => {
   expect(realHomeRefusal(scratch, account, true)).toBeUndefined();
 });
 
-it("refuses a service whose HOME is the account's home, by real path", async () => {
+it("refuses a service whose HOME is the account's home pre-cutover, by real path", async () => {
   const same = memoryFiles({ [account]: "folder" });
   const refused = await failure(() =>
-    refuseRealHome({
-      home: account,
-      realHome: () => account,
-      files: same.files,
-    }),
+    refuseRealHome(
+      {
+        home: account,
+        realHome: () => account,
+        files: same.files,
+      },
+      false,
+    ),
   );
   expect(refused.code).toBe("real_home_refused");
   expect(refused.exitCode).toBe(1);
@@ -66,7 +69,7 @@ it("refuses a service whose HOME is the account's home, by real path", async () 
   expect(same.calls).toEqual([`realpath ${account}`, `realpath ${account}`]);
 });
 
-it("refuses a HOME that is a link to the account's home, and one written with dots and slashes", async () => {
+it("refuses a HOME that is a link to the account's home pre-cutover, and one written with dots and slashes", async () => {
   const linked = memoryFiles(
     { [account]: "folder", "/scratch/link": "link" },
     { links: { "/scratch/link": account } },
@@ -74,11 +77,14 @@ it("refuses a HOME that is a link to the account's home, and one written with do
   expect(
     (
       await failure(() =>
-        refuseRealHome({
-          home: "/scratch/link",
-          realHome: () => account,
-          files: linked.files,
-        }),
+        refuseRealHome(
+          {
+            home: "/scratch/link",
+            realHome: () => account,
+            files: linked.files,
+          },
+          false,
+        ),
       )
     ).code,
   ).toBe("real_home_refused");
@@ -89,26 +95,43 @@ it("refuses a HOME that is a link to the account's home, and one written with do
   expect(
     (
       await failure(() =>
-        refuseRealHome({
-          home: "/accounts/real/./",
-          realHome: () => account,
-          files: dotted.files,
-        }),
+        refuseRealHome(
+          {
+            home: "/accounts/real/./",
+            realHome: () => account,
+            files: dotted.files,
+          },
+          false,
+        ),
       )
     ).code,
   ).toBe("real_home_refused");
 });
 
-it("falls back to the text of a path it cannot resolve, so a missing home is not a way past", async () => {
+it("falls back to the text of a path it cannot resolve pre-cutover, so a missing home is not a way past", async () => {
   const missing = memoryFiles({ [account]: "folder" });
   const refused = await failure(() =>
-    refuseRealHome({
-      home: "/accounts//real/",
-      realHome: () => account,
-      files: missing.files,
-    }),
+    refuseRealHome(
+      {
+        home: "/accounts//real/",
+        realHome: () => account,
+        files: missing.files,
+      },
+      false,
+    ),
   );
   expect(refused.code).toBe("real_home_refused");
+});
+
+it("allows account HOME post-cutover", async () => {
+  const accountFiles = memoryFiles({ [account]: "folder" });
+  await expect(
+    refuseRealHome({
+      home: account,
+      realHome: () => account,
+      files: accountFiles.files,
+    }),
+  ).resolves.toBeUndefined();
 });
 
 it("lets a scratch HOME through", async () => {
@@ -265,17 +288,54 @@ it("refuses real-home Todo, Todo-cli, and Application Support/Todo database path
     "/scratch/real-alias/.todo/sub/todo.db",
   ]) {
     const err = await failure(() =>
-      refuseRealHomeDatabase(database, { realHome: () => account, files }),
+      refuseRealHomeDatabase(
+        database,
+        { realHome: () => account, files },
+        false,
+      ),
     );
     expect(err.code, database).toBe("real_home_refused");
     expect(err.message, database).toBe(realHomeDatabaseMessage);
   }
   await expect(
-    refuseRealHomeDatabase("/scratch/data/todo.db", {
-      realHome: () => account,
-      files,
-    }),
+    refuseRealHomeDatabase(
+      "/scratch/data/todo.db",
+      { realHome: () => account, files },
+      false,
+    ),
   ).resolves.toBeUndefined();
+});
+
+it("allows real-home .todo database paths post-cutover while still refusing .todo-cli and Application Support/Todo (including symlinks)", async () => {
+  const files = memoryFiles(
+    {
+      [account]: "folder",
+      "/scratch/real-alias": "link",
+      "/scratch/data": "folder",
+    },
+    { links: { "/scratch/real-alias": account } },
+  ).files;
+  for (const allowedDb of [
+    `${account}/.todo/todo.db`,
+    "/scratch/real-alias/.todo/sub/todo.db",
+    "/scratch/data/todo.db",
+  ]) {
+    await expect(
+      refuseRealHomeDatabase(allowedDb, { realHome: () => account, files }),
+    ).resolves.toBeUndefined();
+  }
+  for (const legacyDb of [
+    `${account}/.todo-cli/todo.db`,
+    `${account}/Library/Application Support/Todo/todo.db`,
+    "/scratch/real-alias/.todo-cli/sub/todo.db",
+    "/scratch/real-alias/Library/Application Support/Todo/todo.db",
+  ]) {
+    const err = await failure(() =>
+      refuseRealHomeDatabase(legacyDb, { realHome: () => account, files }),
+    );
+    expect(err.code, legacyDb).toBe("real_home_refused");
+    expect(err.message, legacyDb).toBe(realHomeDatabaseMessage);
+  }
 });
 
 it("refuses any LaunchAgent label that is not ours", async () => {

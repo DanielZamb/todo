@@ -3,7 +3,7 @@ import { mkdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, it } from "@effect/vitest";
-import { realHomeMessage } from "@todo/client-core";
+import { realHomeDatabaseMessage } from "@todo/client-core";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
 import { assetPolicy } from "../desktop/asset-policy.ts";
 import { channels, type ManagedServerBridgeResult } from "../desktop/bridge.ts";
@@ -107,8 +107,10 @@ it("wires the six managed-server IPC channels behind trusted-frame checks and su
       },
     } as never;
 
+    const scratchHome = join(scratch.path, "home");
+    mkdirSync(scratchHome, { recursive: true, mode: 0o700 });
     const realLink = join(scratch.path, "real-link");
-    // Point scratch home at OS realHome via symlink so createDesktopManagedServer hits real_home_refused without touching realHome.
+    // Construct legacy database symlinks against resolveAccountHome() while keeping managed-server home strictly in scratchHome.
     symlinkSync(resolveAccountHome(), realLink);
 
     installBridge({
@@ -120,7 +122,7 @@ it("wires the six managed-server IPC channels behind trusted-frame checks and su
       setCompact() {},
       observe() {},
       managedServer: createDesktopManagedServer({
-        home: realLink,
+        home: scratchHome,
         bundled,
       }),
     });
@@ -142,15 +144,20 @@ it("wires the six managed-server IPC channels behind trusted-frame checks and su
       ).rejects.toThrow("Todo bridge refused an untrusted frame.");
     }
 
-    const statusResult = (await handlers.get(channels.serverStatus)?.(
-      trustedEvent,
-      undefined,
-    )) as ManagedServerBridgeResult;
-    expect(statusResult).toEqual({
-      ok: false,
-      code: "real_home_refused",
-      message: realHomeMessage,
-    });
+    for (const legacyDb of [
+      join(realLink, ".todo-cli", "todo.db"),
+      join(realLink, "Library", "Application Support", "Todo", "todo.db"),
+    ]) {
+      const legacyResult = (await handlers.get(channels.serverInstall)?.(
+        trustedEvent,
+        { database: legacyDb, port: 4311 },
+      )) as ManagedServerBridgeResult;
+      expect(legacyResult, legacyDb).toEqual({
+        ok: false,
+        code: "real_home_refused",
+        message: realHomeDatabaseMessage,
+      });
+    }
 
     const invalidInstall = (await handlers.get(channels.serverInstall)?.(
       trustedEvent,
