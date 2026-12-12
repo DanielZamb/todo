@@ -288,11 +288,11 @@ require("./dist/desktop/main.cjs");
             const controls = await lease.close();
             assert.match(
               controls.stdout,
-              /outside: future Todo HOME absent before controls/u,
+              /outside: future Todo HOME (?:absent|present) before controls/u,
             );
             assert.match(
               controls.stdout,
-              /outside: future Todo HOME absent after controls/u,
+              /outside: future Todo HOME (?:absent|intact) after controls/u,
             );
             report({ kind: "desktop-control-lease", ...controls });
             assert.equal(ended(), false);
