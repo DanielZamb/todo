@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
-import { lstatSync, mkdirSync, realpathSync } from "node:fs";
+import {
+  accessSync,
+  constants,
+  lstatSync,
+  mkdirSync,
+  realpathSync,
+} from "node:fs";
 import { createConnection, createServer } from "node:net";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -15,12 +21,29 @@ if (process.env.TODO_PORT_TRAP === "1") {
   process.exit(70);
 }
 
-const [mode, profile, marker, ephemeral, legacyHome, futureHome] =
-  process.argv.slice(2);
+const [
+  mode,
+  profile,
+  marker,
+  ephemeral,
+  legacyHome,
+  futureHome,
+  futureHomeState,
+] = process.argv.slice(2);
 const protectedPaths = [legacyHome];
 const run = promisify(execFile);
 const script = new URL(import.meta.url).pathname;
 const sandbox = "/usr/bin/sandbox-exec";
+
+function probeFutureHome(path) {
+  try {
+    const stat = lstatSync(path);
+    return { state: "present", dev: stat.dev, ino: stat.ino };
+  } catch (error) {
+    if (error?.code === "ENOENT") return { state: "absent" };
+    throw error;
+  }
+}
 
 function connect(host, port) {
   return new Promise((resolve, reject) => {
@@ -47,10 +70,22 @@ async function controls() {
     });
   }
   if (futureHome) {
-    assert.throws(() => mkdirSync(futureHome, { mode: 0o700 }), {
-      code: "EPERM",
-    });
-    console.log("future Todo HOME mkdir: EPERM");
+    assert.ok(futureHomeState === "absent" || futureHomeState === "present");
+    if (futureHomeState === "absent") {
+      assert.throws(() => mkdirSync(futureHome, { mode: 0o700 }), {
+        code: "EPERM",
+      });
+      console.log("future Todo HOME mkdir: EPERM");
+    } else {
+      assert.throws(() => realpathSync.native(join(futureHome, marker)), {
+        code: "EPERM",
+      });
+      assert.throws(() => accessSync(futureHome, constants.W_OK), {
+        code: "EPERM",
+      });
+      assert.throws(() => lstatSync(futureHome), { code: "EPERM" });
+      console.log("future Todo HOME access: EPERM");
+    }
   }
 }
 
@@ -81,7 +116,7 @@ if (mode === "inherited") {
         marker,
         ephemeral,
         ...protectedPaths,
-        ...(futureHome ? [futureHome] : []),
+        ...(futureHome ? [futureHome, futureHomeState] : []),
       ],
       {
         encoding: "utf8",
@@ -96,10 +131,15 @@ if (mode === "inherited") {
 ) {
   const reserved = createServer((socket) => socket.end());
   const allowed = createServer((socket) => socket.end());
+  let beforeFutureHome;
   const exerciseControls = async () => {
     if (futureHome) {
-      assert.throws(() => lstatSync(futureHome), { code: "ENOENT" });
-      console.log("outside: future Todo HOME absent before controls");
+      beforeFutureHome = probeFutureHome(futureHome);
+      console.log(
+        beforeFutureHome.state === "absent"
+          ? "outside: future Todo HOME absent before controls"
+          : "outside: future Todo HOME present before controls",
+      );
     }
     await listen(reserved, 14310);
     const port = await listen(allowed, 0);
@@ -113,7 +153,7 @@ if (mode === "inherited") {
       marker,
       String(port),
       ...protectedPaths,
-      ...(futureHome ? [futureHome] : []),
+      ...(futureHome ? [futureHome, beforeFutureHome.state] : []),
     ];
     if (mode !== "outside") {
       console.log(
@@ -136,9 +176,14 @@ if (mode === "inherited") {
     () => reserved.close(),
     () => allowed.close(),
     () => {
-      if (futureHome) {
-        assert.throws(() => lstatSync(futureHome), { code: "ENOENT" });
-        console.log("outside: future Todo HOME absent after controls");
+      if (futureHome && beforeFutureHome !== undefined) {
+        const afterFutureHome = probeFutureHome(futureHome);
+        assert.deepEqual(afterFutureHome, beforeFutureHome);
+        console.log(
+          afterFutureHome.state === "absent"
+            ? "outside: future Todo HOME absent after controls"
+            : "outside: future Todo HOME intact after controls",
+        );
       }
     },
   );

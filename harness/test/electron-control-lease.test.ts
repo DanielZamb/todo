@@ -46,12 +46,23 @@ it("releases both control listeners before a held renderer becomes ready", async
           AbortSignal.timeout(8000),
         );
         expect(control.status).toEqual({ exitCode: 0, signal: null });
-        expect(control.stdout).toContain(
-          "outside: future Todo HOME absent after controls",
+        expect(control.stdout).toMatch(
+          /outside: future Todo HOME (?:absent|intact) after controls/u,
         );
-        expect(
-          fixture.stdout.match(/future Todo HOME mkdir: EPERM/gu)?.length,
-        ).toBe(2);
+        const futureHomeIntact = control.stdout.includes(
+          "outside: future Todo HOME intact after controls",
+        );
+        const accessMatches =
+          fixture.stdout.match(/future Todo HOME access: EPERM/gu)?.length ?? 0;
+        const mkdirMatches =
+          fixture.stdout.match(/future Todo HOME mkdir: EPERM/gu)?.length ?? 0;
+        if (futureHomeIntact) {
+          expect(accessMatches).toBe(2);
+          expect(mkdirMatches).toBe(0);
+        } else {
+          expect(mkdirMatches).toBe(2);
+          expect(accessMatches).toBe(0);
+        }
         expect(fixture.running).toBe(true);
         expect(fixture.stdout).not.toContain('"kind":"ready"');
         const concurrent: string[] = [];

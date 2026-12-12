@@ -52,10 +52,9 @@ export async function openControlLease(
         );
         assert.equal(status.exitCode, 0, lease.stderr);
         if (mode === "outside-electron")
-          assert.ok(
-            lease.stdout.includes(
-              "outside: future Todo HOME absent after controls",
-            ),
+          assert.match(
+            lease.stdout,
+            /outside: future Todo HOME (?:absent|intact) after controls/u,
           );
         return { status, stdout: lease.stdout, stderr: lease.stderr };
       },

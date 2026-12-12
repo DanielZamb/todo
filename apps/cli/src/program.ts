@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { BunServices } from "@effect/platform-bun";
 import { CONTRACT_ID } from "@todo/contract";
 import { Console, Effect, Option, type Schema } from "effect";
-import { Argument, CliError, Command, Flag } from "effect/cli";
+import { Argument, CliError, CliOutput, Command, Flag } from "effect/cli";
 import { booleanFlag, prepareArgv } from "./argv.ts";
 import { parseCredentialSelectionFromArgv } from "./auth-recovery.ts";
 import { resolveDefaultCliProfile } from "./cli-state.ts";
@@ -31,6 +31,7 @@ import {
   invalidArgs,
   printJson,
   terminalSafe,
+  terminalSafeSgr,
 } from "./output.ts";
 import { readPassphrase } from "./passphrase.ts";
 import { profileCommands } from "./profile-commands.ts";
@@ -271,6 +272,7 @@ export async function runCli(
     direct,
     requireServer,
     humanHelp,
+    noColor,
     readOnly,
     validate,
   } = prepareArgv(input);
@@ -286,8 +288,9 @@ export async function runCli(
   const directory = join(resolvedHome, ".todo");
   const version = `0.1.0 build=${build} contract=${CONTRACT_ID}`;
 
-  const write = (
+  const writeSanitized = (
     text: string,
+    sanitize: (value: string) => string,
     stream: NodeJS.WriteStream = process.stdout,
     final = true,
   ) =>
@@ -295,7 +298,7 @@ export async function runCli(
       try: () => {
         const finish = trace.start("stdout");
         return new Promise<void>((resolve, reject) => {
-          stream.write(terminalSafe(text), (error) => {
+          stream.write(sanitize(text), (error) => {
             if (
               error &&
               stream === process.stdout &&
@@ -322,6 +325,14 @@ export async function runCli(
       },
       catch: asCliFailure,
     });
+
+  const write: CliWriter = (
+    text: string,
+    stream: NodeJS.WriteStream = process.stdout,
+    final = true,
+  ) => writeSanitized(text, terminalSafe, stream, final);
+
+  const writeHelp = (text: string) => writeSanitized(text, terminalSafeSgr);
 
   const host = commandHost(directory, trace, write, graphMermaid, {
     home: resolvedHome,
@@ -366,10 +377,21 @@ export async function runCli(
           version,
           renderErrors: false,
         })(effectiveArgs.length ? effectiveArgs : ["--help"]);
+        const disableHelpColor =
+          format === "json" ||
+          noColor ||
+          process.env.NO_COLOR !== undefined ||
+          process.env.TERM === "dumb";
+        const cliOutputLayer = CliOutput.layer(
+          CliOutput.defaultFormatter({
+            colors: disableHelpColor ? false : undefined,
+          }),
+        );
         const program = Effect.gen(function* () {
           const console = yield* Console.Console;
           const messages: string[] = [];
           yield* cliCommand.pipe(
+            Effect.provide(cliOutputLayer),
             Effect.provideService(Console.Console, {
               ...console,
               log: (...values: readonly unknown[]) => {
@@ -380,7 +402,7 @@ export async function runCli(
           if (messages.length) {
             const message = messages.join("\n");
             if (format === "json") yield* textResponse(format, message);
-            else yield* write(`${message}\n`);
+            else yield* writeHelp(`${message}\n`);
           }
         });
         await run(program);

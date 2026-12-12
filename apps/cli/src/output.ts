@@ -158,3 +158,40 @@ export function terminalSafe(text: string) {
   }
   return safe;
 }
+
+const ESC_CSI = "\u001b[";
+
+/**
+ * Sanitizes trusted CLI help output while preserving strict ANSI SGR styling
+ * sequences (`ESC [ <params> m`). Every other control byte and non-SGR escape
+ * sequence is escaped via `terminalSafe`.
+ */
+export function terminalSafeSgr(text: string): string {
+  let safe = "";
+  let index = 0;
+  while (index < text.length) {
+    const esc = text.indexOf(ESC_CSI, index);
+    if (esc < 0) {
+      safe += terminalSafe(text.slice(index));
+      break;
+    }
+    if (esc > index) safe += terminalSafe(text.slice(index, esc));
+    let end = esc + 2;
+    while (end < text.length) {
+      const code = text.charCodeAt(end);
+      if ((code >= 48 && code <= 57) || code === 59) {
+        end++;
+        continue;
+      }
+      break;
+    }
+    if (end < text.length && text.charCodeAt(end) === 109) {
+      safe += text.slice(esc, end + 1);
+      index = end + 1;
+    } else {
+      safe += terminalSafe(text.slice(esc, esc + 1));
+      index = esc + 1;
+    }
+  }
+  return safe;
+}

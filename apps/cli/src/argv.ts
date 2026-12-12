@@ -257,6 +257,7 @@ export function prepareArgv(input: readonly string[]) {
       humanHelp: humanHelp === true,
       positional,
     }),
+    noColor: enabled("--no-color") ?? false,
     direct: enabled("--direct") ?? false,
     requireServer: enabled("--require-server") ?? false,
     validate() {
