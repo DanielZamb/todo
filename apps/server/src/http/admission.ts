@@ -3,6 +3,7 @@ import { recordingLimits } from "@todo/profiler";
 import { Effect } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import { OpenApi } from "effect/http-api";
+import { allowsHost, requestHost } from "../allowed-hosts.ts";
 import { boundedBody, maxRequestBodyBytes } from "./body.ts";
 
 const httpMethods = ["get", "post", "patch", "delete"] as const;
@@ -30,7 +31,6 @@ const queryRoutes = Object.entries(OpenApi.fromApi(TodoApi).paths).flatMap(
 );
 
 const loopbackHosts = new Set(["127.0.0.1", "localhost", "[::1]"]);
-const hostname = /^(\[[0-9a-f:.]+\]|[a-z0-9.-]+)(?::\d{1,5})?$/u;
 const proxyHeaders = [
   "forwarded",
   "x-forwarded-for",
@@ -41,10 +41,8 @@ const proxyHeaders = [
 export function hasDirectLoopback(
   headers: HttpServerRequest.HttpServerRequest["headers"],
 ) {
-  const host =
-    (headers.host ?? "").trim().toLowerCase().match(hostname)?.[1] ?? "";
   return (
-    loopbackHosts.has(host) &&
+    loopbackHosts.has(requestHost(headers.host)) &&
     proxyHeaders.every((header) => headers[header] === undefined)
   );
 }
@@ -82,9 +80,8 @@ function requestRefusal(
 ) {
   const { headers } = request;
   const profiler = isProfilerRoute(requestPathname(request));
-  const host =
-    (headers.host ?? "").trim().toLowerCase().match(hostname)?.[1] ?? "";
-  if (!loopbackHosts.has(host) && (profiler || !allowedHosts.has(host)))
+  const host = requestHost(headers.host);
+  if (!loopbackHosts.has(host) && (profiler || !allowsHost(allowedHosts, host)))
     return refusal(
       403,
       "forbidden_host",

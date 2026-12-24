@@ -73,6 +73,57 @@ describe("application HTTP admission", () => {
     expect(await profilerDirect.text()).toBe("dispatched");
   });
 
+  it("matches the Host that a LAN client or Tailscale Serve sends", async () => {
+    const { allowedHosts } = serverConfig({
+      TODO_DB: "/tmp/hosts.db",
+      TODO_ALLOWED_HOSTS:
+        "192.168.1.20:4311, https://host.example-tailnet.ts.net, *.office.example, fd7a:115c:a1e0::1",
+    });
+    const remote = HttpEffect.toWebHandler(
+      Effect.succeed(HttpServerResponse.text("dispatched")).pipe(
+        admitRequest(allowedHosts),
+      ),
+      withContractMajor,
+    );
+    const status = async (host: string, path = "/health") =>
+      (await remote(nativeRequest(path, { host }))).status;
+    for (const host of [
+      "192.168.1.20",
+      "192.168.1.20:4311",
+      // A forwarder on the host may listen on another port than the server.
+      "192.168.1.20:8080",
+      "host.example-tailnet.ts.net",
+      "Host.Example-Tailnet.ts.net:443",
+      "host.example-tailnet.ts.net.",
+      "desk.office.example",
+      "a.desk.office.example:4311",
+      "[fd7a:115c:a1e0::1]:4311",
+      "[FD7A:115C:A1E0:0:0:0:0:1]",
+      "127.0.0.1:4311",
+    ]) {
+      expect(await status(host), host).toBe(200);
+      if (!host.startsWith("127."))
+        expect(await status(host, "/diagnostics/profiler/runs"), host).toBe(
+          403,
+        );
+    }
+    for (const host of [
+      "",
+      "192.168.1.21:4311",
+      "192.168.1.200",
+      "1.192.168.1.20",
+      "host.example-tailnet.ts.net.outside.example",
+      "other.example-tailnet.ts.net",
+      "office.example",
+      "desk-office.example",
+      "*.office.example",
+      "host.example-tailnet.ts.net:443:1",
+      "[fd7a:115c:a1e0::2]",
+      "[::zz]",
+    ])
+      expect(await status(host), host).toBe(403);
+  });
+
   it("rejects a dependency flag before unknown query names, with the literal c15 bodies", async () => {
     const path = "/profiles/work/tasks";
     const [invalidFlag, unknown, blankTag] = await Promise.all([

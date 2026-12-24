@@ -1,6 +1,7 @@
 import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { reservedPorts } from "@todo/contract";
+import { parseAllowedHosts } from "./allowed-hosts.ts";
 
 const portMessage =
   "TODO_PORT must be a decimal port from 0 to 65535, excluding 4310 and 14310.";
@@ -24,11 +25,7 @@ export function serverConfig(env: NodeJS.ProcessEnv) {
   const database = env.TODO_DB ?? join(homedir(), ".todo", "todo.db");
   if (!isAbsolute(database)) throw new Error("TODO_DB must be absolute");
   const port = parsePort(env.TODO_PORT ?? "4311");
-  const allowedHosts = new Set(
-    env.TODO_ALLOWED_HOSTS?.split(",")
-      .map((host) => host.trim().toLowerCase())
-      .filter(Boolean),
-  );
+  const allowedHosts = parseAllowedHosts(env.TODO_ALLOWED_HOSTS);
   const recordingEnabled = env.TODO_DIAGNOSTICS_RECORDING !== "0";
   return {
     database: resolve(database),

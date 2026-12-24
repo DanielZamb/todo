@@ -47,4 +47,48 @@ describe("server configuration", () => {
       }),
     ).toThrow(portMessage);
   });
+
+  it("reads allowed hosts as people copy them", () => {
+    const hosts = (TODO_ALLOWED_HOSTS: string) => [
+      ...serverConfig({ TODO_DB: "/tmp/hosts.db", TODO_ALLOWED_HOSTS })
+        .allowedHosts,
+    ];
+    expect(
+      hosts(
+        "https://Host.Example-Tailnet.ts.net/, host.example-tailnet.ts.net.:443, 192.168.1.20:4311, http://192.168.1.20:4311, FAMILY_PC, office.local",
+      ),
+    ).toEqual([
+      "host.example-tailnet.ts.net",
+      "192.168.1.20",
+      "family_pc",
+      "office.local",
+    ]);
+    // An IPv6 address with or without brackets, a port or its zeros is one address.
+    expect(
+      hosts(
+        "fd7a:115c:a1e0::1, [fd7a:115c:a1e0::1]:4311, fd7a:115c:a1e0:0:0:0:0:1",
+      ),
+    ).toEqual(["[fd7a:115c:a1e0::1]"]);
+    expect(hosts("*.Example-Tailnet.ts.net, *.ts.net")).toEqual([
+      "*.example-tailnet.ts.net",
+      "*.ts.net",
+    ]);
+    for (const wrong of [
+      "*",
+      "*.com",
+      "*.168.1.20",
+      "host.*.ts.net",
+      "*.*.ts.net",
+      "ftp://host.example",
+      "https://host.example/todo",
+      "https://user:pass@host.example",
+      "host one",
+      "[::1",
+      "::zz",
+    ]) {
+      const refused = () => hosts(`127.0.0.1, ${wrong}`);
+      expect(refused, wrong).toThrow("TODO_ALLOWED_HOSTS entry 2 must be");
+      expect(refused, wrong).not.toThrow("pass");
+    }
+  });
 });
