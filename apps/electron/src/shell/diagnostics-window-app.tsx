@@ -203,6 +203,7 @@ export function DiagnosticsWindowApp({
           variant="window"
           state={diagState}
           profilerApi={session}
+          readAuthRejections={session.readAuthRejections}
           profiler={profiler}
           copyText={bridge.copyText}
           actions={{

@@ -4,6 +4,7 @@ import {
   type DesktopShellBridge,
   wideWindowWidth,
 } from "../../desktop/bridge.ts";
+import { fileBrowser } from "../platform-words.ts";
 import type { SnapshotManifest } from "../session/session-snapshots.ts";
 import {
   commitLayout,
@@ -94,7 +95,7 @@ export function createSnapshotRevealController({
       result = {
         ok: false,
         code: "failed",
-        message: "Could not reveal Snapshot in Finder.",
+        message: `Could not reveal Snapshot in ${fileBrowser}.`,
       };
     }
 

@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { join, relative } from "node:path";
 import { type MethodCounts, methodClasses } from "./oracle.ts";
+import { slashed } from "./paths.ts";
 import {
   type Command,
   commandFor,
@@ -146,7 +147,7 @@ export function missingInputs(
       ? [join(context.candidate, "receipt.json")]
       : []),
   ];
-  return needed.filter((path) => !exists(path));
+  return needed.map(slashed).filter((path) => !exists(path));
 }
 
 /** The units of a batch, in the order of the list: one per Scenario, or one per runner that takes several. */
@@ -408,7 +409,7 @@ export async function runBatch(options: BatchOptions): Promise<Exit> {
     const results = files
       .filter((path) => existsSync(path))
       .map((path) => ({
-        path: relative(options.folder, path),
+        path: slashed(relative(options.folder, path)),
         sha256: sha256(readFileSync(path)),
       }));
     const kinds = files.map((path) => readResultKind(path));

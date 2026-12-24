@@ -9,6 +9,7 @@ import {
 import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import { canLinkFiles } from "../../../scripts/test-files.ts";
 import { readSnapshotFacts } from "../src/diagnostics/snapshots.ts";
 
 const id = (digit: string) =>
@@ -159,27 +160,33 @@ it("leaves out a manifest that cannot be read, is not its own id, or is not a fi
     mkdirSync(join(folder, `${id("f")}.json`));
     write(folder, "notes.json", manifest(id("a"), "2026-11-24T10:00:00.000Z"));
     write(folder, `${id("9")}.txt`, "text");
-    symlinkSync(
-      join(folder, `${id("a")}.json`),
-      join(folder, `${id("7")}.json`),
-    );
+    if (canLinkFiles)
+      symlinkSync(
+        join(folder, `${id("a")}.json`),
+        join(folder, `${id("7")}.json`),
+      );
     expect(readSnapshotFacts(database).map((row) => row.id)).toEqual([id("a")]);
   });
 });
 
-it("does not follow a symbolic link, even one named as a manifest", () => {
-  withFolder(({ database, folder }) => {
-    write(
-      folder,
-      `${id("a")}.json`,
-      manifest(id("a"), "2026-11-20T10:00:00.000Z"),
-    );
-    const outside = join(folder, "..", "elsewhere.json");
-    writeFileSync(
-      outside,
-      JSON.stringify(manifest(id("b"), "2026-11-25T10:00:00.000Z")),
-    );
-    symlinkSync(outside, join(folder, `${id("b")}.json`));
-    expect(readSnapshotFacts(database).map((row) => row.id)).toEqual([id("a")]);
-  });
-});
+it.skipIf(!canLinkFiles)(
+  "does not follow a symbolic link, even one named as a manifest",
+  () => {
+    withFolder(({ database, folder }) => {
+      write(
+        folder,
+        `${id("a")}.json`,
+        manifest(id("a"), "2026-11-20T10:00:00.000Z"),
+      );
+      const outside = join(folder, "..", "elsewhere.json");
+      writeFileSync(
+        outside,
+        JSON.stringify(manifest(id("b"), "2026-11-25T10:00:00.000Z")),
+      );
+      symlinkSync(outside, join(folder, `${id("b")}.json`));
+      expect(readSnapshotFacts(database).map((row) => row.id)).toEqual([
+        id("a"),
+      ]);
+    });
+  },
+);

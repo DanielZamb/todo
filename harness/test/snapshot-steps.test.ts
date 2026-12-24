@@ -17,6 +17,7 @@ import {
   rowsOfTask,
   snapshotStep,
 } from "../src/snapshot-steps.ts";
+import { canLink } from "./support/platform.ts";
 
 // The Task table of each build, cut to what the step relies on. Candidate 15:
 // packages/domain/src/store/projection.ts:48-60 at d9a9ef9a. The rewrite:
@@ -273,47 +274,50 @@ it("refuses a malformed Snapshot files step before it reads anything", () =>
       expect(() => snapshotStep(folder, input)).toThrow();
   }));
 
-it("refuses a Snapshot folder that is a link, a manifest that lies, and a copy that is a link", () =>
-  withScratch("snapshot-steps", async (root) => {
-    const folder = join(root, "snapshots");
-    fixture(folder);
-    const link = join(root, "linked");
-    symlinkSync(folder, link);
-    expect(() => snapshotStep(link, { kind: "snapshot-files" })).toThrow(
-      "plain directory",
-    );
-    expect(() =>
-      snapshotStep(link, {
-        kind: "snapshot-manifest",
-        snapshot: ids.newer,
-        mode: "corrupt",
-      }),
-    ).toThrow("plain directory");
-    // A manifest that names another id than its own file.
-    const lie = JSON.parse(
-      readFileSync(join(folder, `${ids.newer}.json`), "utf8"),
-    );
-    writeFileSync(
-      join(folder, `${ids.newer}.json`),
-      JSON.stringify({ ...lie, id: ids.daily }),
-    );
-    expect(() => snapshotStep(folder, { kind: "snapshot-files" })).toThrow(
-      "own file's id",
-    );
-    writeFileSync(join(folder, `${ids.newer}.json`), JSON.stringify(lie));
-    // A copy that is a link to another file.
-    const real = join(root, "elsewhere.sqlite");
-    writeFileSync(real, bytesOf(folder, `${ids.newer}.sqlite`));
-    mkdirSync(join(root, "second"), { mode: 0o700 });
-    symlinkSync(real, join(root, "second", `${ids.newer}.sqlite`));
-    writeFileSync(
-      join(root, "second", `${ids.newer}.json`),
-      JSON.stringify(lie),
-    );
-    expect(() =>
-      snapshotStep(join(root, "second"), { kind: "snapshot-files" }),
-    ).toThrow("regular file");
-  }));
+it.runIf(canLink)(
+  "refuses a Snapshot folder that is a link, a manifest that lies, and a copy that is a link",
+  () =>
+    withScratch("snapshot-steps", async (root) => {
+      const folder = join(root, "snapshots");
+      fixture(folder);
+      const link = join(root, "linked");
+      symlinkSync(folder, link);
+      expect(() => snapshotStep(link, { kind: "snapshot-files" })).toThrow(
+        "plain directory",
+      );
+      expect(() =>
+        snapshotStep(link, {
+          kind: "snapshot-manifest",
+          snapshot: ids.newer,
+          mode: "corrupt",
+        }),
+      ).toThrow("plain directory");
+      // A manifest that names another id than its own file.
+      const lie = JSON.parse(
+        readFileSync(join(folder, `${ids.newer}.json`), "utf8"),
+      );
+      writeFileSync(
+        join(folder, `${ids.newer}.json`),
+        JSON.stringify({ ...lie, id: ids.daily }),
+      );
+      expect(() => snapshotStep(folder, { kind: "snapshot-files" })).toThrow(
+        "own file's id",
+      );
+      writeFileSync(join(folder, `${ids.newer}.json`), JSON.stringify(lie));
+      // A copy that is a link to another file.
+      const real = join(root, "elsewhere.sqlite");
+      writeFileSync(real, bytesOf(folder, `${ids.newer}.sqlite`));
+      mkdirSync(join(root, "second"), { mode: 0o700 });
+      symlinkSync(real, join(root, "second", `${ids.newer}.sqlite`));
+      writeFileSync(
+        join(root, "second", `${ids.newer}.json`),
+        JSON.stringify(lie),
+      );
+      expect(() =>
+        snapshotStep(join(root, "second"), { kind: "snapshot-files" }),
+      ).toThrow("regular file");
+    }),
+);
 
 it("replaces one sha256 by zeros, keeps every other byte, and puts the manifest back exactly", () =>
   withScratch("snapshot-steps", async (root) => {
@@ -358,44 +362,47 @@ it("replaces one sha256 by zeros, keeps every other byte, and puts the manifest 
     expect(listing(folder)).toEqual(before);
   }));
 
-it("refuses to corrupt twice, to restore nothing, and to touch a manifest that is not one plain file with one sha256", () =>
-  withScratch("snapshot-steps", async (root) => {
-    const folder = join(root, "snapshots");
-    fixture(folder);
-    const step = (snapshot: string, mode: string) => () =>
-      snapshotStep(folder, { kind: "snapshot-manifest", snapshot, mode });
-    // Nothing kept: a restore before any corruption, and a second restore.
-    expect(step(ids.newer, "restore")).toThrow("No manifest was kept");
-    step(ids.newer, "corrupt")();
-    expect(step(ids.newer, "corrupt")).toThrow("already corrupted");
-    step(ids.newer, "restore")();
-    expect(step(ids.newer, "restore")).toThrow("No manifest was kept");
-    // Not exactly one sha256.
-    const none = join(folder, `${ids.daily}.json`);
-    const noneBytes = bytesOf(folder, `${ids.daily}.json`);
-    writeFileSync(
-      none,
-      noneBytes.toString("utf8").replace(/"sha256"/u, '"digest"'),
-    );
-    expect(step(ids.daily, "corrupt")).toThrow("exactly one sha256");
-    expect(bytesOf(folder, `${ids.daily}.json`).toString("utf8")).toBe(
-      noneBytes.toString("utf8").replace(/"sha256"/u, '"digest"'),
-    );
-    const two = `${noneBytes.toString("utf8").replace(/\n\}\n$/u, "")},\n  "also": {"sha256": "${"a".repeat(64)}"}\n}\n`;
-    writeFileSync(none, two);
-    expect(step(ids.daily, "corrupt")).toThrow("exactly one sha256");
-    expect(bytesOf(folder, `${ids.daily}.json`).toString("utf8")).toBe(two);
-    // A manifest that is a link, and one that does not exist.
-    const target = join(root, "target.json");
-    writeFileSync(target, bytesOf(folder, `${ids.existing}.json`));
-    const linked = "11111111-2222-4333-8444-555555555555";
-    symlinkSync(target, join(folder, `${linked}.json`));
-    expect(step(linked, "corrupt")).toThrow("regular file");
-    expect(bytesOf(root, "target.json").toString("utf8")).toContain(
-      ids.existing,
-    );
-    expect(step("66666666-7777-4888-8999-aaaaaaaaaaaa", "corrupt")).toThrow();
-  }));
+it.runIf(canLink)(
+  "refuses to corrupt twice, to restore nothing, and to touch a manifest that is not one plain file with one sha256",
+  () =>
+    withScratch("snapshot-steps", async (root) => {
+      const folder = join(root, "snapshots");
+      fixture(folder);
+      const step = (snapshot: string, mode: string) => () =>
+        snapshotStep(folder, { kind: "snapshot-manifest", snapshot, mode });
+      // Nothing kept: a restore before any corruption, and a second restore.
+      expect(step(ids.newer, "restore")).toThrow("No manifest was kept");
+      step(ids.newer, "corrupt")();
+      expect(step(ids.newer, "corrupt")).toThrow("already corrupted");
+      step(ids.newer, "restore")();
+      expect(step(ids.newer, "restore")).toThrow("No manifest was kept");
+      // Not exactly one sha256.
+      const none = join(folder, `${ids.daily}.json`);
+      const noneBytes = bytesOf(folder, `${ids.daily}.json`);
+      writeFileSync(
+        none,
+        noneBytes.toString("utf8").replace(/"sha256"/u, '"digest"'),
+      );
+      expect(step(ids.daily, "corrupt")).toThrow("exactly one sha256");
+      expect(bytesOf(folder, `${ids.daily}.json`).toString("utf8")).toBe(
+        noneBytes.toString("utf8").replace(/"sha256"/u, '"digest"'),
+      );
+      const two = `${noneBytes.toString("utf8").replace(/\n\}\n$/u, "")},\n  "also": {"sha256": "${"a".repeat(64)}"}\n}\n`;
+      writeFileSync(none, two);
+      expect(step(ids.daily, "corrupt")).toThrow("exactly one sha256");
+      expect(bytesOf(folder, `${ids.daily}.json`).toString("utf8")).toBe(two);
+      // A manifest that is a link, and one that does not exist.
+      const target = join(root, "target.json");
+      writeFileSync(target, bytesOf(folder, `${ids.existing}.json`));
+      const linked = "11111111-2222-4333-8444-555555555555";
+      symlinkSync(target, join(folder, `${linked}.json`));
+      expect(step(linked, "corrupt")).toThrow("regular file");
+      expect(bytesOf(root, "target.json").toString("utf8")).toContain(
+        ids.existing,
+      );
+      expect(step("66666666-7777-4888-8999-aaaaaaaaaaaa", "corrupt")).toThrow();
+    }),
+);
 
 it("accepts only a UUID as the manifest to change, so no path can leave the folder", () =>
   withScratch("snapshot-steps", async (root) => {

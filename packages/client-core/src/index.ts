@@ -1,3 +1,4 @@
+export type { ProfileGraphReport } from "@todo/domain";
 export {
   type ExportScope,
   formatTaskPredicate,
@@ -9,6 +10,7 @@ export {
   selectExportTasks,
   type TaskPredicate,
 } from "@todo/domain";
+export { describeAuthRejection } from "./auth-rejections.ts";
 export type { ProfileScope } from "./client.ts";
 export { createClient } from "./client.ts";
 export {
@@ -20,6 +22,7 @@ export {
   dependencyGraph,
   type GraphTaskSearchResult,
   longestChain,
+  profileGraph,
   searchGraphTasks,
 } from "./dependency-graph.ts";
 export { dependencyRefusal } from "./dependency-refusal.ts";

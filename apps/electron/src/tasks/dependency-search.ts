@@ -19,6 +19,7 @@ import {
 } from "../shell/interaction.ts";
 import type { Task } from "./commands.ts";
 import {
+  listOrder,
   matchDependencyPrefix,
   normalizeDependencyPrefix,
 } from "./dependency-choices.ts";
@@ -154,7 +155,9 @@ export function useDependencySearch({
             activeInteraction = undefined;
             if (answer.kind === "list") {
               const projected = projectDrawnCandidates(answer.tasks, drawn);
-              setCandidates(projected.tasks);
+              setCandidates(
+                query.trim() ? projected.tasks : listOrder(projected.tasks),
+              );
               setMatches(projected.matches);
               setSearchFailure(undefined);
               queueReceipt(finished, "completed");

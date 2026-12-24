@@ -16,6 +16,7 @@ assert.ok(root && isAbsolute(root));
 const env = {
   PATH: process.env.PATH ?? "/usr/bin:/bin",
   HOME: join(root, "h"),
+  USERPROFILE: join(root, "h"),
   TMPDIR: join(root, "t"),
 };
 const evidence = (pgid: number, live: number, zombies: number) =>

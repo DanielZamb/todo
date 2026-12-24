@@ -20,7 +20,12 @@ it.skipIf(!instrumented || !normal)(
       expect(artifact.includes("TODO_TRANSFER_FENCE_FIXTURE")).toBe(false);
       const observed = spawnSync(instrumented, [home.path], {
         cwd: home.path,
-        env: { HOME: home.path, TMPDIR: home.path, PATH: process.env.PATH },
+        env: {
+          HOME: home.path,
+          USERPROFILE: home.path,
+          TMPDIR: home.path,
+          PATH: process.env.PATH,
+        },
         timeout: 18_000,
         encoding: "utf8",
       });

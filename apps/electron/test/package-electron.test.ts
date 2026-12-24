@@ -181,119 +181,130 @@ function createSyntheticTodoApp(
 }
 
 describe("M7-5 Part B Electron packaging helpers (port-free)", () => {
-  it("parses packaging CLI flags and rejects conflicting or unsafe options", () => {
-    const defaults = parseElectronPackageArgs([], {
-      arch: "arm64",
-      defaultOutRoot: "/repo/dist/release",
-    });
-    expect(defaults).toEqual({
-      outDir: "/repo/dist/release/todo-desktop-darwin-arm64",
-      allowDirty: false,
-      skipVerify: false,
-    });
-
-    const withDmgAndZip = parseElectronPackageArgs(
-      [
-        "--out",
-        "/tmp/out-desktop",
-        "--release-dir=/tmp/part-a",
-        "--electron-zip",
-        "/tmp/electron-v44.zip",
-        "--dmg",
-        "--build-id",
-        SAMPLE_SHA,
-        "--sign",
-        "Developer ID Application: Test",
-        "--allow-dirty",
-        "--skip-verify",
-      ],
-      { arch: "arm64", defaultOutRoot: "/repo/dist/release" },
-    );
-    expect(withDmgAndZip).toEqual({
-      outDir: "/tmp/out-desktop",
-      releaseDir: "/tmp/part-a",
-      electronZip: "/tmp/electron-v44.zip",
-      dmgPath: "/tmp/out-desktop.dmg",
-      buildId: SAMPLE_SHA,
-      signIdentity: "Developer ID Application: Test",
-      allowDirty: true,
-      skipVerify: true,
-    });
-
-    expect(() =>
-      parseElectronPackageArgs(["--out", "/"], {
+  it.skipIf(process.platform === "win32")(
+    "parses packaging CLI flags and rejects conflicting or unsafe options",
+    () => {
+      const defaults = parseElectronPackageArgs([], {
         arch: "arm64",
         defaultOutRoot: "/repo/dist/release",
-      }),
-    ).toThrow(/Refusing/);
+      });
+      expect(defaults).toEqual({
+        outDir: "/repo/dist/release/todo-desktop-darwin-arm64",
+        allowDirty: false,
+        skipVerify: false,
+      });
 
-    expect(() =>
-      parseElectronPackageArgs(
-        ["--electron-app", "/tmp/Electron.app", "--electron-zip", "/tmp/e.zip"],
+      const withDmgAndZip = parseElectronPackageArgs(
+        [
+          "--out",
+          "/tmp/out-desktop",
+          "--release-dir=/tmp/part-a",
+          "--electron-zip",
+          "/tmp/electron-v44.zip",
+          "--dmg",
+          "--build-id",
+          SAMPLE_SHA,
+          "--sign",
+          "Developer ID Application: Test",
+          "--allow-dirty",
+          "--skip-verify",
+        ],
         { arch: "arm64", defaultOutRoot: "/repo/dist/release" },
-      ),
-    ).toThrow(/not both/);
+      );
+      expect(withDmgAndZip).toEqual({
+        outDir: "/tmp/out-desktop",
+        releaseDir: "/tmp/part-a",
+        electronZip: "/tmp/electron-v44.zip",
+        dmgPath: "/tmp/out-desktop.dmg",
+        buildId: SAMPLE_SHA,
+        signIdentity: "Developer ID Application: Test",
+        allowDirty: true,
+        skipVerify: true,
+      });
 
-    expect(() =>
-      parseElectronPackageArgs(["--build-id", "BAD!"], {
-        arch: "arm64",
-        defaultOutRoot: "/repo/dist/release",
-      }),
-    ).toThrow(/Invalid --build-id/);
+      expect(() =>
+        parseElectronPackageArgs(["--out", "/"], {
+          arch: "arm64",
+          defaultOutRoot: "/repo/dist/release",
+        }),
+      ).toThrow(/Refusing/);
 
-    expect(() =>
-      parseElectronPackageArgs(["--download-electron"], {
-        arch: "arm64",
-        defaultOutRoot: "/repo/dist/release",
-      }),
-    ).toThrow(/Unknown or malformed/);
-  });
+      expect(() =>
+        parseElectronPackageArgs(
+          [
+            "--electron-app",
+            "/tmp/Electron.app",
+            "--electron-zip",
+            "/tmp/e.zip",
+          ],
+          { arch: "arm64", defaultOutRoot: "/repo/dist/release" },
+        ),
+      ).toThrow(/not both/);
 
-  it("resolves offline Electron runtime via --electron-app, --electron-zip, ELECTRON_APP_PATH, or fails closed (Q4)", () => {
-    const existingApps = new Set(["/opt/Electron.app", "/env/Electron.app"]);
-    const existingZips = new Set(["/offline/electron.zip"]);
-    const exists = (path: string) =>
-      existingApps.has(path) || existingZips.has(path);
-    const isDirectory = (path: string) => existingApps.has(path);
+      expect(() =>
+        parseElectronPackageArgs(["--build-id", "BAD!"], {
+          arch: "arm64",
+          defaultOutRoot: "/repo/dist/release",
+        }),
+      ).toThrow(/Invalid --build-id/);
 
-    expect(
-      resolveElectronRuntimeSource({
-        electronApp: "/opt/Electron.app",
-        env: { ELECTRON_APP_PATH: "/env/Electron.app" },
-        defaultElectronApp: "/repo/Electron.app",
-        exists,
-        isDirectory,
-      }),
-    ).toEqual({ kind: "app", path: "/opt/Electron.app" });
+      expect(() =>
+        parseElectronPackageArgs(["--download-electron"], {
+          arch: "arm64",
+          defaultOutRoot: "/repo/dist/release",
+        }),
+      ).toThrow(/Unknown or malformed/);
+    },
+  );
 
-    expect(
-      resolveElectronRuntimeSource({
-        electronZip: "/offline/electron.zip",
-        env: {},
-        defaultElectronApp: "/repo/Electron.app",
-        exists,
-        isDirectory,
-      }),
-    ).toEqual({ kind: "zip", path: "/offline/electron.zip" });
+  it.skipIf(process.platform === "win32")(
+    "resolves offline Electron runtime via --electron-app, --electron-zip, ELECTRON_APP_PATH, or fails closed (Q4)",
+    () => {
+      const existingApps = new Set(["/opt/Electron.app", "/env/Electron.app"]);
+      const existingZips = new Set(["/offline/electron.zip"]);
+      const exists = (path: string) =>
+        existingApps.has(path) || existingZips.has(path);
+      const isDirectory = (path: string) => existingApps.has(path);
 
-    expect(
-      resolveElectronRuntimeSource({
-        env: { ELECTRON_APP_PATH: "/env/Electron.app" },
-        defaultElectronApp: "/repo/Electron.app",
-        exists,
-        isDirectory,
-      }),
-    ).toEqual({ kind: "app", path: "/env/Electron.app" });
+      expect(
+        resolveElectronRuntimeSource({
+          electronApp: "/opt/Electron.app",
+          env: { ELECTRON_APP_PATH: "/env/Electron.app" },
+          defaultElectronApp: "/repo/Electron.app",
+          exists,
+          isDirectory,
+        }),
+      ).toEqual({ kind: "app", path: "/opt/Electron.app" });
 
-    expect(() =>
-      resolveElectronRuntimeSource({
-        env: {},
-        defaultElectronApp: "/missing/Electron.app",
-        exists: () => false,
-        isDirectory: () => false,
-      }),
-    ).toThrow(/network downloads are disabled/);
-  });
+      expect(
+        resolveElectronRuntimeSource({
+          electronZip: "/offline/electron.zip",
+          env: {},
+          defaultElectronApp: "/repo/Electron.app",
+          exists,
+          isDirectory,
+        }),
+      ).toEqual({ kind: "zip", path: "/offline/electron.zip" });
+
+      expect(
+        resolveElectronRuntimeSource({
+          env: { ELECTRON_APP_PATH: "/env/Electron.app" },
+          defaultElectronApp: "/repo/Electron.app",
+          exists,
+          isDirectory,
+        }),
+      ).toEqual({ kind: "app", path: "/env/Electron.app" });
+
+      expect(() =>
+        resolveElectronRuntimeSource({
+          env: {},
+          defaultElectronApp: "/missing/Electron.app",
+          exists: () => false,
+          isDirectory: () => false,
+        }),
+      ).toThrow(/network downloads are disabled/);
+    },
+  );
 
   it("enforces todo-v2 userData isolation and Q2/Q3 Info.plist + codesign invariants", () => {
     const manifest = buildPackagedAppManifest({
@@ -385,51 +396,56 @@ describe("M7-5 Part B Electron packaging helpers (port-free)", () => {
     ]);
   });
 
-  it("renders valid LaunchAgent plist templates, refuses live/lease ports, and validates checked-in assets", () => {
-    const scratch = createScratchDirectory("elec-pkg-assets-");
-    try {
-      const plist = renderLaunchAgentTemplate();
-      expect(plist).toContain(LAUNCH_AGENT_LABEL);
-      expect(plist).toContain("__HOME__/.todo/server/todo-server");
-      expect(plist).toContain("__HOME__/.todo/todo.db");
-      expect(plist).toContain("<string>4311</string>");
+  it.skipIf(process.platform === "win32")(
+    "renders valid LaunchAgent plist templates, refuses live/lease ports, and validates checked-in assets",
+    () => {
+      const scratch = createScratchDirectory("elec-pkg-assets-");
+      try {
+        const plist = renderLaunchAgentTemplate();
+        expect(plist).toContain(LAUNCH_AGENT_LABEL);
+        expect(plist).toContain("__HOME__/.todo/server/todo-server");
+        expect(plist).toContain("__HOME__/.todo/todo.db");
+        expect(plist).toContain("<string>4311</string>");
 
-      const tempPlist = join(scratch.path, LAUNCH_AGENT_TEMPLATE_NAME);
-      writeFileSync(tempPlist, plist);
-      execFileSync("/usr/bin/plutil", ["-lint", tempPlist], { stdio: "pipe" });
+        const tempPlist = join(scratch.path, LAUNCH_AGENT_TEMPLATE_NAME);
+        writeFileSync(tempPlist, plist);
+        execFileSync("/usr/bin/plutil", ["-lint", tempPlist], {
+          stdio: "pipe",
+        });
 
-      const entitlementsPath = join(
-        REPO_ROOT,
-        "apps",
-        "electron",
-        "packaging",
-        "entitlements.mac.plist",
-      );
-      execFileSync("/usr/bin/plutil", ["-lint", entitlementsPath], {
-        stdio: "pipe",
-      });
-      const entitlementsText = readFileSync(entitlementsPath, "utf8");
-      expect(entitlementsText).toContain("com.apple.security.cs.allow-jit");
+        const entitlementsPath = join(
+          REPO_ROOT,
+          "apps",
+          "electron",
+          "packaging",
+          "entitlements.mac.plist",
+        );
+        execFileSync("/usr/bin/plutil", ["-lint", entitlementsPath], {
+          stdio: "pipe",
+        });
+        const entitlementsText = readFileSync(entitlementsPath, "utf8");
+        expect(entitlementsText).toContain("com.apple.security.cs.allow-jit");
 
-      const icnsBytes = readFileSync(
-        join(REPO_ROOT, "apps", "electron", "packaging", ELECTRON_ICON_FILE),
-      );
-      expect(icnsBytes.length).toBeGreaterThan(1024);
-      expect(icnsBytes.subarray(0, 4).toString("ascii")).toBe("icns");
+        const icnsBytes = readFileSync(
+          join(REPO_ROOT, "apps", "electron", "packaging", ELECTRON_ICON_FILE),
+        );
+        expect(icnsBytes.length).toBeGreaterThan(1024);
+        expect(icnsBytes.subarray(0, 4).toString("ascii")).toBe("icns");
 
-      expect(() => renderLaunchAgentTemplate({ port: 4310 })).toThrow(
-        /forbidden/i,
-      );
-      expect(() => renderLaunchAgentTemplate({ port: 14310 })).toThrow(
-        /forbidden/i,
-      );
-      expect(() =>
-        renderLaunchAgentTemplate({ label: "com.todo.legacy" }),
-      ).toThrow(/non-managed/);
-    } finally {
-      scratch.remove();
-    }
-  });
+        expect(() => renderLaunchAgentTemplate({ port: 4310 })).toThrow(
+          /forbidden/i,
+        );
+        expect(() => renderLaunchAgentTemplate({ port: 14310 })).toThrow(
+          /forbidden/i,
+        );
+        expect(() =>
+          renderLaunchAgentTemplate({ label: "com.todo.legacy" }),
+        ).toThrow(/non-managed/);
+      } finally {
+        scratch.remove();
+      }
+    },
+  );
 
   it("verifies synthetic Todo.app bundle layout and rejects broken Q1-Q3 or leaked artifacts", () => {
     const scratch = createScratchDirectory("elec-pkg-layout-");
@@ -584,60 +600,64 @@ describe("M7-5 Part B Electron packaging helpers (port-free)", () => {
     );
   });
 
-  it("compiles design/icon/Todo.icon cleanly via xcrun actool into Assets.car + Todo.icns with valid partial plist", {
-    timeout: 30_000,
-  }, () => {
-    const scratch = createScratchDirectory("elec-actool-");
-    try {
-      const iconDir = join(REPO_ROOT, ELECTRON_ICON_SOURCE_REL);
-      for (const rel of [
-        "icon.json",
-        "Assets/1-back-card.svg",
-        "Assets/2-front-card.svg",
-        "Assets/3-check 2.svg",
-      ]) {
-        const text = readFileSync(join(iconDir, rel), "utf8");
-        expect(text, rel).not.toMatch(/\/Users\/|\/home\/|@/u);
+  it.skipIf(process.platform === "win32")(
+    "compiles design/icon/Todo.icon cleanly via xcrun actool into Assets.car + Todo.icns with valid partial plist",
+    {
+      timeout: 30_000,
+    },
+    () => {
+      const scratch = createScratchDirectory("elec-actool-");
+      try {
+        const iconDir = join(REPO_ROOT, ELECTRON_ICON_SOURCE_REL);
+        for (const rel of [
+          "icon.json",
+          "Assets/1-back-card.svg",
+          "Assets/2-front-card.svg",
+          "Assets/3-check 2.svg",
+        ]) {
+          const text = readFileSync(join(iconDir, rel), "utf8");
+          expect(text, rel).not.toMatch(/\/Users\/|\/home\/|@/u);
+        }
+
+        const outResources = join(scratch.path, "Resources");
+        const partialPlist = join(scratch.path, "partial.plist");
+        mkdirSync(outResources, { recursive: true, mode: 0o755 });
+
+        execFileSync(
+          "/usr/bin/xcrun",
+          [
+            ...buildActoolCompileArgs({
+              iconSourceDir: iconDir,
+              resourcesDir: outResources,
+              partialInfoPlist: partialPlist,
+            }),
+          ],
+          { stdio: "pipe", timeout: 25_000 },
+        );
+
+        const carPath = join(outResources, ELECTRON_ASSETS_CAR_FILE);
+        const icnsPath = join(outResources, ELECTRON_ICON_FILE);
+        expect(existsSync(carPath)).toBe(true);
+        expect(existsSync(icnsPath)).toBe(true);
+
+        const carBytes = readFileSync(carPath);
+        expect(carBytes.length).toBeGreaterThan(1024);
+        expect(carBytes.subarray(0, 8).toString("ascii")).toBe("BOMStore");
+
+        const icnsBytes = readFileSync(icnsPath);
+        expect(icnsBytes.length).toBeGreaterThan(1024);
+        expect(icnsBytes.subarray(0, 4).toString("ascii")).toBe("icns");
+
+        execFileSync("/usr/bin/plutil", ["-lint", partialPlist], {
+          stdio: "pipe",
+        });
+        const partialText = readFileSync(partialPlist, "utf8");
+        expect(partialText).toContain("<key>CFBundleIconFile</key>");
+        expect(partialText).toContain(`<string>${ELECTRON_ICON_NAME}</string>`);
+        expect(partialText).toContain("<key>CFBundleIconName</key>");
+      } finally {
+        scratch.remove();
       }
-
-      const outResources = join(scratch.path, "Resources");
-      const partialPlist = join(scratch.path, "partial.plist");
-      mkdirSync(outResources, { recursive: true, mode: 0o755 });
-
-      execFileSync(
-        "/usr/bin/xcrun",
-        [
-          ...buildActoolCompileArgs({
-            iconSourceDir: iconDir,
-            resourcesDir: outResources,
-            partialInfoPlist: partialPlist,
-          }),
-        ],
-        { stdio: "pipe", timeout: 25_000 },
-      );
-
-      const carPath = join(outResources, ELECTRON_ASSETS_CAR_FILE);
-      const icnsPath = join(outResources, ELECTRON_ICON_FILE);
-      expect(existsSync(carPath)).toBe(true);
-      expect(existsSync(icnsPath)).toBe(true);
-
-      const carBytes = readFileSync(carPath);
-      expect(carBytes.length).toBeGreaterThan(1024);
-      expect(carBytes.subarray(0, 8).toString("ascii")).toBe("BOMStore");
-
-      const icnsBytes = readFileSync(icnsPath);
-      expect(icnsBytes.length).toBeGreaterThan(1024);
-      expect(icnsBytes.subarray(0, 4).toString("ascii")).toBe("icns");
-
-      execFileSync("/usr/bin/plutil", ["-lint", partialPlist], {
-        stdio: "pipe",
-      });
-      const partialText = readFileSync(partialPlist, "utf8");
-      expect(partialText).toContain("<key>CFBundleIconFile</key>");
-      expect(partialText).toContain(`<string>${ELECTRON_ICON_NAME}</string>`);
-      expect(partialText).toContain("<key>CFBundleIconName</key>");
-    } finally {
-      scratch.remove();
-    }
-  });
+    },
+  );
 });

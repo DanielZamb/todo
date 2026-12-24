@@ -116,6 +116,7 @@ if (scratch === "list") {
         cwd: root,
         env: {
           HOME: process.env.HOME ?? "",
+          USERPROFILE: process.env.USERPROFILE ?? process.env.HOME ?? "",
           NO_COLOR: "1",
           PATH: process.env.PATH ?? "/usr/bin:/bin",
           TMPDIR: process.env.TMPDIR ?? "/tmp",

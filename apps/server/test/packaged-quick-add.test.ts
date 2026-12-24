@@ -84,7 +84,12 @@ async function withServer(
 function changeScratchStore(database: string, home: string, mode: string) {
   const result = spawnSync(controlBinary, [database, mode], {
     cwd: home,
-    env: { PATH: process.env.PATH, HOME: home, TMPDIR: join(home, "tmp") },
+    env: {
+      PATH: process.env.PATH,
+      HOME: home,
+      USERPROFILE: home,
+      TMPDIR: join(home, "tmp"),
+    },
     encoding: "utf8",
     timeout: 8_000,
   });

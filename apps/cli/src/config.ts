@@ -1,12 +1,7 @@
 import { randomUUID } from "node:crypto";
-import {
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  unlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { makePrivateDirectory, replaceFile } from "@todo/private-files";
 import { Schema } from "effect";
 import { invalidArgs } from "./output.ts";
 
@@ -55,14 +50,14 @@ export function writeConfig(directory: string, key: string, value: string) {
     write_mode: current.write_mode,
     [field]: value,
   };
-  mkdirSync(directory, { recursive: true, mode: 0o700 });
+  makePrivateDirectory(directory, { recursive: true });
   const temporary = join(directory, `config-${randomUUID()}.tmp`);
   writeFileSync(temporary, JSON.stringify(updated), {
     flag: "wx",
     mode: 0o600,
   });
   try {
-    renameSync(temporary, join(directory, "config.json"));
+    replaceFile(temporary, join(directory, "config.json"));
   } catch (error) {
     unlinkSync(temporary);
     throw error;

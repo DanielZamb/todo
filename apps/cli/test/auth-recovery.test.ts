@@ -339,7 +339,12 @@ it("enriches untagged HTTP 401 from cliCommandTree list and reads missing creden
       {
         cwd: repoRoot,
         encoding: "utf8",
-        env: { ...process.env, HOME: subHome, NO_COLOR: "1" },
+        env: {
+          ...process.env,
+          HOME: subHome,
+          USERPROFILE: subHome,
+          NO_COLOR: "1",
+        },
       },
     );
     expect(res.status).toBe(3);
@@ -348,7 +353,10 @@ it("enriches untagged HTTP 401 from cliCommandTree list and reads missing creden
       message: "run todo login --profile rewrite",
       exit_code: 3,
     });
-    expect(readdirSync(credDir).length).toBe(1);
+    // Windows keeps the lock's own file here as well.
+    expect(
+      readdirSync(credDir).filter((name) => name !== ".session.lock").length,
+    ).toBe(1);
   } finally {
     scratch.remove();
   }

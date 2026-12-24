@@ -23,7 +23,13 @@ const engine = {
 function run(home: string, name: string, ...args: string[]) {
   const result = spawnSync(resolve(packageDir, name), args, {
     cwd: home,
-    env: { ...process.env, HOME: home, TMPDIR: home, TODO_PORT: "0" },
+    env: {
+      ...process.env,
+      HOME: home,
+      USERPROFILE: home,
+      TMPDIR: home,
+      TODO_PORT: "0",
+    },
     encoding: "utf8",
     timeout: processTimeoutMs,
   });

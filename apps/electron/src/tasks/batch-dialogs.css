@@ -332,6 +332,66 @@
   gap: 8px;
 }
 
+.import-options {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.import-close-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.import-scope-select,
+.import-scope-prefix {
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+.import-scope-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 160px;
+  justify-content: space-between;
+}
+
+.import-scope-options {
+  z-index: 60;
+  min-width: var(--anchor-width);
+  max-block-size: 240px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+}
+
+.import-scope-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: calc(var(--radius) - 2px);
+  font-size: 13px;
+}
+
+.import-scope-option[data-highlighted] {
+  background: var(--muted);
+}
+
 .import-file-trigger {
   display: inline-flex;
   align-items: center;

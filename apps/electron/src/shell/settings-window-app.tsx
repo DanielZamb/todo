@@ -582,6 +582,7 @@ export function SettingsWindowApp({
           <TabsPanel value="diagnostics" className="settings-window-panel">
             <DiagnosticsSection
               readDiagnostics={session.readDiagnostics}
+              readAuthRejections={session.readAuthRejections}
               profilerApi={session}
               copyText={bridge.copyText}
               offline={Boolean(sessionState.connectionError)}

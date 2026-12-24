@@ -258,6 +258,7 @@ if (name === "list") {
         cwd: process.cwd(),
         env: {
           HOME: process.env.HOME ?? "",
+          USERPROFILE: process.env.USERPROFILE ?? process.env.HOME ?? "",
           TMPDIR: process.env.TMPDIR ?? "",
           PATH: process.env.PATH ?? "/usr/bin:/bin",
         },

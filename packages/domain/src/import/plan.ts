@@ -15,7 +15,11 @@ import {
 } from "../graph/dependency-policy.ts";
 import { checkDoneBlockers, checkReopenedDependents } from "../graph/status.ts";
 import { TaskGraph } from "../graph/task-graph.ts";
-import { ImportItem, type ImportRequest } from "../task-input/import.ts";
+import {
+  type ImportDependsOnMode,
+  ImportItem,
+  type ImportRequest,
+} from "../task-input/import.ts";
 
 export type ImportWitness = (DependencyRefusal | TaskStatusRefusal) & {
   readonly generated_at: Instant;
@@ -48,6 +52,7 @@ export function planImport(
   rawItems: readonly Raw[],
   generated_at: Instant,
   newId: () => TaskId,
+  dependsOn: ImportDependsOnMode = "replace",
 ) {
   const byId = new Map(initial.map((task) => [task.id, task]));
   const byExternal = new Map(
@@ -130,6 +135,10 @@ export function planImport(
           message: `Dependency external id ${JSON.stringify(external)} does not name a visible Task in this Profile. Include its row or choose an existing external id, then import again.`,
         });
     }
+    if (dependsOn === "add")
+      for (const edge of initialEdges)
+        if (edge.dependent_id === id && !blockers.includes(edge.blocker_id))
+          blockers.push(edge.blocker_id);
     dependencies.set(index, blockers);
     latestDependencies.set(id, blockers);
   }
@@ -228,5 +237,5 @@ export function planImport(
         (a, b) => rank(a.index) - rank(b.index) || a.index - b.index,
       )
     : items;
-  return { order, ids, failures, duplicates, seen };
+  return { order, ids, failures, duplicates, seen, dependsOn };
 }

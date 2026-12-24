@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { expect, it } from "@effect/vitest";
 import {
   isPositionKey,
@@ -26,7 +27,7 @@ const undecided = (candidates: Iterable<string>) =>
     (key) => looksLikeAPosition(key) && !decided(key),
   );
 
-const root = new URL("../", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../", import.meta.url));
 const walkFiles = (dir: string, ext: string): string[] =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);

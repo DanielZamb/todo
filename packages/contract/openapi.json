@@ -19064,6 +19064,9 @@
                         "rejected"
                       ],
                       "additionalProperties": false
+                    },
+                    "snapshot_id": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -19271,6 +19274,28 @@
                       "additionalProperties": false
                     },
                     "maxItems": 10000
+                  },
+                  "close_missing_scope": {
+                    "type": "object",
+                    "properties": {
+                      "project_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "external_id_prefix": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1000
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "depends_on_mode": {
+                    "type": "string",
+                    "enum": [
+                      "replace",
+                      "add"
+                    ]
                   }
                 },
                 "required": [
@@ -32681,6 +32706,183 @@
           }
         },
         "description": "The Owner's Diagnostics: storage, operations, open streams, credentials in force, errors, request latency, the scheduler, and what the server's own Spans did in the last five minutes. At most 49,152 encoded bytes, or 65,536 with detail=true; what a list left out is counted in omitted. Only the Owner's Session may read it, and it is never cached."
+      }
+    },
+    "/diagnostics/auth-rejections": {
+      "get": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "diagnostics.authRejections",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:[Ee][+-]?\\d+)?$"
+            },
+            "required": false
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:[Ee][+-]?\\d+)?$"
+            },
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "rejections": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AuthRejection"
+                      }
+                    },
+                    "next_before": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "rejections",
+                    "next_before"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "cache-control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                },
+                "required": true
+              },
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "QueryRejected | BadRequest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/QueryRejected"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BadRequestEncoded"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          }
+        },
+        "description": "Refused sign-ins and access attempts, newest first: when, what was tried, why it was refused, which credential tried it and which Profile it named. A credential's repeat of the same refusal within a minute is recorded once, except a wrong passphrase, which is always recorded. Pass next_before as before for the older page. Only the Owner's Session may read it, and it is never cached."
       }
     },
     "/diagnostics/profiler/ingest": {
@@ -58503,6 +58705,98 @@
           "build_id",
           "contract_id",
           "app"
+        ],
+        "additionalProperties": false
+      },
+      "AuthRejection": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "occurred_at": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "setupOwner",
+              "signIn",
+              "authenticate",
+              "issueToken",
+              "listTokens",
+              "revokeToken",
+              "signOut",
+              "read",
+              "append",
+              "revert",
+              "mutate",
+              "startSeries",
+              "finishTask",
+              "cleanupExpired",
+              "deleteProfile",
+              "resetPassphrase"
+            ]
+          },
+          "detail": {
+            "type": "string",
+            "enum": [
+              "invalid_request",
+              "owner_exists",
+              "invalid_passphrase",
+              "invalid_credential",
+              "expired",
+              "revoked",
+              "profile_scope",
+              "write_scope",
+              "owner_required",
+              "profile_deleted",
+              "sign_in_locked",
+              "sign_in_busy"
+            ]
+          },
+          "actor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "actor_kind": {
+            "type": "string",
+            "enum": [
+              "session",
+              "token",
+              "owner",
+              "scheduler",
+              "anonymous",
+              "unknown"
+            ]
+          },
+          "actor_label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A Token's name when the attempt was refused."
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "occurred_at",
+          "action",
+          "detail",
+          "actor",
+          "actor_kind",
+          "profile"
         ],
         "additionalProperties": false
       },

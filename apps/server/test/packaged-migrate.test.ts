@@ -41,6 +41,7 @@ function runMigrateBin(
     env: {
       PATH: process.env.PATH,
       HOME: homePath,
+      USERPROFILE: homePath,
       TMPDIR: tmpDir,
     },
     encoding: "utf8",

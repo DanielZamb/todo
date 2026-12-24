@@ -1,14 +1,9 @@
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, it } from "@effect/vitest";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import { isPrivate } from "../../../scripts/test-files.ts";
 import { buildAppMenuTemplate, installAppMenu } from "../desktop/app-menu.ts";
 import { assetPolicy } from "../desktop/asset-policy.ts";
 import { channels, type DesktopAppearance } from "../desktop/bridge.ts";
@@ -243,7 +238,7 @@ it("validates, persists, and clamps Diagnostics window bounds and webPreferences
       x: 40,
       y: 60,
     });
-    expect(statSync(filePath).mode & 0o777).toBe(0o600);
+    expect(isPrivate(filePath)).toBe(true);
     expect(loadDiagnosticsBounds(filePath)).toEqual({
       width: 1024,
       height: 760,

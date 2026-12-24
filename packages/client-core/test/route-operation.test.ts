@@ -72,6 +72,7 @@ const expected: Record<string, string> = {
   "snapshots.restore": "snapshots",
   "snapshots.prune": "snapshots",
   "diagnostics.read": "diagnostics",
+  "diagnostics.authRejections": "diagnostics",
   "profiler.ingest": "profiler.ingest",
   "profiler.runs": "profiler.runs",
   "profiler.show": "profiler.show",

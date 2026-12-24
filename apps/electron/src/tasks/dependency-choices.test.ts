@@ -6,6 +6,7 @@ import {
   dependencyChoices,
   dependencyWrite,
   drawnVersions,
+  listOrder,
 } from "./dependency-choices.ts";
 import { route } from "./task-call-route.ts";
 import { fixtureTask } from "./task-fixture.ts";
@@ -172,4 +173,25 @@ it("writes at the Version drawn, not at the Version the Task has since moved to"
   const drawnNow = drawnVersions(movedRoot, [{ task: moved, checked: false }]);
   expect(request(drawnNow, "blocks")).toEqual(body("beta", "root", 7));
   expect(request(drawnNow, "dependsOn")).toEqual(body("root", "beta", 5));
+});
+
+it("lists the candidates of an empty search open first, by Priority, and the closed ones last", () => {
+  const tasks = [
+    task("closed-p1", 1, { priority: "P1", status: "done" }),
+    task("dropped-p1", 1, { priority: "P1", status: "cancelled" }),
+    task("open-p3", 1, { priority: "P3" }),
+    task("closed-p0", 1, { priority: "P2", status: "done" }),
+    task("open-p1-b", 1, { priority: "P1" }),
+    task("later-p2", 1, { priority: "P2", status: "snoozed" }),
+    task("open-p1-a", 1, { priority: "P1" }),
+  ];
+  expect(listOrder(tasks).map(({ id: each }) => each)).toEqual([
+    "open-p1-a",
+    "open-p1-b",
+    "later-p2",
+    "open-p3",
+    "closed-p1",
+    "dropped-p1",
+    "closed-p0",
+  ]);
 });

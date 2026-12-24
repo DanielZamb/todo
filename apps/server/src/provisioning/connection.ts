@@ -41,6 +41,25 @@ export function acceptProvisioningFrame(
     reply(socket, { kind: "refused", code: "invalid_request" });
   }
 
+  function dispatch() {
+    if (finished) return;
+    let request: ProvisioningRequest;
+    try {
+      if (!frame || received !== frame.length) {
+        invalid();
+        return;
+      }
+      request = decodeProvisioningFrame(ProvisioningRequest, frame);
+    } catch {
+      invalid();
+      return;
+    }
+    finished = true;
+    clear();
+    clearTimeout(deadline);
+    accept(request);
+  }
+
   const deadline = setTimeout(() => socket.destroy(), idleMs);
   socket.on("close", () => {
     clearTimeout(deadline);
@@ -73,27 +92,15 @@ export function acceptProvisioningFrame(
         return;
       }
       received += chunk.copy(frame, received, offset);
+      // Windows named pipes close duplex on client half-close, so dispatch once the
+      // length-prefixed frame is complete instead of waiting for EOF.
+      if (process.platform === "win32" && received === frame.length) {
+        dispatch();
+      }
     } finally {
       chunk.fill(0);
     }
   });
 
-  socket.once("end", () => {
-    if (finished) return;
-    let request: ProvisioningRequest;
-    try {
-      if (!frame || received !== frame.length) {
-        invalid();
-        return;
-      }
-      request = decodeProvisioningFrame(ProvisioningRequest, frame);
-    } catch {
-      invalid();
-      return;
-    }
-    finished = true;
-    clear();
-    clearTimeout(deadline);
-    accept(request);
-  });
+  socket.once("end", dispatch);
 }

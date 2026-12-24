@@ -32,6 +32,7 @@ import {
   type ResetSecrets,
   readResetInput,
   resetIsInteractive,
+  resetNeedsMacos,
   resetNeedsStdin,
   resetPassphraseFlow,
   resetPassphrasesDiffer,
@@ -43,6 +44,7 @@ const defaultPromptPassword = (message: string) =>
   Prompt.Password({ message }).pipe(Effect.map(Redacted.value));
 
 export type ResetPassphraseRuntime = {
+  readonly supported?: () => boolean;
   readonly isTTY: () => boolean;
   readonly username: () => string;
   readonly readStdin: () => ResetSecrets;
@@ -51,6 +53,7 @@ export type ResetPassphraseRuntime = {
 };
 
 const defaultResetRuntime: ResetPassphraseRuntime = {
+  supported: () => process.platform === "darwin",
   isTTY: () => Boolean(process.stdin.isTTY),
   username: () => userInfo().username,
   readStdin: readResetInput,
@@ -223,6 +226,8 @@ export function sessionCommands(
     ({ passwordStdin }) =>
       Effect.gen(function* () {
         const cfg = yield* cliRoot;
+        if (resetRuntime.supported?.() === false)
+          return yield* Effect.fail(resetNeedsMacos());
         let secrets: ResetSecrets;
         if (
           resetIsInteractive({

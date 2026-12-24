@@ -44,7 +44,7 @@ const changeOutput =
 export const guides = {
   todo: reference("Manage Tasks in a Profile.", "todo <command>"),
   init: reference(
-    "Initialize the database and selected Profile. Optionally configure the single owner's passphrase.",
+    "Initialize the database and selected Profile. Optionally configure the single owner's passphrase. A passphrase is accepted once: when the database already has an Owner, use todo login to sign in and todo profile create to add another Profile.",
     initSynopsis,
     [
       "--username <name> (default unset, compatibility flag)",
@@ -58,7 +58,7 @@ export const guides = {
     ],
   ),
   login: reference(
-    "Authenticate the Owner and save a private Session for the credential Profile.",
+    "Authenticate the Owner of a database that todo init has set up, and save a private Session for the credential Profile. The selected Profile is created if it is missing.",
     "todo login [--username <name>] [--password-stdin]",
     [
       "--username <name> (compatibility flag)",

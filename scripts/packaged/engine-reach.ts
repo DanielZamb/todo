@@ -1,10 +1,12 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, normalize } from "node:path";
+import { join, posix } from "node:path";
 
 /** The one source file that loads the Engine sidecar, and the sidecar's name. */
 export const ENGINE_SOURCE = "packages/store/src/sqlite/engine.ts";
 export const ENGINE_SIDECAR = "libtodo-sqlite3.dylib";
 
+/** Tracked paths carry forward slashes on every system. */
+const { dirname, normalize } = posix;
 const codeFile = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 
 /**
@@ -93,12 +95,12 @@ export function engineReach(root: string) {
   const walks = new Map<string, Reach>();
 
   const resolveRelative = (from: string, spec: string) => {
-    const base = normalize(join(dirname(from), spec));
+    const base = normalize(posix.join(dirname(from), spec));
     for (const candidate of [
       base,
       base.replace(/\.js$/, ".ts"),
       `${base}.ts`,
-      join(base, "index.ts"),
+      posix.join(base, "index.ts"),
     ])
       if (isFile(join(root, candidate))) return candidate;
     return undefined;
@@ -110,7 +112,7 @@ export function engineReach(root: string) {
     const target =
       found?.exports[rest.length > 0 ? `./${rest.join("/")}` : "."];
     if (!found || typeof target !== "string") return undefined;
-    const path = normalize(join(found.dir, target));
+    const path = normalize(posix.join(found.dir, target));
     return isFile(join(root, path)) ? path : undefined;
   };
 

@@ -6,6 +6,7 @@ export function stockProcess(binary: string, database: string) {
   const child = spawn(binary, [], {
     env: {
       HOME: process.env.HOME,
+      USERPROFILE: process.env.USERPROFILE ?? process.env.HOME,
       TMPDIR: process.env.TMPDIR,
       PATH: process.env.PATH,
       TODO_DB: database,

@@ -432,15 +432,25 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
       ),
     ),
     HttpApiBuilder.group(TodoApi, "diagnostics", (handlers) =>
-      handlers.handle("read", () =>
-        Effect.as(
-          owner,
-          HttpApiSchema.withHeaders({
-            headers: { "cache-control": "no-store" },
-            body: diagnostics,
-          }),
+      handlers
+        .handle("read", () =>
+          Effect.as(
+            owner,
+            HttpApiSchema.withHeaders({
+              headers: { "cache-control": "no-store" },
+              body: diagnostics,
+            }),
+          ),
+        )
+        .handle("authRejections", () =>
+          Effect.as(
+            owner,
+            HttpApiSchema.withHeaders({
+              headers: { "cache-control": "no-store" },
+              body: { rejections: [], next_before: null },
+            }),
+          ),
         ),
-      ),
     ),
     HttpApiBuilder.group(TodoApi, "profiler", (handlers) =>
       handlers

@@ -848,5 +848,47 @@
       "id": "store-storage-runtime",
       "mode": "outer"
     }
+  },
+  "host": {
+    "conditions": [
+      "!canLinkFiles",
+      "!canLinkFiles || process.platform === \"win32\"",
+      "!hasPty",
+      "canLink",
+      "hasDarwinTemp",
+      "hasPosixTools",
+      "hasSandbox",
+      "onWindows",
+      "process.platform === \"win32\"",
+      "windows"
+    ],
+    "files": [
+      "apps/cli/test/help-tty-ansi.test.ts",
+      "apps/cli/test/managed-server-ports.test.ts",
+      "apps/cli/test/server-commands.test.ts",
+      "apps/cli/test/session-windows.test.ts",
+      "apps/cli/test/sibling-server.test.ts",
+      "apps/electron/test/desktop-shell-paths.test.ts",
+      "apps/electron/test/managed-server-ipc.test.ts",
+      "apps/electron/test/managed-server-ports.test.ts",
+      "apps/electron/test/package-electron-codesign.test.ts",
+      "apps/electron/test/package-electron.test.ts",
+      "apps/server/test/fake-launchctl.test.ts",
+      "apps/server/test/lifecycle-run.test.ts",
+      "apps/server/test/provisioning-pipe.test.ts",
+      "harness/test/candidate15.test.ts",
+      "harness/test/guard-tools.test.ts",
+      "harness/test/m63-driver.test.ts",
+      "harness/test/owned-groups.test.ts",
+      "harness/test/port-trap.test.ts",
+      "harness/test/position-batch.test.ts",
+      "harness/test/remove-scratch.test.ts",
+      "harness/test/scratch.test.ts",
+      "harness/test/session-servers.test.ts",
+      "harness/test/snapshot-steps.test.ts",
+      "packages/private-files/test/private-files.test.ts",
+      "packages/store/test/diagnostic-snapshots.test.ts",
+      "packages/store/test/engine-identity.test.ts"
+    ]
   }
 }

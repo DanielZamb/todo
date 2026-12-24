@@ -1,13 +1,15 @@
 // net.Server.close() unlinks its bound path. Bind inside a private directory and publish a separate hardlink.
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import {
   type BigIntStats,
   chmodSync,
   linkSync,
   lstatSync,
   mkdirSync,
+  readFileSync,
   rmdirSync,
   unlinkSync,
+  writeFileSync,
 } from "node:fs";
 import { createServer, type Socket } from "node:net";
 import { dirname, join } from "node:path";
@@ -16,8 +18,15 @@ import {
   type ProvisioningInit,
   type ProvisioningReply,
   type ProvisioningReset,
+  provisioningPipeName,
   provisioningSocketPath,
 } from "@todo/contract/provisioning";
+import {
+  hasPrivateMode,
+  makePrivateFile,
+  onWindows,
+  replaceFile,
+} from "@todo/private-files";
 import type { Store } from "@todo/store";
 import { acceptProvisioningFrame, reply } from "./connection.ts";
 
@@ -29,6 +38,30 @@ const stat = (path: string) =>
 
 const hasCode = (error: unknown, code: string) =>
   error instanceof Error && "code" in error && error.code === code;
+
+/** Names the pipe in a private file at the socket's path. The caller holds the database's owner lock, so no other server has one. */
+function publishPipe(path: string, pipe: string) {
+  const entry = stat(path);
+  if (entry && !entry.isFile())
+    throw new Error(`Refusing provisioning path ${path}: not a regular file.`);
+  const staged = `${path}.${randomBytes(12).toString("hex")}`;
+  try {
+    writeFileSync(staged, pipe, { flag: "wx", mode: 0o600 });
+    makePrivateFile(staged);
+    replaceFile(staged, path);
+  } catch (error) {
+    if (stat(staged)) unlinkSync(staged);
+    throw error;
+  }
+}
+
+function withdrawPipe(path: string, pipe: string) {
+  try {
+    if (readFileSync(path, "utf8") === pipe) unlinkSync(path);
+  } catch (error) {
+    if (!hasCode(error, "ENOENT")) throw error;
+  }
+}
 
 function checkSocketLength(path: string) {
   const bytes = Buffer.byteLength(path, "utf8");
@@ -140,19 +173,23 @@ export async function listenForProvisioning(
   const path = provisioningSocketPath(store.databasePath);
   checkSocketLength(path);
   const uid = BigInt(process.getuid?.() ?? -1);
-  if (!privateDirectory(stat(dirname(path)), uid))
+  const folder = stat(dirname(path));
+  if (!folder?.isDirectory() || !hasPrivateMode(dirname(path), folder, 0o700))
     throw new Error("Expected a private 0700 directory for provisioning");
 
-  const candidates = stageCandidates(store.databasePath);
-  recoverSocket(path, candidates, uid);
-  const staging = reserveStage(candidates);
-  const stagedSocket = join(staging.path, "s");
+  const candidates = onWindows ? [] : stageCandidates(store.databasePath);
+  if (!onWindows) recoverSocket(path, candidates, uid);
+  const staging = onWindows ? undefined : reserveStage(candidates);
+  const stagedSocket = staging
+    ? join(staging.path, "s")
+    : provisioningPipeName(randomBytes(16).toString("hex"));
   const sockets = new Set<Socket>();
   const decoding = new Set<Socket>();
   let operation: Promise<void> | undefined;
   let published: Identity | undefined;
+  let pipePublished = false;
   let closing: Promise<void> | undefined;
-  const server = createServer({ allowHalfOpen: true }, (socket) => {
+  const server = createServer({ allowHalfOpen: !onWindows }, (socket) => {
     sockets.add(socket);
     socket.on("error", () => socket.destroy());
     socket.on("close", () => {
@@ -200,6 +237,7 @@ export async function listenForProvisioning(
     closing ??= (async () => {
       try {
         if (published && sameInode(stat(path), published)) unlinkSync(path);
+        if (pipePublished) withdrawPipe(path, stagedSocket);
       } finally {
         for (const socket of sockets) socket.destroy();
         try {
@@ -209,7 +247,7 @@ export async function listenForProvisioning(
             );
           await operation;
         } finally {
-          if (sameInode(stat(staging.path), staging.identity))
+          if (staging && sameInode(stat(staging.path), staging.identity))
             rmdirSync(staging.path);
         }
       }
@@ -218,7 +256,7 @@ export async function listenForProvisioning(
   };
 
   try {
-    checkSocketLength(stagedSocket);
+    if (!onWindows) checkSocketLength(stagedSocket);
     await new Promise<void>((resolve, reject) => {
       server.once("error", reject);
       server.listen(stagedSocket, () => {
@@ -226,12 +264,17 @@ export async function listenForProvisioning(
         resolve();
       });
     });
-    const inode = stat(stagedSocket);
-    if (!inode?.isSocket() || inode.uid !== uid)
-      throw new Error("Expected an owned provisioning socket");
-    chmodSync(stagedSocket, 0o600);
-    linkSync(stagedSocket, path);
-    published = inode;
+    if (onWindows) {
+      publishPipe(path, stagedSocket);
+      pipePublished = true;
+    } else {
+      const inode = stat(stagedSocket);
+      if (!inode?.isSocket() || inode.uid !== uid)
+        throw new Error("Expected an owned provisioning socket");
+      chmodSync(stagedSocket, 0o600);
+      linkSync(stagedSocket, path);
+      published = inode;
+    }
     return { path, close };
   } catch (error) {
     await close();

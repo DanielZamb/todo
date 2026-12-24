@@ -22,6 +22,7 @@ import {
 } from "@ui-sdk/react/menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import { useState } from "react";
+import { fileBrowser } from "../platform-words.ts";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import {
   attachmentBadgeText,
@@ -425,7 +426,7 @@ export function AttachmentRow({
                     type="button"
                     className="attachment-icon-btn"
                     data-testid={`reveal-attachment-${attachment.id}`}
-                    aria-label={`Reveal ${displayName} in Finder`}
+                    aria-label={`Reveal ${displayName} in ${fileBrowser}`}
                     disabled={!canRevealRow || desktop.busyAction !== undefined}
                     onClick={(event) => desktop.onReveal(event.nativeEvent)}
                   >
@@ -435,7 +436,7 @@ export function AttachmentRow({
                     {blockedReason ??
                       (desktop.busyAction === "reveal"
                         ? "Revealing…"
-                        : `Reveal ${cardTitle} in Finder`)}
+                        : `Reveal ${cardTitle} in ${fileBrowser}`)}
                   </TooltipContent>
                 </Tooltip>
               )}
@@ -530,7 +531,7 @@ export function AttachmentRow({
               value="reveal"
               disabled={!canRevealRow || desktop?.busyAction !== undefined}
             >
-              Reveal in Finder
+              Reveal in {fileBrowser}
             </MenuItem>
           )}
         </MenuGroup>

@@ -1,18 +1,20 @@
 import { Database } from "bun:sqlite";
 import {
-  chmodSync,
   closeSync,
   constants,
   fstatSync,
   fsyncSync,
   lstatSync,
-  mkdirSync,
   openSync,
   readSync,
   writeSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { syncFile } from "../sqlite/owner-snapshot.ts";
+import {
+  makePrivateDirectory,
+  makePrivateFile,
+  syncFile,
+} from "@todo/private-files";
 import { sha256File } from "./staging.ts";
 import { type MigrateHooks, MigrationRefusal } from "./types.ts";
 
@@ -122,7 +124,7 @@ export function stageReadOnlyDbCopy(
   } finally {
     rw?.close(true);
   }
-  chmodSync(stagedPath, 0o600);
+  makePrivateFile(stagedPath);
   return stagedPath;
 }
 
@@ -165,7 +167,7 @@ export function stageSourceCopy(
     : null;
 
   const copyDir = join(stageDir, "source-copy");
-  mkdirSync(copyDir, { mode: 0o700 });
+  makePrivateDirectory(copyDir);
   const stagedDbPath = join(copyDir, "source.db");
   const stagedWalPath = `${stagedDbPath}-wal`;
 
@@ -300,7 +302,7 @@ export function stageSourceCopy(
   } finally {
     rw?.close(true);
   }
-  chmodSync(stagedDbPath, 0o600);
+  makePrivateFile(stagedDbPath);
 
   let ro: Database | undefined;
   try {

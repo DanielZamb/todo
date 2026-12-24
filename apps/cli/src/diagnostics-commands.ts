@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { Command, Flag } from "effect/cli";
 import { booleanFlag } from "./argv.ts";
+import { authRejectionsCommand } from "./auth-rejections.ts";
 import { type CommandHost, cliRoot } from "./command-context.ts";
 import {
   type DiagnosticsOwnerScope,
@@ -153,6 +154,8 @@ export function diagnosticsCommands(
     }),
   );
 
+  const server = Effect.map(diagnosticsBase, (flags) => flags.server);
+
   const diagnostics = diagnosticsBase.pipe(
     Command.withHandler((input) =>
       Effect.gen(function* () {
@@ -193,13 +196,10 @@ export function diagnosticsCommands(
         });
       }),
     ),
-    Command.withSubcommands(
-      diagnosticsRecordingSubcommands(
-        host,
-        Effect.map(diagnosticsBase, ({ server }) => server),
-        readText,
-      ),
-    ),
+    Command.withSubcommands([
+      authRejectionsCommand(host, server),
+      ...diagnosticsRecordingSubcommands(host, server, readText),
+    ]),
     withGuide("diagnostics"),
   );
 

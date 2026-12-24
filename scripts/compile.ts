@@ -77,6 +77,16 @@ if (import.meta.main) {
   const destination = resolve(output);
   const outDir = dirname(destination);
   mkdirSync(outDir, { recursive: true });
+  if (process.platform === "win32") {
+    const exePath = destination.toLowerCase().endsWith(".exe")
+      ? destination
+      : `${destination}.exe`;
+    try {
+      unlinkSync(exePath);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+  }
   try {
     execFileSync(
       "bun",

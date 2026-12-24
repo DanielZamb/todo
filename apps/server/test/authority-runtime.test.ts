@@ -44,7 +44,7 @@ async function profileOnly(socketPath: string) {
 
 function launch(executable: string, args: readonly string[], home: string) {
   const child = spawn(executable, args, {
-    env: { ...process.env, HOME: home, TMPDIR: home },
+    env: { ...process.env, HOME: home, USERPROFILE: home, TMPDIR: home },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let stderr = "";
@@ -95,7 +95,7 @@ describe.skipIf(!fixture || !server)(
       const secret = randomBytes(24).toString("hex");
       const result = spawnSync(fixture, [], {
         cwd: home,
-        env: { ...process.env, HOME: home, TMPDIR: home },
+        env: { ...process.env, HOME: home, USERPROFILE: home, TMPDIR: home },
         encoding: "utf8",
         input: secret + "\n",
         timeout: 50_000,

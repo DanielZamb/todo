@@ -82,6 +82,12 @@ export function ImportTasksReportView({
         </div>
       </div>
 
+      {report.snapshot_id && (
+        <p className="bulk-dialog-subtitle">
+          Snapshot before this import: <code>{report.snapshot_id}</code>
+        </p>
+      )}
+
       {report.items.length === 0 ? (
         <p className="bulk-dialog-subtitle">No Tasks affected.</p>
       ) : (

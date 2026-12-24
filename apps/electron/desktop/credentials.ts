@@ -3,10 +3,10 @@ import {
   closeSync,
   openSync,
   readFileSync,
-  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { replaceFile } from "@todo/private-files/replace";
 import type { SafeStorage } from "electron";
 
 export type Credentials = {
@@ -82,7 +82,7 @@ export function encryptedCredentials(
         } finally {
           closeSync(file);
         }
-        renameSync(temporary, path);
+        replaceFile(temporary, path);
       } finally {
         rmSync(temporary, { force: true });
       }

@@ -1,5 +1,5 @@
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, parse, resolve } from "node:path";
 import {
   CLI_BINARY_NAME,
   isValidBuildId,
@@ -103,7 +103,7 @@ export function parseElectronPackageArgs(
   const setters: Record<string, (val: string) => void> = {
     "--out": (val) => {
       const resolved = resolve(val);
-      if (resolved === "/")
+      if (resolved === parse(resolved).root)
         throw new Error("Refusing to write desktop bundle output to '/'.");
       outDir = resolved;
     },

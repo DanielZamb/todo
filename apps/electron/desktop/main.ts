@@ -183,7 +183,11 @@ async function main() {
     home: resolveManagedServerHome(process.env, app.getPath("home")),
     bundled:
       process.env.TODO_MANAGED_SERVER_BIN ??
-      join(process.resourcesPath ?? resolve("."), "bin", "todo-server"),
+      join(
+        process.resourcesPath ?? resolve("."),
+        "bin",
+        process.platform === "win32" ? "todo-server.exe" : "todo-server",
+      ),
   });
   const stubOsShell = isHeadlessOrTestShellEnv(Boolean(scratch), process.env);
   const recordDesktopShell = (action: string, target: string) => {

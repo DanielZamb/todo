@@ -57,6 +57,8 @@ export const DependencyChoiceRow = memo(function DependencyChoiceRow({
   matches,
   names,
   meta,
+  position,
+  setSize,
   onToggle,
 }: {
   readonly task: Task;
@@ -68,6 +70,9 @@ export const DependencyChoiceRow = memo(function DependencyChoiceRow({
   readonly matches: Parameters<typeof MatchText>[0]["matches"];
   readonly names: string;
   readonly meta: string;
+  /** Said only when the list draws some of its rows. */
+  readonly position?: number | undefined;
+  readonly setSize?: number | undefined;
   readonly onToggle: (
     candidate: Task,
     checked: boolean,
@@ -75,7 +80,7 @@ export const DependencyChoiceRow = memo(function DependencyChoiceRow({
   ) => void;
 }) {
   return (
-    <li>
+    <li aria-posinset={position} aria-setsize={setSize}>
       <Label
         className="dependency-choice"
         data-pending={pending || undefined}

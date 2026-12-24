@@ -1,12 +1,6 @@
-import {
-  chmodSync,
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  unlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { chmodSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { makePrivateDirectory, replaceFile } from "@todo/private-files";
 import { invalidArgs } from "./output.ts";
 
 export const CLI_STATE_FILE = "cli-state.json";
@@ -83,7 +77,7 @@ export function resolveDefaultCliProfile(configDir: string): string {
 }
 
 function writeCliStateAtomic(configDir: string, state: CliState): CliState {
-  mkdirSync(configDir, { recursive: true, mode: 0o700 });
+  makePrivateDirectory(configDir, { recursive: true });
   const targetPath = join(configDir, CLI_STATE_FILE);
   const tmpPath = `${targetPath}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   try {
@@ -91,7 +85,7 @@ function writeCliStateAtomic(configDir: string, state: CliState): CliState {
       mode: 0o600,
     });
     chmodSync(tmpPath, 0o600);
-    renameSync(tmpPath, targetPath);
+    replaceFile(tmpPath, targetPath);
     return state;
   } catch (error) {
     try {

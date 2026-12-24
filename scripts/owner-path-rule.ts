@@ -130,7 +130,8 @@ const mayCover = (root: string, envHome: string): boolean => {
   const base = plain(envHome);
   return (
     where === "/" ||
-    /^\/(?:users(?:\/[^/]+)?|system(?:\/.*)?)$/.test(where) ||
+    // On Windows a drive comes first: `/c`, `/c/users`.
+    /^\/(?:[a-z]|(?:[a-z]\/)?users(?:\/[^/]+)?|system(?:\/.*)?)$/.test(where) ||
     (base !== "" && (base === where || base.startsWith(`${where}/`)))
   );
 };

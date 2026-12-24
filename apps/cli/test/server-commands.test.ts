@@ -130,7 +130,7 @@ async function runTree(
   return { output: output.join(""), logs };
 }
 
-describe("todo server commands", () => {
+describe.skipIf(process.platform === "win32")("todo server commands", () => {
   it("runs status, install, update, repair, restart, and uninstall end-to-end in a scratch HOME with real Node fs/exec/probe ports", async () => {
     const scratch = createScratchDirectory("cli-server-");
     try {
@@ -319,3 +319,32 @@ describe("todo server commands", () => {
     }
   });
 });
+
+it.runIf(process.platform === "win32")(
+  "refuses every managed server verb on Windows, says why, and writes nothing",
+  async () => {
+    const scratch = createScratchDirectory("cli-server-windows-");
+    try {
+      for (const verb of [
+        ["status"],
+        ["install"],
+        ["install", "--port", "4399"],
+        ["update"],
+        ["repair"],
+        ["restart"],
+        ["uninstall"],
+      ])
+        await expect(
+          runTree(
+            ["server", ...verb],
+            scratch.path,
+            join(scratch.path, "todo-server.exe"),
+          ),
+          verb.join(" "),
+        ).rejects.toThrow("The managed server needs macOS.");
+      expect(existsSync(join(scratch.path, ".todo"))).toBe(false);
+    } finally {
+      scratch.remove();
+    }
+  },
+);

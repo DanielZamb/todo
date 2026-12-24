@@ -132,17 +132,23 @@ it("keeps the attempted or original label for redacted History", () => {
 });
 
 it("shows relative time and exposes the absolute local time in the tooltip", () => {
-  const local = new Date(instant).toLocaleString(undefined, {
+  // The view follows the system's language, so the test asks it for the words.
+  const local = new Intl.DateTimeFormat(undefined, {
     dateStyle: "full",
     timeStyle: "long",
+  }).format(new Date(instant));
+  const relative = new Intl.RelativeTimeFormat(undefined, {
+    numeric: "always",
   });
   const html = render(edited, at + 3_600_000);
   expect(html).toContain('data-seq="2"');
   expect(html).toContain(
-    `<time dateTime="2026-11-21T09:19:48Z" title="${local}">1 hour ago</time>`,
+    `<time dateTime="2026-11-21T09:19:48Z" title="${local}">${relative.format(-1, "hour")}</time>`,
   );
   expect(render(edited, at + 59_999)).toContain(">Just now</time>");
-  expect(render(edited, at - 60_000)).toContain(">in 1 minute</time>");
+  expect(render(edited, at - 60_000)).toContain(
+    `>${relative.format(1, "minute")}</time>`,
+  );
 });
 
 // Round 4, fix round 1: an entry says what it changed, who did it, and what it names.

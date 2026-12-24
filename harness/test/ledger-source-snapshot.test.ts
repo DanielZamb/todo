@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 import {
   type Capability,
@@ -434,7 +435,7 @@ it("refuses a derivation whose source lacks a code the audit names", () => {
 
 const audit = (...args: string[]) =>
   spawnSync("bun", ["ledger/source-audit.ts", ...args], {
-    cwd: new URL("..", import.meta.url).pathname,
+    cwd: fileURLToPath(new URL("..", import.meta.url)),
     encoding: "utf8",
     timeout: 60_000,
   });

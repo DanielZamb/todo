@@ -1,4 +1,8 @@
 import {
+  AuthRejectionsCard,
+  type ReadAuthRejections,
+} from "./auth-rejections-card.tsx";
+import {
   DiagnosticsLiveChartsGrid,
   LatencyChartCard,
   ThroughputChartCard,
@@ -382,7 +386,13 @@ export function SecurityPane({
   selectedRow,
   onSelectRow,
   following,
-}: PaneProps & { readonly following: boolean }) {
+  readAuthRejections,
+  active = false,
+}: PaneProps & {
+  readonly following: boolean;
+  readonly readAuthRejections?: ReadAuthRejections | undefined;
+  readonly active?: boolean;
+}) {
   const errors = following ? snapshot.errors : snapshot.errors.toReversed();
   return (
     <div className="diagnostics-pane">
@@ -422,6 +432,16 @@ export function SecurityPane({
           </ul>
         )}
       </DiagnosticsCard>
+
+      {readAuthRejections && (
+        <AuthRejectionsCard
+          read={readAuthRejections}
+          active={active}
+          rejected={snapshot.operations.rejected}
+          selectedRow={selectedRow}
+          onSelectRow={onSelectRow}
+        />
+      )}
 
       <DiagnosticsCard>
         <SectionHeading

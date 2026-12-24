@@ -22,7 +22,12 @@ it.skipIf(!binary || !isolation)(
         ],
         {
           cwd: root.path,
-          env: { PATH: process.env.PATH, HOME: root.path, TMPDIR: root.path },
+          env: {
+            PATH: process.env.PATH,
+            HOME: root.path,
+            USERPROFILE: root.path,
+            TMPDIR: root.path,
+          },
           encoding: "utf8",
           timeout: 50_000,
         },

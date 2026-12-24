@@ -421,6 +421,7 @@ export const errorBodies: Readonly<
   "changes.stream": scoped,
   "patches.stream": scoped,
   "diagnostics.read": { 400: [...rawQuery, decoded], ...owner },
+  "diagnostics.authRejections": { 400: [...rawQuery, decoded], ...owner },
   "profiler.ingest": {
     400: [...rawQuery, decoded],
     ...owner,

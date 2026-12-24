@@ -1,8 +1,9 @@
-import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
 import { Task } from "@todo/contract";
 import { withScratch } from "../../../harness/src/scratch.ts";
+import { linkFolder } from "../../../scripts/test-files.ts";
 import { obsidianDestination } from "../src/obsidian-file.ts";
 import { obsidianNote } from "../src/obsidian-note.ts";
 import {
@@ -163,8 +164,8 @@ it("resolves ordinary in-vault paths and keeps canonical destinations inside the
     mkdirSync(inside, { recursive: true });
     mkdirSync(other);
     writeFileSync(join(other, "author.md"), "kept");
-    symlinkSync(inside, join(vault, "online"));
-    symlinkSync(other, join(vault, "outside"));
+    linkFolder(inside, join(vault, "online"));
+    linkFolder(other, join(vault, "outside"));
     expect(obsidianDestination(vault, "online/Plan.md")).toEqual({
       path: join(vault, "online/Plan.md"),
       canonicalTarget: join(inside, "Plan.md"),

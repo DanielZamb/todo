@@ -369,8 +369,8 @@ describe("m4-9 run-source argument and commit resolution", () => {
       source: headSha,
       sourceTree: treeSha,
       externalArtifacts: false,
-      dist: "/tmp/work/apps/electron/dist",
-      bin: "/tmp/work/.scratch/bin",
+      dist: join("/tmp/work", "apps/electron/dist"),
+      bin: join("/tmp/work", ".scratch/bin"),
     });
     expect(PRODUCT_DIFF_PATHS).toContain("apps");
     expect(PRODUCT_DIFF_PATHS).toContain("packages");

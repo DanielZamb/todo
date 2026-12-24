@@ -10,6 +10,7 @@ import {
 import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import { isPrivate } from "../../../scripts/test-files.ts";
 import { prepareArgv } from "../src/argv.ts";
 import { firstRun, firstRunNotice } from "../src/first-run.ts";
 import {
@@ -294,11 +295,13 @@ it("is read-only for the manual's commands exactly where the set says, so a new 
     "snapshot prune",
     "profile",
     "profile list",
+    "profile create",
     "profile delete",
     "profile use",
     "lookup",
     "parse",
     "diagnostics",
+    "diagnostics rejections",
     "diagnostics import",
     "diagnostics runs",
     "diagnostics show",
@@ -335,6 +338,7 @@ it("is read-only for the manual's commands exactly where the set says, so a new 
     "diagnostics",
     "diagnostics compare",
     "diagnostics export",
+    "diagnostics rejections",
     "diagnostics runs",
     "diagnostics show",
     "man",
@@ -425,7 +429,13 @@ const listing = (directory: string, base = directory): string[] =>
     .flatMap((name) => {
       const path = join(directory, name);
       const info = statSync(path);
-      const entry = `${path.slice(base.length)} ${info.isDirectory() ? "dir" : "file"} ${(info.mode & 0o777).toString(8)} ${info.isDirectory() ? 0 : info.size}`;
+      const kind = info.isDirectory() ? "dir" : "file";
+      const open = process.platform === "win32" && !isPrivate(path);
+      const mode =
+        process.platform === "win32"
+          ? { dir: "700", file: "600" }[kind] + (open ? " open to others" : "")
+          : (info.mode & 0o777).toString(8);
+      const entry = `${path.slice(base.length).replaceAll("\\", "/")} ${kind} ${mode} ${info.isDirectory() ? 0 : info.size}`;
       return info.isDirectory() ? [entry, ...listing(path, base)] : [entry];
     });
 
@@ -527,14 +537,21 @@ it("classifies negated write flags directly and keeps command-less/group-only us
       const res = spawnSync("bun", ["--no-install", runner, ...entry.argv], {
         cwd: scratch.path,
         encoding: "utf8",
-        env: { HOME: home, NO_COLOR: "1", PATH: process.env.PATH ?? "" },
+        env: {
+          HOME: home,
+          USERPROFILE: home,
+          NO_COLOR: "1",
+          PATH: process.env.PATH ?? "",
+        },
       });
       expect(res.status, entry.argv.join(" ")).toBe(2);
       expect(res.stderr).not.toContain(firstRunNotice);
       expect(existsSync(join(home, ".todo"))).toBe(false);
-      expect(readdirSync(home).filter((name) => name !== "Library")).toEqual(
-        [],
-      );
+      expect(
+        readdirSync(home).filter(
+          (name) => name !== "Library" && name !== ".bun",
+        ),
+      ).toEqual([]);
       if (entry.format === "json") {
         expect(res.stderr).toBe("");
         expect(JSON.parse(res.stdout)).toMatchObject({
@@ -558,7 +575,12 @@ it("classifies negated write flags directly and keeps command-less/group-only us
       {
         cwd: scratch.path,
         encoding: "utf8",
-        env: { HOME: writeHome, NO_COLOR: "1", PATH: process.env.PATH ?? "" },
+        env: {
+          HOME: writeHome,
+          USERPROFILE: writeHome,
+          NO_COLOR: "1",
+          PATH: process.env.PATH ?? "",
+        },
       },
     );
     expect(writeRes.status).toBe(0);

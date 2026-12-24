@@ -142,7 +142,9 @@ export const commandWords = (command: string): string[][] => {
       let inner = "";
       let j = i + 1;
       while (j < text.length && text.charAt(j) !== '"') {
-        if (text.charAt(j) === "\\" && j + 1 < text.length) j += 1;
+        // Inside double quotes a backslash escapes only these; before any other character it is itself.
+        if (text.charAt(j) === "\\" && /[$`"\\]/.test(text.charAt(j + 1)))
+          j += 1;
         inner += text.charAt(j);
         j += 1;
       }
@@ -201,6 +203,8 @@ const bunArguments = (words: readonly string[]): string[] | undefined => {
 type Context = {
   readonly root: string;
   readonly home: string;
+  /** The one spelling of a path that this platform has several of; Windows writes a folder with either separator and any case. */
+  readonly spell: (path: string) => string;
 };
 
 const unresolved = (word: string): boolean =>
@@ -214,10 +218,12 @@ const resolveText = (
 ): string | undefined => {
   if (unresolved(text)) return undefined;
   const home = context.home;
-  const expanded = text
-    .replace(/^~(?=\/|$)/, home)
-    .replace(/^\$HOME(?=\/|$)/, home)
-    .replace(/^\$\{HOME\}(?=\/|$)/, home);
+  const expanded = context.spell(
+    text
+      .replace(/^~(?=\/|$)/, home)
+      .replace(/^\$HOME(?=\/|$)/, home)
+      .replace(/^\$\{HOME\}(?=\/|$)/, home),
+  );
   if (expanded.startsWith("/")) return posix.normalize(expanded);
   return cwd === undefined ? undefined : posix.resolve(cwd, expanded);
 };
@@ -277,9 +283,14 @@ export const bunScriptRefusal = (
   cwd: string,
   root: string,
   home: string,
+  spell: (path: string) => string = (path) => path,
 ): string | undefined => {
-  const context: Context = { root: root.replace(/\/+$/, ""), home };
-  let where: string | undefined = cwd;
+  const context: Context = {
+    root: spell(root).replace(/\/+$/, ""),
+    home: spell(home),
+    spell,
+  };
+  let where: string | undefined = spell(cwd);
   for (const words of commandWords(command)) {
     let k = 0;
     while (k < words.length && ASSIGNMENT.test(words[k] ?? "")) k += 1;
@@ -287,7 +298,7 @@ export const bunScriptRefusal = (
       const to = words[k + 1];
       where =
         to === undefined
-          ? home
+          ? context.home
           : to === "-"
             ? undefined
             : resolveText(to, where, context);

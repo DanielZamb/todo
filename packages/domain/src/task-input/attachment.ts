@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import type { Attachment } from "../entities/attachment.ts";
+import { type Attachment, absoluteFilePath } from "../entities/attachment.ts";
 import { AttachmentId, Version } from "../entities/ids.ts";
 import {
   inputLimits,
@@ -9,7 +9,7 @@ import {
 } from "./limits.ts";
 
 const path = Schema.NonEmptyString.check(
-  Schema.isPattern(/^\/[^\0]*$/),
+  Schema.isPattern(absoluteFilePath),
   Schema.isMaxLength(inputLimits.path),
 );
 const url = Schema.NonEmptyString.check(

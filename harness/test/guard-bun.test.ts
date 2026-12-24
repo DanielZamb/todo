@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "@effect/vitest";
 
@@ -9,10 +10,11 @@ import { expect, it } from "@effect/vitest";
 const script = fileURLToPath(
   new URL("../../scripts/guard-bash.ts", import.meta.url),
 );
-const root = fileURLToPath(new URL("../..", import.meta.url)).replace(
-  /\/+$/,
-  "",
-);
+const windows = process.platform === "win32";
+// In a Bash command a backslash is an escape, so a Windows path is written with slashes there.
+const root = fileURLToPath(new URL("../..", import.meta.url))
+  .replaceAll(windows ? "\\" : "/", "/")
+  .replace(/\/+$/, "");
 const reason =
   "Refused by scripts/guard-bash.ts: this command runs a Bun script from outside the repository without --no-install (STANDING-ORDERS section 6). Bun auto-installs a bare import it cannot find, and that is a request to the package registry. Put a throwaway probe in a git-ignored .scratch folder inside the workspace, or pass --no-install before the script.\n";
 
@@ -27,7 +29,7 @@ const hook = (command: string, cwd: string) => {
 };
 
 type Row = readonly [name: string, command: string, cwd?: string];
-const refused: ReadonlyArray<Row> = [
+const refused: Row[] = [
   ["a script in the temp folder", "bun /tmp/probe.ts"],
   ["run, then the script", "bun run /tmp/probe.ts"],
   ["a quoted path with a space", 'bun "/tmp/my probe.ts"'],
@@ -77,7 +79,7 @@ const refused: ReadonlyArray<Row> = [
   ["a bun after a comment line", "# one\nbun /tmp/probe.ts"],
 ];
 
-const allowed: ReadonlyArray<Row> = [
+const allowed: Row[] = [
   ["a probe in .scratch", "bun .scratch/probe.ts"],
   ["a script in the workspace", "bun harness/scripts/position-batch.ts a b"],
   ["run, then a script in the workspace", "bun run scripts/check-structure.ts"],
@@ -135,6 +137,28 @@ const allowed: ReadonlyArray<Row> = [
   ],
 ];
 
+// How Windows spells a path in Git Bash and in the hook's `cwd`.
+const windowsRefused: ReadonlyArray<Row> = [
+  ["a drive path outside", "bun D:/probe/x.ts"],
+  ["a quoted path with backslashes", 'bun "D:\\probe\\x.ts"'],
+  ["a script from a folder outside", "bun x.ts", "D:\\probe"],
+];
+const windowsAllowed: ReadonlyArray<Row> = [
+  [
+    "a relative script, from the checkout as Windows writes it",
+    "bun scripts/check-structure.ts",
+    root.replaceAll("/", "\\"),
+  ],
+  [
+    "Git Bash's drive form, in another case",
+    `bun ${root.replace(/^([A-Za-z]):/u, "/$1").toUpperCase()}/scripts/x.ts`,
+  ],
+];
+if (windows) {
+  refused.push(...windowsRefused);
+  allowed.push(...windowsAllowed);
+}
+
 // Each row as an object, so `it.each` types its arguments one by one (a tuple with an optional element makes them a union).
 const rowsOf = (list: ReadonlyArray<Row>) =>
   list.map(([name, command, cwd]) => ({ name, command, cwd: cwd ?? root }));
@@ -155,7 +179,7 @@ it("falls back to the process's own directory when the hook input names none", (
     }),
     encoding: "utf8",
     timeout: 10_000,
-    cwd: "/tmp",
+    cwd: tmpdir(),
   });
   expect({ status: run.status, stderr: run.stderr }).toEqual({
     status: 2,

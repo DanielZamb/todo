@@ -27,12 +27,15 @@ function makeMock(handlers: {
   readonly batchEdit?: (input: unknown) => Promise<unknown>;
   readonly importTasks?: (input: unknown) => Promise<unknown>;
   readonly refuse?: () => unknown;
+  readonly projects?: readonly { readonly id: string; readonly name: string }[];
 }) {
   const calls: { route: string; input: unknown }[] = [];
   let signOuts = 0;
   const api = {
     reads: {
-      profiles: async () => [{ id: "prof-work", name: "Work" }],
+      profiles: async () => [
+        { id: "prof-work", name: "Work", projects: handlers.projects ?? [] },
+      ],
     },
     tasks: {
       batchEdit: (input: unknown) => {
@@ -654,5 +657,91 @@ it("runs `import` with basename/stdin file_name, close_missing, operation_positi
     );
     expect(refused.exitCode).toBe(3);
     expect(JSON.parse(refused.text).code).toBe("not_found");
+  });
+});
+
+it("sends the close-missing scope and the additive Dependency mode, and prints the Snapshot an apply took", async () => {
+  await withSession(async (_root, database) => {
+    const snapshot_id = "0b8f7c52-3f0e-4a53-9f1b-5a5a1d0c7e11";
+    const mock = makeMock({
+      importTasks: async (input) => {
+        const { payload } = input as { payload: { dry_run?: boolean } };
+        return {
+          generated_at: "2030-01-01T00:00:00.000Z",
+          dry_run: payload.dry_run === true,
+          items: [],
+          totals: { created: 0, updated: 0, unchanged: 0, rejected: 0 },
+          ...(!payload.dry_run && { snapshot_id }),
+        };
+      },
+      projects: [{ id: "proj-1", name: "Launch plan" }],
+    });
+    const run = (...flags: string[]) =>
+      runBulkCli(
+        [
+          "import",
+          "-",
+          ...flags,
+          "--profile",
+          "Work",
+          "--credential-profile",
+          "ops key",
+        ],
+        mock,
+        database,
+        () => '[{"external_id":"ext-1","title":"One"}]',
+      );
+    const sent = () =>
+      (
+        mock.calls.at(-1)?.input as
+          | { payload?: Record<string, unknown> }
+          | undefined
+      )?.payload ?? {};
+
+    const json = await run(
+      "--close-missing",
+      "--close-missing-project",
+      "Launch plan",
+      "--close-missing-prefix",
+      "plan-",
+      "--add-dependencies",
+      "--format",
+      "json",
+    );
+    expect(json.exitCode).toBe(0);
+    expect(sent()).toMatchObject({
+      close_missing: true,
+      close_missing_scope: {
+        project_id: "proj-1",
+        external_id_prefix: "plan-",
+      },
+      depends_on_mode: "add",
+    });
+    expect(Object.keys(JSON.parse(json.text)).at(-1)).toBe("snapshot_id");
+    expect(JSON.parse(json.text).snapshot_id).toBe(snapshot_id);
+
+    await run("--close-missing", "--close-missing-project", "proj-1");
+    expect(sent().close_missing_scope).toEqual({ project_id: "proj-1" });
+    for (const format of ["md", "table"]) {
+      const text = await run("--format", format);
+      expect(text.text).toContain(`Snapshot before the import: ${snapshot_id}`);
+    }
+    expect(sent()).not.toHaveProperty("close_missing_scope");
+    expect(sent()).not.toHaveProperty("depends_on_mode");
+    const preview = await run("--dry-run", "--format", "json");
+    expect(JSON.parse(preview.text)).not.toHaveProperty("snapshot_id");
+
+    const count = mock.calls.length;
+    const unknown = await run(
+      "--close-missing",
+      "--close-missing-project",
+      "Lunch plan",
+    );
+    expect(unknown.exitCode).toBe(3);
+    expect(unknown.text).toContain('Project "Lunch plan" not found');
+    const alone = await run("--close-missing-prefix", "plan-");
+    expect(alone.exitCode).toBe(2);
+    expect(alone.text).toContain("need --close-missing");
+    expect(mock.calls).toHaveLength(count);
   });
 });

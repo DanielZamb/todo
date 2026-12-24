@@ -131,108 +131,111 @@ function createSyntheticBundleWithFrameworks(root: string): string {
 }
 
 describe("package-electron inside-out codesign helper", () => {
-  it("plans and executes strict inside-out signing across Frameworks without symlinks, --deep, or bin/*", () => {
-    const scratch = createScratchDirectory("elec-codesign-");
-    try {
-      const appPath = createSyntheticBundleWithFrameworks(scratch.path);
-      const entitlementsPath = "/synthetic/entitlements.mac.plist";
-      const plan = buildInsideOutCodesignPlan(appPath, {
-        identity: "Test Signing Identity",
-        entitlementsPath,
-      });
+  it.skipIf(process.platform === "win32")(
+    "plans and executes strict inside-out signing across Frameworks without symlinks, --deep, or bin/*",
+    () => {
+      const scratch = createScratchDirectory("elec-codesign-");
+      try {
+        const appPath = createSyntheticBundleWithFrameworks(scratch.path);
+        const entitlementsPath = "/synthetic/entitlements.mac.plist";
+        const plan = buildInsideOutCodesignPlan(appPath, {
+          identity: "Test Signing Identity",
+          entitlementsPath,
+        });
 
-      const recordedArgs: Array<readonly string[]> = [];
-      runCodesignPlan(plan, (args) => {
-        recordedArgs.push(args);
-      });
-      expect(recordedArgs).toEqual(plan.map((step) => step.args));
+        const recordedArgs: Array<readonly string[]> = [];
+        runCodesignPlan(plan, (args) => {
+          recordedArgs.push(args);
+        });
+        expect(recordedArgs).toEqual(plan.map((step) => step.args));
 
-      const relSteps = plan.map((step) => ({
-        tier: step.tier,
-        rel:
-          step.targetPath === appPath
-            ? "Todo.app"
-            : relative(appPath, step.targetPath).replaceAll("\\", "/"),
-      }));
+        const relSteps = plan.map((step) => ({
+          tier: step.tier,
+          rel:
+            step.targetPath === appPath
+              ? "Todo.app"
+              : relative(appPath, step.targetPath).replaceAll("\\", "/"),
+        }));
 
-      expect(relSteps).toEqual([
-        {
-          tier: "binary",
-          rel: "Contents/Frameworks/Electron Framework.framework/Versions/A/Helpers/app_shim_loader",
-        },
-        {
-          tier: "binary",
-          rel: "Contents/Frameworks/Electron Framework.framework/Versions/A/Helpers/chrome_crashpad_handler",
-        },
-        {
-          tier: "binary",
-          rel: "Contents/Frameworks/Electron Framework.framework/Versions/A/Libraries/libffmpeg.dylib",
-        },
-        {
-          tier: "binary",
-          rel: "Contents/Frameworks/Electron Framework.framework/Versions/A/Libraries/libvk_swiftshader.dylib",
-        },
-        {
-          tier: "binary",
-          rel: "Contents/Frameworks/Squirrel.framework/Versions/A/Resources/ShipIt",
-        },
-        {
-          tier: "framework",
-          rel: "Contents/Frameworks/Mantle.framework",
-        },
-        {
-          tier: "framework",
-          rel: "Contents/Frameworks/ReactiveObjC.framework",
-        },
-        {
-          tier: "framework",
-          rel: "Contents/Frameworks/Squirrel.framework",
-        },
-        {
-          tier: "framework",
-          rel: ELECTRON_MAIN_FRAMEWORK_REL,
-        },
-        {
-          tier: "helper-app",
-          rel: "Contents/Frameworks/Electron Helper (GPU).app",
-        },
-        {
-          tier: "helper-app",
-          rel: "Contents/Frameworks/Electron Helper (Plugin).app",
-        },
-        {
-          tier: "helper-app",
-          rel: "Contents/Frameworks/Electron Helper (Renderer).app",
-        },
-        {
-          tier: "helper-app",
-          rel: "Contents/Frameworks/Electron Helper.app",
-        },
-        {
-          tier: "app",
-          rel: "Todo.app",
-        },
-      ]);
+        expect(relSteps).toEqual([
+          {
+            tier: "binary",
+            rel: "Contents/Frameworks/Electron Framework.framework/Versions/A/Helpers/app_shim_loader",
+          },
+          {
+            tier: "binary",
+            rel: "Contents/Frameworks/Electron Framework.framework/Versions/A/Helpers/chrome_crashpad_handler",
+          },
+          {
+            tier: "binary",
+            rel: "Contents/Frameworks/Electron Framework.framework/Versions/A/Libraries/libffmpeg.dylib",
+          },
+          {
+            tier: "binary",
+            rel: "Contents/Frameworks/Electron Framework.framework/Versions/A/Libraries/libvk_swiftshader.dylib",
+          },
+          {
+            tier: "binary",
+            rel: "Contents/Frameworks/Squirrel.framework/Versions/A/Resources/ShipIt",
+          },
+          {
+            tier: "framework",
+            rel: "Contents/Frameworks/Mantle.framework",
+          },
+          {
+            tier: "framework",
+            rel: "Contents/Frameworks/ReactiveObjC.framework",
+          },
+          {
+            tier: "framework",
+            rel: "Contents/Frameworks/Squirrel.framework",
+          },
+          {
+            tier: "framework",
+            rel: ELECTRON_MAIN_FRAMEWORK_REL,
+          },
+          {
+            tier: "helper-app",
+            rel: "Contents/Frameworks/Electron Helper (GPU).app",
+          },
+          {
+            tier: "helper-app",
+            rel: "Contents/Frameworks/Electron Helper (Plugin).app",
+          },
+          {
+            tier: "helper-app",
+            rel: "Contents/Frameworks/Electron Helper (Renderer).app",
+          },
+          {
+            tier: "helper-app",
+            rel: "Contents/Frameworks/Electron Helper.app",
+          },
+          {
+            tier: "app",
+            rel: "Todo.app",
+          },
+        ]);
 
-      for (const step of plan) {
-        expect(step.args).not.toContain("--deep");
-        expect(step.args).toContain("--force");
-        expect(step.args).toContain("--options");
-        expect(step.args).toContain("runtime");
-        expect(step.targetPath).not.toContain("Versions/Current");
-        expect(step.targetPath).not.toContain("Contents/Resources/bin");
-        expect(step.targetPath).not.toContain("vk_swiftshader_icd.json");
-        if (step.tier === "binary" || step.tier === "framework") {
-          expect(step.args).not.toContain("--entitlements");
-        } else {
-          expect(step.args).toContain("--entitlements");
-          expect(step.args).toContain(entitlementsPath);
+        for (const step of plan) {
+          expect(step.args).not.toContain("--deep");
+          expect(step.args).toContain("--force");
+          expect(step.args).toContain("--options");
+          expect(step.args).toContain("runtime");
+          expect(step.targetPath).not.toContain("Versions/Current");
+          expect(step.targetPath).not.toContain("Contents/Resources/bin");
+          expect(step.targetPath).not.toContain("vk_swiftshader_icd.json");
+          if (step.tier === "binary" || step.tier === "framework") {
+            expect(step.args).not.toContain("--entitlements");
+          } else {
+            expect(step.args).toContain("--entitlements");
+            expect(step.args).toContain(entitlementsPath);
+          }
         }
+      } finally {
+        scratch.remove();
       }
-    } finally {
-      scratch.remove();
-    }
-  });
+    },
+  );
 
   it("discovers expected vendored Electron.app Frameworks targets without symlinks", () => {
     const distApp = join(

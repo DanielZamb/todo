@@ -320,7 +320,8 @@ is an inverted surface, so they are right.
    not measured natively. *Low items:* Recurrence “Once”, empty Attachments
    “None” at the left edge, and the drill keeps the field name in its well (cites
    in What changed).
-4. **Known gap: the Compact bar's Search field.** Candidate 16 puts it in the
+4. **Known gap: the Compact bar's Search field.** (Closed in M9, `2911e321`: the field keeps its state in `TaskSearch` and is
+   drawn into the editor's bar through a portal, `apps/electron/src/search/search-slot.ts`.) Candidate 16 puts it in the
    Compact editor bar (renderer.tsx:3913, field 2135–2163). Its handler only
    sets the shared query and debounces a list refresh (865–875), and the list
    pane is hidden while editing (shell.css:5090, 5231–5235), so nothing visible
@@ -363,7 +364,7 @@ is an inverted surface, so they are right.
    label that shows the current order, the word “done” on closed rows), after
    round 3.
    `2911e321-78cc-4aab-bd68-1a3a8f841631`: the Compact editor bar's Search field
-   (lift TaskSearch's state), the recorded gap in finding 4.
+   (lift TaskSearch's state), the recorded gap in finding 4; done in M9.
 
 ### Tests and mutants
 

@@ -42,6 +42,7 @@ export function launchServer(
   const childrenEnv = {
     PATH: process.env.PATH,
     HOME: home,
+    USERPROFILE: home,
     TMPDIR: tmp,
     TODO_PORT: "0",
     ...env,

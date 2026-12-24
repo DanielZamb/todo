@@ -4,6 +4,7 @@ import {
   profileSnapshotFromBootstrap,
 } from "@todo/client-core";
 import { type Bootstrap, type ImportReport, Task } from "@todo/contract";
+import { importCloseScope } from "./import-tasks-options.tsx";
 import {
   extractImportRowSignals,
   importOutcomeSegments,
@@ -260,4 +261,54 @@ it("summarizes import schema fields, unknown keys, and task signals without synt
       });
     }
   }
+});
+
+it("closes only the drawn Tasks in the scope, and sends the scope and the additive Dependency mode", () => {
+  const tracked = (id: string, external_id: string, project_id: string) =>
+    fixtureTask({
+      id: Task.fields.id.make(id),
+      external_id,
+      project_id: project_id as NonNullable<Task["project_id"]>,
+      status: "open",
+    });
+  const drawn = captureImportDrawn(
+    makeSnapshot([
+      tracked("t-1", "plan-1", "launch"),
+      tracked("t-2", "plan-2", "sales"),
+      tracked("t-3", "crm-1", "launch"),
+    ]),
+  );
+  const closeScope = importCloseScope({
+    closeMissing: true,
+    closeProjectId: "launch",
+    closePrefix: "plan-",
+    addDependencies: true,
+  });
+  const doc = parseImportDocument("[]", drawn, undefined, closeScope);
+  if (!doc.ok) throw new Error(doc.error);
+  expect(doc.closeCandidates.map(({ task_id }) => task_id)).toEqual(["t-1"]);
+  const built = buildImportRequest(doc, {
+    dryRun: true,
+    closeMissing: true,
+    closeScope,
+    addDependencies: true,
+  });
+  expect(built).toMatchObject({
+    ok: true,
+    request: {
+      close_missing_scope: {
+        project_id: "launch",
+        external_id_prefix: "plan-",
+      },
+      depends_on_mode: "add",
+    },
+  });
+  expect(
+    importCloseScope({
+      closeMissing: true,
+      closeProjectId: "",
+      closePrefix: " ",
+      addDependencies: false,
+    }),
+  ).toBeUndefined();
 });

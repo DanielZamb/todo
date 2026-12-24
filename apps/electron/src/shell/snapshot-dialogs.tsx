@@ -17,6 +17,7 @@ import {
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import { useRef } from "react";
+import { fileBrowser } from "../platform-words.ts";
 import type {
   SnapshotManifest,
   SnapshotPruneReport,
@@ -62,7 +63,7 @@ export function SnapshotDetailCard({
             <Button
               type="button"
               data-testid="snapshot-detail-reveal"
-              aria-label={`Reveal Snapshot ${manifest.id} in Finder`}
+              aria-label={`Reveal Snapshot ${manifest.id} in ${fileBrowser}`}
               disabled={!reveal.canReveal || revealing}
               onClick={(event) => reveal.onReveal(manifest, event.nativeEvent)}
             >
@@ -406,7 +407,7 @@ export function SnapshotListView({
                   type="button"
                   data-variant="outline"
                   data-testid={`snapshot-reveal-${snap.id}`}
-                  aria-label={`Reveal ${snap.reason} in Finder`}
+                  aria-label={`Reveal ${snap.reason} in ${fileBrowser}`}
                   disabled={!reveal.canReveal || revealing}
                   onClick={(event) => reveal.onReveal(snap, event.nativeEvent)}
                 >

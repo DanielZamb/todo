@@ -76,6 +76,18 @@ async function create(credential: string, profile: string) {
     body: JSON.stringify({ title: "Provisioned Profile witness" }),
   });
 }
+if (operation === "no-owner") {
+  const passphrase = readFileSync(0, "utf8").trim();
+  const response = await fetch(`${base}/auth/sessions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ passphrase }),
+  });
+  assert.equal(response.status, 401);
+  await response.arrayBuffer();
+  console.log(JSON.stringify({ signIn: 401 }));
+}
+
 if (operation === "profiles") {
   const credential = await signIn();
   const statuses: number[] = [];

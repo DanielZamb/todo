@@ -20,6 +20,8 @@ import {
 } from "../desktop/managed-server.ts";
 import { resolveAccountHome } from "../desktop/managed-server-ports.ts";
 
+const windows = process.platform === "win32";
+
 it("prefers an absolute HOME override over fallbackHome for scratch packaged runs", () => {
   expect(
     resolveManagedServerHome({ HOME: "/scratch/user-home" }, "/fallback/user"),
@@ -111,7 +113,7 @@ it("wires the six managed-server IPC channels behind trusted-frame checks and su
     mkdirSync(scratchHome, { recursive: true, mode: 0o700 });
     const realLink = join(scratch.path, "real-link");
     // Construct legacy database symlinks against resolveAccountHome() while keeping managed-server home strictly in scratchHome.
-    symlinkSync(resolveAccountHome(), realLink);
+    if (!windows) symlinkSync(resolveAccountHome(), realLink);
 
     installBridge({
       contents,
@@ -152,11 +154,20 @@ it("wires the six managed-server IPC channels behind trusted-frame checks and su
         trustedEvent,
         { database: legacyDb, port: 4311 },
       )) as ManagedServerBridgeResult;
-      expect(legacyResult, legacyDb).toEqual({
-        ok: false,
-        code: "real_home_refused",
-        message: realHomeDatabaseMessage,
-      });
+      // Windows has no managed server, so nothing gets as far as the path there.
+      expect(legacyResult, legacyDb).toEqual(
+        windows
+          ? {
+              ok: false,
+              code: "managed_server_refused",
+              message: expect.stringContaining("needs macOS"),
+            }
+          : {
+              ok: false,
+              code: "real_home_refused",
+              message: realHomeDatabaseMessage,
+            },
+      );
     }
 
     const invalidInstall = (await handlers.get(channels.serverInstall)?.(
@@ -219,32 +230,40 @@ it("maps raw ENOENT, EACCES, and path-leaking server errors to path-free product
   });
 });
 
-it("keeps realHome distinct from scratch HOME even when HOME is overridden at Bun startup", () => {
-  const scratch = createScratchDirectory("elec-real-home-");
-  try {
-    const portsModule = join(
-      import.meta.dirname,
-      "..",
-      "desktop",
-      "managed-server-ports.ts",
-    );
-    const out = execFileSync(
-      "bun",
-      [
-        "-e",
-        `import { nodeManagedServerPorts, resolveAccountHome } from ${JSON.stringify(portsModule)}; const home = process.env.HOME ?? ""; const ports = nodeManagedServerPorts({ home, bundled: home + "/todo-server" }); console.log(JSON.stringify({ direct: resolveAccountHome(), port: ports.realHome() }));`,
-      ],
-      {
-        env: { ...process.env, HOME: scratch.path },
-        encoding: "utf8",
-      },
-    ).trim();
-    const parsed = JSON.parse(out) as { direct: string; port: string };
-    const expectedReal = realpathSync(resolveAccountHome());
-    expect(realpathSync(parsed.direct)).toBe(expectedReal);
-    expect(realpathSync(parsed.port)).toBe(expectedReal);
-    expect(realpathSync(parsed.port)).not.toBe(realpathSync(scratch.path));
-  } finally {
-    scratch.remove();
-  }
-});
+// Windows has no managed server to guard, and its account folder follows USERPROFILE.
+it.skipIf(process.platform === "win32")(
+  "keeps realHome distinct from scratch HOME even when HOME is overridden at Bun startup",
+  () => {
+    const scratch = createScratchDirectory("elec-real-home-");
+    try {
+      const portsModule = join(
+        import.meta.dirname,
+        "..",
+        "desktop",
+        "managed-server-ports.ts",
+      );
+      const out = execFileSync(
+        "bun",
+        [
+          "-e",
+          `import { nodeManagedServerPorts, resolveAccountHome } from ${JSON.stringify(portsModule)}; const home = process.env.HOME ?? ""; const ports = nodeManagedServerPorts({ home, bundled: home + "/todo-server" }); console.log(JSON.stringify({ direct: resolveAccountHome(), port: ports.realHome() }));`,
+        ],
+        {
+          env: {
+            ...process.env,
+            HOME: scratch.path,
+            USERPROFILE: scratch.path,
+          },
+          encoding: "utf8",
+        },
+      ).trim();
+      const parsed = JSON.parse(out) as { direct: string; port: string };
+      const expectedReal = realpathSync(resolveAccountHome());
+      expect(realpathSync(parsed.direct)).toBe(expectedReal);
+      expect(realpathSync(parsed.port)).toBe(expectedReal);
+      expect(realpathSync(parsed.port)).not.toBe(realpathSync(scratch.path));
+    } finally {
+      scratch.remove();
+    }
+  },
+);

@@ -1,4 +1,6 @@
+import { randomBytes } from "node:crypto";
 import { channel } from "node:diagnostics_channel";
+import { writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
@@ -7,31 +9,46 @@ import {
   decodeProvisioningFrame,
   encodeProvisioningFrame,
   ProvisioningRequest,
+  provisioningPipeName,
+  provisioningSocketPath,
 } from "@todo/contract/provisioning";
 import { withScratch } from "../../../harness/src/scratch.ts";
 import { cliTrace } from "../src/trace.ts";
 import { unixExchange } from "../src/unix-exchange.ts";
+
+const windows = process.platform === "win32";
 
 it.each(["initialized", "lost"] as const)(
   "sends the full Unicode frame before half-close and handles a %s reply",
   async (reply) => {
     await withScratch("m41x", async (_root, env) => {
       const databasePath = join(env.HOME, "test.db");
+      const pipe = provisioningPipeName(randomBytes(16).toString("hex"));
       const wire = Promise.withResolvers<Buffer>();
       const server = createServer({ allowHalfOpen: true }, (socket) => {
         const data: Buffer[] = [];
-        socket.on("data", (chunk: Buffer) => data.push(chunk));
-        socket.on("end", () => {
+        const answer = () => {
           wire.resolve(Buffer.concat(data));
           if (reply === "lost") socket.destroy();
           else socket.end(encodeProvisioningFrame({ kind: "initialized" }));
+        };
+        socket.on("data", (chunk: Buffer) => {
+          data.push(chunk);
+          // A Windows pipe has no half-close: the frame's own length ends it.
+          const all = Buffer.concat(data);
+          if (windows && all.length === 4 + all.readUInt32BE()) answer();
         });
+        if (!windows) socket.on("end", answer);
       });
       try {
         await new Promise<void>((resolve, reject) => {
           server.once("error", reject);
-          server.listen(`${databasePath}.sock`, resolve);
+          server.listen(
+            windows ? pipe : provisioningSocketPath(databasePath),
+            resolve,
+          );
         });
+        if (windows) writeFileSync(provisioningSocketPath(databasePath), pipe);
         const local = createLocalClient({
           databasePath,
           platform: "macos",

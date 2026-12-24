@@ -99,6 +99,7 @@ export const M72_CHECKBOXES: readonly M72Checkbox[] = [
     title: "Open Edit Tasks… and batch-edit selected Tasks",
     sourceFiles: [
       "apps/electron/src/tasks/workspace-dialogs.tsx",
+      "apps/electron/src/tasks/workspace-bulk-actions.ts",
       "apps/electron/src/tasks/batch-edit-dialog.tsx",
       "apps/electron/src/tasks/batch-edit-selection.tsx",
     ],
@@ -118,6 +119,7 @@ export const M72_CHECKBOXES: readonly M72Checkbox[] = [
     title: "Open Import…, review preview, then apply and verify",
     sourceFiles: [
       "apps/electron/src/tasks/workspace-dialogs.tsx",
+      "apps/electron/src/tasks/workspace-bulk-actions.ts",
       "apps/electron/src/tasks/import-tasks-dialog.tsx",
     ],
     selectors: [

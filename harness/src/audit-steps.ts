@@ -1,6 +1,6 @@
 import { Database } from "bun:sqlite";
-import { isAbsolute, normalize } from "node:path";
 import { Schema } from "effect";
+import { isPlainPath } from "./paths.ts";
 
 /**
  * Two Driver step kinds for a Scenario that looks at the refusals a build wrote about its own
@@ -103,7 +103,7 @@ const decodeRow = Schema.decodeUnknownSync(
  * would write fails with SQLITE_READONLY, so a mistake in a later query cannot change the file.
  */
 export function openAudit(database: string) {
-  if (!isAbsolute(database) || normalize(database) !== database)
+  if (!isPlainPath(database))
     throw new Error(
       "An audit read needs an absolute, normalized database path",
     );

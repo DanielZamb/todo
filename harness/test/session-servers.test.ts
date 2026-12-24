@@ -11,6 +11,7 @@ import {
   verifySessionServer,
 } from "../src/cli/session-servers.ts";
 import { ScratchCleanupRefused, withScratch } from "../src/scratch.ts";
+import { hasPosixTools } from "./support/platform.ts";
 
 const node = Bun.which("node") ?? "";
 // Holds the database file open, as the product's server does, for twenty seconds at most.
@@ -97,84 +98,96 @@ it("accepts a group whose members all hold the session database and work inside 
   ).toThrow("Refused to signal supervisor or system group 19");
 });
 
-it("stops a detached server that holds the session's database open, before the root is removed", async () => {
-  let removed = "";
-  await withScratch("sess", async (root, _env, cleanup) => {
-    removed = root;
-    const database = join(root, "todo.db");
-    const pid = await startHolder(database, root);
-    // The scratch root and the working directory lsof reports are both canonical, so they compare equal.
-    expect(realpathSync(root)).toBe(root);
-    const reported = spawnSync(
-      "/usr/sbin/lsof",
-      ["-nP", "-a", "-d", "cwd", "-p", String(pid), "-Fn"],
-      { encoding: "utf8" },
-    ).stdout.split("\n");
-    expect(reported).toContain(`n${root}`);
-    expect(await ownsSessionServer(root, database, pid)).toBe(true);
-    const evidence: number[][] = [];
-    await stopSessionServers(cleanup, database, (...record) =>
-      evidence.push(record),
-    );
-    expect(evidence).toEqual([[pid, 0, 0]]);
-    expect(alive(pid)).toBe(false);
-    expect(groupGone(pid)).toBe(true);
-    expect(databaseHolders(database).size).toBe(0);
-    // Nothing to stop is not an error.
-    await stopSessionServers(cleanup, database);
-  });
-  expect(existsSync(removed)).toBe(false);
-});
+it.runIf(hasPosixTools)(
+  "stops a detached server that holds the session's database open, before the root is removed",
+  async () => {
+    let removed = "";
+    await withScratch("sess", async (root, _env, cleanup) => {
+      removed = root;
+      const database = join(root, "todo.db");
+      const pid = await startHolder(database, root);
+      // The scratch root and the working directory lsof reports are both canonical, so they compare equal.
+      expect(realpathSync(root)).toBe(root);
+      const reported = spawnSync(
+        "/usr/sbin/lsof",
+        ["-nP", "-a", "-d", "cwd", "-p", String(pid), "-Fn"],
+        { encoding: "utf8" },
+      ).stdout.split("\n");
+      expect(reported).toContain(`n${root}`);
+      expect(await ownsSessionServer(root, database, pid)).toBe(true);
+      const evidence: number[][] = [];
+      await stopSessionServers(cleanup, database, (...record) =>
+        evidence.push(record),
+      );
+      expect(evidence).toEqual([[pid, 0, 0]]);
+      expect(alive(pid)).toBe(false);
+      expect(groupGone(pid)).toBe(true);
+      expect(databaseHolders(database).size).toBe(0);
+      // Nothing to stop is not an error.
+      await stopSessionServers(cleanup, database);
+    });
+    expect(existsSync(removed)).toBe(false);
+  },
+);
 
-it("never signals a process that belongs to another session's root", async () => {
-  await withScratch("sess", async (rootA, _a, cleanupA) => {
-    await withScratch("sess", async (rootB) => {
-      const databaseA = join(rootA, "todo.db");
-      const databaseB = join(rootB, "todo.db");
-      const ours = await startHolder(databaseA, rootA);
-      const foreign = await startHolder(databaseB, rootB);
+it.runIf(hasPosixTools)(
+  "never signals a process that belongs to another session's root",
+  async () => {
+    await withScratch("sess", async (rootA, _a, cleanupA) => {
+      await withScratch("sess", async (rootB) => {
+        const databaseA = join(rootA, "todo.db");
+        const databaseB = join(rootB, "todo.db");
+        const ours = await startHolder(databaseA, rootA);
+        const foreign = await startHolder(databaseB, rootB);
+        try {
+          await stopSessionServers(cleanupA, databaseA);
+          expect(alive(ours)).toBe(false);
+          expect(alive(foreign)).toBe(true);
+          expect(databaseHolders(databaseB).has(foreign)).toBe(true);
+        } finally {
+          stop(ours);
+          stop(foreign);
+        }
+      });
+    });
+  },
+);
+
+it.runIf(hasPosixTools)(
+  "refuses a holder of the session's database that works outside its root, without signalling it",
+  async () => {
+    await withScratch("sess", async (root, _env, cleanup) => {
+      const database = join(root, "todo.db");
+      const pid = await startHolder(database, tmpdir());
       try {
-        await stopSessionServers(cleanupA, databaseA);
-        expect(alive(ours)).toBe(false);
-        expect(alive(foreign)).toBe(true);
-        expect(databaseHolders(databaseB).has(foreign)).toBe(true);
+        const refused = stopSessionServers(cleanup, database);
+        await expect(refused).rejects.toBeInstanceOf(ScratchCleanupRefused);
+        await expect(refused).rejects.toThrow("is not inside the session root");
+        expect(alive(pid)).toBe(true);
       } finally {
-        stop(ours);
-        stop(foreign);
+        stop(pid);
       }
     });
-  });
-});
+  },
+);
 
-it("refuses a holder of the session's database that works outside its root, without signalling it", async () => {
-  await withScratch("sess", async (root, _env, cleanup) => {
-    const database = join(root, "todo.db");
-    const pid = await startHolder(database, tmpdir());
-    try {
-      const refused = stopSessionServers(cleanup, database);
-      await expect(refused).rejects.toBeInstanceOf(ScratchCleanupRefused);
-      await expect(refused).rejects.toThrow("is not inside the session root");
-      expect(alive(pid)).toBe(true);
-    } finally {
-      stop(pid);
-    }
-  });
-});
-
-it("refuses a group with a member that does not hold the database, without signalling it", async () => {
-  await withScratch("sess", async (root, _env, cleanup) => {
-    const database = join(root, "todo.db");
-    const pid = await startHolder(database, root, true);
-    try {
-      await expect(stopSessionServers(cleanup, database)).rejects.toThrow(
-        "without complete CLI launch ownership",
-      );
-      expect(alive(pid)).toBe(true);
-    } finally {
-      stop(pid);
-    }
-  });
-});
+it.runIf(hasPosixTools)(
+  "refuses a group with a member that does not hold the database, without signalling it",
+  async () => {
+    await withScratch("sess", async (root, _env, cleanup) => {
+      const database = join(root, "todo.db");
+      const pid = await startHolder(database, root, true);
+      try {
+        await expect(stopSessionServers(cleanup, database)).rejects.toThrow(
+          "without complete CLI launch ownership",
+        );
+        expect(alive(pid)).toBe(true);
+      } finally {
+        stop(pid);
+      }
+    });
+  },
+);
 
 it("refuses a database outside the session's scratch root", async () => {
   await withScratch("sess", async (_root, _env, cleanup) => {

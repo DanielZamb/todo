@@ -23,6 +23,11 @@ import {
   isMarkdownAttachmentPath,
   OBSIDIAN_BUNDLE_ID,
 } from "./desktop-shell-opener.ts";
+import {
+  isDeceptiveWindowsPath,
+  REFUSED_BUNDLE_SEGMENTS,
+  REFUSED_EXECUTABLE_EXTENSIONS,
+} from "./refused-file-types.ts";
 
 export const MAX_DESKTOP_PATH_BYTES = 4096;
 export const MAX_EXTERNAL_URL_BYTES = 4096;
@@ -30,47 +35,9 @@ export const MAX_EXTERNAL_URL_BYTES = 4096;
 export const SNAPSHOT_ID_PATTERN =
   /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u;
 
-export const REFUSED_EXECUTABLE_EXTENSIONS: ReadonlySet<string> = new Set([
-  ".app",
-  ".bundle",
-  ".pkg",
-  ".command",
-  ".sh",
-  ".bash",
-  ".zsh",
-  ".scpt",
-  ".applescript",
-  ".workflow",
-  ".action",
-  ".osascript",
-  ".exe",
-  ".bat",
-  ".cmd",
-  ".msi",
-  ".dmg",
-  ".jar",
-  ".py",
-  ".rb",
-  ".pl",
-  ".js",
-  ".mjs",
-  ".cjs",
-  ".ts",
-  ".webloc",
-  ".inetloc",
-  ".url",
-  ".terminal",
-  ".osa",
-  ".dylib",
-]);
-
-export const REFUSED_BUNDLE_SEGMENTS: ReadonlySet<string> = new Set([
-  ".app",
-  ".bundle",
-  ".pkg",
-  ".workflow",
-  ".action",
-]);
+/** The system's own file browser, as its users call it. */
+export const fileBrowser =
+  process.platform === "win32" ? "File Explorer" : "Finder";
 
 export function attachmentsRootForDatabase(database: string): string {
   return join(dirname(resolve(database)), "attachments");
@@ -211,6 +178,9 @@ function validateCandidatePathInput(
       "outside_root",
       "Relative parent path segments are not allowed.",
     );
+  }
+  if (process.platform === "win32" && isDeceptiveWindowsPath(candidatePath)) {
+    return fail("invalid_path", "Windows would open another file than named.");
   }
   return { ok: true, path: candidatePath };
 }
@@ -411,6 +381,7 @@ export function resolveLocalAttachmentPath(
       "Executable files, scripts, and bundles cannot be opened.",
     );
   }
+  // Windows has no executable bit: Node makes one up from the extension, which is refused above.
   if (options.checkExecutable && (walked.stat.mode & 0o111) !== 0) {
     return fail("executable_refused", "Executable files cannot be opened.");
   }
@@ -539,7 +510,7 @@ export function createDesktopShellActions({
         return {
           ok: false,
           code: "invalid_path",
-          message: "Links cannot be revealed in Finder.",
+          message: `Links cannot be revealed in ${fileBrowser}.`,
         };
       }
       const resolved = resolveLocalAttachmentPath(input.path, {
@@ -553,7 +524,7 @@ export function createDesktopShellActions({
         return {
           ok: false,
           code: "failed",
-          message: "Could not reveal Attachment in Finder.",
+          message: `Could not reveal Attachment in ${fileBrowser}.`,
         };
       }
     },
@@ -570,7 +541,7 @@ export function createDesktopShellActions({
         return {
           ok: false,
           code: "failed",
-          message: "Could not reveal Snapshot in Finder.",
+          message: `Could not reveal Snapshot in ${fileBrowser}.`,
         };
       }
     },

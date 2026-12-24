@@ -23,9 +23,16 @@ import {
   TaskId,
   Version,
 } from "@todo/domain";
+import { hasPrivateMode } from "@todo/private-files";
 import { Effect } from "effect";
 import { vi } from "vitest";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import {
+  canLinkFiles,
+  closeFileToOthers,
+  linkFolder,
+  openToOthers,
+} from "../../../scripts/test-files.ts";
 
 let copyHook: ((source: string, destination: string) => void) | undefined;
 let firstSeriesTimeCalls = 0;
@@ -172,14 +179,14 @@ describe("M8-4 Round 2 PLATFORM security & correctness remediation", () => {
         );
         unlinkSync(linkJson);
 
-        chmodSync(snap.path, 0o644);
+        openToOthers(snap.path, 0o644);
         expect(() => readManifest(dir, snap.id)).toThrow(
           /Expected a single-link regular 0600 file/,
         );
         expect(() => verifySnapshot(snap)).toThrow(
           /Expected a single-link regular 0600 file/,
         );
-        chmodSync(snap.path, 0o600);
+        closeFileToOthers(snap.path);
 
         // Stray sidecars rejected cleanly with invalid_snapshot
         const walSidecar = `${snap.path}-wal`;
@@ -202,24 +209,26 @@ describe("M8-4 Round 2 PLATFORM security & correctness remediation", () => {
             cleanup: [],
             files: attachmentFilesOf(store),
           });
-          expect(lstatSync(stage).mode & 0o777).toBe(0o600);
+          expect(hasPrivateMode(stage, lstatSync(stage), 0o600)).toBe(true);
         } finally {
           process.umask(savedUmask);
           removeStage(stage);
         }
-        const sourceLink = join(scratch.path, "source-link.sqlite");
-        symlinkSync(snap.path, sourceLink);
-        const linkStage = stagePath(dir);
-        expect(() =>
-          prepareStage({
-            source: sourceLink,
-            stage: linkStage,
-            purged: [],
-            cleanup: [],
-            files: attachmentFilesOf(store),
-          }),
-        ).toThrow();
-        removeStage(linkStage);
+        if (canLinkFiles) {
+          const sourceLink = join(scratch.path, "source-link.sqlite");
+          symlinkSync(snap.path, sourceLink);
+          const linkStage = stagePath(dir);
+          expect(() =>
+            prepareStage({
+              source: sourceLink,
+              stage: linkStage,
+              purged: [],
+              cleanup: [],
+              files: attachmentFilesOf(store),
+            }),
+          ).toThrow();
+          removeStage(linkStage);
+        }
 
         // 1B: retention.json permits user-owned 0644, rejects symlinks, hardlinks, group/world writable
         const retPath = join(dir, "retention.json");
@@ -229,22 +238,24 @@ describe("M8-4 Round 2 PLATFORM security & correctness remediation", () => {
           { mode: 0o644 },
         );
         expect(pruneSnapshots(dbPath, true, now()).retained).toBe(1);
-        chmodSync(retPath, 0o666);
+        openToOthers(retPath, 0o666);
         expect(() => pruneSnapshots(dbPath, true, now())).toThrow(
           /Expected a regular retention policy file/,
         );
         unlinkSync(retPath);
-        const realRet = join(scratch.path, "real-ret.json");
-        writeFileSync(
-          realRet,
-          JSON.stringify({ daily: 7, weekly: 4, pre_change_days: 30 }),
-          { mode: 0o600 },
-        );
-        symlinkSync(realRet, retPath);
-        expect(() => pruneSnapshots(dbPath, true, now())).toThrow(
-          /Expected a regular retention policy file/,
-        );
-        unlinkSync(retPath);
+        if (canLinkFiles) {
+          const realRet = join(scratch.path, "real-ret.json");
+          writeFileSync(
+            realRet,
+            JSON.stringify({ daily: 7, weekly: 4, pre_change_days: 30 }),
+            { mode: 0o600 },
+          );
+          symlinkSync(realRet, retPath);
+          expect(() => pruneSnapshots(dbPath, true, now())).toThrow(
+            /Expected a regular retention policy file/,
+          );
+          unlinkSync(retPath);
+        }
 
         // 1A: missing .sqlite keeps GET manifest readable, throws storage error in verifySnapshot
         const copySql = join(scratch.path, "kept.sqlite");
@@ -255,12 +266,12 @@ describe("M8-4 Round 2 PLATFORM security & correctness remediation", () => {
           "Snapshot database file is missing",
         );
         copyFileSync(copySql, snap.path);
-        chmodSync(snap.path, 0o600);
+        closeFileToOthers(snap.path);
 
         // Symlinked snapshots/ directory rejected across readManifest, list, prune, daily
         const realDir = join(scratch.path, "snapshots-real");
         renameSync(dir, realDir);
-        symlinkSync(realDir, dir);
+        linkFolder(realDir, dir);
         for (const fn of [
           () => readManifest(dir, snap.id),
           () => listSnapshots(dbPath),
@@ -279,7 +290,7 @@ describe("M8-4 Round 2 PLATFORM security & correctness remediation", () => {
       const foreignDir = join(scratch.path, "foreign-snaps");
       mkdirSync(foreignDir, { mode: 0o700 });
       writeJournal(foreignDir, [TaskId.make("phantom-id")]);
-      symlinkSync(foreignDir, snapshotDirectory(dbLink));
+      linkFolder(foreignDir, snapshotDirectory(dbLink));
       await withOpenDb(dbLink, async (store) => {
         const purged = store.readCut((r) =>
           r.all("SELECT id FROM purged_tasks"),
@@ -737,24 +748,24 @@ describe("M8-4 Round 2 PLATFORM security & correctness remediation", () => {
       const originalJson = readFileSync(jsonPath, "utf8");
 
       // (a) 0644 manifest refused
-      chmodSync(jsonPath, 0o644);
+      openToOthers(jsonPath, 0o644);
       expect(() =>
         verifyMigratedStore({
           sourcePath: f.sourceDbPath,
           targetPath: f.targetDbPath,
         }),
       ).toThrow();
-      chmodSync(jsonPath, 0o600);
+      closeFileToOthers(jsonPath);
 
       // (b) 0644 sqlite refused
-      chmodSync(baseline.path, 0o644);
+      openToOthers(baseline.path, 0o644);
       expect(() =>
         verifyMigratedStore({
           sourcePath: f.sourceDbPath,
           targetPath: f.targetDbPath,
         }),
       ).toThrow();
-      chmodSync(baseline.path, 0o600);
+      closeFileToOthers(baseline.path);
 
       // (c) Crafted manifest id !== filename (or traversal) refused as MigrationRefusal
       const parsed = JSON.parse(originalJson);
@@ -782,16 +793,18 @@ describe("M8-4 Round 2 PLATFORM security & correctness remediation", () => {
       ).toThrow(MigrationRefusal);
 
       // (e) Symlinked manifest refused
-      unlinkSync(jsonPath);
-      const outside = join(f.scratchRoot, "outside.json");
-      writeFileSync(outside, originalJson, { mode: 0o600 });
-      symlinkSync(outside, jsonPath);
-      expect(() =>
-        verifyMigratedStore({
-          sourcePath: f.sourceDbPath,
-          targetPath: f.targetDbPath,
-        }),
-      ).toThrow();
+      if (canLinkFiles) {
+        unlinkSync(jsonPath);
+        const outside = join(f.scratchRoot, "outside.json");
+        writeFileSync(outside, originalJson, { mode: 0o600 });
+        symlinkSync(outside, jsonPath);
+        expect(() =>
+          verifyMigratedStore({
+            sourcePath: f.sourceDbPath,
+            targetPath: f.targetDbPath,
+          }),
+        ).toThrow();
+      }
     } finally {
       f.cleanup();
     }
@@ -805,7 +818,7 @@ describe("M8-4 Round 2 PLATFORM security & correctness remediation", () => {
       const realParent = join(scratch.path, "real-parent");
       const linkParent = join(scratch.path, "link-parent");
       mkdirSync(realParent, { mode: 0o700 });
-      symlinkSync(realParent, linkParent);
+      linkFolder(realParent, linkParent);
       const dbPath = join(linkParent, "todo.db");
 
       await withOpenDb(dbPath, async (store) => {

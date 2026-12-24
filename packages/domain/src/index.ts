@@ -31,7 +31,7 @@ export type {
   TransitionTaskInput,
 } from "./commands/task-append.ts";
 export { transitionTask } from "./commands/transition-task.ts";
-export { Attachment } from "./entities/attachment.ts";
+export { Attachment, absoluteFilePath } from "./entities/attachment.ts";
 export {
   AttachmentId,
   OccurrenceId,
@@ -79,6 +79,11 @@ export {
 export { dependencyOrder } from "./graph/dependency-order.ts";
 export { dependencyWarnings } from "./graph/dependency-warnings.ts";
 export { graphMermaid } from "./graph/mermaid.ts";
+export {
+  type ProfileGraphQuery,
+  type ProfileGraphReport,
+  profileGraphReport,
+} from "./graph/profile-graph.ts";
 export {
   dependencyState,
   lightestNext,
@@ -159,7 +164,10 @@ export {
 } from "./task-input/attachment.ts";
 export { BatchEditRequest } from "./task-input/batch-edit.ts";
 export {
+  closesWhenMissing,
   ImportCancellation,
+  ImportCloseScope,
+  ImportDependsOnMode,
   ImportItem,
   ImportRequest,
   importHasWork,

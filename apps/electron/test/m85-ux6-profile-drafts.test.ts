@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "@effect/vitest";
@@ -14,6 +14,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { vi } from "vitest";
 import { work } from "../../../packages/client-core/test/sync-fixture.ts";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import { isPrivate } from "../../../scripts/test-files.ts";
 import { assetPolicy } from "../desktop/asset-policy.ts";
 import {
   channels,
@@ -339,7 +340,7 @@ describe("M8-5 UX #6: Desktop state lastProfileId & editorDrafts", () => {
 
       const statePath = join(userData, DESKTOP_STATE_FILE);
       expect(existsSync(statePath)).toBe(true);
-      expect(statSync(statePath).mode & 0o777).toBe(0o600);
+      expect(isPrivate(statePath)).toBe(true);
 
       const restarted = createDesktopStateStore({ userData, scratch: false });
       expect(restarted.getLastProfileId()).toBe("work");

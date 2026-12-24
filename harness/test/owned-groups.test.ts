@@ -10,6 +10,7 @@ import {
   stopDetachedGroups,
 } from "../src/cli/owned-groups.ts";
 import { type ScratchCleanup, withScratch } from "../src/scratch.ts";
+import { hasPosixTools } from "./support/platform.ts";
 
 const cleanup: ScratchCleanup = {
   root: "/scratch/root",
@@ -266,31 +267,37 @@ it("refuses a malformed answer from a successful call", () => {
   ).toThrow(new Error("Invalid CLI launch process-group record"));
 });
 
-it("reads what the real lsof prints for several files, one of them held by nobody", async () => {
-  await withScratch("owned-groups-real-lsof", async (_root, _env, scratch) => {
-    const first = launchIdentity(scratch, 0);
-    const idle = launchIdentity(scratch, 1);
-    const second = launchIdentity(scratch, 2);
-    const one = leftBehind(first.fd);
-    const two = leftBehind(second.fd);
-    try {
-      first.close();
-      idle.close();
-      second.close();
-      // Exit 1 with an answer: the real status of a batch in which one file is held by nobody.
-      expect(holdersOf([first.path, idle.path, second.path])).toEqual(
-        new Map([
-          [first.path, groupsOf([one.pid, [one.pid]])],
-          [idle.path, groupsOf()],
-          [second.path, groupsOf([two.pid, [two.pid]])],
-        ]),
-      );
-    } finally {
-      kill(one.child);
-      kill(two.child);
-    }
-  });
-});
+it.runIf(hasPosixTools)(
+  "reads what the real lsof prints for several files, one of them held by nobody",
+  async () => {
+    await withScratch(
+      "owned-groups-real-lsof",
+      async (_root, _env, scratch) => {
+        const first = launchIdentity(scratch, 0);
+        const idle = launchIdentity(scratch, 1);
+        const second = launchIdentity(scratch, 2);
+        const one = leftBehind(first.fd);
+        const two = leftBehind(second.fd);
+        try {
+          first.close();
+          idle.close();
+          second.close();
+          // Exit 1 with an answer: the real status of a batch in which one file is held by nobody.
+          expect(holdersOf([first.path, idle.path, second.path])).toEqual(
+            new Map([
+              [first.path, groupsOf([one.pid, [one.pid]])],
+              [idle.path, groupsOf()],
+              [second.path, groupsOf([two.pid, [two.pid]])],
+            ]),
+          );
+        } finally {
+          kill(one.child);
+          kill(two.child);
+        }
+      },
+    );
+  },
+);
 
 // One pass of the stop over a clock the test owns.
 
@@ -353,105 +360,117 @@ function withClock<A>(run: (clock: { now: number }) => Promise<A>) {
   return run(clock).finally(() => spy.mockRestore());
 }
 
-it("stops a group found by a first enumeration that outlasted the five seconds", () =>
-  withClock(async (clock) => {
-    const { child, pid } = leftBehind();
-    try {
-      const fake = launch(0, clock, pid, 10, () => alive(pid));
-      const scan = enumeration(clock, pid, 6_000, () => alive(pid));
-      const evidence: [number, number, number][] = [];
-      await stopDetachedGroups(
-        cleanup,
-        [fake.value as never],
-        (...row) => evidence.push(row),
-        scan.enumerate,
-      );
-      // It was signalled and counted, though finding it took 6 s of the clock; the second enumeration found nothing.
-      expect(evidence).toEqual([[pid, 0, 0]]);
-      expect(alive(pid)).toBe(false);
-      expect(scan.calls).toEqual([[file(0)], [file(0)]]);
-      expect(fake.proofs()).toBe(1);
-    } finally {
-      kill(child);
-    }
-  }));
+it.runIf(hasPosixTools)(
+  "stops a group found by a first enumeration that outlasted the five seconds",
+  () =>
+    withClock(async (clock) => {
+      const { child, pid } = leftBehind();
+      try {
+        const fake = launch(0, clock, pid, 10, () => alive(pid));
+        const scan = enumeration(clock, pid, 6_000, () => alive(pid));
+        const evidence: [number, number, number][] = [];
+        await stopDetachedGroups(
+          cleanup,
+          [fake.value as never],
+          (...row) => evidence.push(row),
+          scan.enumerate,
+        );
+        // It was signalled and counted, though finding it took 6 s of the clock; the second enumeration found nothing.
+        expect(evidence).toEqual([[pid, 0, 0]]);
+        expect(alive(pid)).toBe(false);
+        expect(scan.calls).toEqual([[file(0)], [file(0)]]);
+        expect(fake.proofs()).toBe(1);
+      } finally {
+        kill(child);
+      }
+    }),
+);
 
-it("stops a group that a quick enumeration finds, and returns once none is left", () =>
-  withClock(async (clock) => {
-    const { child, pid } = leftBehind();
-    try {
-      const fake = launch(0, clock, pid, 10, () => alive(pid));
-      const scan = enumeration(clock, pid, 10, () => alive(pid));
-      const evidence: [number, number, number][] = [];
-      await stopDetachedGroups(
-        cleanup,
-        [fake.value as never],
-        (...row) => evidence.push(row),
-        scan.enumerate,
-      );
-      expect(evidence).toEqual([[pid, 0, 0]]);
-      expect(alive(pid)).toBe(false);
-      expect(scan.calls).toHaveLength(2);
-      expect(fake.proofs()).toBe(1);
-    } finally {
-      kill(child);
-    }
-  }));
+it.runIf(hasPosixTools)(
+  "stops a group that a quick enumeration finds, and returns once none is left",
+  () =>
+    withClock(async (clock) => {
+      const { child, pid } = leftBehind();
+      try {
+        const fake = launch(0, clock, pid, 10, () => alive(pid));
+        const scan = enumeration(clock, pid, 10, () => alive(pid));
+        const evidence: [number, number, number][] = [];
+        await stopDetachedGroups(
+          cleanup,
+          [fake.value as never],
+          (...row) => evidence.push(row),
+          scan.enumerate,
+        );
+        expect(evidence).toEqual([[pid, 0, 0]]);
+        expect(alive(pid)).toBe(false);
+        expect(scan.calls).toHaveLength(2);
+        expect(fake.proofs()).toBe(1);
+      } finally {
+        kill(child);
+      }
+    }),
+);
 
-it("still fails, naming the launch, when a group stays listed after it was stopped and the five seconds are up", () =>
-  withClock(async (clock) => {
-    const { child, pid } = leftBehind();
-    try {
-      // The listing keeps naming the group after its process is gone, as a launch file that stays held would.
-      const fake = launch(0, clock, pid, 2_000, () => true);
-      const scan = enumeration(clock, pid, 2_000, () => true);
-      const evidence: number[] = [];
-      await expect(
-        stopDetachedGroups(
+it.runIf(hasPosixTools)(
+  "still fails, naming the launch, when a group stays listed after it was stopped and the five seconds are up",
+  () =>
+    withClock(async (clock) => {
+      const { child, pid } = leftBehind();
+      try {
+        // The listing keeps naming the group after its process is gone, as a launch file that stays held would.
+        const fake = launch(0, clock, pid, 2_000, () => true);
+        const scan = enumeration(clock, pid, 2_000, () => true);
+        const evidence: number[] = [];
+        await expect(
+          stopDetachedGroups(
+            cleanup,
+            [fake.value as never],
+            (group) => evidence.push(group),
+            scan.enumerate,
+          ),
+        ).rejects.toThrow(
+          "Preserved scratch root /scratch/root: CLI launch still has detached process groups",
+        );
+        // One stop pass ran before it gave up: the first enumeration, the ownership check and the second enumeration took 2 s each.
+        expect(evidence.length).toBeGreaterThanOrEqual(1);
+        expect(alive(pid)).toBe(false);
+        expect(scan.calls).toHaveLength(2);
+        expect(fake.proofs()).toBe(1);
+      } finally {
+        kill(child);
+      }
+    }),
+);
+
+it.runIf(hasPosixTools)(
+  "stops a group again when it is still listed after a stop and the five seconds are not up",
+  () =>
+    withClock(async (clock) => {
+      const { child, pid } = leftBehind();
+      try {
+        // Listed by the first two enumerations and the ownership check between them, then gone: the second pass stops it again.
+        let listed = 3;
+        const next = () => {
+          listed -= 1;
+          return listed >= 0;
+        };
+        const fake = launch(0, clock, pid, 1_000, next);
+        const scan = enumeration(clock, pid, 1_000, next);
+        const evidence: number[] = [];
+        await stopDetachedGroups(
           cleanup,
           [fake.value as never],
           (group) => evidence.push(group),
           scan.enumerate,
-        ),
-      ).rejects.toThrow(
-        "Preserved scratch root /scratch/root: CLI launch still has detached process groups",
-      );
-      // One stop pass ran before it gave up: the first enumeration, the ownership check and the second enumeration took 2 s each.
-      expect(evidence.length).toBeGreaterThanOrEqual(1);
-      expect(alive(pid)).toBe(false);
-      expect(scan.calls).toHaveLength(2);
-      expect(fake.proofs()).toBe(1);
-    } finally {
-      kill(child);
-    }
-  }));
-
-it("stops a group again when it is still listed after a stop and the five seconds are not up", () =>
-  withClock(async (clock) => {
-    const { child, pid } = leftBehind();
-    try {
-      // Listed by the first two enumerations and the ownership check between them, then gone: the second pass stops it again.
-      let listed = 3;
-      const next = () => {
-        listed -= 1;
-        return listed >= 0;
-      };
-      const fake = launch(0, clock, pid, 1_000, next);
-      const scan = enumeration(clock, pid, 1_000, next);
-      const evidence: number[] = [];
-      await stopDetachedGroups(
-        cleanup,
-        [fake.value as never],
-        (group) => evidence.push(group),
-        scan.enumerate,
-      );
-      expect(evidence).toEqual([pid, pid]);
-      expect(alive(pid)).toBe(false);
-      expect(scan.calls).toHaveLength(3);
-    } finally {
-      kill(child);
-    }
-  }));
+        );
+        expect(evidence).toEqual([pid, pid]);
+        expect(alive(pid)).toBe(false);
+        expect(scan.calls).toHaveLength(3);
+      } finally {
+        kill(child);
+      }
+    }),
+);
 
 it("returns at once when no launch holds a group, whatever the clock says", () =>
   withClock(async (clock) => {
@@ -524,45 +543,13 @@ function fakeLaunch(
 const pgids = (rows: [number, number, number][]) =>
   rows.map(([pgid]) => pgid).sort((a, b) => a - b);
 
-it("asks once per pass, about all ninety-three launches, and checks only the launch that holds a group", async () => {
-  const launches = Array.from({ length: 93 }, (_, index) => fakeLaunch(index));
-  const scan = scripted({ 5: { 900105: [900105] } });
-  const evidence: [number, number, number][] = [];
-  await stopDetachedGroups(
-    cleanup,
-    launches.map((one) => one.value as never),
-    (...row) => evidence.push(row),
-    scan.enumerate,
-  );
-  const everyFile = Array.from({ length: 93 }, (_, index) => file(index));
-  // Two passes, one call each: the stop pass and the pass that found nothing.
-  expect(scan.calls).toEqual([everyFile, everyFile]);
-  expect(evidence).toEqual([[900105, 0, 0]]);
-  expect(launches.map((one) => one.proofs())).toEqual(
-    Array.from({ length: 93 }, (_, index) => (index === 5 ? 1 : 0)),
-  );
-});
-
-it("attributes a group to the launch whose file it holds", async () => {
-  const launches = [0, 1, 2].map((index) => fakeLaunch(index));
-  const scan = scripted({ 2: { 900210: [900210] } });
-  await stopDetachedGroups(
-    cleanup,
-    launches.map((one) => one.value as never),
-    undefined,
-    scan.enumerate,
-  );
-  expect(launches.map((one) => one.proofs())).toEqual([0, 0, 1]);
-});
-
-it("passes a group that two launches hold to the ownership check of both", async () => {
-  const { child, pid } = leftBehind();
-  try {
-    const members = () => (alive(pid) ? groupsOf([pid, [pid]]) : groupsOf());
-    const launches = [0, 1].map((index) =>
-      fakeLaunch(index, { groups: members }),
+it.runIf(hasPosixTools)(
+  "asks once per pass, about all ninety-three launches, and checks only the launch that holds a group",
+  async () => {
+    const launches = Array.from({ length: 93 }, (_, index) =>
+      fakeLaunch(index),
     );
-    const scan = scripted({ 0: { [pid]: [pid] }, 1: { [pid]: [pid] } });
+    const scan = scripted({ 5: { 900105: [900105] } });
     const evidence: [number, number, number][] = [];
     await stopDetachedGroups(
       cleanup,
@@ -570,55 +557,106 @@ it("passes a group that two launches hold to the ownership check of both", async
       (...row) => evidence.push(row),
       scan.enumerate,
     );
-    // Each launch asked for its own proof and stopped the group; the second found it gone or went down with it.
-    expect(launches.map((one) => one.proofs())).toEqual([1, 1]);
-    expect(pgids(evidence)).toEqual([pid, pid]);
-    expect(alive(pid)).toBe(false);
-  } finally {
-    kill(child);
-  }
-});
+    const everyFile = Array.from({ length: 93 }, (_, index) => file(index));
+    // Two passes, one call each: the stop pass and the pass that found nothing.
+    expect(scan.calls).toEqual([everyFile, everyFile]);
+    expect(evidence).toEqual([[900105, 0, 0]]);
+    expect(launches.map((one) => one.proofs())).toEqual(
+      Array.from({ length: 93 }, (_, index) => (index === 5 ? 1 : 0)),
+    );
+  },
+);
 
-it("stops a group of `unverified` together with the groups the answer names, and forgets it", async () => {
-  const one = fakeLaunch(0, { unverified: [900040] });
-  const scan = scripted({ 0: { 900041: [900041] } });
-  const evidence: [number, number, number][] = [];
-  await stopDetachedGroups(
-    cleanup,
-    [one.value as never],
-    (...row) => evidence.push(row),
-    scan.enumerate,
-  );
-  expect(pgids(evidence)).toEqual([900040, 900041]);
-  expect([...one.value.unverified]).toEqual([]);
-});
-
-it("leaves a launch whose identity file changed out of the call, reports it, and stops the others", async () => {
-  const launches = [
-    fakeLaunch(0),
-    fakeLaunch(1, { identity: new Error("CLI launch identity file changed") }),
-    fakeLaunch(2),
-  ];
-  const scan = scripted({
-    0: { 900010: [900010] },
-    1: { 900011: [900011] },
-    2: { 900012: [900012] },
-  });
-  const evidence: [number, number, number][] = [];
-  await expect(
-    stopDetachedGroups(
+it.runIf(hasPosixTools)(
+  "attributes a group to the launch whose file it holds",
+  async () => {
+    const launches = [0, 1, 2].map((index) => fakeLaunch(index));
+    const scan = scripted({ 2: { 900210: [900210] } });
+    await stopDetachedGroups(
       cleanup,
       launches.map((one) => one.value as never),
+      undefined,
+      scan.enumerate,
+    );
+    expect(launches.map((one) => one.proofs())).toEqual([0, 0, 1]);
+  },
+);
+
+it.runIf(hasPosixTools)(
+  "passes a group that two launches hold to the ownership check of both",
+  async () => {
+    const { child, pid } = leftBehind();
+    try {
+      const members = () => (alive(pid) ? groupsOf([pid, [pid]]) : groupsOf());
+      const launches = [0, 1].map((index) =>
+        fakeLaunch(index, { groups: members }),
+      );
+      const scan = scripted({ 0: { [pid]: [pid] }, 1: { [pid]: [pid] } });
+      const evidence: [number, number, number][] = [];
+      await stopDetachedGroups(
+        cleanup,
+        launches.map((one) => one.value as never),
+        (...row) => evidence.push(row),
+        scan.enumerate,
+      );
+      // Each launch asked for its own proof and stopped the group; the second found it gone or went down with it.
+      expect(launches.map((one) => one.proofs())).toEqual([1, 1]);
+      expect(pgids(evidence)).toEqual([pid, pid]);
+      expect(alive(pid)).toBe(false);
+    } finally {
+      kill(child);
+    }
+  },
+);
+
+it.runIf(hasPosixTools)(
+  "stops a group of `unverified` together with the groups the answer names, and forgets it",
+  async () => {
+    const one = fakeLaunch(0, { unverified: [900040] });
+    const scan = scripted({ 0: { 900041: [900041] } });
+    const evidence: [number, number, number][] = [];
+    await stopDetachedGroups(
+      cleanup,
+      [one.value as never],
       (...row) => evidence.push(row),
       scan.enumerate,
-    ),
-  ).rejects.toThrow(
-    "Preserved scratch root /scratch/root: CLI launch identity file changed",
-  );
-  expect(scan.calls).toEqual([[file(0), file(2)]]);
-  expect(pgids(evidence)).toEqual([900010, 900012]);
-  expect(launches.map((one) => one.proofs())).toEqual([1, 0, 1]);
-});
+    );
+    expect(pgids(evidence)).toEqual([900040, 900041]);
+    expect([...one.value.unverified]).toEqual([]);
+  },
+);
+
+it.runIf(hasPosixTools)(
+  "leaves a launch whose identity file changed out of the call, reports it, and stops the others",
+  async () => {
+    const launches = [
+      fakeLaunch(0),
+      fakeLaunch(1, {
+        identity: new Error("CLI launch identity file changed"),
+      }),
+      fakeLaunch(2),
+    ];
+    const scan = scripted({
+      0: { 900010: [900010] },
+      1: { 900011: [900011] },
+      2: { 900012: [900012] },
+    });
+    const evidence: [number, number, number][] = [];
+    await expect(
+      stopDetachedGroups(
+        cleanup,
+        launches.map((one) => one.value as never),
+        (...row) => evidence.push(row),
+        scan.enumerate,
+      ),
+    ).rejects.toThrow(
+      "Preserved scratch root /scratch/root: CLI launch identity file changed",
+    );
+    expect(scan.calls).toEqual([[file(0), file(2)]]);
+    expect(pgids(evidence)).toEqual([900010, 900012]);
+    expect(launches.map((one) => one.proofs())).toEqual([1, 0, 1]);
+  },
+);
 
 it("stops no group, `unverified` ones included, when the one call fails", async () => {
   const one = fakeLaunch(0, { unverified: [900200] });
@@ -661,22 +699,25 @@ it("says what failed, and stops nothing, when lsof reports a missing file on std
   expect(launches.map((one) => one.proofs())).toEqual([0, 0]);
 });
 
-it("skips a launch missing from the answer, names its file, and stops the others", async () => {
-  const launches = [fakeLaunch(0), fakeLaunch(1, { unverified: [900021] })];
-  const evidence: [number, number, number][] = [];
-  await expect(
-    stopDetachedGroups(
-      cleanup,
-      launches.map((one) => one.value as never),
-      (...row) => evidence.push(row),
-      () => new Map([[file(0), groupsOf([900020, [900020]])]]),
-    ),
-  ).rejects.toThrow(
-    `Preserved scratch root /scratch/root: CLI launch file missing from the lsof answer: ${file(1)}`,
-  );
-  expect(evidence).toEqual([[900020, 0, 0]]);
-  expect([...(launches[1]?.value.unverified ?? [])]).toEqual([900021]);
-});
+it.runIf(hasPosixTools)(
+  "skips a launch missing from the answer, names its file, and stops the others",
+  async () => {
+    const launches = [fakeLaunch(0), fakeLaunch(1, { unverified: [900021] })];
+    const evidence: [number, number, number][] = [];
+    await expect(
+      stopDetachedGroups(
+        cleanup,
+        launches.map((one) => one.value as never),
+        (...row) => evidence.push(row),
+        () => new Map([[file(0), groupsOf([900020, [900020]])]]),
+      ),
+    ).rejects.toThrow(
+      `Preserved scratch root /scratch/root: CLI launch file missing from the lsof answer: ${file(1)}`,
+    );
+    expect(evidence).toEqual([[900020, 0, 0]]);
+    expect([...(launches[1]?.value.unverified ?? [])]).toEqual([900021]);
+  },
+);
 
 it("does not stop a group that the answer attributes to no launch of the pass", async () => {
   const one = fakeLaunch(0);
@@ -695,24 +736,30 @@ it("does not stop a group that the answer attributes to no launch of the pass", 
   expect(one.proofs()).toBe(0);
 });
 
-it("stops a real group that one real lsof call finds among launch files held by nobody", async () => {
-  await withScratch("owned-groups-real-stop", async (_root, _env, scratch) => {
-    const first = launchIdentity(scratch, 0);
-    const idle = launchIdentity(scratch, 1);
-    const second = launchIdentity(scratch, 2);
-    const one = leftBehind(second.fd);
-    try {
-      first.close();
-      idle.close();
-      second.close();
-      const evidence: [number, number, number][] = [];
-      await stopDetachedGroups(scratch, [first, idle, second], (...row) =>
-        evidence.push(row),
-      );
-      expect(evidence).toEqual([[one.pid, 0, 0]]);
-      expect(alive(one.pid)).toBe(false);
-    } finally {
-      kill(one.child);
-    }
-  });
-});
+it.runIf(hasPosixTools)(
+  "stops a real group that one real lsof call finds among launch files held by nobody",
+  async () => {
+    await withScratch(
+      "owned-groups-real-stop",
+      async (_root, _env, scratch) => {
+        const first = launchIdentity(scratch, 0);
+        const idle = launchIdentity(scratch, 1);
+        const second = launchIdentity(scratch, 2);
+        const one = leftBehind(second.fd);
+        try {
+          first.close();
+          idle.close();
+          second.close();
+          const evidence: [number, number, number][] = [];
+          await stopDetachedGroups(scratch, [first, idle, second], (...row) =>
+            evidence.push(row),
+          );
+          expect(evidence).toEqual([[one.pid, 0, 0]]);
+          expect(alive(one.pid)).toBe(false);
+        } finally {
+          kill(one.child);
+        }
+      },
+    );
+  },
+);

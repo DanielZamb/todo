@@ -1,9 +1,27 @@
+import { readFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import {
   ClientFailure,
   RequestNotSent,
   type SocketExchange,
 } from "@todo/client-core";
+import { parseProvisioningPipe } from "@todo/contract/provisioning";
+
+/** On Windows `socketPath` is a file that names the pipe. A missing or foreign one means no server is there. */
+function resolveConnectPath(socketPath: string): string {
+  if (process.platform !== "win32") return socketPath;
+  let text: string;
+  try {
+    text = readFileSync(socketPath, "utf8");
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT")
+      throw new RequestNotSent();
+    throw error;
+  }
+  const pipe = parseProvisioningPipe(text);
+  if (!pipe) throw new RequestNotSent();
+  return pipe;
+}
 
 export const unixExchange: SocketExchange = ({
   socketPath,
@@ -13,7 +31,8 @@ export const unixExchange: SocketExchange = ({
 }) =>
   new Promise((resolve, reject) => {
     signal.throwIfAborted();
-    const socket = createConnection({ path: socketPath });
+    const isWindows = process.platform === "win32";
+    const socket = createConnection({ path: resolveConnectPath(socketPath) });
     const chunks: Buffer[] = [];
     let bytes = 0;
     let sent = false;
@@ -23,7 +42,8 @@ export const unixExchange: SocketExchange = ({
     socket.setTimeout(5000, abort);
     socket.once("connect", () => {
       sent = true;
-      socket.end(frame);
+      if (isWindows) socket.write(frame);
+      else socket.end(frame);
     });
     socket.on("data", (chunk: Buffer) => {
       bytes += chunk.byteLength;

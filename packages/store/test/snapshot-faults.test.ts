@@ -1,7 +1,11 @@
-import { chmodSync, lstatSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import {
+  closeFolderToOthers,
+  openToOthers,
+} from "../../../scripts/test-files.ts";
 import { privatePath } from "../src/sqlite/paths.ts";
 
 function captureError(run: () => unknown): unknown {
@@ -18,7 +22,7 @@ describe("privatePath fault classification", () => {
     const scratch = createScratchDirectory("p3-snapshot-faults-dir-");
     const snapshots = join(scratch.path, "snapshots");
     mkdirSync(snapshots, { mode: 0o700 });
-    chmodSync(snapshots, 0o500);
+    openToOthers(snapshots, 0o500);
     try {
       const error = captureError(() =>
         privatePath(join(snapshots, "copy.sqlite")),
@@ -29,9 +33,7 @@ describe("privatePath fault classification", () => {
       expect(typed.cause).toBeInstanceOf(Error);
       expect(typed.cause?.code).toBe("EACCES");
     } finally {
-      if ((lstatSync(snapshots).mode & 0o7777) !== 0o700) {
-        chmodSync(snapshots, 0o700);
-      }
+      closeFolderToOthers(snapshots);
       scratch.remove();
     }
   });

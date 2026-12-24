@@ -2,11 +2,9 @@ import { randomUUID } from "node:crypto";
 import {
   closeSync,
   lstatSync,
-  mkdirSync,
   openSync,
   readdirSync,
   readFileSync,
-  renameSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -17,8 +15,13 @@ import {
   SnapshotId,
   SnapshotManifest,
 } from "@todo/domain";
+import {
+  makePrivateDirectory,
+  replaceFile,
+  syncFile,
+} from "@todo/private-files";
 import { Schema } from "effect";
-import { checksum, copiedFacts, syncFile } from "../sqlite/owner-snapshot.ts";
+import { checksum, copiedFacts } from "../sqlite/owner-snapshot.ts";
 import { privateFile, privatePath } from "../sqlite/paths.ts";
 import { SnapshotRefusal, snapshotDirectoryMessage } from "./refusal.ts";
 import { removeStray, sweepStrays } from "./stray.ts";
@@ -58,7 +61,7 @@ export const snapshotDirectory = (databasePath: string) =>
 export function ensureSnapshotDirectory(databasePath: string) {
   const directory = snapshotDirectory(databasePath);
   try {
-    mkdirSync(directory, { mode: 0o700 });
+    makePrivateDirectory(directory);
   } catch (error) {
     if (!(error instanceof Error && "code" in error && error.code === "EEXIST"))
       throw error;
@@ -104,7 +107,7 @@ export function writeJson(path: string, value: unknown) {
       closeSync(fd);
     }
     syncFile(temporary);
-    renameSync(temporary, path);
+    replaceFile(temporary, path);
     published = true;
     syncFile(dirname(path));
   } finally {

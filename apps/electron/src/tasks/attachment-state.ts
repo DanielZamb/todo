@@ -72,6 +72,11 @@ export function isJiraLabel(label: string | undefined): boolean {
   return label?.trim().toLowerCase() === "jira";
 }
 
+// A backslash separates folders only in a Windows path; in a POSIX one it is part of a name.
+const windowsPath = /^[A-Za-z]:[\\/]/u;
+const pathSeparators = (path: string) =>
+  windowsPath.test(path) ? /[\\/]/u : "/";
+
 export function attachmentCardTitle(
   attachment: TaskAttachment,
   index: number,
@@ -87,7 +92,10 @@ export function attachmentCardTitle(
     }
     return attachment.url || `Attachment ${index + 1}`;
   }
-  const base = attachment.path.split("/").filter(Boolean).pop();
+  const base = attachment.path
+    .split(pathSeparators(attachment.path))
+    .filter(Boolean)
+    .pop();
   return base || `Attachment ${index + 1}`;
 }
 
@@ -113,7 +121,10 @@ export function splitLocationPath(location: string): {
   readonly tail: string;
 } {
   const schemeEnd = location.indexOf("://");
-  const split = location.lastIndexOf("/");
+  const split = Math.max(
+    location.lastIndexOf("/"),
+    windowsPath.test(location) ? location.lastIndexOf("\\") : -1,
+  );
   if (split < 0 || (schemeEnd >= 0 && split <= schemeEnd + 2)) {
     return {
       dir: "",

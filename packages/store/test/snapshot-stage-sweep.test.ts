@@ -1,6 +1,4 @@
-import { spawnSync } from "node:child_process";
 import {
-  chmodSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -10,9 +8,15 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import {
+  canLinkFiles,
+  linkFolder,
+  refuseFileRemoval,
+  refuseRemoval,
+} from "../../../scripts/test-files.ts";
 import {
   loadManifests,
   sweepJsonTemporaries,
@@ -72,32 +76,29 @@ const lookalikes = [
 ].sort();
 
 type Traps = {
-  /** Gives a file the user-immutable flag: no process but its owner can unlink it. */
+  /** Makes one file impossible to unlink. */
   readonly immutable: (path: string) => void;
-  /** Makes a folder read-only. */
-  readonly seal: (folder: string) => void;
+  /** Makes a folder's files impossible to remove, until the returned function runs. */
+  readonly seal: (folder: string) => () => void;
 };
 
 // Everything a trap undoes is undone before the scratch folder is removed.
 function inScratch<A>(body: (root: string, traps: Traps) => A) {
   const scratch = createScratchDirectory("p3-sweep-");
-  const flagged: string[] = [];
-  const sealed: string[] = [];
+  const undo: Array<() => void> = [];
   try {
     return body(scratch.path, {
       immutable(path) {
-        const set = spawnSync("/usr/bin/chflags", ["uchg", path]);
-        expect(set.status).toBe(0);
-        flagged.push(path);
+        undo.push(refuseFileRemoval(dirname(path), basename(path)));
       },
       seal(folder) {
-        chmodSync(folder, 0o500);
-        sealed.push(folder);
+        const unseal = refuseRemoval(folder);
+        undo.push(unseal);
+        return unseal;
       },
     });
   } finally {
-    for (const folder of sealed) chmodSync(folder, 0o700);
-    for (const path of flagged) spawnSync("/usr/bin/chflags", ["nouchg", path]);
+    for (const restore of undo.reverse()) restore();
     scratch.remove();
   }
 }
@@ -125,6 +126,15 @@ function recording<A>(body: () => A) {
   }
 }
 
+function removalError(path: string) {
+  try {
+    rmSync(path, { force: true });
+  } catch (error) {
+    return (error as { code?: string }).code ?? "";
+  }
+  return "";
+}
+
 const warning = (name: string, code: string) =>
   `todo-store: warning: could not remove stray ${name} from the snapshots folder (${code}); it stays and the next open tries again\n`;
 
@@ -150,13 +160,14 @@ describe("sweepStagedCopies", () => {
         mode: 0o600,
       });
       plant(folder, [...staged, ...lookalikes, ...jsonStrays]);
+      const link = canLinkFiles ? symlinkSync : linkFolder;
       // A symlink and a dangling symlink named like a stage name: only the link
       // goes, never what it points at.
-      symlinkSync(
+      link(
         join(root, "elsewhere", "keep.txt"),
         join(folder, `.restore-${U1}.sqlite`),
       );
-      symlinkSync("nowhere", join(folder, `${U2}.sqlite.tmp-journal`));
+      link("nowhere", join(folder, `${U2}.sqlite.tmp-journal`));
       // The sweep is not recursive, and it stays inside the folder.
       mkdirSync(join(folder, "nested"));
       plant(join(folder, "nested"), staged);
@@ -203,7 +214,7 @@ describe("sweepStagedCopies", () => {
       const elsewhere = join(root, "elsewhere");
       mkdirSync(elsewhere);
       plant(elsewhere, staged);
-      symlinkSync(elsewhere, folder);
+      linkFolder(elsewhere, folder);
       expect(sweepStagedCopies(folder)).toEqual([]);
       expect(lstatSync(folder).isSymbolicLink()).toBe(true);
       expect(readdirSync(elsewhere).sort()).toEqual(staged);
@@ -276,12 +287,7 @@ describe("a stray that cannot be removed", () => {
       const probe = join(root, "probe");
       plant(root, ["probe"]);
       traps.immutable(probe);
-      let code = "";
-      try {
-        rmSync(probe, { force: true });
-      } catch (error) {
-        code = (error as { code?: string }).code ?? "";
-      }
+      const code = removalError(probe);
       expect(code).toMatch(/^E[A-Z]+$/u);
 
       const swept = recording(() => sweepJsonTemporaries(folder));
@@ -303,21 +309,24 @@ describe("a stray that cannot be removed", () => {
     inScratch((root, traps) => {
       const folder = folderIn(root);
       plant(folder, [`${U6}.json.tmp`, `.restore-${U5}.sqlite`]);
-      traps.seal(folder);
+      const unseal = traps.seal(folder);
+      // Bun names the same Windows refusal in more than one way.
+      const refused =
+        process.platform === "win32"
+          ? removalError(join(folder, `${U6}.json.tmp`))
+          : "EACCES";
 
       const json = recording(() => sweepJsonTemporaries(folder));
       const stage = recording(() => sweepStagedCopies(folder));
       expect(json.value).toEqual([]);
-      expect(json.stderr).toEqual([warning(`${U6}.json.tmp`, "EACCES")]);
+      expect(json.stderr).toEqual([warning(`${U6}.json.tmp`, refused)]);
       expect(stage.value).toEqual([]);
-      expect(stage.stderr).toEqual([
-        warning(`.restore-${U5}.sqlite`, "EACCES"),
-      ]);
+      expect(stage.stderr).toEqual([warning(`.restore-${U5}.sqlite`, refused)]);
       expect(readdirSync(folder).sort()).toEqual(
         [`${U6}.json.tmp`, `.restore-${U5}.sqlite`].sort(),
       );
 
-      chmodSync(folder, 0o700);
+      unseal();
       const later = recording(() => [
         ...sweepJsonTemporaries(folder),
         ...sweepStagedCopies(folder),

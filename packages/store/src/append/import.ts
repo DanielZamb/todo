@@ -1,4 +1,5 @@
 import {
+  closesWhenMissing,
   type ImportRequest,
   importHasWork,
   planImport,
@@ -68,6 +69,8 @@ export async function appendImport(
       : importReport(clock(), dry_run, [], undefined);
   }
   const { generation, image, profile } = access;
+  const scope = payload.close_missing_scope;
+  let snapshot_id: string | undefined;
   if (!dry_run) {
     const willCloseLiveTasks =
       !hasWork &&
@@ -75,19 +78,13 @@ export async function appendImport(
       payload.close_missing_candidates === undefined &&
       store
         .readCut((reader) => readProfileTasks(reader, profile))
-        .value.some(
-          (task) =>
-            task.deleted_at === null &&
-            task.external_id !== null &&
-            task.external_id !== undefined &&
-            (task.status === "open" || task.status === "snoozed"),
-        );
+        .value.some((task) => closesWhenMissing(task, scope));
     if (hasWork || willCloseLiveTasks)
-      createOwnerSnapshot(
+      snapshot_id = createOwnerSnapshot(
         store,
         `before import ${payload.file_name ?? "request"}`,
         now,
-      );
+      ).id;
   }
 
   async function execute(target: Store) {
@@ -105,6 +102,7 @@ export async function appendImport(
       payload.items,
       clock(),
       () => decodeId(crypto.randomUUID()),
+      payload.depends_on_mode,
     );
     const rows: Row[] = [];
     let position: PublicPosition | undefined;
@@ -239,13 +237,19 @@ export async function appendImport(
       }
     }
     if (payload.close_missing && !rejected) {
+      const inScope = new Set(
+        initial
+          .filter((task) => closesWhenMissing(task, scope))
+          .map(({ id }) => id),
+      );
+      // A Task that left the scope since the preview is not cancelled. Without a scope, a candidate that changed is
+      // refused by its Version.
       const candidates =
-        payload.close_missing_candidates ??
+        payload.close_missing_candidates?.filter(
+          ({ task_id }) => scope === undefined || inScope.has(task_id),
+        ) ??
         initial.flatMap((task) =>
-          task.deleted_at === null &&
-          task.external_id &&
-          !plan.seen.has(task.external_id) &&
-          (task.status === "open" || task.status === "snoozed")
+          closesWhenMissing(task, scope) && !plan.seen.has(task.external_id)
             ? [
                 {
                   external_id: task.external_id,
@@ -289,7 +293,7 @@ export async function appendImport(
     }
     if (store.readCut(() => undefined).marker.generation !== generation)
       position = undefined;
-    return importReport(clock(), dry_run, rows, position);
+    return importReport(clock(), dry_run, rows, position, snapshot_id);
   }
 
   if (!dry_run) return execute(store);
@@ -302,6 +306,7 @@ function importReport(
   dry_run: boolean,
   items: readonly Row[],
   position: PublicPosition | undefined,
+  snapshot_id?: string,
 ) {
   const totals = { created: 0, updated: 0, unchanged: 0, rejected: 0 };
   for (const item of items) totals[item.outcome]++;
@@ -312,5 +317,6 @@ function importReport(
     items,
     totals,
     position,
+    snapshot_id,
   } as const;
 }

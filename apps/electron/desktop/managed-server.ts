@@ -1,3 +1,4 @@
+import { isAbsolute } from "node:path";
 import {
   ClientFailure,
   createManagedServer,
@@ -70,7 +71,9 @@ export function resolveManagedServerHome(
   environment: NodeJS.ProcessEnv,
   fallbackHome: string,
 ): string {
-  return environment.HOME?.startsWith("/") ? environment.HOME : fallbackHome;
+  return environment.HOME && isAbsolute(environment.HOME)
+    ? environment.HOME
+    : fallbackHome;
 }
 
 /** Electron main-process adapter backing the IPC `managedServer` bridge without ever running `launchctl` itself. */

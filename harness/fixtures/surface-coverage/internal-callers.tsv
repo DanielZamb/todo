@@ -7,6 +7,10 @@ reads.quickAdd	cli	secondary	apps/cli/src/parse-command.ts	api.reads.quickAdd({ 
 reads.profiles	cli	secondary	apps/cli/src/task-scope.ts	api.reads.profiles({ query: {} })	Internal --profile name-to-id resolution alongside user-facing todo profile list
 reads.profiles	cli	secondary	apps/cli/src/task-transfer.ts	api.reads.profiles({ query: {} })	Internal --to destination lookup for move and copy alongside todo profile list
 reads.profiles	electron	secondary	apps/electron/src/session/session-diagnostics.ts	(api) => api.reads.profiles({ query: {} }),	Replacement Profile directory reload during Profile deletion and sync error recovery
+reads.profiles	cli	secondary	apps/cli/src/bulk-commands.ts	api.reads.profiles({ query: { include_projects: "true" } })	Project name-to-id lookup for todo import --close-missing-project
+reads.profiles	cli	secondary	apps/cli/src/profile-create.ts	api.reads.profiles({ query: {} })	Taken-name check and new id lookup for todo profile create
+credentials.whoami	cli	secondary	apps/cli/src/profile-create.ts	api.credentials.whoami()	Owner Session check for todo profile create
+provisioning.init	cli	secondary	apps/cli/src/profile-create.ts	local.initialize({ profile: name }	Creates the Profile for todo profile create
 provisioning.init	cli	secondary	apps/cli/src/session-commands.ts	local.initialize( { profile: cfg.profile },	Ensures selected Profile exists during todo login
 patches.stream	cli	secondary	apps/cli/src/task-scope.ts	scope.patches({	Reads Profile Bootstrap cut for todo show, writes, and todo revert
 patches.stream	electron	secondary	apps/electron/src/session/session.ts	next.data.reconnectProfile(	Resumes Profile Patch stream after desktop reconnect

@@ -8,6 +8,7 @@ import {
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import { isPrivate } from "../../../scripts/test-files.ts";
 import { prepareArgv } from "../src/argv.ts";
 import {
   CLI_STATE_FILE,
@@ -185,7 +186,7 @@ describe("M8-5 UX #6 CLI: todo profile use & cli-state.json", () => {
       });
       const statePath = join(configDir, CLI_STATE_FILE);
       expect(existsSync(statePath)).toBe(true);
-      expect(statSync(statePath).mode & 0o777).toBe(0o600);
+      expect(isPrivate(statePath)).toBe(true);
       expect(resolveDefaultCliProfile(configDir)).toBe("work");
 
       expect(clearActiveProfile(configDir)).toEqual({ active_profile: null });

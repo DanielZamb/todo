@@ -1,16 +1,11 @@
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, it, vi } from "@effect/vitest";
 import { type ComponentType, createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import { isPrivate } from "../../../scripts/test-files.ts";
 import type { DesktopAppearance, DesktopBridge } from "../desktop/bridge.ts";
 import {
   clampSettingsBounds,
@@ -184,7 +179,7 @@ it("validates, clamps, persists bounds and builds webPreferences", () => {
     });
 
     saveSettingsBounds(filePath, { width: 920, height: 700, x: 80, y: 60 });
-    expect(statSync(filePath).mode & 0o777).toBe(0o600);
+    expect(isPrivate(filePath)).toBe(true);
     expect(loadSettingsBounds(filePath)).toEqual({
       width: 920,
       height: 700,

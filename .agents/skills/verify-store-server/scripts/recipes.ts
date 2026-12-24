@@ -1192,7 +1192,7 @@ async function runSnapshotsAndMigrator(
           cwd: fixture.scratchRoot,
           env: {
             PATH: process.env.PATH,
-            HOME: cliHome,
+            HOME: cliHome, USERPROFILE: cliHome,
             TMPDIR: cliTmp,
           },
           encoding: "utf8",

@@ -105,11 +105,43 @@ const accountHome = (): string => {
   }
 };
 
+const onWindows = process.platform === "win32";
+
+/**
+ * A Windows text in the form the rules read: `C:\\x`, `C:/x` and Git Bash's `/c/x` are one path, and %USERPROFILE% in the
+ * spelling of each shell is $HOME. Only the rules read it; the command that runs is untouched.
+ */
+export const windowsForm = (text: string): string =>
+  text
+    .replace(/\\+/g, "/")
+    .replace(
+      /%USERPROFILE%|\$env:(?:USERPROFILE|HOME)\b|\$\{?USERPROFILE\b\}?/gi,
+      "$HOME",
+    )
+    .replace(
+      /(?<![A-Za-z0-9])([A-Za-z]):(?=\/)/g,
+      (_, drive: string) => `/${drive.toLowerCase()}`,
+    );
+/**
+ * A tool's path in that form. Windows reads a path that starts at the root from the drive the call runs in, so `/Users`
+ * there is `C:/Users`, and `//?/C:/x` is the long form of `C:/x`.
+ */
+export const windowsPath = (text: string, cwd: string): string => {
+  const path = windowsForm(text).replace(/^\/+[?.]\/+/, "/");
+  const drive = /^\/[a-z](?=\/|$)/.exec(windowsForm(cwd))?.[0] ?? "";
+  return /^\/(?![A-Za-z](?:\/|$))/.test(path) ? `${drive}${path}` : path;
+};
+const readable = (text: string) => (onWindows ? windowsForm(text) : text);
+const environmentHome = () =>
+  readable(
+    process.env.HOME ?? (onWindows ? process.env.USERPROFILE : "") ?? "",
+  );
+
 /** The account's home, Bun's view of it and $HOME, each once: never written in a tracked file. */
 export const realHomes = (): string[] => {
-  const found = [process.env.HOME ?? "", accountHome()];
+  const found = [environmentHome(), readable(accountHome())];
   try {
-    found.push(userInfo().homedir);
+    found.push(readable(userInfo().homedir));
   } catch {
     // no account record: the others alone
   }
@@ -129,8 +161,14 @@ export const ownerFolderRefusal = (
     "\\$\\{HOME[^}]*\\}[\"']?",
     ...homes.map(escapeRegExp),
   ];
-  const named = new RegExp(`(?:${prefixes.join("|")})/+${folderSource}`);
-  return named.test(command) ? OWNER_REASON : undefined;
+  // Windows paths ignore case.
+  const named = new RegExp(
+    `(?:${prefixes.join("|")})/+${folderSource}`,
+    onWindows ? "i" : "",
+  );
+  return named.test(command) || (onWindows && named.test(windowsForm(command)))
+    ? OWNER_REASON
+    : undefined;
 };
 
 // Removes each heredoc body and its terminator line, wherever the operator sits.
@@ -242,6 +280,7 @@ export const refusal = (
     cwd,
     repositoryRoot,
     process.env.HOME ?? homes[0] ?? "",
+    onWindows ? (path) => windowsForm(path).toLowerCase() : undefined,
   );
   if (bun !== undefined) return bun;
   const recursive = recursiveRmRefusal(stripHeredocs(command), command);
@@ -265,10 +304,22 @@ export const toolRefusal = (
     known ??= homes();
     return known;
   };
-  const refused = ownerPathRefusal(tool, input, {
-    cwd,
+  const given =
+    onWindows && typeof input === "object" && input !== null
+      ? Object.fromEntries(
+          Object.entries(input).map(([name, value]) => [
+            name,
+            // A Grep pattern is text, and its backslashes are escapes: the text rule reads both forms itself.
+            typeof value === "string" && !(tool === "Grep" && name !== "path")
+              ? windowsPath(value, cwd)
+              : value,
+          ]),
+        )
+      : input;
+  const refused = ownerPathRefusal(tool, given, {
+    cwd: readable(cwd),
     homes: lazy,
-    envHome: process.env.HOME ?? "",
+    envHome: environmentHome(),
     names: (text) => ownerFolderRefusal(text, lazy()) !== undefined,
   });
   return refused ? ownerToolReason(tool) : undefined;

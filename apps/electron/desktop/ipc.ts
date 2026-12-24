@@ -1,3 +1,4 @@
+import { isAbsolute } from "node:path";
 import type { WebContents } from "electron";
 import {
   type AttachmentOpenInput,
@@ -18,6 +19,7 @@ import { type assetPolicy, installBrowserPolicy } from "./browser-policy.ts";
 import { validateClipboardCopyText } from "./clipboard-native.ts";
 import type { Credentials } from "./credentials.ts";
 import {
+  fileBrowser,
   MAX_DESKTOP_PATH_BYTES,
   MAX_EXTERNAL_URL_BYTES,
   SNAPSHOT_ID_PATTERN,
@@ -81,7 +83,7 @@ export function validateManagedServerInstallInput(
     record.database.length === 0 ||
     record.database.includes("\0") ||
     Buffer.byteLength(record.database) > 4096 ||
-    !record.database.startsWith("/")
+    !isAbsolute(record.database)
   ) {
     return {
       ok: false,
@@ -302,7 +304,7 @@ export function validateAttachmentRevealInput(
     return {
       ok: false,
       code: "invalid_path",
-      message: "Only local file Attachments can be revealed in Finder.",
+      message: `Only local file Attachments can be revealed in ${fileBrowser}.`,
     };
   }
   if (

@@ -151,6 +151,7 @@ describe.skipIf(!binary || !node)(
             cwd: join(root.path, "elsewhere"),
             env: {
               HOME: root.path,
+              USERPROFILE: root.path,
               TMPDIR: join(root.path, "tmp"),
               TODO_PORT: "0",
             },
@@ -218,7 +219,11 @@ describe.skipIf(!binary || !node)(
               socket,
             ],
             {
-              env: { HOME: root.path, TMPDIR: join(root.path, "tmp") },
+              env: {
+                HOME: root.path,
+                USERPROFILE: root.path,
+                TMPDIR: join(root.path, "tmp"),
+              },
               timeout: 3000,
             },
           );

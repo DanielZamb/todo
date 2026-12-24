@@ -397,7 +397,7 @@ it("renders pre-existing unsafe attachments as blocked and non-clickable while r
 });
 
 it("keeps refused executable/bundle sets synced with host desktop-shell-paths and validates compose and batch seeds", async () => {
-  const hostSrc = await loadText("../../desktop/desktop-shell-paths.ts");
+  const hostSrc = await loadText("../../desktop/refused-file-types.ts");
   const hostExec = extractSetLiterals(hostSrc, "REFUSED_EXECUTABLE_EXTENSIONS");
   const hostBundles = extractSetLiterals(hostSrc, "REFUSED_BUNDLE_SEGMENTS");
   expect(hostExec.length).toBeGreaterThan(20);

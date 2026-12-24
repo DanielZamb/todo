@@ -37,5 +37,7 @@ Candidate 15's records are copied unchanged into [c15/](c15/). [ADR-0015](0015-d
 | [0025](0025-auth-and-test-isolation.md) | Auth is carried from candidate 15; client-core holds the credential; tests are isolated | accepted, 2026-11-21 |
 | [0026](0026-final-gate-mobile-and-repo.md) | The final gate's formal models, mobile, and where the repo lives | accepted, 2026-11-21 |
 | [0027](0027-vendored-sqlite-engine.md) | The server ships a vendored SQLite Engine, 3.51.3 or newer | accepted, 2026-11-21 |
+| [0030](0030-cross-platform-sqlite-sidecar.md) | Cross-platform SQLite Engine sidecar and Windows runtime support | accepted, 2026-12-03 |
+| [0031](0031-private-files-on-windows.md) | What "private" means on Windows | proposed, 2026-12-24 |
 
 To add a record, take the next number, link it here, state what was rejected, and mark any record it replaces as superseded.

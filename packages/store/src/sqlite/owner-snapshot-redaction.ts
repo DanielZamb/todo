@@ -1,9 +1,10 @@
 import { lstatSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { syncFile } from "@todo/private-files";
 import { loadManifests, replaceManifest } from "../snapshots/files.ts";
 import { PurgeStoppedBySnapshot } from "../snapshots/refusal.ts";
 import { maintainCopy } from "./maintain-copy.ts";
-import { checksum, copiedFacts, syncFile } from "./owner-snapshot.ts";
+import { checksum, copiedFacts } from "./owner-snapshot.ts";
 import { privateFile, privatePath } from "./paths.ts";
 import type { WriteLease } from "./transactions.ts";
 

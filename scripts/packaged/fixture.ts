@@ -6,7 +6,7 @@ import {
   readFileSync,
   statSync,
 } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { sha256 } from "./isolation.ts";
 
 export type Provenance = {
@@ -25,7 +25,7 @@ function listFiles(directory: string, base = directory): string[] {
   for (const name of readdirSync(directory).sort()) {
     const path = join(directory, name);
     if (statSync(path).isDirectory()) out.push(...listFiles(path, base));
-    else out.push(relative(base, path));
+    else out.push(relative(base, path).replaceAll(sep, "/"));
   }
   return out;
 }

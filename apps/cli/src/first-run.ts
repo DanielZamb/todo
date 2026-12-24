@@ -1,5 +1,6 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { makePrivateDirectory } from "@todo/private-files";
 import { generatedAt } from "./output.ts";
 
 export const firstRunNotice =
@@ -17,7 +18,7 @@ export function firstRun(
     process.stderr.write(text);
   },
 ) {
-  mkdirSync(directory, { recursive: true, mode: 0o700 });
+  makePrivateDirectory(directory, { recursive: true });
   try {
     writeFileSync(
       join(directory, ".first_run_disclaimer_seen"),

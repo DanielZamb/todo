@@ -34,6 +34,7 @@ let finish: () => void = () => undefined;
 let scratching: Promise<void> | undefined;
 
 beforeAll(async () => {
+  if (process.platform === "win32") return;
   let ready: () => void = () => undefined;
   const started = new Promise<void>((resolve) => {
     ready = resolve;
@@ -87,70 +88,80 @@ const check = {
   ok: (value: unknown, message: string) => expect(value, message).toBeTruthy(),
 };
 
-describe("the CLI's managed-server ports", () => {
-  it("run in a scratch folder under the user temp folder, and the service's HOME is not the account's home", async () => {
-    const real = await realpath(userInfo().homedir);
-    expect(await realpath(home)).not.toBe(real);
-    expect((await realpath(host?.scratch ?? "")).startsWith(real)).toBe(false);
-  });
-
-  for (const { name, run } of conformanceCases(() => {
-    if (host === undefined) throw new Error("The scratch folder is not ready.");
-    return host;
-  }, check))
-    it(name, run);
-
-  it("gives the service a PATH that holds /bin, where launchctl lives", () => {
-    const ports = nodeManagedServerPorts({ home, bundled: "/scratch/bundled" });
-    expect(ports.servicePath.split(":")).toContain("/bin");
-    expect(
-      nodeManagedServerPorts({
-        home,
-        bundled: "/scratch/bundled",
-        environment: { PATH: "/custom/bin" },
-      }).servicePath,
-    ).toBe("/custom/bin:/bin");
-    expect(
-      nodeManagedServerPorts({
-        home,
-        bundled: "/scratch/bundled",
-        environment: { PATH: "" },
-      }).servicePath,
-    ).toBe("/bin");
-  });
-
-  it("reads the account's home from the system, whatever $HOME says", () => {
-    const ports = nodeManagedServerPorts({
-      home,
-      bundled: "/scratch/bundled",
-      environment: { HOME: "/scratch/elsewhere" },
+// The managed server is a macOS LaunchAgent; on Windows every verb refuses before it reaches a port.
+describe.skipIf(process.platform === "win32")(
+  "the CLI's managed-server ports",
+  () => {
+    it("run in a scratch folder under the user temp folder, and the service's HOME is not the account's home", async () => {
+      const real = await realpath(userInfo().homedir);
+      expect(await realpath(home)).not.toBe(real);
+      expect((await realpath(host?.scratch ?? "")).startsWith(real)).toBe(
+        false,
+      );
     });
-    expect(ports.realHome()).toBe(resolveAccountHome());
-    expect(ports.home).toBe(home);
-  });
 
-  it("keeps realHome distinct from scratch HOME even when process.env.HOME is overridden under Bun", () => {
-    const previous = process.env.HOME;
-    try {
-      process.env.HOME = home;
+    for (const { name, run } of conformanceCases(() => {
+      if (host === undefined)
+        throw new Error("The scratch folder is not ready.");
+      return host;
+    }, check))
+      it(name, run);
+
+    it("gives the service a PATH that holds /bin, where launchctl lives", () => {
       const ports = nodeManagedServerPorts({
         home,
         bundled: "/scratch/bundled",
       });
-      expect(resolveAccountHome()).not.toBe(home);
-      expect(ports.realHome()).not.toBe(home);
-    } finally {
-      if (previous === undefined) delete process.env.HOME;
-      else process.env.HOME = previous;
-    }
-  });
-
-  it("offers the environment it was given without the variables that are not set", () => {
-    const ports = nodeManagedServerPorts({
-      home,
-      bundled: "/scratch/bundled",
-      environment: { A: "1", B: undefined, TODO_X: "2" },
+      expect(ports.servicePath.split(":")).toContain("/bin");
+      expect(
+        nodeManagedServerPorts({
+          home,
+          bundled: "/scratch/bundled",
+          environment: { PATH: "/custom/bin" },
+        }).servicePath,
+      ).toBe("/custom/bin:/bin");
+      expect(
+        nodeManagedServerPorts({
+          home,
+          bundled: "/scratch/bundled",
+          environment: { PATH: "" },
+        }).servicePath,
+      ).toBe("/bin");
     });
-    expect(ports.environment()).toEqual({ A: "1", TODO_X: "2" });
-  });
-});
+
+    it("reads the account's home from the system, whatever $HOME says", () => {
+      const ports = nodeManagedServerPorts({
+        home,
+        bundled: "/scratch/bundled",
+        environment: { HOME: "/scratch/elsewhere" },
+      });
+      expect(ports.realHome()).toBe(resolveAccountHome());
+      expect(ports.home).toBe(home);
+    });
+
+    it("keeps realHome distinct from scratch HOME even when process.env.HOME is overridden under Bun", () => {
+      const previous = process.env.HOME;
+      try {
+        process.env.HOME = home;
+        const ports = nodeManagedServerPorts({
+          home,
+          bundled: "/scratch/bundled",
+        });
+        expect(resolveAccountHome()).not.toBe(home);
+        expect(ports.realHome()).not.toBe(home);
+      } finally {
+        if (previous === undefined) delete process.env.HOME;
+        else process.env.HOME = previous;
+      }
+    });
+
+    it("offers the environment it was given without the variables that are not set", () => {
+      const ports = nodeManagedServerPorts({
+        home,
+        bundled: "/scratch/bundled",
+        environment: { A: "1", B: undefined, TODO_X: "2" },
+      });
+      expect(ports.environment()).toEqual({ A: "1", TODO_X: "2" });
+    });
+  },
+);

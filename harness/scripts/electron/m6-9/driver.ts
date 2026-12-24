@@ -1,10 +1,11 @@
-import { isAbsolute, normalize } from "node:path";
+import { isAbsolute } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { Schema } from "effect";
 import {
   type ElectronSession,
   electronDriver,
 } from "../../../src/electron/driver.ts";
+import { namesTodoFolder } from "../../../src/paths.ts";
 import type { Scenario } from "../../../src/scenario.ts";
 import {
   runScenario,
@@ -133,13 +134,6 @@ const decodeSwitchWindow = Schema.decodeUnknownSync(SwitchWindowInput);
 const decodeClickNth = Schema.decodeUnknownSync(ClickNthInput);
 const decodeWaitAbsent = Schema.decodeUnknownSync(WaitAbsentInput);
 
-function hasProtectedTodoFolder(candidatePath: string): boolean {
-  const segments = normalize(candidatePath).split("/");
-  return segments.some(
-    (segment) => segment === ".todo" || segment.startsWith(".todo-cli"),
-  );
-}
-
 /**
  * Validates that an M6-9 packaged run uses isolated scratch paths and never touches
  * ports 4310 / 14310 or real `.todo` / `.todo-cli` folders.
@@ -171,7 +165,7 @@ export function validateM69Config(config: M69RunConfig): M69RunConfig {
       throw new Error(`M6-9 ${label} must be an absolute path: ${pathValue}`);
     }
   }
-  if (hasProtectedTodoFolder(config.scratchHome)) {
+  if (namesTodoFolder(config.scratchHome)) {
     throw new Error(
       `Refusing M6-9 scratchHome referencing protected Todo folder: ${config.scratchHome}`,
     );

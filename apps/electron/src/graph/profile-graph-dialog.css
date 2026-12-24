@@ -1,0 +1,10 @@
+/* The whole Profile's Dependencies in a dialog; its rows and Critical path come from graph-rail.css. */
+.profile-graph-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: var(--apart);
+  flex: 1 1 auto;
+  min-block-size: 0;
+  padding-inline-end: 4px;
+  overflow-y: auto;
+}

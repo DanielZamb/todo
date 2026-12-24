@@ -15,6 +15,18 @@ type Edges = Pick<ProfileSnapshot, "tasks" | "dependencies">;
 
 const byId = (a: Task, b: Task) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
+const isClosed = ({ status }: Task) =>
+  status === "done" || status === "cancelled";
+
+/** The candidates of an empty search, in the order a person looks for them: open Tasks by Priority, then the closed ones (P3 7c32167b). */
+export const listOrder = (tasks: readonly Task[]): readonly Task[] =>
+  tasks.toSorted(
+    (a, b) =>
+      Number(isClosed(a)) - Number(isClosed(b)) ||
+      a.priority.localeCompare(b.priority) ||
+      byId(a, b),
+  );
+
 /**
  * The linked Tasks first, checked, then the candidates that match the search, unchecked: never the root, never a Task that is
  * already linked. A linked Task the snapshot does not hold has no row (it has no Version to write at, and nothing to show).

@@ -2,8 +2,15 @@ import { Schema } from "effect";
 import { AttachmentId } from "./ids.ts";
 import { Instant } from "./time.ts";
 
+/**
+ * An absolute path on the machine that holds the file: `/…`, or `C:\…` and `C:/…` on Windows. Every platform reads
+ * both, because History moves between machines with the database. A drive-relative `C:name` is not absolute, and a
+ * `\\server` path is refused: opening one sends the Owner's credentials to that server.
+ */
+export const absoluteFilePath = /^(?:\/|[A-Za-z]:[\\/])[^\0]*$/;
+
 const AttachmentPath = Schema.NonEmptyString.check(
-  Schema.isPattern(/^\/[^\0]*$/),
+  Schema.isPattern(absoluteFilePath),
 );
 
 const fields = {

@@ -24,6 +24,7 @@ import {
   AttachManyReport15,
   AttachmentCommandResponse15,
 } from "./attachment-shape.ts";
+import { AuthRejectionsResponse } from "./auth-rejections-shape.ts";
 import { BatchEditReport15, ImportReport15 } from "./bulk-shape.ts";
 import { CatalogResponse15 } from "./catalog-shape.ts";
 import { WriteMode } from "./config.ts";
@@ -31,6 +32,7 @@ import {
   BatchEdgeReport15,
   EdgeReport15,
   GraphReport15,
+  ProfileGraphResponse,
 } from "./dependency-shape.ts";
 import { DiagnosticsResponse } from "./diagnostics-shape.ts";
 import { CliErrorResponse } from "./error-shape.ts";
@@ -81,6 +83,7 @@ export const ParseResponse15 = Schema.Struct({
 import { ExportResponse, ReviewResponse } from "./planning-output.ts";
 import {
   LookupResponse15,
+  ProfileCreateResponse,
   ProfileDeletionReport15,
   ProfileListResponse15,
   ProfileUseResponse,
@@ -228,7 +231,7 @@ const schemas = new Map<string, Schema.Constraint>([
   ["revert", TaskCommandResponse],
   ["depend", EdgeReport15],
   ["undepend", EdgeReport15],
-  ["graph", GraphReport15],
+  ["graph", Schema.Union([GraphReport15, ProfileGraphResponse])],
   ["batch-depend", BatchEdgeReport15],
   ["batch-edit", BatchEditReport15],
   ["import", ImportReport15],
@@ -255,10 +258,12 @@ const schemas = new Map<string, Schema.Constraint>([
   ["lookup", LookupResponse15],
   ["profile", TextResponse],
   ["profile list", ProfileListResponse15],
+  ["profile create", ProfileCreateResponse],
   ["profile use", ProfileUseResponse],
   ["profile delete", ProfileDeletionReport15],
   ["parse", ParseResponse15],
   ["diagnostics", DiagnosticsResponse],
+  ["diagnostics rejections", AuthRejectionsResponse],
   ["diagnostics import", ProfilerIngestResponse],
   ["diagnostics runs", ProfilerRunsResponse],
   ["diagnostics show", ProfilerShowResponse],
@@ -390,10 +395,12 @@ export function manualPage(name: string) {
     "snapshot restore",
     "snapshot prune",
     "profile list",
+    "profile create",
     "profile delete",
     "lookup",
     "parse",
     "diagnostics",
+    "diagnostics rejections",
     "diagnostics import",
     "diagnostics runs",
     "diagnostics show",

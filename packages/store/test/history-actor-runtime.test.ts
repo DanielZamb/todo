@@ -14,6 +14,7 @@ function run(name: string) {
       cwd: scratch.path,
       env: {
         HOME: scratch.path,
+        USERPROFILE: scratch.path,
         TMPDIR: scratch.path,
         PATH: process.env.PATH,
       },

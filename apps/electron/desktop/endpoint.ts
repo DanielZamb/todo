@@ -125,6 +125,8 @@ export function desktopTransport(
     exchange: options?.exchange ?? unixExchange,
   });
   const verifyPassword = options?.verifyMacPassword ?? verifyMacPassword;
+  const canVerify =
+    options?.verifyMacPassword !== undefined || process.platform === "darwin";
   let endpoint: DesktopEndpoint | undefined;
   let fileIdentity: string | undefined;
   let previous = Promise.resolve();
@@ -223,6 +225,13 @@ export function desktopTransport(
       input: ProvisioningResetInput,
       signal: AbortSignal,
     ): Promise<ProvisioningResetResult> {
+      if (!canVerify)
+        return {
+          ok: false,
+          code: "failed",
+          message:
+            "Todo checks the macOS login password for this, so it works only on macOS.",
+        };
       const { accountPassword, newPassphrase } = input;
       if (
         accountPassword.length === 0 ||

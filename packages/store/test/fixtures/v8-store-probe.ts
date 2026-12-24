@@ -11,7 +11,8 @@ import {
 const [library, database] = process.argv.slice(2);
 if (!library || !database)
   throw new Error("Expected the Engine sidecar and a database copy");
-if (!Database.setCustomSQLite(library))
+// Windows has only Bun's own SQLite, and Bun says so with false; the identity check below still holds it to the pin.
+if (!Database.setCustomSQLite(library) && process.platform !== "win32")
   throw new Error(`Could not select SQLite Engine sidecar: ${library}`);
 
 const db = new Database(database, { readwrite: true, strict: true });

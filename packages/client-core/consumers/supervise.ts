@@ -14,6 +14,7 @@ assert.ok(
 );
 const env = {
   HOME: join(root, "h"),
+  USERPROFILE: join(root, "h"),
   TMPDIR: join(root, "tmp"),
   PATH: process.env.PATH ?? "/usr/bin:/bin",
 };

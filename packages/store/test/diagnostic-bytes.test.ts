@@ -2,6 +2,7 @@ import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import { canLinkFiles, linkFolder } from "../../../scripts/test-files.ts";
 import { storageBytesOf, treeBytes } from "../src/diagnostics/bytes.ts";
 
 const bytes = (length: number) => Buffer.alloc(length, 1);
@@ -29,11 +30,12 @@ it("does not follow a symbolic link, to a file or to a folder", () => {
     writeFileSync(join(scratch.path, "outside", "big"), bytes(5000));
     mkdirSync(join(scratch.path, "tree"));
     writeFileSync(join(scratch.path, "tree", "own"), bytes(7));
-    symlinkSync(
-      join(scratch.path, "outside", "big"),
-      join(scratch.path, "tree", "file-link"),
-    );
-    symlinkSync(
+    if (canLinkFiles)
+      symlinkSync(
+        join(scratch.path, "outside", "big"),
+        join(scratch.path, "tree", "file-link"),
+      );
+    linkFolder(
       join(scratch.path, "outside"),
       join(scratch.path, "tree", "folder-link"),
     );

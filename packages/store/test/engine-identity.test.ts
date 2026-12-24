@@ -2,6 +2,7 @@ import { mkdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import { canLinkFiles } from "../../../scripts/test-files.ts";
 import {
   engineSidecarName,
   engineSidecarPath,
@@ -64,31 +65,34 @@ describe("SQLite Engine identity", () => {
 });
 
 describe("packaged SQLite Engine sidecar resolution", () => {
-  it("resolves symlinked server executables to the canonical bundle folder", () => {
-    const scratch = createScratchDirectory("store-engine-link-");
-    try {
-      const realBin = join(scratch.path, "bundle", "bin");
-      const aliasDir = join(scratch.path, "alias");
-      mkdirSync(realBin, { recursive: true, mode: 0o755 });
-      mkdirSync(aliasDir, { recursive: true, mode: 0o755 });
+  it.skipIf(!canLinkFiles)(
+    "resolves symlinked server executables to the canonical bundle folder",
+    () => {
+      const scratch = createScratchDirectory("store-engine-link-");
+      try {
+        const realBin = join(scratch.path, "bundle", "bin");
+        const aliasDir = join(scratch.path, "alias");
+        mkdirSync(realBin, { recursive: true, mode: 0o755 });
+        mkdirSync(aliasDir, { recursive: true, mode: 0o755 });
 
-      const realServer = join(realBin, "todo-server");
-      const realDylib = join(realBin, engineSidecarName);
-      writeFileSync(realServer, "#!/bin/sh\nexit 0\n", { mode: 0o755 });
-      writeFileSync(realDylib, "stub-dylib", { mode: 0o644 });
+        const realServer = join(realBin, "todo-server");
+        const realDylib = join(realBin, engineSidecarName);
+        writeFileSync(realServer, "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+        writeFileSync(realDylib, "stub-dylib", { mode: 0o644 });
 
-      const link = join(aliasDir, "todo-server");
-      symlinkSync(realServer, link);
+        const link = join(aliasDir, "todo-server");
+        symlinkSync(realServer, link);
 
-      const canonicalDir = realpathSync(realBin);
-      expect(resolveExecutableDir(link)).toBe(canonicalDir);
-      expect(engineSidecarPath(link)).toBe(
-        join(canonicalDir, engineSidecarName),
-      );
-    } finally {
-      scratch.remove();
-    }
-  });
+        const canonicalDir = realpathSync(realBin);
+        expect(resolveExecutableDir(link)).toBe(canonicalDir);
+        expect(engineSidecarPath(link)).toBe(
+          join(canonicalDir, engineSidecarName),
+        );
+      } finally {
+        scratch.remove();
+      }
+    },
+  );
 
   it("falls back safely to dirname when executable path cannot be resolved", () => {
     const missing = "/nonexistent-release-dir/bin/todo-server";

@@ -168,6 +168,7 @@ it("passes the server's refusal through untouched", async () => {
 async function runResetCommand(
   argv: readonly string[],
   options: {
+    readonly supported?: boolean;
     readonly isTTY?: boolean;
     readonly username?: string;
     readonly secrets?: { readonly account: string; readonly next: string };
@@ -220,6 +221,9 @@ async function runResetCommand(
     }),
   } as never;
   const runtime: ResetPassphraseRuntime = {
+    ...(options.supported !== undefined && {
+      supported: () => options.supported === true,
+    }),
     isTTY: () => options.isTTY ?? false,
     username: () => options.username ?? "alice",
     readStdin: () => {
@@ -290,6 +294,23 @@ it("wires --password-stdin to local.resetPassphrase after verify and omits opera
     sessions_revoked: 2,
   });
   expect("operation_position" in body).toBe(false);
+});
+
+it("says it needs macOS where there is no macOS password to check, and reads no secret", async () => {
+  for (const format of ["json", "md"])
+    expect(
+      await runResetCommand(
+        ["reset-passphrase", "--password-stdin", "--format", format],
+        { supported: false, isTTY: true },
+      ),
+    ).toEqual({
+      exitCode: 1,
+      code: "unsupported",
+      message:
+        "todo reset-passphrase checks the macOS login password, so it runs only on macOS",
+      events: [],
+      promptMessages: [],
+    });
 });
 
 it.each([

@@ -2,7 +2,9 @@ import type { GraphReport } from "@todo/contract";
 import {
   graphReport,
   matchTaskSearch,
+  type ProfileGraphQuery,
   parseTaskSearch,
+  profileGraphReport,
   type SearchMatch,
   SearchTooBroad,
   type Task,
@@ -105,6 +107,10 @@ export function dependencyGraph(
   const report = graphReport(indexOf(cut), root, cut.view_clock.now);
   return report && { report, chain: longestChain(report, root) };
 }
+
+/** The whole Profile's Dependencies, or what one Task needs, with the Critical path; null when the Task is not there. */
+export const profileGraph = (cut: ProfileSnapshot, query?: ProfileGraphQuery) =>
+  profileGraphReport(indexOf(cut), cut.view_clock.now, query);
 
 type Graph = {
   readonly nodes: readonly { readonly task: Task }[];

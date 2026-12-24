@@ -170,8 +170,8 @@ it("verifies live CLI Task/Error shapes use single version, defaults match ADR-0
       "./dist/todo",
       "--server",
       "./dist/todo-server",
-    ]).cliBin.endsWith("/dist/todo"),
-  ).toBe(true);
+    ]).cliBin,
+  ).toMatch(/[\\/]dist[\\/]todo$/u);
 });
 
 it("verifies 4 approved-difference Electron rows and cli.command.schema JSON Schema 2020-12 discovery are implemented, and documents exact code gaps for the 3 blocked Electron native rows", () => {

@@ -1,4 +1,9 @@
-import { BearerCredential, DiagnosticsSnapshot, TodoApi } from "@todo/contract";
+import {
+  AuthRejectionPage,
+  BearerCredential,
+  DiagnosticsSnapshot,
+  TodoApi,
+} from "@todo/contract";
 import { type Authority, readDiagnosticFacts, type Store } from "@todo/store";
 import { Effect } from "effect";
 import { HttpServerResponse } from "effect/http";
@@ -102,5 +107,36 @@ export function diagnosticsHandler({
         HttpServerResponse.setHeader(response, "cache-control", "no-store"),
       ),
     ),
+  );
+}
+
+/**
+ * GET /diagnostics/auth-rejections. Who was refused, read by the Owner's
+ * Session alone: any other credential is refused as it is for Diagnostics, and
+ * that refusal is itself a row of this list.
+ */
+export function authRejectionsHandler(
+  authority: Pick<Authority, "authRejections">,
+  spans: HttpSpans,
+) {
+  return HttpApiBuilder.handler(
+    TodoApi,
+    "diagnostics",
+    "authRejections",
+    ({ query }) =>
+      Effect.gen(function* () {
+        noteTaskOperation("diagnostics");
+        const credential = yield* BearerCredential;
+        const read = yield* storage(() =>
+          authority.authRejections(credential, query),
+        );
+        if (read.kind !== "read") return yield* Effect.fail(accessError(read));
+        return read.value;
+      }).pipe(
+        spans.encode(AuthRejectionPage),
+        Effect.map((response) =>
+          HttpServerResponse.setHeader(response, "cache-control", "no-store"),
+        ),
+      ),
   );
 }

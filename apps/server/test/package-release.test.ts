@@ -29,6 +29,7 @@ import {
   verifyManifestAndChecksums,
 } from "../../../scripts/package-release-lib.ts";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import { canLinkFiles } from "../../../scripts/test-files.ts";
 
 const sampleSha = "0123456789abcdef0123456789abcdef01234567";
 const sampleDigestA =
@@ -369,7 +370,7 @@ describe("release packaging helpers", () => {
     writeFileSync(join(dir, ".deadbeef-0.bun-build"), "tmp1");
     writeFileSync(join(dir, ".cafebabe-1.bun-build"), "tmp2");
     writeFileSync(join(dir, "todo"), "binary");
-    symlinkSync(targetFile, join(dir, ".linked.bun-build"));
+    if (canLinkFiles) symlinkSync(targetFile, join(dir, ".linked.bun-build"));
 
     const removed = cleanBunBuildTemporaries(dir);
     expect(removed).toEqual([".cafebabe-1.bun-build", ".deadbeef-0.bun-build"]);

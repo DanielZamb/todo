@@ -4,7 +4,6 @@ import {
   mkdirSync,
   openSync,
   readFileSync,
-  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -24,6 +23,7 @@ import type {
   Through,
   ViewClock,
 } from "@todo/contract";
+import { replaceFile } from "@todo/private-files/replace";
 import type { DesktopProfileDraftSummary } from "./bridge.ts";
 import {
   createDraftStoreMethods,
@@ -439,7 +439,7 @@ function writeAtomicStateFile(filePath: string, state: DesktopStateData): void {
     } finally {
       closeSync(fd);
     }
-    renameSync(temporary, filePath);
+    replaceFile(temporary, filePath);
   } finally {
     rmSync(temporary, { force: true });
   }

@@ -6,6 +6,7 @@ import { expect, it } from "@effect/vitest";
 import { sandboxExec } from "../src/isolation.ts";
 import { runGroup } from "../src/process-group.ts";
 import { withScratch } from "../src/scratch.ts";
+import { hasSandbox } from "./support/platform.ts";
 import { reservedPorts, trapEnvironment } from "./support/port-trap.ts";
 
 // The port trap (P1 13717444), one attempt per binder kind. Each attempt runs in a child under a sandbox profile that denies binding
@@ -86,7 +87,7 @@ const refused = [
   "Bun.spawnSync",
 ] as const;
 
-it.each(refused)(
+it.runIf(hasSandbox).each(refused)(
   "throws, naming the test file, for %s",
   async (kind) => {
     const result = await attempt(kind);
@@ -111,7 +112,7 @@ const named = [
   "child_process.named-fork",
 ] as const;
 
-it.each(named)(
+it.runIf(hasSandbox).each(named)(
   "records the attempt and fails the call, for a named import: %s",
   async (kind) => {
     const result = await attempt(kind);
@@ -126,7 +127,9 @@ it.each(named)(
 
 // The probe clears the variable it inherited before these attempts, so "1" can only be the trap's own doing; env.explicit gives the child
 // an environment of its own without it.
-it.each(["env.child_process", "env.Bun.spawnSync", "env.explicit"])(
+it
+  .runIf(hasSandbox)
+  .each(["env.child_process", "env.Bun.spawnSync", "env.explicit"])(
   "puts the trap's variable in the environment of a child it lets through (%s)",
   async (kind) => {
     expect(await attempt(kind)).toMatchObject({
@@ -138,32 +141,44 @@ it.each(["env.child_process", "env.Bun.spawnSync", "env.explicit"])(
   60_000,
 );
 
-it("lets an ephemeral port through, and records nothing", async () => {
-  expect(await attempt("net.listen-ephemeral")).toMatchObject({
-    trapped: false,
-    value: "listened",
-    attempts: 0,
-  });
-}, 60_000);
+it.runIf(hasSandbox)(
+  "lets an ephemeral port through, and records nothing",
+  async () => {
+    expect(await attempt("net.listen-ephemeral")).toMatchObject({
+      trapped: false,
+      value: "listened",
+      attempts: 0,
+    });
+  },
+  60_000,
+);
 
 // The guards fail closed: set, they stop the isolation controls; unset, they leave a leased run as it was.
-it("refuses to prepare the isolation controls while the trap's variable is set, and prepares them when it is not", async () => {
-  const set = await attempt("guard.prepare", { [trapEnvironment]: "1" });
-  expect(set).toMatchObject({ threw: true });
-  expect(String(set.message)).toContain(trapEnvironment);
-  expect(await attempt("guard.unset", withPath)).toMatchObject({
-    threw: false,
-    ran: "/usr/bin/lockf",
-  });
-}, 60_000);
+it.runIf(hasSandbox)(
+  "refuses to prepare the isolation controls while the trap's variable is set, and prepares them when it is not",
+  async () => {
+    const set = await attempt("guard.prepare", { [trapEnvironment]: "1" });
+    expect(set).toMatchObject({ threw: true });
+    expect(String(set.message)).toContain(trapEnvironment);
+    expect(await attempt("guard.unset", withPath)).toMatchObject({
+      threw: false,
+      ran: "/usr/bin/lockf",
+    });
+  },
+  60_000,
+);
 
-it("makes the controls script exit 70 before it binds anything while the trap's variable is set", async () => {
-  expect(
-    await attempt("guard.script", { ...withPath, [trapEnvironment]: "1" }),
-  ).toMatchObject({
-    status: 70,
-  });
-}, 60_000);
+it.runIf(hasSandbox)(
+  "makes the controls script exit 70 before it binds anything while the trap's variable is set",
+  async () => {
+    expect(
+      await attempt("guard.script", { ...withPath, [trapEnvironment]: "1" }),
+    ).toMatchObject({
+      status: 70,
+    });
+  },
+  60_000,
+);
 
 it("names one variable in the trap, in prepareIsolation and in the controls script, and two reserved ports", () => {
   expect(reservedPorts).toEqual([4310, 14310]);
@@ -196,15 +211,19 @@ const fixture = (name: string) =>
     { NO_COLOR: "1" },
   );
 
-it("fails a test that caught the trap's error, and passes one that attempted nothing", async () => {
-  const swallowed = await fixture("swallow.fixture.ts");
-  expect(
-    swallowed.exitCode,
-    `${swallowed.stdout}\n${swallowed.stderr}`,
-  ).not.toBe(0);
-  expect(`${swallowed.stdout}${swallowed.stderr}`).toContain(
-    "The port trap fired 1 time(s)",
-  );
-  const control = await fixture("ok.fixture.ts");
-  expect(control.exitCode, `${control.stdout}\n${control.stderr}`).toBe(0);
-}, 200_000);
+it.runIf(hasSandbox)(
+  "fails a test that caught the trap's error, and passes one that attempted nothing",
+  async () => {
+    const swallowed = await fixture("swallow.fixture.ts");
+    expect(
+      swallowed.exitCode,
+      `${swallowed.stdout}\n${swallowed.stderr}`,
+    ).not.toBe(0);
+    expect(`${swallowed.stdout}${swallowed.stderr}`).toContain(
+      "The port trap fired 1 time(s)",
+    );
+    const control = await fixture("ok.fixture.ts");
+    expect(control.exitCode, `${control.stdout}\n${control.stderr}`).toBe(0);
+  },
+  200_000,
+);

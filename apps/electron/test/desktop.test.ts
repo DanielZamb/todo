@@ -1,9 +1,10 @@
-import { mkdir, readFile, stat, symlink } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "@effect/vitest";
 import { ClientFailure } from "@todo/client-core";
 import { withScratch } from "../../../harness/src/scratch.ts";
+import { isPrivate, linkFolder } from "../../../scripts/test-files.ts";
 import { assetPolicy } from "../desktop/asset-policy.ts";
 import {
   DESKTOP_CONTENT_SECURITY_POLICY,
@@ -60,7 +61,7 @@ describe("desktop boundaries", () => {
       await mkdir(asset);
       await mkdir(sibling);
       const symlinkPath = join(directory, "escape");
-      await symlink(sibling, symlinkPath);
+      linkFolder(sibling, symlinkPath);
       const policy = assetPolicy(entry, () => "http://127.0.0.1:49157");
       expect(policy.allowRequest(entry, "mainFrame")).toBe(true);
       expect(policy.allowRequest(pathToFileURL(root).href, "image")).toBe(
@@ -560,7 +561,7 @@ describe("credential adapters", () => {
       expect(credentials.read()).toBeNull();
       credentials.store("scratch credential");
       expect(await readFile(path)).toEqual(ciphertext);
-      expect((await stat(path)).mode & 0o777).toBe(0o600);
+      expect(isPrivate(path)).toBe(true);
       expect(encryptedCredentials(path, crypto).read()).toBe(
         "scratch credential",
       );

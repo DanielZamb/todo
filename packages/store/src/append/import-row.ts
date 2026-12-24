@@ -175,7 +175,10 @@ export function applyImportRow(
       const previous = readBlockerDependencies(writer, profile, task.id).map(
         ({ blocker_id }) => blocker_id,
       );
-      const removed = previous.filter((id) => !blockers.includes(id));
+      const removed =
+        plan.dependsOn === "add"
+          ? []
+          : previous.filter((id) => !blockers.includes(id));
       const added = blockers.filter((id) => !previous.includes(id));
       if (removed.length || added.length) changedFields.push("depends_on");
       for (const blocker_id of removed) {

@@ -62,6 +62,16 @@ export const profileListResponse15 = <S extends Schema.Constraint>(
 export const LookupResponse15 = lookupResponse15(LookupMatch);
 export const ProfileListResponse15 = profileListResponse15(ProfileSummary);
 
+/** `todo profile create`: the new Profile, with no id yet in a dry run. */
+export const ProfileCreateResponse = Schema.Struct({
+  generated_at: Schema.String,
+  profile: Schema.Struct({
+    id: Schema.NullOr(Schema.String),
+    name: Schema.String,
+  }),
+  dry_run: Schema.Boolean,
+});
+
 export const ProfileUseResponse = Schema.Struct({
   generated_at: Schema.String,
   active_profile: Schema.NullOr(Schema.String),
@@ -141,6 +151,14 @@ export const profileDeleteOutput = (
 ) =>
   `${dryRun ? "Would delete" : "Deleted"} Profile "${report.profile.name}"; ${report.tasks_affected} Tasks; ${report.access_tokens_revoked} Access Tokens revoked\n`;
 
+export const profileCreateOutput = (
+  { id, name }: { readonly id: string | null; readonly name: string },
+  dryRun: boolean,
+) =>
+  dryRun
+    ? `Would create Profile ${JSON.stringify(name)}\n`
+    : `Created Profile ${JSON.stringify(name)} (${id})\n`;
+
 export const profileUseOutput = (res: {
   readonly active_profile: string | null;
   readonly effective_profile: string;
@@ -162,10 +180,10 @@ function guide(
 
 export const profileGuides = {
   profile: guide(
-    "Discover or delete Profiles.",
-    "todo profile list | todo profile delete <name>",
+    "Discover, create or delete Profiles.",
+    "todo profile list | todo profile create <name> | todo profile use [<name>] | todo profile delete <name>",
     [],
-    "Choose list or delete. JSON help returns generated_at and text.",
+    "Choose list, create, use or delete. JSON help returns generated_at and text.",
     ["todo profile list", "todo profile delete personal --dry-run"],
   ),
   "profile list": guide(
@@ -176,6 +194,18 @@ export const profileGuides = {
     ],
     "json returns generated_at and profiles, including open_task_count, inbox_task_count, and visible_task_count. --projects adds projects to every Profile, including [] for empty Profiles and Projects with no Tasks. Global --profile selects the stored credential unless --credential-profile is supplied; it does not change credential scope. Deleted Profiles stay hidden.",
     ["todo profile list --format json"],
+  ),
+  "profile create": guide(
+    "Create another Profile in a database that already has an Owner. For the first Profile and the Owner passphrase, use todo init.",
+    "todo profile create <name> [--dry-run]",
+    [
+      "--dry-run (default false, check the name and the Session without writes)",
+    ],
+    "json returns generated_at, profile {id,name} and dry_run; id is null in a dry run. A name that is taken, ignoring case, exits 2 with profile_exists. It needs an Owner Session on this machine: a Token exits 3.",
+    [
+      "todo profile create personal --dry-run",
+      "todo profile create personal --format json",
+    ],
   ),
   "profile delete": guide(
     "Delete an empty Profile, or explicitly delete its visible Tasks first. The last remaining Profile cannot be deleted.",

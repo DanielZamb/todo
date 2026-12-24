@@ -101,6 +101,8 @@ const withoutInteraction: Record<string, string> = {
 const outsideVocabulary: Record<string, string> = {
   catalog:
     "`catalog` has no C02 vocabulary subtype yet; registered in `taskCommands` without modifying `@todo/profiler` or `command-names.ts`",
+  "profile.create":
+    "0dd227a3 adds the CLI side of the Electron Create Profile dialog; its profiler vocabulary has no C05 row for it",
   "profile.use":
     "UX #6 local CLI default Profile state command; registered in `profileCommands` without modifying `@todo/profiler` or `command-names.ts`",
   "token.issue":
@@ -126,6 +128,8 @@ const outsideVocabulary: Record<string, string> = {
     "P2 36eba94c manages local LaunchAgent server without C01-C08 vocabulary rows",
   "server.uninstall":
     "P2 36eba94c manages local LaunchAgent server without C01-C08 vocabulary rows",
+  "diagnostics.rejections":
+    "M9 c0fb11a1 reads the Owner's refused access attempts without a C01-C08 vocabulary row",
   "diagnostics.import":
     "Wave 6 exposes recording import under diagnostics subcommands without modifying packages/profiler or command-names.ts",
   "diagnostics.runs":

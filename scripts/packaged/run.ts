@@ -161,6 +161,7 @@ export async function runFiles(
         ...environment,
         ...companion?.env,
         HOME: ctx.home,
+        USERPROFILE: ctx.home,
         TMPDIR: ctx.tmp,
       });
       const [command, args] =

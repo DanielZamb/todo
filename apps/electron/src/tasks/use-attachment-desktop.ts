@@ -4,6 +4,7 @@ import {
   type DesktopShellBridge,
   wideWindowWidth,
 } from "../../desktop/bridge.ts";
+import { fileBrowser } from "../platform-words.ts";
 import {
   commitLayout,
   inputKind,
@@ -176,7 +177,7 @@ export function createAttachmentDesktopController({
           result = {
             ok: false,
             code: "invalid_path",
-            message: "Links cannot be revealed in Finder.",
+            message: `Links cannot be revealed in ${fileBrowser}.`,
           };
         } else {
           result = await desktop.revealAttachment({
@@ -192,7 +193,7 @@ export function createAttachmentDesktopController({
         message:
           action === "open"
             ? "Could not open Attachment."
-            : "Could not reveal Attachment in Finder.",
+            : `Could not reveal Attachment in ${fileBrowser}.`,
       };
     }
 

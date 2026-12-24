@@ -50,9 +50,14 @@
   color: var(--destructive);
 }
 
+/* `rowMetrics` in row-window.ts holds these sizes too: a long list computes where its rows are. */
 .task-group ul {
   display: grid;
   gap: 10px;
+}
+
+.task-row-gap {
+  list-style: none;
 }
 
 .task-row {

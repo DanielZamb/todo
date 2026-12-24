@@ -7,7 +7,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "@effect/vitest";
 import {
@@ -29,6 +29,7 @@ import {
 } from "../src/position-runners.ts";
 import { listPositionScenarios } from "../src/position-scenarios.ts";
 import { withScratch } from "../src/scratch.ts";
+import { hasPosixTools } from "./support/platform.ts";
 
 const context: RunContext = {
   repo: "/repo",
@@ -234,7 +235,7 @@ it("builds each runner's command line as that runner takes it", () => {
 
 it("names only runner scripts that exist in this checkout", () => {
   const repo = fileURLToPath(new URL("../..", import.meta.url)).replace(
-    /\/$/u,
+    /[\\/]$/u,
     "",
   );
   const real: RunContext = { ...context, repo };
@@ -253,15 +254,13 @@ it("names only runner scripts that exist in this checkout", () => {
       part.endsWith(".ts"),
     );
     expect(script).toBeDefined();
-    expect(
-      existsSync(script?.startsWith("/") ? script : join(repo, script ?? "")),
-    ).toBe(true);
+    expect(existsSync(resolve(repo, script ?? ""))).toBe(true);
   }
 });
 
 it("keeps m54-pair.ts's pinned Scenario sha256 equal to cli-m54-set-recurrence.json", () => {
   const repo = fileURLToPath(new URL("../..", import.meta.url)).replace(
-    /\/$/u,
+    /[\\/]$/u,
     "",
   );
   const runner = readFileSync(
@@ -287,7 +286,7 @@ it("keeps m54-pair.ts's pinned Scenario sha256 equal to cli-m54-set-recurrence.j
 
 it("keeps search-oracle.ts's pinned Scenario sha256 equal to m52-cli-legacy-search.json", () => {
   const repo = fileURLToPath(new URL("../..", import.meta.url)).replace(
-    /\/$/u,
+    /[\\/]$/u,
     "",
   );
   const runner = readFileSync(
@@ -313,7 +312,7 @@ it("keeps search-oracle.ts's pinned Scenario sha256 equal to m52-cli-legacy-sear
 
 it("yields to delay while waiting for ready stdout in search-oracle, m53-cli-activation, and m54-pair", () => {
   const repo = fileURLToPath(new URL("../..", import.meta.url)).replace(
-    /\/$/u,
+    /[\\/]$/u,
     "",
   );
   const collapse = (text: string) => text.replace(/\s+/gu, " ").trim();
@@ -764,12 +763,14 @@ it("runs one pair per Scenario in list order, writes its folder and records each
       notRun: [],
     });
     const mode = (path: string) => statSync(path).mode & 0o777;
-    expect([
-      mode(folder),
-      mode(join(folder, "http-a")),
-      mode(join(folder, "position-batch.jsonl")),
-      mode(join(folder, "summary.json")),
-    ]).toEqual([0o700, 0o700, 0o600, 0o600]);
+    // Windows has no mode bits.
+    if (hasPosixTools)
+      expect([
+        mode(folder),
+        mode(join(folder, "http-a")),
+        mode(join(folder, "position-batch.jsonl")),
+        mode(join(folder, "summary.json")),
+      ]).toEqual([0o700, 0o700, 0o600, 0o600]);
     // Only what it made: the journal, the summary and one folder with three files per runner.
     expect(readdirSync(folder).sort()).toEqual([
       "http-a",
@@ -1075,63 +1076,66 @@ it("fails a pair whose runner left something under the real HOME's .todo, and no
     expect(already.code).toBe(0);
   }));
 
-it("runs a real child to files, reports its exit, and stops a group that outlives its leader or its time", () =>
-  withScratch("position-batch", async (root) => {
-    const spawnReal = spawnToFiles();
-    const one = async (name: string, script: string, timeoutMs: number) => {
-      const stdoutPath = join(root, `${name}.out`);
-      const stderrPath = join(root, `${name}.err`);
-      const result = await spawnReal(["/bin/sh", "-c", script], {
-        cwd: root,
-        timeoutMs,
-        stdoutPath,
-        stderrPath,
-      });
-      return {
-        result,
-        out: readFileSync(stdoutPath, "utf8"),
-        err: readFileSync(stderrPath, "utf8"),
+it.runIf(hasPosixTools)(
+  "runs a real child to files, reports its exit, and stops a group that outlives its leader or its time",
+  () =>
+    withScratch("position-batch", async (root) => {
+      const spawnReal = spawnToFiles();
+      const one = async (name: string, script: string, timeoutMs: number) => {
+        const stdoutPath = join(root, `${name}.out`);
+        const stderrPath = join(root, `${name}.err`);
+        const result = await spawnReal(["/bin/sh", "-c", script], {
+          cwd: root,
+          timeoutMs,
+          stdoutPath,
+          stderrPath,
+        });
+        return {
+          result,
+          out: readFileSync(stdoutPath, "utf8"),
+          err: readFileSync(stderrPath, "utf8"),
+        };
       };
-    };
-    const ok = await one("ok", "echo said; echo oops >&2; exit 3", 20_000);
-    expect(ok).toEqual({
-      result: { exitCode: 3, signal: null, timedOut: false },
-      out: "said\n",
-      err: "oops\n",
-    });
-    const slow = await one("slow", "sleep 30", 300);
-    expect(slow.result.timedOut).toBe(true);
-    expect(slow.result.signal).toBe("SIGTERM");
-    // The leader exits 0 and leaves a child in the group: the batch ends it and turns the exit into a failure.
-    const pidFile = join(root, "left.pid");
-    const left = await one(
-      "left",
-      `sleep 30 & echo $! > ${pidFile}; exit 0`,
-      20_000,
-    );
-    expect(left.result).toEqual({
-      exitCode: 70,
-      signal: null,
-      timedOut: false,
-    });
-    const straggler = Number(readFileSync(pidFile, "utf8"));
-    expect(straggler).toBeGreaterThan(1);
-    let gone = false;
-    for (let tries = 0; tries < 100 && !gone; tries += 1) {
-      try {
-        process.kill(straggler, 0);
-        await new Promise((resolve) => setTimeout(resolve, 20));
-      } catch {
-        gone = true;
+      const ok = await one("ok", "echo said; echo oops >&2; exit 3", 20_000);
+      expect(ok).toEqual({
+        result: { exitCode: 3, signal: null, timedOut: false },
+        out: "said\n",
+        err: "oops\n",
+      });
+      const slow = await one("slow", "sleep 30", 300);
+      expect(slow.result.timedOut).toBe(true);
+      expect(slow.result.signal).toBe("SIGTERM");
+      // The leader exits 0 and leaves a child in the group: the batch ends it and turns the exit into a failure.
+      const pidFile = join(root, "left.pid");
+      const left = await one(
+        "left",
+        `sleep 30 & echo $! > ${pidFile}; exit 0`,
+        20_000,
+      );
+      expect(left.result).toEqual({
+        exitCode: 70,
+        signal: null,
+        timedOut: false,
+      });
+      const straggler = Number(readFileSync(pidFile, "utf8"));
+      expect(straggler).toBeGreaterThan(1);
+      let gone = false;
+      for (let tries = 0; tries < 100 && !gone; tries += 1) {
+        try {
+          process.kill(straggler, 0);
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        } catch {
+          gone = true;
+        }
       }
-    }
-    expect(gone).toBe(true);
-    await expect(
-      spawnReal(["/bin/sh", "-c", "true"], {
-        cwd: root,
-        timeoutMs: 1000,
-        stdoutPath: join(root, "ok.out"),
-        stderrPath: join(root, "again.err"),
-      }),
-    ).rejects.toThrow();
-  }));
+      expect(gone).toBe(true);
+      await expect(
+        spawnReal(["/bin/sh", "-c", "true"], {
+          cwd: root,
+          timeoutMs: 1000,
+          stdoutPath: join(root, "ok.out"),
+          stderrPath: join(root, "again.err"),
+        }),
+      ).rejects.toThrow();
+    }),
+);

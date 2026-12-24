@@ -13,6 +13,7 @@ import {
 import { createCompatibilityBridge } from "./session-compatibility.ts";
 import {
   type AdminScopeStore,
+  createAuthRejectionsReader,
   createDiagnosticsReader,
   selectReplacementProfile,
 } from "./session-diagnostics.ts";
@@ -105,7 +106,7 @@ export function createSessionBridges(deps: {
   readonly onCredentialRejected: () => Promise<void> | void;
   readonly onSessionExpired: () => Promise<void>;
 }) {
-  const readDiagnostics = createDiagnosticsReader({
+  const ownerReads = {
     adminScope: deps.adminScope,
     readAccess: () => {
       const { view, connection, credential, accessVersion } = deps.getState();
@@ -118,7 +119,9 @@ export function createSessionBridges(deps: {
       };
     },
     onRejectedCredential: deps.onSessionExpired,
-  });
+  };
+  const readDiagnostics = createDiagnosticsReader(ownerReads);
+  const readAuthRejections = createAuthRejectionsReader(ownerReads);
 
   const profileContext = () => {
     const { view, active, connection, accessVersion } = deps.getState();
@@ -142,6 +145,7 @@ export function createSessionBridges(deps: {
 
   return {
     readDiagnostics,
+    readAuthRejections,
     runProfileRequest,
     readTaskGraph,
     queryTasks(

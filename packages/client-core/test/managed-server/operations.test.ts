@@ -52,6 +52,7 @@ function makeHarness(
         readonly port: number;
       } | null;
     };
+    readonly unsupported?: string;
     readonly customRun?: (
       call: RunCall,
     ) => Promise<RunResult> | RunResult | undefined;
@@ -93,6 +94,9 @@ function makeHarness(
   const probeCalls: number[] = [];
 
   const ports: ManagedServerPorts = {
+    ...(options.unsupported !== undefined && {
+      unsupported: options.unsupported,
+    }),
     home,
     realHome: () => realHomePath,
     bundled,
@@ -510,4 +514,23 @@ it("maps non-managed labels and exit-1 Refusing to manage stderr to 'not ours' w
   expect(rm.runCalls[0]?.env.TODO_SERVICE_LABEL).toBe("com.todo.server.test1");
   expect(rm.entries.has(dest.program)).toBe(true);
   expect(rm.entries.has(dest.sidecar)).toBe(true);
+});
+
+it("refuses every operation where the platform has no managed server, before it reads or runs anything", async () => {
+  const harness = makeHarness({
+    unsupported: "The managed server needs macOS.",
+  });
+  const server = createManagedServer(harness.ports);
+  for (const operation of [
+    () => server.status(),
+    () => server.install({ database: "/scratch/db/todo.db", port: 4311 }),
+    () => server.uninstall(),
+  ]) {
+    const refused = await failure(operation);
+    expect(refused.code).toBe("managed_server_refused");
+    expect(refused.message).toBe("The managed server needs macOS.");
+  }
+  expect(harness.runCalls).toEqual([]);
+  expect(harness.probeCalls).toEqual([]);
+  expect(harness.fsCalls).toEqual([]);
 });

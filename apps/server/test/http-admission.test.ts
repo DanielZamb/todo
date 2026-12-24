@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { withContractMajor } from "@todo/contract";
 import { Effect } from "effect";
@@ -185,10 +186,10 @@ describe("application HTTP admission", () => {
 
   it("validates the documented native database and port configuration", () => {
     expect(serverConfig({}).port).toBe(4311);
-    expect(serverConfig({}).database).toMatch(/\/\.todo\/todo\.db$/u);
+    expect(serverConfig({}).database).toMatch(/[/\\]\.todo[/\\]todo\.db$/u);
     expect(
       serverConfig({ TODO_PORT: "0", TODO_DB: "/private/db" }),
-    ).toMatchObject({ port: 0, database: "/private/db" });
+    ).toMatchObject({ port: 0, database: resolve("/private/db") });
     for (const port of [
       "",
       " 0",

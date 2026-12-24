@@ -56,6 +56,13 @@ async function runCompletion(argv: readonly string[]) {
   }
 }
 
+/** Has the shell itself parse the script. Windows need not have the shell; macOS has both. */
+function checkSyntax(shell: string, script: string) {
+  const check = spawnSync(shell, ["-n"], { input: script, encoding: "utf8" });
+  if (process.platform === "win32" && check.error) return;
+  expect(check.status, check.stderr).toBe(0);
+}
+
 it("validates supported completion shells and rejects missing or unsupported values with exit 2", () => {
   expect(completionShells).toEqual(["bash", "zsh", "fish"]);
   for (const shell of completionShells) {
@@ -99,17 +106,12 @@ it("generates deterministic, syntactically valid completion scripts for bash, zs
   const bash = completionScript("bash");
   expect(bash).toContain("complete -F _todo_completions todo");
   expect(bash).toContain('compgen -W "md json table"');
-  const bashCheck = spawnSync("bash", ["-n"], {
-    input: bash,
-    encoding: "utf8",
-  });
-  expect(bashCheck.status, bashCheck.stderr).toBe(0);
+  checkSyntax("bash", bash);
 
   const zsh = completionScript("zsh");
   expect(zsh).toContain("#compdef todo");
   expect(zsh).toContain("_arguments -C");
-  const zshCheck = spawnSync("zsh", ["-n"], { input: zsh, encoding: "utf8" });
-  expect(zshCheck.status, zshCheck.stderr).toBe(0);
+  checkSyntax("zsh", zsh);
 
   const fish = completionScript("fish");
   expect(fish).toContain("# fish completion for todo");

@@ -50,7 +50,12 @@ it("counts the changes, the rejections, the Version and the day the Task was cre
     ["Changes", "1"],
     ["Rejected", "0"],
     ["Version", "2"],
-    ["Created", "Nov 21, 2026"],
+    [
+      "Created",
+      new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(
+        new Date("2026-11-21T15:00:00Z"),
+      ),
+    ],
   ]);
 });
 

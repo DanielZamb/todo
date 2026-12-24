@@ -17,6 +17,7 @@ import {
   ScratchCleanupRefused,
   withScratch,
 } from "../src/scratch.ts";
+import { canLink, hasPosixTools } from "./support/platform.ts";
 
 it("keeps the owned scratch identity when cleanup refuses after an operation fails", async () => {
   let owned: ScratchCleanup | undefined;
@@ -61,38 +62,41 @@ it("keeps the owned scratch identity when cleanup refuses after an operation fai
   });
 });
 
-it("removes an owned build child and temporary, then releases the run root", async () => {
-  let owned: ScratchCleanup | undefined;
-  const check = async () => {
-    const root = await withScratch(
-      "c15-build-test",
-      async (root, _env, cleanup) => {
-        owned = cleanup;
-        const clone = join(root, "c15");
-        const bin = join(root, "bin");
-        const temporary = join(bin, ".test.bun-build");
-        await mkdir(clone);
-        await mkdir(bin);
-        await writeFile(join(clone, "content"), "clone");
-        await writeFile(temporary, "closed");
-        await writeFile(join(bin, "todo"), "binary fixture");
+it.runIf(hasPosixTools)(
+  "removes an owned build child and temporary, then releases the run root",
+  async () => {
+    let owned: ScratchCleanup | undefined;
+    const check = async () => {
+      const root = await withScratch(
+        "c15-build-test",
+        async (root, _env, cleanup) => {
+          owned = cleanup;
+          const clone = join(root, "c15");
+          const bin = join(root, "bin");
+          const temporary = join(bin, ".test.bun-build");
+          await mkdir(clone);
+          await mkdir(bin);
+          await writeFile(join(clone, "content"), "clone");
+          await writeFile(temporary, "closed");
+          await writeFile(join(bin, "todo"), "binary fixture");
 
-        removeBuildTree(cleanup);
+          removeBuildTree(cleanup);
 
-        expect(existsSync(clone)).toBe(false);
-        expect(existsSync(temporary)).toBe(false);
-        expect(await readFile(join(bin, "todo"), "utf8")).toBe(
-          "binary fixture",
-        );
-        return root;
-      },
-    );
-    expect(existsSync(root)).toBe(false);
-  };
-  await withCleanup(check, () => {
-    if (owned && existsSync(owned.root)) owned.removeDirectory();
-  });
-});
+          expect(existsSync(clone)).toBe(false);
+          expect(existsSync(temporary)).toBe(false);
+          expect(await readFile(join(bin, "todo"), "utf8")).toBe(
+            "binary fixture",
+          );
+          return root;
+        },
+      );
+      expect(existsSync(root)).toBe(false);
+    };
+    await withCleanup(check, () => {
+      if (owned && existsSync(owned.root)) owned.removeDirectory();
+    });
+  },
+);
 
 it("rejects an arbitrary cleanup path and leaves the neighboring scratch tree intact", async () => {
   await withScratch("unrelated-test", async (other) => {
@@ -110,84 +114,98 @@ it("rejects an arbitrary cleanup path and leaves the neighboring scratch tree in
   });
 });
 
-it("refuses a symlink in place of the build clone and preserves its target", async () => {
-  await withScratch("c15-build-test", async (root, _env, cleanup) => {
-    const other = join(root, "unrelated");
-    const clone = join(root, "c15");
-    const marker = join(other, "marker");
-    await mkdir(other);
-    await writeFile(marker, "keep clone sibling");
-    await symlink(other, clone);
+it.runIf(canLink)(
+  "refuses a symlink in place of the build clone and preserves its target",
+  async () => {
+    await withScratch("c15-build-test", async (root, _env, cleanup) => {
+      const other = join(root, "unrelated");
+      const clone = join(root, "c15");
+      const marker = join(other, "marker");
+      await mkdir(other);
+      await writeFile(marker, "keep clone sibling");
+      await symlink(other, clone);
 
-    expect(() => removeBuildTree(cleanup)).toThrow(
-      "expected an owned child directory",
-    );
-    expect(lstatSync(clone).isSymbolicLink()).toBe(true);
-    expect(await readFile(marker, "utf8")).toBe("keep clone sibling");
-  });
-});
-
-it("refuses a symlink in place of the build bin directory", async () => {
-  await withScratch("c15-build-test", async (root, _env, cleanup) => {
-    const other = join(root, "unrelated");
-    const bin = join(root, "bin");
-    const marker = join(other, ".test.bun-build");
-    await mkdir(other);
-    await writeFile(marker, "keep bin sibling");
-    await symlink(other, bin);
-
-    expect(() => removeBuildTree(cleanup)).toThrow(
-      "expected an owned child directory",
-    );
-    expect(lstatSync(bin).isSymbolicLink()).toBe(true);
-    expect(await readFile(marker, "utf8")).toBe("keep bin sibling");
-  });
-});
-
-it("leaves a symlink dressed as a Bun temporary and its target intact", async () => {
-  await withScratch("c15-build-test", async (root, _env, cleanup) => {
-    const bin = join(root, "bin");
-    await mkdir(bin);
-    const marker = join(root, "marker");
-    const temporary = join(bin, ".test.bun-build");
-    await writeFile(marker, "keep temporary target");
-    await symlink(marker, temporary);
-
-    expect(() => removeBuildTree(cleanup)).toThrow(
-      "expected a regular Bun temporary",
-    );
-    expect(lstatSync(temporary).isSymbolicLink()).toBe(true);
-    expect(await readFile(marker, "utf8")).toBe("keep temporary target");
-  });
-});
-
-it("keeps a replacement symlink in place when the allocated root changes", async () => {
-  await withScratch("neighbor-test", async (other) => {
-    const shadow = join(other, "original");
-    const marker = join(other, "marker");
-    await writeFile(marker, "keep root sibling");
-    let owned: ScratchCleanup | undefined;
-    const check = async () => {
-      await expect(
-        withScratch("root-link-test", async (root, _env, cleanup) => {
-          owned = cleanup;
-          await rename(root, shadow);
-          await symlink(other, root);
-        }),
-      ).rejects.toThrow("run root no longer matches the allocated directory");
-      expect(lstatSync(owned?.root ?? "").isSymbolicLink()).toBe(true);
-      expect(await readFile(marker, "utf8")).toBe("keep root sibling");
-    };
-    await withCleanup(check, async () => {
-      if (owned && existsSync(shadow)) {
-        if (lstatSync(owned.root, { throwIfNoEntry: false })?.isSymbolicLink())
-          await unlink(owned.root);
-        await rename(shadow, owned.root);
-        owned.removeDirectory();
-      }
+      expect(() => removeBuildTree(cleanup)).toThrow(
+        "expected an owned child directory",
+      );
+      expect(lstatSync(clone).isSymbolicLink()).toBe(true);
+      expect(await readFile(marker, "utf8")).toBe("keep clone sibling");
     });
-  });
-});
+  },
+);
+
+it.runIf(canLink)(
+  "refuses a symlink in place of the build bin directory",
+  async () => {
+    await withScratch("c15-build-test", async (root, _env, cleanup) => {
+      const other = join(root, "unrelated");
+      const bin = join(root, "bin");
+      const marker = join(other, ".test.bun-build");
+      await mkdir(other);
+      await writeFile(marker, "keep bin sibling");
+      await symlink(other, bin);
+
+      expect(() => removeBuildTree(cleanup)).toThrow(
+        "expected an owned child directory",
+      );
+      expect(lstatSync(bin).isSymbolicLink()).toBe(true);
+      expect(await readFile(marker, "utf8")).toBe("keep bin sibling");
+    });
+  },
+);
+
+it.runIf(canLink)(
+  "leaves a symlink dressed as a Bun temporary and its target intact",
+  async () => {
+    await withScratch("c15-build-test", async (root, _env, cleanup) => {
+      const bin = join(root, "bin");
+      await mkdir(bin);
+      const marker = join(root, "marker");
+      const temporary = join(bin, ".test.bun-build");
+      await writeFile(marker, "keep temporary target");
+      await symlink(marker, temporary);
+
+      expect(() => removeBuildTree(cleanup)).toThrow(
+        "expected a regular Bun temporary",
+      );
+      expect(lstatSync(temporary).isSymbolicLink()).toBe(true);
+      expect(await readFile(marker, "utf8")).toBe("keep temporary target");
+    });
+  },
+);
+
+it.runIf(canLink)(
+  "keeps a replacement symlink in place when the allocated root changes",
+  async () => {
+    await withScratch("neighbor-test", async (other) => {
+      const shadow = join(other, "original");
+      const marker = join(other, "marker");
+      await writeFile(marker, "keep root sibling");
+      let owned: ScratchCleanup | undefined;
+      const check = async () => {
+        await expect(
+          withScratch("root-link-test", async (root, _env, cleanup) => {
+            owned = cleanup;
+            await rename(root, shadow);
+            await symlink(other, root);
+          }),
+        ).rejects.toThrow("run root no longer matches the allocated directory");
+        expect(lstatSync(owned?.root ?? "").isSymbolicLink()).toBe(true);
+        expect(await readFile(marker, "utf8")).toBe("keep root sibling");
+      };
+      await withCleanup(check, async () => {
+        if (owned && existsSync(shadow)) {
+          if (
+            lstatSync(owned.root, { throwIfNoEntry: false })?.isSymbolicLink()
+          )
+            await unlink(owned.root);
+          await rename(shadow, owned.root);
+          owned.removeDirectory();
+        }
+      });
+    });
+  },
+);
 
 it("preserves a different directory at the allocated root path", async () => {
   await withScratch("neighbor-test", async (other) => {

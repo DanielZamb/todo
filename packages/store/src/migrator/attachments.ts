@@ -4,7 +4,6 @@ import {
   fstatSync,
   fsyncSync,
   lstatSync,
-  mkdirSync,
   openSync,
   readdirSync,
   readSync,
@@ -20,15 +19,18 @@ import {
   type TaskId,
 } from "@todo/domain";
 import type { Event, TaskHistoryRedacted } from "@todo/domain/history";
+import {
+  hasPrivateMode,
+  makePrivateDirectory,
+  syncFile,
+} from "@todo/private-files";
 import { imageExtension, imageMime } from "../attachments/image-format.ts";
 import { hexKey } from "../attachments/purge-cleanup.ts";
-import { syncFile } from "../sqlite/owner-snapshot.ts";
 import { sha256File } from "./staging.ts";
 import { type AttachmentCopyReceipt, MigrationRefusal } from "./types.ts";
 
 const allowedExtensions = new Set<string>(Object.values(imageExtension));
 const hexSegment = /^(?:[a-f0-9]{2})+$/u;
-const uid = process.getuid?.();
 
 export interface ManagedLocation {
   readonly profileSegment: string;
@@ -97,6 +99,10 @@ export function parseManagedLocation(
   return { profileSegment, taskSegment, attachmentSegment, ext, filename };
 }
 
+/** With "/" on every platform, because it is compared with keys that are built that way. */
+const managedKey = (location: ManagedLocation) =>
+  `${location.profileSegment}/${location.taskSegment}/${location.filename}`;
+
 export function relocateTaskAttachments<
   T extends {
     readonly id: TaskId;
@@ -130,11 +136,7 @@ export function relocateTaskAttachments<
       collector.unmanagedOrLinkCount++;
       return attachment;
     }
-    const relPath = join(
-      location.profileSegment,
-      location.taskSegment,
-      location.filename,
-    );
+    const relPath = managedKey(location);
     const sourcePath = join(resolvedSource, relPath);
     const targetPath = join(resolvedTarget, relPath);
     const existing = collector.references.get(relPath);
@@ -186,11 +188,7 @@ export function markActiveTargetAttachments(
       attachment.id,
     );
     if (!location) continue;
-    const relPath = join(
-      location.profileSegment,
-      location.taskSegment,
-      location.filename,
-    );
+    const relPath = managedKey(location);
     const existing = collector.references.get(relPath);
     if (existing) existing.active = true;
   }
@@ -318,14 +316,13 @@ function readManagedBytesNoFollow(path: string, expectedExt: string) {
 function ensurePrivateDir(path: string) {
   const existing = lstatSync(path, { throwIfNoEntry: false });
   if (!existing) {
-    mkdirSync(path, { mode: 0o700 });
+    makePrivateDirectory(path);
   }
   const stat = lstatSync(path);
   if (
     stat.isSymbolicLink() ||
     !stat.isDirectory() ||
-    (uid !== undefined && stat.uid !== uid) ||
-    (stat.mode & 0o7777) !== 0o700
+    !hasPrivateMode(path, stat, 0o700)
   ) {
     throw new MigrationRefusal(
       "verification_failed",

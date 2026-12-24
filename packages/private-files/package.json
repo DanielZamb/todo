@@ -1,0 +1,19 @@
+{
+  "name": "@todo/private-files",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./replace": "./src/replace.ts"
+  },
+  "scripts": {
+    "typecheck": "bun --bun ../../node_modules/typescript/bin/tsc --noEmit -p .",
+    "test": "bun --bun ./node_modules/vitest/vitest.mjs run --passWithNoTests"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.3",
+    "vitest": "5.0.5"
+  },
+  "license": "MIT"
+}

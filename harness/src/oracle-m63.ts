@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 import { realpathSync } from "node:fs";
-import { isAbsolute, join, normalize } from "node:path";
+import { join } from "node:path";
 import { Schema } from "effect";
 import { referenceName } from "./m63-driver.ts";
 import { m63CliPlan, m63Plan, matchesM63Step } from "./oracle-m63-steps.ts";
 import { isProfileScopePosition } from "./oracle-profile-scope.ts";
+import { isInside, isPlainPath, slashed } from "./paths.ts";
 import type { ScenarioStep } from "./scenario.ts";
 import { JsonPointer, readPointer } from "./scenario-pointer.ts";
 
@@ -334,10 +335,9 @@ export function m63Accepts(
   if (kind === "copy")
     return (
       typeof value === "string" &&
-      isAbsolute(value) &&
-      normalize(value) === value &&
+      isPlainPath(value) &&
       /\/snapshots\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.sqlite$/u.test(
-        value,
+        slashed(value),
       )
     );
   if (kind === "fingerprint") {
@@ -353,10 +353,6 @@ export function m63Accepts(
   if (session._tag === "None" || typeof value !== "string") return false;
   const root = realpathSync(session.value.m63.root);
   const reference = join(root, referenceName);
-  if (kind === "reference") return value === reference;
-  return (
-    value.startsWith(`${root}/`) &&
-    normalize(value) === value &&
-    value !== reference
-  );
+  if (kind === "reference") return slashed(value) === slashed(reference);
+  return isInside(root, value) && slashed(value) !== slashed(reference);
 }

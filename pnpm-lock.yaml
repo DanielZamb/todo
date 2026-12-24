@@ -32,6 +32,9 @@ importers:
       '@todo/contract':
         specifier: workspace:*
         version: link:../../packages/contract
+      '@todo/private-files':
+        specifier: workspace:*
+        version: link:../../packages/private-files
       '@todo/profiler':
         specifier: workspace:*
         version: link:../../packages/profiler
@@ -63,6 +66,9 @@ importers:
       '@todo/contract':
         specifier: workspace:*
         version: link:../../packages/contract
+      '@todo/private-files':
+        specifier: workspace:*
+        version: link:../../packages/private-files
       '@todo/profiler':
         specifier: workspace:*
         version: link:../../packages/profiler
@@ -124,6 +130,9 @@ importers:
       '@todo/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@todo/private-files':
+        specifier: workspace:*
+        version: link:../../packages/private-files
       '@todo/profiler':
         specifier: workspace:*
         version: link:../../packages/profiler
@@ -235,11 +244,23 @@ importers:
         specifier: 5.0.5
         version: 5.0.5(@types/node@26.6.5)(vite@8.3.8(@types/node@26.6.5)(jiti@2.7.0))
 
+  packages/private-files:
+    devDependencies:
+      '@types/bun':
+        specifier: 1.4.3
+        version: 1.4.3
+      vitest:
+        specifier: 5.0.5
+        version: 5.0.5(@types/node@26.6.5)(vite@8.3.8(@types/node@26.6.5)(jiti@2.7.0))
+
   packages/profiler:
     dependencies:
       '@todo/domain':
         specifier: workspace:*
         version: link:../domain
+      '@todo/private-files':
+        specifier: workspace:*
+        version: link:../private-files
       effect:
         specifier: 4.1.4
         version: 4.1.4
@@ -259,6 +280,9 @@ importers:
       '@todo/domain':
         specifier: workspace:*
         version: link:../domain
+      '@todo/private-files':
+        specifier: workspace:*
+        version: link:../private-files
       '@todo/profiler':
         specifier: workspace:*
         version: link:../profiler
@@ -1651,7 +1675,7 @@ snapshots:
   bun-types@1.4.3:
     dependencies:
       '@types/node': 24.19.2
-      undici-types: 7.24.6
+      undici-types: 8.9.0
 
   chai@6.3.0: {}
 

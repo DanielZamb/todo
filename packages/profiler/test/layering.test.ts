@@ -23,7 +23,7 @@ it("finds no import of the contract in the real profiler tree", () => {
     ...tracked("packages/profiler/src"),
     "packages/profiler/package.json",
   ].map((path) => ({
-    path: relative(".", path),
+    path: relative(".", path).replaceAll("\\", "/"),
     text: readFileSync(join(repository, path), "utf8"),
   }));
   expect(files.length).toBeGreaterThan(10);
@@ -128,7 +128,7 @@ const contractSource = (path: string, text: string) => ({
 
 it("finds in the real contract tree only imports of the profiler's root", () => {
   const files = tracked("packages/contract/src").map((path) => ({
-    path: relative(".", path),
+    path: relative(".", path).replaceAll("\\", "/"),
     text: readFileSync(join(repository, path), "utf8"),
   }));
   expect(files.length).toBeGreaterThan(10);

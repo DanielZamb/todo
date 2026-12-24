@@ -466,6 +466,7 @@ function verifySignedBundle(
   mkdirSync(vTmp, { recursive: true, mode: 0o700 });
   const vEnv: NodeJS.ProcessEnv = {
     HOME: vHome,
+    USERPROFILE: vHome,
     TMPDIR: vTmp,
     PATH: "/usr/bin:/bin",
   };

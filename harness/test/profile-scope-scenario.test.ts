@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { expect, it } from "@effect/vitest";
 import { m63Accepts, m63Normalization } from "../src/oracle-m63.ts";
 import { matchesM63Step } from "../src/oracle-m63-steps.ts";
@@ -422,7 +423,7 @@ it("adds nothing where the retired witnesses said candidate 15 filed no row", ()
 });
 
 it("retires the five audit rows: no Ledger row, spec, evidence key or witness is left", () => {
-  const root = new URL("../../", import.meta.url).pathname;
+  const root = fileURLToPath(new URL("../../", import.meta.url));
   const sheet = readFileSync(
     join(root, "harness/ledger/data/contract-rulings.tsv"),
     "utf8",

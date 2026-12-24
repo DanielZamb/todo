@@ -1,9 +1,11 @@
 import type { ProfileSnapshot } from "@todo/client-core";
-import type {
-  ImportCancellation,
-  ImportReport,
-  ImportRequest,
-  ImportRow,
+import {
+  closesWhenMissing,
+  type ImportCancellation,
+  type ImportCloseScope,
+  type ImportReport,
+  type ImportRequest,
+  type ImportRow,
 } from "@todo/contract";
 import { isValidCalendarDate } from "./batch-edit-state.ts";
 import type { Task } from "./commands.ts";
@@ -284,6 +286,7 @@ export function parseImportDocument(
   sourceText: string,
   drawn: ImportDrawnState,
   fileName?: string,
+  closeScope?: ImportCloseScope,
 ): ParsedImportDocument {
   const trimmed = sourceText.trim();
   if (!trimmed)
@@ -401,8 +404,8 @@ export function parseImportDocument(
 
   const closeCandidates: ImportCancellation[] = [];
   for (const task of drawn.openWithExternalId) {
-    if (!task.external_id || closeCandidates.length >= MAX_CLOSE_CANDIDATES)
-      break;
+    if (closeCandidates.length >= MAX_CLOSE_CANDIDATES) break;
+    if (!closesWhenMissing(task, closeScope)) continue;
     closeCandidates.push({
       external_id: task.external_id,
       task_id: task.id,
@@ -425,7 +428,12 @@ export function parseImportDocument(
 
 export function buildImportRequest(
   doc: Extract<ParsedImportDocument, { ok: true }>,
-  options: { readonly dryRun: boolean; readonly closeMissing: boolean },
+  options: {
+    readonly dryRun: boolean;
+    readonly closeMissing: boolean;
+    readonly closeScope?: ImportCloseScope | undefined;
+    readonly addDependencies?: boolean;
+  },
 ):
   | { readonly ok: true; readonly request: ImportRequest }
   | { readonly ok: false; readonly error: string } {
@@ -455,8 +463,12 @@ export function buildImportRequest(
         ? {
             close_missing: true,
             close_missing_candidates: doc.closeCandidates,
+            ...(options.closeScope && {
+              close_missing_scope: options.closeScope,
+            }),
           }
         : { close_missing: false }),
+      ...(options.addDependencies && { depends_on_mode: "add" as const }),
     },
   };
 }

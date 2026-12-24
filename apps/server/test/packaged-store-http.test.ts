@@ -23,7 +23,7 @@ function runWitness(
     mkdirSync(dir, { mode: 0o700, recursive: true });
   const run = spawnSync(witness, [mode, database], {
     cwd,
-    env: { HOME: home, TMPDIR: tmp, PATH: process.env.PATH },
+    env: { HOME: home, USERPROFILE: home, TMPDIR: tmp, PATH: process.env.PATH },
     input: secret,
     encoding: "utf8",
     timeout: 50000,
@@ -49,7 +49,7 @@ describe.skipIf(!binary || !witness)("packaged Store witnesses", () => {
           randomBytes(24).toString("base64url"),
         ),
       ).toEqual({
-        registered: 56,
+        registered: 57,
         create_conflict: 409,
         create_series_conflict: 409,
         create_cycle: 422,

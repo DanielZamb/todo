@@ -93,6 +93,7 @@ function identity() {
     attribution: digest(attribution),
     runSource: digest(join(dirname(fixturePath), "run-source.ts")),
     interval: digest(join(dirname(fixturePath), "interval.ts")),
+    wholeList: digest(join(dirname(fixturePath), "../whole-list.ts")),
     runtime: digest(runtime),
     server: digest(server),
     engine: digest(engine),

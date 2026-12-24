@@ -89,6 +89,7 @@ function runCli(
     env: {
       PATH: fake.bin,
       HOME: homeOverride ?? fake.home,
+      USERPROFILE: homeOverride ?? fake.home,
       TMPDIR: join(fake.home, "tmp"),
       FAKE_LAUNCHCTL_DIR: fake.dir,
       FAKE_LAUNCHCTL_UID: String(fake.uid),

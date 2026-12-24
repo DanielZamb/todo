@@ -1,4 +1,4 @@
-import { mkdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { ProfileId, TaskId } from "@todo/domain";
@@ -22,6 +22,7 @@ vi.mock("../../../packages/store/src/sqlite/engine.ts", () => ({
 }));
 
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import { linkFolder } from "../../../scripts/test-files.ts";
 import { credentialCleanup } from "../src/credential-cleanup.ts";
 import {
   M55_BASELINE_TIMESTAMP,
@@ -327,7 +328,7 @@ describe("P3 4768cbde m55-dependencies-seed helper", () => {
       const escapedTarget = createScratchDirectory("m55-seed-escape-");
       try {
         const symlinkDir = join(scratch.path, "link-dir");
-        symlinkSync(escapedTarget.path, symlinkDir);
+        linkFolder(escapedTarget.path, symlinkDir);
         expectSeedError(
           () =>
             parseM55SeedArgs(

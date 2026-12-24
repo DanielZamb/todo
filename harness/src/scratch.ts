@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { lstatSync, realpathSync, rmSync } from "node:fs";
 import { mkdir, mkdtemp, realpath } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join } from "node:path";
 import {
   errorGraph,
@@ -100,7 +101,8 @@ function ownCleanup(
       const candidate = checkedDirectory(name);
       if (candidate === undefined) return;
       try {
-        rmSync(candidate, { recursive: true });
+        // A child that has just exited can hold a file for a moment on Windows.
+        rmSync(candidate, { recursive: true, maxRetries: 10 });
       } catch (cause) {
         throw new ScratchCleanupRefused(
           `Preserved scratch root ${root}: could not remove ${candidate}`,
@@ -111,18 +113,47 @@ function ownCleanup(
   };
 }
 
+const windows = process.platform === "win32";
+
+type WindowsVariable = "SystemRoot" | "TEMP" | "TMP" | "USERPROFILE";
+
+export type ScratchEnvironment = {
+  HOME: string;
+  TMPDIR: string;
+  PATH: string;
+  LANG: string;
+} & { [Name in WindowsVariable]?: string };
+
+const systemEnvironment = (home: string, temp: string) => {
+  if (!windows) return { PATH: "/usr/bin:/bin:/usr/sbin:/sbin" };
+  const root = process.env.SystemRoot ?? "C:\\Windows";
+  // Windows reads the home folder from USERPROFILE, never HOME; its sockets and DLLs need SystemRoot.
+  return {
+    PATH: `${join(root, "System32")};${root}`,
+    SystemRoot: root,
+    TEMP: temp,
+    TMP: temp,
+    USERPROFILE: home,
+  };
+};
+
+const userTemp = () =>
+  process.platform === "darwin"
+    ? execFileSync("/usr/bin/getconf", ["DARWIN_USER_TEMP_DIR"], {
+        encoding: "utf8",
+        timeout: 1000,
+      }).trim()
+    : tmpdir();
+
 export async function withScratch<A>(
   label: string,
   use: (
     root: string,
-    env: { HOME: string; TMPDIR: string; PATH: string; LANG: string },
+    env: ScratchEnvironment,
     cleanup: ScratchCleanup,
   ) => Promise<A>,
 ): Promise<A> {
-  const temp = execFileSync("/usr/bin/getconf", ["DARWIN_USER_TEMP_DIR"], {
-    encoding: "utf8",
-    timeout: 1000,
-  }).trim();
+  const temp = userTemp();
   if (!isAbsolute(temp))
     throw new Error("Could not locate the user temp directory");
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(label))
@@ -130,6 +161,22 @@ export async function withScratch<A>(
   const canonicalTemp = await realpath(temp);
   const prefix = `todo-${label}-`;
   const root = await mkdtemp(join(canonicalTemp, prefix));
+  if (windows) {
+    // mkdtemp is 0700 elsewhere; here the folder inherits whatever the temp folder grants. The SIDs are SYSTEM and Administrators.
+    const { USERDOMAIN: domain = "." } = process.env;
+    execFileSync(
+      join(process.env.SystemRoot ?? "C:\\Windows", "System32", "icacls.exe"),
+      [
+        root,
+        "/inheritance:r",
+        "/grant:r",
+        `${domain}\\${process.env.USERNAME}:(OI)(CI)F`,
+        "*S-1-5-18:(OI)(CI)F",
+        "*S-1-5-32-544:(OI)(CI)F",
+      ],
+      { stdio: "ignore", timeout: 5000 },
+    );
+  }
   const cleanup = ownCleanup(root, canonicalTemp, prefix);
   let value: A;
   try {
@@ -142,8 +189,8 @@ export async function withScratch<A>(
       {
         HOME,
         TMPDIR,
-        PATH: "/usr/bin:/bin:/usr/sbin:/sbin",
         LANG: "en_US.UTF-8",
+        ...systemEnvironment(HOME, TMPDIR),
       },
       cleanup,
     );
