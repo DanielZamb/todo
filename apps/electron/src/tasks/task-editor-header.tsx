@@ -38,6 +38,8 @@ type TaskEditorHeaderProps = {
   readonly resolved: Resolution | undefined;
   readonly dirty: boolean;
   readonly onDismissResolved: () => void;
+  /** Holds the list's Search field while the Compact editor covers the list. */
+  readonly searchSlot?: ((element: HTMLElement | null) => void) | undefined;
 };
 
 function sameHeaderProps(
@@ -54,7 +56,8 @@ function sameHeaderProps(
     prev.copyFeedback !== next.copyFeedback ||
     prev.lifecycle !== next.lifecycle ||
     prev.resolved !== next.resolved ||
-    prev.dirty !== next.dirty
+    prev.dirty !== next.dirty ||
+    prev.searchSlot !== next.searchSlot
   ) {
     return false;
   }
@@ -119,12 +122,15 @@ export const TaskEditorHeader = memo(function TaskEditorHeader({
   resolved,
   dirty,
   onDismissResolved,
+  searchSlot,
 }: TaskEditorHeaderProps) {
+  const holdsSearch = compact && !heading && searchSlot !== undefined;
   return (
     <>
       <header
         className="task-editor-heading"
         data-section={sectionView ?? undefined}
+        data-search={holdsSearch || undefined}
       >
         <Button
           className="shell-control"
@@ -144,6 +150,7 @@ export const TaskEditorHeader = memo(function TaskEditorHeader({
         <h2 id="task-editor-title" className="sr-only">
           Edit task
         </h2>
+        {holdsSearch && <div className="task-editor-search" ref={searchSlot} />}
         {heading && <p className="task-editor-section-name">{heading.name}</p>}
         <p className="task-version">
           <span className="sr-only">{task.status} · </span>Version{" "}

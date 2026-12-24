@@ -48,6 +48,8 @@ export type TaskEditorProps = TaskEditorHost & {
     event: Event,
   ) => void;
   openGraph?: OpenGraphWithDraft<EditorDraft | undefined>;
+  /** Where the Compact bar holds the list's Search field. */
+  searchSlot?: (element: HTMLElement | null) => void;
   // The Task's direct Dependencies, read from the snapshot, and what the History tab and the full view need.
   relations: DependencyLists;
   // The Profile as the list draws it: the Dependency dialog lists its Tasks and edges. Without it there is no dialog.

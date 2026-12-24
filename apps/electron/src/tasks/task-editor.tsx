@@ -101,6 +101,7 @@ export function TaskEditor({
   openCreated,
   openNeighbour,
   openGraph,
+  searchSlot,
   conflictHost,
   onConflictView,
   catalog,
@@ -422,6 +423,7 @@ export function TaskEditor({
           resolved={resolved}
           dirty={dirty}
           onDismissResolved={() => setResolved(undefined)}
+          searchSlot={searchSlot}
         />
         <div className="task-editor-body" ref={body}>
           <form

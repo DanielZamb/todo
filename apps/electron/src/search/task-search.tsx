@@ -38,6 +38,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { EmptyState } from "../shell/empty-state.tsx";
 import { Icon } from "../shell/icons.tsx";
 import {
@@ -61,6 +62,7 @@ import {
   shouldRecordSearchEcho,
   useSearchEchoReceipt,
 } from "./search-interactions.ts";
+import { type SearchSlot, useSearchSlot } from "./search-slot.ts";
 import { filterChipTone } from "./task-filter-model.ts";
 import { TaskFilters } from "./task-filters.tsx";
 import { TaskSpotlight } from "./task-spotlight.tsx";
@@ -136,6 +138,8 @@ type Props = {
     event: Event,
   ) => void;
   readonly onSelectView?: (view: CatalogView, event?: Event) => void;
+  /** The Compact editor's bar, when it offers to hold the field. */
+  readonly slot?: SearchSlot;
   readonly renderResults: (
     result: CatalogSearchResult,
     snapshot: ProfileSnapshot,
@@ -172,8 +176,10 @@ function ProfileTaskSearch({
   onVisibleCount,
   quickAdd,
   onOpenTask,
+  slot: offered,
   renderResults,
 }: Props) {
+  const slot = useSearchSlot(offered);
   const [controller] = useState(() => createTokenInputController());
   const [value, setValue] = useState<TokenInputValue>([]);
   const [edit, setEdit] = useState<Token>();
@@ -302,121 +308,139 @@ function ProfileTaskSearch({
     selectOrderCallback.update(selectOrder);
   });
 
-  return (
-    <div className="task-search">
-      <div className="task-search-toolbar">
-        <div className="task-search-field">
-          <Icon name="search" />
-          <TokenInput
-            controller={controller}
-            value={value}
-            codec={filterCodec}
-            tokenDeletion="whole"
-            submitShortcut="enter"
-            onValueChange={(next, details) => {
-              const kind =
-                details.reason === "paste"
-                  ? category.paste
-                  : details.reason === "item-press"
+  const field = (
+    <div className="task-search-field">
+      <Icon name="search" />
+      <TokenInput
+        controller={controller}
+        value={value}
+        codec={filterCodec}
+        tokenDeletion="whole"
+        submitShortcut="enter"
+        onValueChange={(next, details) => {
+          const kind =
+            details.reason === "paste"
+              ? category.paste
+              : details.reason === "item-press"
+                ? category.apply
+                : details.removed.length > 0
+                  ? next.some((part) => typeof part !== "string")
                     ? category.apply
-                    : details.removed.length > 0
-                      ? next.some((part) => typeof part !== "string")
-                        ? category.apply
-                        : category.clearFilters
-                      : details.reason === "imperative" && details.event
-                        ? category.clearSearch
-                        : category.search;
-              observe(kind, details.event, details.source === "keyboard");
-              if (shouldRecordSearchEcho(kind))
-                startSearchEcho(details.event, details.source === "keyboard");
-              setValue(next);
-            }}
-            onSubmit={(current, { event }) => commit(current, event)}
-            renderToken={(token) => (
-              <TokenInputToken
-                className="task-search-chip"
-                data-filter-tone={filterChipTone(token.value)}
-              >
-                <Button
-                  type="button"
-                  className="task-search-chip-button"
-                  aria-label={`Edit filter ${token.label}`}
-                  onClick={() => setEdit(token)}
-                >
-                  {token.label}
-                </Button>
-                <Button
-                  type="button"
-                  className="task-search-chip-button"
-                  aria-label={`Remove filter ${token.label}`}
-                  onClick={(event) => {
-                    if (token.id)
-                      controller.removeToken(token.id, {
-                        reason: "remove-press",
-                        event: event.nativeEvent,
-                      });
-                    controller.focus();
-                  }}
-                >
-                  ×
-                </Button>
-              </TokenInputToken>
-            )}
+                    : category.clearFilters
+                  : details.reason === "imperative" && details.event
+                    ? category.clearSearch
+                    : category.search;
+          observe(kind, details.event, details.source === "keyboard");
+          if (shouldRecordSearchEcho(kind))
+            startSearchEcho(details.event, details.source === "keyboard");
+          setValue(next);
+        }}
+        onSubmit={(current, { event }) => commit(current, event)}
+        renderToken={(token) => (
+          <TokenInputToken
+            className="task-search-chip"
+            data-filter-tone={filterChipTone(token.value)}
           >
-            <TokenInputEditor
-              ref={editor}
-              aria-label="Search tasks"
-              aria-invalid={!draft.draft.ok || undefined}
-              placeholder="Search tasks"
-              spellCheck={false}
-              onFocus={(event) => {
-                const trigger = focusTrigger.current ?? event.nativeEvent;
-                focusTrigger.current = undefined;
-                recordSearchFocus(profiler, compact, trigger, editor.current);
-              }}
-              onKeyDownCapture={(event) => {
-                if (
-                  event.key === "Escape" &&
-                  !event.nativeEvent.isComposing &&
-                  !editor.current?.getAttribute("aria-activedescendant") &&
-                  !edit &&
-                  draft.source
-                ) {
-                  clearSearchText(event.nativeEvent);
-                  event.preventDefault();
-                  event.stopPropagation();
-                  return;
-                }
-                if (
-                  event.key !== "Enter" ||
-                  event.shiftKey ||
-                  event.nativeEvent.isComposing ||
-                  editor.current?.getAttribute("aria-activedescendant") ||
-                  !commit(controller.getValue(), event.nativeEvent)
-                )
-                  return;
-                event.preventDefault();
-                event.stopPropagation();
-              }}
-            />
-            <TriggerMenu triggers={suggestions} autoHighlight={false}>
-              <TriggerMenuStatus className="sr-only" />
-              <TriggerMenuContent className="task-search-suggestions">
-                <TriggerMenuList aria-label="Project and Tag suggestions" />
-              </TriggerMenuContent>
-            </TriggerMenu>
-          </TokenInput>
-          {draft.source && (
             <Button
-              className="shell-control task-search-clear"
-              aria-label="Clear search"
-              title="Clear search"
-              onClick={(event) => clearSearchText(event.nativeEvent, true)}
+              type="button"
+              className="task-search-chip-button"
+              aria-label={`Edit filter ${token.label}`}
+              onClick={() => setEdit(token)}
+            >
+              {token.label}
+            </Button>
+            <Button
+              type="button"
+              className="task-search-chip-button"
+              aria-label={`Remove filter ${token.label}`}
+              onClick={(event) => {
+                if (token.id)
+                  controller.removeToken(token.id, {
+                    reason: "remove-press",
+                    event: event.nativeEvent,
+                  });
+                controller.focus();
+              }}
             >
               ×
             </Button>
-          )}
-        </div>
+          </TokenInputToken>
+        )}
+      >
+        <TokenInputEditor
+          ref={editor}
+          aria-label="Search tasks"
+          aria-invalid={!draft.draft.ok || undefined}
+          placeholder="Search tasks"
+          spellCheck={false}
+          onFocus={(event) => {
+            const trigger = focusTrigger.current ?? event.nativeEvent;
+            focusTrigger.current = undefined;
+            recordSearchFocus(profiler, compact, trigger, editor.current);
+          }}
+          onKeyDownCapture={(event) => {
+            if (
+              event.key === "Escape" &&
+              !event.nativeEvent.isComposing &&
+              !editor.current?.getAttribute("aria-activedescendant") &&
+              !edit &&
+              draft.source
+            ) {
+              clearSearchText(event.nativeEvent);
+              event.preventDefault();
+              event.stopPropagation();
+              return;
+            }
+            if (
+              event.key !== "Enter" ||
+              event.shiftKey ||
+              event.nativeEvent.isComposing ||
+              editor.current?.getAttribute("aria-activedescendant") ||
+              !commit(controller.getValue(), event.nativeEvent)
+            )
+              return;
+            event.preventDefault();
+            event.stopPropagation();
+          }}
+        />
+        <TriggerMenu triggers={suggestions} autoHighlight={false}>
+          <TriggerMenuStatus className="sr-only" />
+          <TriggerMenuContent className="task-search-suggestions">
+            <TriggerMenuList aria-label="Project and Tag suggestions" />
+          </TriggerMenuContent>
+        </TriggerMenu>
+      </TokenInput>
+      {draft.source && (
+        <Button
+          className="shell-control task-search-clear"
+          aria-label="Clear search"
+          title="Clear search"
+          onClick={(event) => clearSearchText(event.nativeEvent, true)}
+        >
+          ×
+        </Button>
+      )}
+    </div>
+  );
+  const chipEditor = edit && (
+    <ChipEditor
+      key={edit.id}
+      chip={edit}
+      cancel={cancelEdit}
+      replace={(word, event) => {
+        const next = replaceChip(value, edit.id, word);
+        if (!next) return false;
+        controller.setValue(next, { reason: "item-press", event });
+        cancelEdit();
+        return true;
+      }}
+    />
+  );
+
+  return (
+    <div className="task-search">
+      <div className="task-search-toolbar">
+        {!slot && field}
         <TaskFilters
           chips={draft.chips}
           projects={snapshot.catalog.projects}
@@ -445,20 +469,15 @@ function ProfileTaskSearch({
           Clear filters
         </Button>
       )}
-      {edit && (
-        <ChipEditor
-          key={edit.id}
-          chip={edit}
-          cancel={cancelEdit}
-          replace={(word, event) => {
-            const next = replaceChip(value, edit.id, word);
-            if (!next) return false;
-            controller.setValue(next, { reason: "item-press", event });
-            cancelEdit();
-            return true;
-          }}
-        />
-      )}
+      {!slot && chipEditor}
+      {slot &&
+        createPortal(
+          <>
+            {field}
+            {chipEditor}
+          </>,
+          slot,
+        )}
       <div
         ref={result.layout}
         className="task-search-result"

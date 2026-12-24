@@ -43,6 +43,16 @@
   padding: 14px 18px 0;
 }
 
+/* Candidate 16's Compact bar: the list's Search field sits between Back and the menu. */
+.task-editor-heading[data-search] {
+  padding-block: 8px 10px;
+}
+
+.task-editor-search {
+  flex: 1;
+  min-width: 0;
+}
+
 .task-version {
   margin-inline-start: auto;
   padding-inline: var(--near);

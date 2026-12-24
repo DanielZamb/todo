@@ -12,6 +12,7 @@ import {
   GraphStageHost,
   type GraphStageWorkspaceContext,
 } from "../graph/use-graph-stage.tsx";
+import { createSearchSlot } from "../search/search-slot.ts";
 import { TaskSearch } from "../search/task-search.tsx";
 import { inputKind } from "../shell/interaction.ts";
 import type { ShellAction } from "../shell/navigation.tsx";
@@ -127,6 +128,7 @@ const WorkspaceMain = memo(function WorkspaceMain(
     readonly id: Task["profile_id"];
     readonly name: string;
   }>();
+  const [searchSlot] = useState(createSearchSlot);
   const [quickOpen, setQuickOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   // The Conflict resolution view takes the Shell's work area (Wide keeps the sidebar). The editor draws it
@@ -414,6 +416,7 @@ const WorkspaceMain = memo(function WorkspaceMain(
       history={buildEditorHistory(history, historyContext, revertControl)}
       openNeighbour={openNeighbour}
       openGraph={openGraph}
+      searchSlot={searchSlot.place}
       initialDraft={parked.get(task.id)}
       back={back}
       pending={pending.has(task.id)}
@@ -518,6 +521,7 @@ const WorkspaceMain = memo(function WorkspaceMain(
                 compact={compact}
                 profiler={profiler}
                 viewInteraction={observation}
+                slot={searchSlot}
                 onVisibleCount={setVisibleCount}
                 onOpenTask={open}
                 onSelectView={selectView}
