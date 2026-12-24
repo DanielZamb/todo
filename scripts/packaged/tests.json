@@ -679,6 +679,10 @@
       "id": "server-packaged-reminders",
       "mode": "outer"
     },
+    "apps/server/test/packaged-remote-routes.test.ts": {
+      "id": "server-packaged-remote-routes",
+      "mode": "outer"
+    },
     "apps/server/test/packaged-restore-fence.test.ts": {
       "id": "server-packaged-restore-fence",
       "mode": "outer"

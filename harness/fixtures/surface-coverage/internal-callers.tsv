@@ -15,3 +15,7 @@ provisioning.init	cli	secondary	apps/cli/src/session-commands.ts	local.initializ
 patches.stream	cli	secondary	apps/cli/src/task-scope.ts	scope.patches({	Reads Profile Bootstrap cut for todo show, writes, and todo revert
 patches.stream	electron	secondary	apps/electron/src/session/session.ts	next.data.reconnectProfile(	Resumes Profile Patch stream after desktop reconnect
 patches.stream	electron	secondary	apps/electron/src/session/session-profiles.ts	scope.patches({	Reads one-shot Profile Bootstrap snapshot for Profiles and Projects load view
+reads.profiles	cli	secondary	apps/cli/src/session-commands.ts	api.reads.profiles({ query: {} })	Checks that the selected Profile exists on a remote host during todo login --remote
+credentials.whoami	cli	secondary	apps/cli/src/remote-commands.ts	api.credentials.whoami()	Asks whether a remote host accepts the stored credential for todo remote status
+provisioning.init	electron	secondary	apps/electron/desktop/remote-hosts.ts	local.initialize(input, signal)	Passes Owner setup to the server on this computer and refuses it while a remote host is in use
+provisioning.reset-passphrase	electron	secondary	apps/electron/desktop/remote-hosts.ts	local.resetPassphrase(input, signal)	Passes the passphrase reset to the server on this computer and refuses it while a remote host is in use

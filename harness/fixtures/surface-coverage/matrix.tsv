@@ -1,7 +1,7 @@
 operation_id	transport	method	path	surface	status	how	source	snippet	entry_source	entry_snippet	owner	note
 system.health	http	GET	/health	client-core	covered	direct	packages/client-core/src/discovery.ts	(api) => api.system.health()	packages/client-core/src/discovery.ts	async function connect(	-	-
 system.health	http	GET	/health	cli	covered	lifecycle	apps/cli/src/server-host.ts	local.connect({	apps/cli/src/command-context.ts	return localServer({	-	-
-system.health	http	GET	/health	electron	excluded	-	-	-	-	-	decision:L3-2026-11-24-health	Excluded per decisions.md:1094; Electron discovers the local server port via provisioning.endpoint without probing /health
+system.health	http	GET	/health	electron	excluded	-	-	-	-	-	decision:L3-2026-11-24-health	Excluded per decisions.md:1094; Electron discovers the local server port via provisioning.endpoint without probing /health; for a remote host the route ladder in client-core probes it
 signIn.signIn	http	POST	/auth/sessions	client-core	covered	proxy	packages/client-core/src/http.ts	HttpApiClient.makeWith(TodoApi,	packages/client-core/src/client.ts	async request<A, E>(	-	-
 signIn.signIn	http	POST	/auth/sessions	cli	covered	command:login	apps/cli/src/session-commands.ts	api.signIn.signIn({ payload: { passphrase } })	apps/cli/src/session-commands.ts	Command.make( "login",	-	-
 signIn.signIn	http	POST	/auth/sessions	electron	covered	ui	apps/electron/src/session/session.ts	api.signIn.signIn({ payload: { passphrase: input.value } })	apps/electron/src/session/access.tsx	submit(method, value, inputEvent.current);	-	-
@@ -178,4 +178,4 @@ provisioning.reset-passphrase	unix-socket	SOCKET	reset-passphrase	cli	covered	co
 provisioning.reset-passphrase	unix-socket	SOCKET	reset-passphrase	electron	covered	lifecycle	apps/electron/desktop/endpoint.ts	await client.resetPassphrase(	apps/electron/desktop/ipc.ts	handle(channels.resetPassphrase, async (value) => {	-	-
 provisioning.endpoint	unix-socket	SOCKET	endpoint	client-core	covered	direct	packages/client-core/src/discovery.ts	{ kind: "endpoint" }	packages/client-core/src/discovery.ts	async function discover(	-	-
 provisioning.endpoint	unix-socket	SOCKET	endpoint	cli	covered	lifecycle	apps/cli/src/server-host.ts	local.connect({	apps/cli/src/command-context.ts	return localServer({	-	-
-provisioning.endpoint	unix-socket	SOCKET	endpoint	electron	covered	lifecycle	apps/electron/desktop/endpoint.ts	client.discover({ signal })	apps/electron/desktop/ipc.ts	handle(channels.endpoint, () => transport.discover(frame.signal))	-	-
+provisioning.endpoint	unix-socket	SOCKET	endpoint	electron	covered	lifecycle	apps/electron/desktop/endpoint.ts	client.discover({ signal })	apps/electron/desktop/ipc.ts	const endpoint = await transport.discover(frame.signal);	-	-
