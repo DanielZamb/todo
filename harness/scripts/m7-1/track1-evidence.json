@@ -23,10 +23,34 @@
       "result": "green"
     }
   },
+  "cli.command.graph": {
+    "candidate": {
+      "scenario": "cli-graph",
+      "citation": "M7-1 Track 2 (commands-and-help) differential run of cli-graph: paired execution exit=0 + JSON valid"
+    },
+    "rewrite": {
+      "scenario": "cli-graph",
+      "citation": "M7-1 Track 2 differential run + M9 ea65c0cb (754fcb66; whole-Profile DAG, --depth, --critical; macOS clean-clone gate PASS ad483ba1).",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
   "cli.command.import": {
     "rewrite": {
       "scenario": "cli-import",
-      "citation": "docs/units/P2-30f7543f.md, P2 30f7543f; apps/cli/test/field-selection.test.ts (`supports todo import and todo batch-edit with --fields and --compact`), apps/cli/test/bulk-commands.test.ts (JSON array & NDJSON import by external id), apps/cli/test/projection-bulk.test.ts.",
+      "citation": "docs/units/P2-30f7543f.md, P2 30f7543f; M9 a77a0399/e44a0b7d (a7ad999b; scoped --close-missing-project/--close-missing-prefix, --add-dependencies, apply snapshot_id; apps/cli/test/bulk-commands.test.ts, packages/store/test/import-options.test.ts; macOS clean-clone gate PASS ad483ba1).",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.command.init": {
+    "candidate": {
+      "scenario": "cli-init",
+      "citation": "M7-1 Track 2 (commands-and-help) differential run of cli-init: paired --help --format json exit=0 on init"
+    },
+    "rewrite": {
+      "scenario": "cli-init",
+      "citation": "M9 cb47cbfa (7e54f99b; atomic owner+profile transaction: packages/store/test/initialize-atomic.test.ts, apps/server/test/fixtures/authority-provisioning.ts, apps/cli/test/packaged/supervisor.ts) + 0dd227a3 (3c27b24f; second-init login/profile-create guidance; macOS clean-clone gate PASS ad483ba1).",
       "kind": "approved-difference",
       "result": "green"
     }

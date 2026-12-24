@@ -312,7 +312,7 @@ it("supports atomic file dry-run and write without modifying tracked evidence.js
       outPath: outCopy,
       write: false,
     });
-    expect(dryRun.added.length + dryRun.updated.length).toBe(184);
+    expect(dryRun.added.length + dryRun.updated.length).toBe(186);
     expect(() => readFileSync(outCopy, "utf8")).toThrow();
 
     const written = mergeEvidenceFiles({
@@ -330,7 +330,7 @@ it("supports atomic file dry-run and write without modifying tracked evidence.js
       write: false,
     });
     expect(liveDryRun.updated).toEqual([]);
-    expect(liveDryRun.added.length + liveDryRun.unchanged.length).toBe(184);
+    expect(liveDryRun.added.length + liveDryRun.unchanged.length).toBe(186);
     const wave7Track1Ids = new Set([
       "electron.native.cursor-persistence",
       "electron.native.menu-settings",
@@ -344,7 +344,7 @@ it("supports atomic file dry-run and write without modifying tracked evidence.js
   }
 });
 
-it("covers 100% (184/184) of non-green rewrite-only non-server cli.*/electron.* SURFACES rows honestly", () => {
+it("covers 100% (186/186) of non-green rewrite-only non-server cli.*/electron.* SURFACES rows honestly", () => {
   const inventory: readonly Capability[] = loadInventory();
   const base = loadBaseEvidence();
   const livePending = selectTrack1Rows(inventory, base).map((row) => row.id);
@@ -364,12 +364,12 @@ it("covers 100% (184/184) of non-green rewrite-only non-server cli.*/electron.* 
   );
   const preTrack1Base = buildPreTrack1Base(base, parsedFragment);
   const track1Rows = selectTrack1Rows(inventory, preTrack1Base);
-  expect(track1Rows).toHaveLength(184);
+  expect(track1Rows).toHaveLength(186);
 
   const greenIds = Object.keys(parsedFragment).sort();
   const blockedIds = Object.keys(BLOCKED_TRACK1_ROWS).sort();
 
-  expect(greenIds).toHaveLength(184);
+  expect(greenIds).toHaveLength(186);
   expect(blockedIds).toEqual([]);
   expect(greenIds.filter((id) => blockedIds.includes(id))).toEqual([]);
   expect([...greenIds, ...blockedIds].sort()).toEqual(
@@ -381,7 +381,7 @@ it("covers 100% (184/184) of non-green rewrite-only non-server cli.*/electron.* 
     inventory,
     serializeEvidenceMap(preTrack1Base, { preserveKeyOrder: true }),
   ).filter((entry) => entry.proof === "green-rewrite").length;
-  expect(merged.greenRewriteCount - baseGreenCount).toBe(184);
+  expect(merged.greenRewriteCount - baseGreenCount).toBe(186);
 
   const mergedBase = parseEvidenceFragment(merged.json, "mergedBase", {
     preserveKeyOrder: true,
@@ -389,6 +389,6 @@ it("covers 100% (184/184) of non-green rewrite-only non-server cli.*/electron.* 
   const idempotent = mergeEvidenceMaps(mergedBase, [parsedFragment], inventory);
   expect(idempotent.added).toEqual([]);
   expect(idempotent.updated).toEqual([]);
-  expect(idempotent.unchanged).toHaveLength(184);
+  expect(idempotent.unchanged).toHaveLength(186);
   expect(idempotent.greenRewriteCount).toBe(merged.greenRewriteCount);
 });

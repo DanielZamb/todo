@@ -227,8 +227,8 @@ it("verifies 4 approved-difference Electron rows and cli.command.schema JSON Sch
   ).toBe(true);
 
   const built = buildTrack1Evidence();
-  expect(built.totalTrack1).toBe(184);
-  expect(built.verifiedCount).toBe(184);
+  expect(built.totalTrack1).toBe(186);
+  expect(built.verifiedCount).toBe(186);
   expect(built.blockedIds).toEqual([]);
   expect(built.fragment["electron.native.attachment-open"]?.rewrite?.kind).toBe(
     "approved-difference",

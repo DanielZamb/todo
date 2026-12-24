@@ -486,7 +486,7 @@ describe("m7-1 Track 2 CLI parity batches and P2 e1e1341a classifier", () => {
     expect(partition.all.length).toBe(expectedAll.length);
     expect(partition.all.length).toBeGreaterThan(1000);
     expect(partition.counts).toEqual(counts);
-    expect(partition.counts["commands-and-help"]).toBeGreaterThanOrEqual(44);
+    expect(partition.counts["commands-and-help"]).toBeGreaterThanOrEqual(42);
     expect(loadTrack2Partition().all).toEqual([]);
     for (const row of partition.all)
       expect(

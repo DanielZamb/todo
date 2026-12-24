@@ -58,8 +58,12 @@ const exactScenarioCitations: Readonly<Record<string, string>> = {
     "docs/units/M4-1.md#public-entry-and-m4-8-handoff; packages/client-core/src/failures.ts (`serverRequired` exit 1); packages/client-core/test/provisioning.test.ts (`keeps the macOS byte limit and its exact server_required diagnostic`), apps/cli/test/packaged/supervisor.ts (103/104 UTF-8 byte boundary); harness/scripts/m7-1/track1-proof.ts.",
   "cli-error-write-outcome-unknown":
     "docs/units/M4-1.md#cli-contract-and-evidence; packages/client-core/src/failures.ts (`unknownWriteOutcome` exit 1 with History guidance) and packages/client-core/src/intents.ts; packages/client-core/test/provisioning.test.ts (`maps transport errors, in-flight aborts, and post-reply aborts on resetPassphrase to write_outcome_unknown`), apps/cli/test/write-transport.test.ts; harness/test/m71-track1-rewrite-only.test.ts.",
+  "cli-graph":
+    "M7-1 Track 2 differential run + M9 ea65c0cb (754fcb66; whole-Profile DAG, --depth, --critical; macOS clean-clone gate PASS ad483ba1).",
   "cli-import":
-    "docs/units/P2-30f7543f.md, P2 30f7543f; apps/cli/test/field-selection.test.ts (`supports todo import and todo batch-edit with --fields and --compact`), apps/cli/test/bulk-commands.test.ts (JSON array & NDJSON import by external id), apps/cli/test/projection-bulk.test.ts.",
+    "docs/units/P2-30f7543f.md, P2 30f7543f; M9 a77a0399/e44a0b7d (a7ad999b; scoped --close-missing-project/--close-missing-prefix, --add-dependencies, apply snapshot_id; apps/cli/test/bulk-commands.test.ts, packages/store/test/import-options.test.ts; macOS clean-clone gate PASS ad483ba1).",
+  "cli-init":
+    "M9 cb47cbfa (7e54f99b; atomic owner+profile transaction: packages/store/test/initialize-atomic.test.ts, apps/server/test/fixtures/authority-provisioning.ts, apps/cli/test/packaged/supervisor.ts) + 0dd227a3 (3c27b24f; second-init login/profile-create guidance; macOS clean-clone gate PASS ad483ba1).",
   "cli-list":
     "docs/units/P2-30f7543f.md, docs/units/P2-087733d4.md; apps/cli/test/field-selection.test.ts (`supports todo list --fields and --compact`), apps/cli/test/list-input.test.ts, apps/cli/test/task-purge.test.ts (ordinary list excludes deleted Tasks).",
   "cli-list-status":
