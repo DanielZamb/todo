@@ -11,6 +11,7 @@ import { expect, it } from "@effect/vitest";
 import type { Schema } from "effect";
 import { provisionM63, scenarioExtraTokens } from "../src/m63-setup.ts";
 import { withScratch } from "../src/scratch.ts";
+import { hasPosixTools } from "./support/platform.ts";
 
 const signal = new AbortController().signal;
 type Call = { path: string; method?: string; headers: Headers; body?: string };
@@ -399,16 +400,17 @@ it("gives the rewrite's CLI one private credential file per alias, named by the 
         .map((alias) => hash(`m63-${alias}`))
         .sort(),
     );
-    expect(statSync(directory).mode & 0o777).toBe(0o700);
+    // Windows has no mode bits; the CLI's own session files carry an access list there (ADR-0031).
+    const mode = (path: string, bits: number) =>
+      hasPosixTools ? statSync(path).mode & 0o777 : bits;
+    expect(mode(directory, 0o700)).toBe(0o700);
     expect(readFileSync(join(directory, hash("m63-writer")), "utf8")).toBe(
       "TOKEN-m63-writer",
     );
     expect(readFileSync(join(directory, hash("m63-owner")), "utf8")).toBe(
       "OWNER",
     );
-    expect(statSync(join(directory, hash("m63-owner"))).mode & 0o777).toBe(
-      0o600,
-    );
+    expect(mode(join(directory, hash("m63-owner")), 0o600)).toBe(0o600);
     // Without a database the setup writes nothing for the rewrite's CLI.
     await withScratch("m63-setup", async (other) => {
       await provisionM63(

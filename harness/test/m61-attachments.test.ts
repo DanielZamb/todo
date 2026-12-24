@@ -1,4 +1,4 @@
-import { join, resolve } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
 import { expect, it } from "@effect/vitest";
 import type { Schema } from "effect";
 import { oracleRules } from "../src/oracle-rules.ts";
@@ -262,7 +262,7 @@ it("restricts each from_version to its public producer and Task, including batch
 });
 
 function hasAbsoluteValue(value: Schema.Json): boolean {
-  if (typeof value === "string") return value.startsWith("/");
+  if (typeof value === "string") return isAbsolute(value);
   return (
     typeof value === "object" &&
     value !== null &&

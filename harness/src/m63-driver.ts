@@ -1,10 +1,11 @@
 import { lstatSync, writeFileSync } from "node:fs";
-import { isAbsolute, join, normalize } from "node:path";
+import { join } from "node:path";
 import { Schema } from "effect";
 import { auditStep, isAuditKind } from "./audit-steps.ts";
 import type { CliSession } from "./cli/driver.ts";
 import { type HttpSession, httpDriver } from "./http/driver.ts";
 import { isLookupKind, lookupStep } from "./lookup-steps.ts";
+import { isInside } from "./paths.ts";
 import type { ScenarioDriver } from "./scenario-runner.ts";
 import { isSnapshotKind, snapshotStep } from "./snapshot-steps.ts";
 import { type SseSession, sseDriver } from "./sse/driver.ts";
@@ -92,11 +93,6 @@ const decodeBearer = Schema.decodeUnknownOption(
   Schema.Struct({ bearer: Schema.String }),
 );
 
-function inside(root: string, path: string) {
-  const clean = normalize(path);
-  return isAbsolute(path) && clean === path && clean.startsWith(`${root}/`);
-}
-
 function credential(session: M63Session, alias: string) {
   const token = session.m63.credentials.get(alias);
   if (token === undefined)
@@ -137,7 +133,7 @@ export function m63Driver(): ScenarioDriver<M63Session> {
     if (name === "m63-files") {
       const { paths } = decodeFiles(input);
       for (const path of paths)
-        if (!inside(root, path))
+        if (!isInside(root, path))
           throw new Error("A file check must name a path inside the session");
       return { exists: paths.map(exists) };
     }

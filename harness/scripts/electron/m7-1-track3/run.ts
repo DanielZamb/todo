@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { isAbsolute, join, normalize, resolve } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
 import type { Schema } from "effect";
 import type { Evidence } from "../../../ledger/inventory.ts";
 import { readRows } from "../../../ledger/inventory.ts";
@@ -7,6 +7,7 @@ import {
   type ElectronSession,
   electronDriver,
 } from "../../../src/electron/driver.ts";
+import { namesTodoFolder } from "../../../src/paths.ts";
 import type { Scenario } from "../../../src/scenario.ts";
 import {
   runScenario,
@@ -42,13 +43,6 @@ export type Track3CliOptions = {
   readonly outDir?: string | undefined;
 };
 
-function hasProtectedTodoFolder(candidatePath: string): boolean {
-  const segments = normalize(candidatePath).split("/");
-  return segments.some(
-    (segment) => segment === ".todo" || segment.startsWith(".todo-cli"),
-  );
-}
-
 /** Refuses live/lease ports `4310` / `14310` and protected `.todo` / `.todo-cli` paths. */
 export function validateTrack3Config(config: Track3RunConfig): Track3RunConfig {
   if (
@@ -76,7 +70,7 @@ export function validateTrack3Config(config: Track3RunConfig): Track3RunConfig {
       );
     }
   }
-  if (hasProtectedTodoFolder(config.scratchHome)) {
+  if (namesTodoFolder(config.scratchHome)) {
     throw new Error(
       `Refusing Track 3 scratchHome referencing protected Todo folder: ${config.scratchHome}`,
     );

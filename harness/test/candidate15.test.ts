@@ -13,6 +13,7 @@ import { withCleanup } from "../src/cleanup-error.mjs";
 import { requireSupervisorPort } from "../src/listener.ts";
 import { runGroup } from "../src/process-group.ts";
 import { type ScratchCleanup, withScratch } from "../src/scratch.ts";
+import { hasPosixTools } from "./support/platform.ts";
 
 const contract =
   "4c932cfc8b3dea7c53565e421b9f0c583c3b43e064d69b6034b76cfdde5cc0bc";
@@ -127,16 +128,19 @@ it("preserves the scratch build root while a Bun temporary is open", async () =>
   });
 });
 
-it("reports an empty process group after a failing command", async () => {
-  await withScratch("group-test", async (root, env) => {
-    const groupSizes: number[] = [];
-    const result = await runGroup(["/bin/sh", "-c", "exit 7"], {
-      cwd: root,
-      env,
-      timeoutMs: 1000,
-      evidence: (_pgid, remaining) => groupSizes.push(remaining),
+it.runIf(hasPosixTools)(
+  "reports an empty process group after a failing command",
+  async () => {
+    await withScratch("group-test", async (root, env) => {
+      const groupSizes: number[] = [];
+      const result = await runGroup(["/bin/sh", "-c", "exit 7"], {
+        cwd: root,
+        env,
+        timeoutMs: 1000,
+        evidence: (_pgid, remaining) => groupSizes.push(remaining),
+      });
+      expect(result.exitCode).toBe(7);
+      expect(groupSizes).toEqual([0]);
     });
-    expect(result.exitCode).toBe(7);
-    expect(groupSizes).toEqual([0]);
-  });
-});
+  },
+);

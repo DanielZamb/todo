@@ -9,6 +9,7 @@ import {
   referenceText,
 } from "../src/m63-driver.ts";
 import { withScratch } from "../src/scratch.ts";
+import { canLink } from "./support/platform.ts";
 
 const openapi = {
   openapi: "3.1.0",
@@ -65,7 +66,7 @@ it("writes the reference file once, inside the session root, and nothing else", 
   withScratch("m63-driver", async (root) => {
     const s = session(root, { authorization: null, purge: [] });
     expect(await run(s, { kind: "m63-fixture" })).toEqual({
-      fixture: { referencePath: `${root}/reference.txt` },
+      fixture: { referencePath: join(root, "reference.txt") },
     });
     expect(readFileSync(join(root, "reference.txt"), "utf8")).toBe(
       referenceText,
@@ -83,34 +84,37 @@ it("refuses a fixture step with any extra field before it writes", () =>
     expect(existsSync(join(root, "reference.txt"))).toBe(false);
   }));
 
-it("reports whether each named path exists and refuses any path outside the session root", () =>
-  withScratch("m63-driver", async (root) => {
-    const s = session(root, { authorization: null, purge: [] });
-    writeFileSync(join(root, "present.txt"), "x");
-    expect(
-      await run(s, {
-        kind: "m63-files",
-        paths: [`${root}/present.txt`, `${root}/absent.txt`],
-      }),
-    ).toEqual({ exists: [true, false] });
-    symlinkSync(`${root}/present.txt`, join(root, "link.txt"));
-    expect(
-      await run(s, { kind: "m63-files", paths: [`${root}/link.txt`] }),
-    ).toEqual({ exists: [true] });
-    for (const path of [
-      "/etc/hosts",
-      `${root}/../escape.txt`,
-      `${root}x/other.txt`,
-      "relative.txt",
-      root,
-      `${root}/./present.txt`,
-    ])
-      await expect(
-        run(s, { kind: "m63-files", paths: [path] }),
-      ).rejects.toThrow("inside the session");
-    await expect(run(s, { kind: "m63-files", paths: [] })).rejects.toThrow();
-    expect(existsSync(join(root, "escape.txt"))).toBe(false);
-  }));
+it.runIf(canLink)(
+  "reports whether each named path exists and refuses any path outside the session root",
+  () =>
+    withScratch("m63-driver", async (root) => {
+      const s = session(root, { authorization: null, purge: [] });
+      writeFileSync(join(root, "present.txt"), "x");
+      expect(
+        await run(s, {
+          kind: "m63-files",
+          paths: [`${root}/present.txt`, `${root}/absent.txt`],
+        }),
+      ).toEqual({ exists: [true, false] });
+      symlinkSync(`${root}/present.txt`, join(root, "link.txt"));
+      expect(
+        await run(s, { kind: "m63-files", paths: [`${root}/link.txt`] }),
+      ).toEqual({ exists: [true] });
+      for (const path of [
+        "/etc/hosts",
+        `${root}/../escape.txt`,
+        `${root}x/other.txt`,
+        "relative.txt",
+        root,
+        `${root}/./present.txt`,
+      ])
+        await expect(
+          run(s, { kind: "m63-files", paths: [path] }),
+        ).rejects.toThrow("inside the session");
+      await expect(run(s, { kind: "m63-files", paths: [] })).rejects.toThrow();
+      expect(existsSync(join(root, "escape.txt"))).toBe(false);
+    }),
+);
 
 it("hands a Purge to the build's own surface and returns only its reply", () =>
   withScratch("m63-driver", async (root) => {

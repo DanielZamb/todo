@@ -109,7 +109,7 @@ const onWindows = process.platform === "win32";
 
 /**
  * A Windows text in the form the rules read: `C:\\x`, `C:/x` and Git Bash's `/c/x` are one path, and %USERPROFILE% in the
- * spelling of each shell is $HOME. Only the owner-folder rules read it; the command that runs is untouched.
+ * spelling of each shell is $HOME. Only the rules read it; the command that runs is untouched.
  */
 export const windowsForm = (text: string): string =>
   text
@@ -271,6 +271,7 @@ export const refusal = (
     cwd,
     repositoryRoot,
     process.env.HOME ?? homes[0] ?? "",
+    onWindows ? (path) => windowsForm(path).toLowerCase() : undefined,
   );
   if (bun !== undefined) return bun;
   const recursive = recursiveRmRefusal(stripHeredocs(command), command);

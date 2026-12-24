@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "@effect/vitest";
 import { withScratch } from "../src/scratch.ts";
+import { canLink, hasDarwinTemp } from "./support/platform.ts";
 
 // scripts/remove-scratch.sh (P2 8e5e19ca): it deletes a folder that is a direct child of the user temp folder, or of the .scratch of
 // the checkout the script belongs to, whose name starts with the given prefix, and nothing else. Each case builds real folders in
@@ -56,21 +57,24 @@ function folder(path: string) {
   return path;
 }
 
-it("deletes a direct child of the user temp folder that carries the prefix, with everything in it", async () => {
-  await withScratch("remove-scratch-temp", async (root) => {
-    const temp = realpathSync(join(root, ".."));
-    const target = folder(mkdtempSync(join(temp, "todo-rs-temp-")));
-    try {
-      expect(run([target, "todo-rs-temp-"])).toEqual({
-        status: 0,
-        stderr: "",
-      });
-      expect(existsSync(target)).toBe(false);
-    } finally {
-      run([target, "todo-rs-temp-"]);
-    }
-  });
-});
+it.runIf(hasDarwinTemp)(
+  "deletes a direct child of the user temp folder that carries the prefix, with everything in it",
+  async () => {
+    await withScratch("remove-scratch-temp", async (root) => {
+      const temp = realpathSync(join(root, ".."));
+      const target = folder(mkdtempSync(join(temp, "todo-rs-temp-")));
+      try {
+        expect(run([target, "todo-rs-temp-"])).toEqual({
+          status: 0,
+          stderr: "",
+        });
+        expect(existsSync(target)).toBe(false);
+      } finally {
+        run([target, "todo-rs-temp-"]);
+      }
+    });
+  },
+);
 
 it("deletes a direct child of the checkout's own .scratch, from the checkout and from anywhere else", async () => {
   await withScratch("remove-scratch-own", async (root) => {
@@ -213,28 +217,31 @@ it("refuses an empty prefix, a prefix with a slash and a prefix with a leading d
   });
 });
 
-it("refuses a symlink, even one to a folder it would accept", async () => {
-  await withScratch("remove-scratch-link", async (root) => {
-    const own = checkout(root, "own");
-    const runOwn = (args: readonly string[]) =>
-      run(args, { script: own.script });
-    const real = folder(join(own.scratch, "p9-real"));
-    const link = join(own.scratch, "p9-link");
-    symlinkSync(real, link);
-    const result = runOwn([link, "p9-"]);
-    expect(result.status).toBe(4);
-    expect(result.stderr).toContain("refused symlink");
-    expect(existsSync(join(real, "inner"))).toBe(true);
-    expect(lstatSync(link).isSymbolicLink()).toBe(true);
-    // A dangling link is a symlink too.
-    const dangling = join(own.scratch, "p9-dangling");
-    symlinkSync(join(own.scratch, "p9-nowhere"), dangling);
-    expect(runOwn([dangling, "p9-"])).toMatchObject({ status: 4 });
-    expect(lstatSync(dangling).isSymbolicLink()).toBe(true);
-  });
-});
+it.runIf(canLink)(
+  "refuses a symlink, even one to a folder it would accept",
+  async () => {
+    await withScratch("remove-scratch-link", async (root) => {
+      const own = checkout(root, "own");
+      const runOwn = (args: readonly string[]) =>
+        run(args, { script: own.script });
+      const real = folder(join(own.scratch, "p9-real"));
+      const link = join(own.scratch, "p9-link");
+      symlinkSync(real, link);
+      const result = runOwn([link, "p9-"]);
+      expect(result.status).toBe(4);
+      expect(result.stderr).toContain("refused symlink");
+      expect(existsSync(join(real, "inner"))).toBe(true);
+      expect(lstatSync(link).isSymbolicLink()).toBe(true);
+      // A dangling link is a symlink too.
+      const dangling = join(own.scratch, "p9-dangling");
+      symlinkSync(join(own.scratch, "p9-nowhere"), dangling);
+      expect(runOwn([dangling, "p9-"])).toMatchObject({ status: 4 });
+      expect(lstatSync(dangling).isSymbolicLink()).toBe(true);
+    });
+  },
+);
 
-it("refuses a symlink in the user temp folder too", async () => {
+it.runIf(canLink)("refuses a symlink in the user temp folder too", async () => {
   await withScratch("remove-scratch-temp-link", async (root) => {
     const temp = realpathSync(join(root, ".."));
     const real = folder(mkdtempSync(join(temp, "todo-rs-real-")));
@@ -251,31 +258,34 @@ it("refuses a symlink in the user temp folder too", async () => {
   });
 });
 
-it("refuses a .scratch that is itself a symlink to somewhere else, and a file", async () => {
-  await withScratch("remove-scratch-linked-scratch", async (root) => {
-    const own = checkout(root, "own");
-    const runOwn = (args: readonly string[]) =>
-      run(args, { script: own.script });
-    // A checkout whose .scratch is a link to a folder that is not under it.
-    const linkedRoot = join(root, "linked");
-    mkdirSync(join(linkedRoot, "scripts"), { recursive: true });
-    copyFileSync(script, join(linkedRoot, "scripts", "remove-scratch.sh"));
-    const elsewhere = join(root, "elsewhere-scratch");
-    mkdirSync(elsewhere);
-    symlinkSync(elsewhere, join(linkedRoot, ".scratch"));
-    const target = folder(join(elsewhere, "p9-x"));
-    expect(
-      run([join(linkedRoot, ".scratch", "p9-x"), "p9-"], {
-        script: join(linkedRoot, "scripts", "remove-scratch.sh"),
-      }),
-    ).toMatchObject({ status: 4 });
-    expect(existsSync(join(target, "inner"))).toBe(true);
-    const file = join(own.scratch, "p9-file");
-    writeFileSync(file, "x");
-    expect(runOwn([file, "p9-"])).toMatchObject({ status: 4 });
-    expect(existsSync(file)).toBe(true);
-  });
-});
+it.runIf(canLink)(
+  "refuses a .scratch that is itself a symlink to somewhere else, and a file",
+  async () => {
+    await withScratch("remove-scratch-linked-scratch", async (root) => {
+      const own = checkout(root, "own");
+      const runOwn = (args: readonly string[]) =>
+        run(args, { script: own.script });
+      // A checkout whose .scratch is a link to a folder that is not under it.
+      const linkedRoot = join(root, "linked");
+      mkdirSync(join(linkedRoot, "scripts"), { recursive: true });
+      copyFileSync(script, join(linkedRoot, "scripts", "remove-scratch.sh"));
+      const elsewhere = join(root, "elsewhere-scratch");
+      mkdirSync(elsewhere);
+      symlinkSync(elsewhere, join(linkedRoot, ".scratch"));
+      const target = folder(join(elsewhere, "p9-x"));
+      expect(
+        run([join(linkedRoot, ".scratch", "p9-x"), "p9-"], {
+          script: join(linkedRoot, "scripts", "remove-scratch.sh"),
+        }),
+      ).toMatchObject({ status: 4 });
+      expect(existsSync(join(target, "inner"))).toBe(true);
+      const file = join(own.scratch, "p9-file");
+      writeFileSync(file, "x");
+      expect(runOwn([file, "p9-"])).toMatchObject({ status: 4 });
+      expect(existsSync(file)).toBe(true);
+    });
+  },
+);
 
 it("takes the checkout from the script, so a decoy checkout in the working directory does not pass", async () => {
   await withScratch("remove-scratch-decoy", async (root) => {
@@ -305,7 +315,10 @@ it("names both folders it accepts when it refuses", async () => {
     const target = folder(join(root, "p9-x"));
     const result = run([target, "p9-"], { script: own.script });
     expect(result.status).toBe(4);
-    expect(result.stderr).toContain(`${join(own.root, ".scratch")}`);
+    // The script prints paths as its shell does, which on Windows is Git Bash.
+    expect(result.stderr).toContain(
+      canLink ? join(own.root, ".scratch") : "/own/.scratch",
+    );
     expect(result.stderr).toContain("not directly inside");
   });
 });

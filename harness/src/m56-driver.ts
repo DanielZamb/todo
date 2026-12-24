@@ -13,6 +13,7 @@ import {
   type M56Planning,
   ranInPlanningDay,
 } from "./m56-planning.ts";
+import { slashed } from "./paths.ts";
 import type { ScenarioDriver } from "./scenario-runner.ts";
 
 type Json = Schema.Json;
@@ -94,7 +95,7 @@ export function noteParts(text: string) {
 function fixturePath(root: string, role: M56FileRole) {
   const place = m56Files[role];
   const path = resolve(root, place);
-  if (relative(root, path) !== place)
+  if (slashed(relative(root, path)) !== place)
     throw new Error(`M5-6 file ${role} escaped its private directory`);
   return path;
 }

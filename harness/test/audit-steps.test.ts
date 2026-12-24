@@ -326,7 +326,8 @@ it("changes nothing: the folder's files, and the main file's bytes and mtime, ar
           ),
         ).toThrow(/readonly/iu);
         expect(() => db.run("PRAGMA wal_checkpoint(TRUNCATE)")).toThrow(
-          /readonly|locked/iu,
+          // Windows refuses the checkpoint of a read-only connection as an I/O error.
+          /readonly|locked|disk I\/O error/iu,
         );
       } finally {
         db.close();
