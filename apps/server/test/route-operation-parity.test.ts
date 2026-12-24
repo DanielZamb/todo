@@ -21,7 +21,7 @@ it("matches every client-core route operation and every OpenAPI endpoint", () =>
       })),
   );
 
-  expect(operations).toHaveLength(56);
+  expect(operations).toHaveLength(57);
   for (const { method, path } of operations) {
     const serverOp = serverRouteOperation(method, path);
     const clientOp = routeOperation(method, path);
