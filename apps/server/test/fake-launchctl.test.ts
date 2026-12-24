@@ -61,9 +61,11 @@ describe.skipIf(process.platform === "win32")(
             "PATH",
             "TMPDIR",
             "TODO_DB",
+            "USERPROFILE",
           ]);
           expect(env.PATH).toBe(fake.bin);
           expect(env.HOME).toBe(fake.home);
+          expect(env.USERPROFILE).toBe(fake.home);
           expect(env.TODO_DB).toBe("/srv/todo/todo.db");
         });
       } finally {

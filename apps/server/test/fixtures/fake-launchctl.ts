@@ -62,7 +62,8 @@ export function fakeLaunchd(scratch: string, name: string): FakeLaunchd {
 // The fakes made since the last flush, for `flushCalls`.
 const created: FakeLaunchd[] = [];
 
-const allowed = /^(PATH|HOME|TMPDIR|FAKE_LAUNCHCTL_[A-Z]+|TODO_[A-Z_]+)$/u;
+const allowed =
+  /^(PATH|HOME|USERPROFILE|TMPDIR|FAKE_LAUNCHCTL_[A-Z]+|TODO_[A-Z_]+)$/u;
 
 /**
  * Throws unless this environment is safe to spawn a todo-server in: only the
@@ -81,7 +82,7 @@ export function assertSafeEnvironment(
     throw new Error(
       "Unsafe child environment: PATH is not the fake's folder alone",
     );
-  for (const name of ["HOME", "TMPDIR"] as const) {
+  for (const name of ["HOME", "USERPROFILE", "TMPDIR"] as const) {
     const value = env[name];
     if (value !== undefined && !value.startsWith(`${temporary}${sep}`))
       throw new Error(
