@@ -118,7 +118,7 @@ function registeredRoutes(
       ([path, routes]) =>
         Object.keys(routes).map((method) => `${method.toUpperCase()} ${path}`),
     );
-    assert.equal(expected.length, 56);
+    assert.equal(expected.length, 57);
     assert.deepEqual(methods.sort(), [...expected, "GET /openapi.json"].sort());
     return expected.length;
   });

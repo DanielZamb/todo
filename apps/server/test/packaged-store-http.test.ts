@@ -49,7 +49,7 @@ describe.skipIf(!binary || !witness)("packaged Store witnesses", () => {
           randomBytes(24).toString("base64url"),
         ),
       ).toEqual({
-        registered: 56,
+        registered: 57,
         create_conflict: 409,
         create_series_conflict: 409,
         create_cycle: 422,

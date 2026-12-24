@@ -84,7 +84,7 @@ const readOnly: ReadonlyArray<{
   {
     argv: ["init", "--help"],
     prints: help(
-      "Initialize the database and selected Profile. Optionally configure the single owner's passphrase.",
+      "Initialize the database and selected Profile. Optionally configure the single owner's passphrase. A passphrase is accepted once: when the database already has an Owner, use todo login to sign in and todo profile create to add another Profile.",
     ),
   },
   {
