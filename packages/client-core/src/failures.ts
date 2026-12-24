@@ -64,7 +64,15 @@ export function withHttpStatus(error: unknown, status: number | undefined) {
 }
 
 /** A host may raise this only when it knows the request never went out. */
-export class RequestNotSent extends Error {}
+export class RequestNotSent extends Error {
+  constructor(
+    message?: string,
+    /** What the caller should be told, when the host knows more than "not reached". */
+    readonly failure?: ClientFailure,
+  ) {
+    super(message);
+  }
+}
 
 export const serverRequired = (message = "Could not reach the Todo server.") =>
   new ClientFailure({ code: "server_required", exitCode: 1 }, message);

@@ -127,6 +127,44 @@ export type {
   TaskQueryResult,
   TaskQueryRow,
 } from "./query/types.ts";
+export {
+  parseRemoteRoute,
+  type RemoteRoute,
+  type RouteKind,
+  routeLabel,
+  routeProvesHost,
+} from "./remote-address.ts";
+export {
+  addRemoteHost,
+  addRemoteRoute,
+  emptyRemoteHosts,
+  findRemoteHost,
+  formatRemoteHosts,
+  maxRemoteRoutes,
+  parseRemoteHostName,
+  parseRemoteHosts,
+  type RemoteHost,
+  type RemoteHosts,
+  removeRemoteHost,
+  removeRemoteRoute,
+  reorderRemoteRoutes,
+  replaceRemoteHost,
+  selectRemoteHost,
+  setRemoteRoutes,
+} from "./remote-hosts.ts";
+export {
+  createRouteLadder,
+  type RemoteAuthState,
+  type RouteChange,
+  type RouteDiagnostics,
+  type RouteLadder,
+  type RouteLadderOptions,
+  type RouteMemory,
+  type RouteReport,
+  type RouteState,
+  type RouteTimings,
+  remoteOrigin,
+} from "./remote-routes.ts";
 export { requestOutcome } from "./request-events.ts";
 export {
   attachRequestBytes,
@@ -134,6 +172,7 @@ export {
   takeRequestBytes,
 } from "./response-body.ts";
 export { knownRoutes, routeOperation } from "./route-operation.ts";
+export type { RouteFailureCode, RouteTransport } from "./route-probe.ts";
 export {
   calendarDateOf,
   defaultRuleDraft,

@@ -52,7 +52,7 @@ export function isWriteMethod(method: string) {
   return method !== "GET" && method !== "HEAD";
 }
 
-function fetchHttp(request: Request, freshConnection: boolean) {
+export function fetchHttp(request: Request, freshConnection: boolean) {
   return fetch(request, {
     credentials: "omit",
     ...(freshConnection && { keepalive: false, protocol: "http1.1" }),
@@ -335,7 +335,9 @@ export function createHttp({
     } catch (error) {
       if (write && !(error instanceof RequestNotSent))
         throw unknownWriteOutcome();
-      throw serverRequired();
+      throw error instanceof RequestNotSent && error.failure
+        ? error.failure
+        : serverRequired();
     }
   }
 }

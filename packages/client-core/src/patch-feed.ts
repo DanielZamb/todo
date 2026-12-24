@@ -27,6 +27,8 @@ import { sseFrames } from "./sse-frames.ts";
 export type PatchFeedOptions = RequestOptions & {
   readonly cursor?: Cursor;
   readonly requireBootstrap?: boolean;
+  /** The server took the credential and the Cursor, and has nothing to send yet. */
+  readonly onIdle?: () => void;
 };
 
 const decodeEnvelope = Schema.decodeUnknownSync(SyncEnvelope);
@@ -114,6 +116,7 @@ export async function* readPatchFeed(
     const utf8 = new TextDecoder("utf-8", { fatal: true });
     const feed = sseFrames();
     let first = true;
+    let idle = false;
     for (;;) {
       lifetime.assertCurrent();
       let chunk: Awaited<ReturnType<typeof activeReader.read>>;
@@ -187,6 +190,10 @@ export async function* readPatchFeed(
         lifetime.assertCurrent();
         yield envelope;
         if (envelope.kind === "reset") return;
+      }
+      if (first && !idle) {
+        idle = true;
+        options.onIdle?.();
       }
     }
   } catch (error) {

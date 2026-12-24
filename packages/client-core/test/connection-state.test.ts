@@ -118,3 +118,47 @@ it("tracks connected -> reconnecting (EOF) -> offline (server_required) -> conne
     await sync.done.catch(() => {});
   }
 });
+
+it("is connected again when a resumed stream opens, before any Patch follows", async () => {
+  let closeStream: (() => void) | undefined;
+  const cursors: Array<string | null> = [];
+  const client = createClient({
+    baseUrl: "http://fixture.invalid",
+    http: async (request) => {
+      cursors.push(request.headers.get("last-event-id"));
+      return sseResponse(
+        cursors.length === 1
+          ? event("bootstrap", bootstrap, "cut.a+/=")
+          : ":\n\n",
+        (close) => {
+          closeStream = close;
+        },
+      );
+    },
+  });
+  const sync = client.syncProfile(
+    { profile: patchProfile, credential: null },
+    { reconnectDelayMs: 1 },
+  );
+  const states: ConnectionState[] = [];
+  sync.subscribeConnection(() => states.push(sync.getConnectionState()));
+  try {
+    await waitUntil(() => sync.getSnapshot() !== null);
+    for (const opened of [2, 3]) {
+      closeStream?.();
+      await waitUntil(
+        () => cursors.length === opened && states.at(-1) === "connected",
+      );
+    }
+    expect(states).toEqual([
+      "reconnecting",
+      "connected",
+      "reconnecting",
+      "connected",
+    ]);
+    expect(cursors).toEqual([null, "cut.a+/=", "cut.a+/="]);
+  } finally {
+    sync.stop();
+    await sync.done.catch(() => {});
+  }
+});

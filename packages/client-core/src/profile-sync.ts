@@ -173,9 +173,19 @@ export function startProfileSync({
       reconnect = true;
       let probing = scopeChanged;
       const cursor = store.getSnapshot()?.cursor;
+      let resumed = false;
       try {
         for await (const envelope of scope.patches({
-          ...(cursor === undefined ? {} : { cursor }),
+          // A resumed stream says nothing until the next Patch, so the connection is back before one comes.
+          ...(cursor === undefined
+            ? {}
+            : {
+                cursor,
+                onIdle: () => {
+                  resumed = true;
+                  if (!signal.aborted) setConnectionState("connected");
+                },
+              }),
           ...(openingTrace === undefined ? {} : { trace: openingTrace }),
         })) {
           if (signal.aborted) return;
@@ -262,7 +272,11 @@ export function startProfileSync({
           throw invalidResponse(
             "The Todo Profile Bootstrap ended before a response was established.",
           );
-        if (!signal.aborted && store.getSnapshot() !== null && !backoff)
+        if (
+          !signal.aborted &&
+          store.getSnapshot() !== null &&
+          (resumed || !backoff)
+        )
           setConnectionState("reconnecting");
       } catch (error) {
         if (signal.aborted) return;
