@@ -4,6 +4,7 @@ import {
   dependencyChoiceSelector,
   dependencyDialogExpression,
   filterDialogExpression,
+  firstDependencyChoiceExpression,
   graphNodeSelector,
   graphStageExpression,
   type InteractionSpec,
@@ -46,6 +47,70 @@ export interface Wave1JourneyContext {
     journey: string,
     sample: Wave1SampleMeta,
   ) => Promise<void>;
+}
+
+/** Add a Dependency on the given Task in the open picker, then remove it. */
+async function toggleDependencyTwice(
+  { win, interactCategory, waitForCondition }: Wave1JourneyContext,
+  journey: string,
+  sample: Wave1SampleMeta,
+  candidateId: string,
+) {
+  const choiceSel = dependencyChoiceSelector(candidateId);
+  const depExpr = dependencyDialogExpression(candidateId);
+  await waitForCondition(async () => {
+    const dep = (await win.query(depExpr)) as {
+      candidatePresent: boolean;
+    } | null;
+    return Boolean(dep?.candidatePresent);
+  }, "Dependency candidate missing in picker");
+  await interactCategory(journey, sample, w.toggleDependency, () =>
+    win.clickSelector(choiceSel),
+  );
+  await waitForCondition(async () => {
+    const dep = (await win.query(depExpr)) as {
+      candidateChecked: boolean;
+      pendingCount: number;
+    } | null;
+    return Boolean(dep?.candidateChecked && dep.pendingCount === 0);
+  }, "Dependency add did not settle");
+  await interactCategory(journey, sample, w.toggleDependency, () =>
+    win.clickSelector(choiceSel),
+  );
+  await waitForCondition(async () => {
+    const dep = (await win.query(depExpr)) as {
+      candidateChecked: boolean;
+      pendingCount: number;
+    } | null;
+    return Boolean(dep && !dep.candidateChecked && dep.pendingCount === 0);
+  }, "Dependency remove did not settle");
+}
+
+/**
+ * The Dependency picker without a search, which lists every Task (M9 f3c93e6d).
+ * It is not one of the Wave 1 journeys, whose picker is always searched.
+ */
+export async function runUnsearchedPicker(
+  ctx: Wave1JourneyContext,
+  sample: Wave1SampleMeta,
+): Promise<void> {
+  const { win, fixture, interactCategory, openTask, closeEditor } = ctx;
+  const journey = "dependency-unsearched";
+  await openTask(journey, sample, fixture.depRoot.title);
+  await interactCategory(journey, sample, w.openDependencies, () =>
+    win.clickPrefix("tab", "Dependencies", s.editorRegion),
+  );
+  await interactCategory(journey, sample, w.openDependencyPicker, () =>
+    win.clickSelector(s.dependencyAdd),
+  );
+  const candidate = await win.query(firstDependencyChoiceExpression);
+  if (typeof candidate !== "string")
+    throw new Error("The Dependency picker offers no Task");
+  await toggleDependencyTwice(ctx, journey, sample, candidate);
+  await interactCategory(journey, sample, w.closeDependencyPicker, () =>
+    win.clickSelector(s.dependencyClose),
+  );
+  await closeEditor(journey, sample);
 }
 
 /** Run all seven Wave 1 Electron interaction journeys for one iteration. */
@@ -234,34 +299,12 @@ export async function runWave1Iteration(
       s.dependencyPicker,
     ),
   );
-  const choiceSel = dependencyChoiceSelector(fixture.depCandidate.id);
-  const depExpr = dependencyDialogExpression(fixture.depCandidate.id);
-  await waitForCondition(async () => {
-    const dep = (await win.query(depExpr)) as {
-      candidatePresent: boolean;
-    } | null;
-    return Boolean(dep?.candidatePresent);
-  }, "Dependency candidate missing in picker");
-  await interactCategory("dependency-dialog", sample, w.toggleDependency, () =>
-    win.clickSelector(choiceSel),
+  await toggleDependencyTwice(
+    ctx,
+    "dependency-dialog",
+    sample,
+    fixture.depCandidate.id,
   );
-  await waitForCondition(async () => {
-    const dep = (await win.query(depExpr)) as {
-      candidateChecked: boolean;
-      pendingCount: number;
-    } | null;
-    return Boolean(dep?.candidateChecked && dep.pendingCount === 0);
-  }, "Dependency add did not settle");
-  await interactCategory("dependency-dialog", sample, w.toggleDependency, () =>
-    win.clickSelector(choiceSel),
-  );
-  await waitForCondition(async () => {
-    const dep = (await win.query(depExpr)) as {
-      candidateChecked: boolean;
-      pendingCount: number;
-    } | null;
-    return Boolean(dep && !dep.candidateChecked && dep.pendingCount === 0);
-  }, "Dependency remove did not settle");
   await interactCategory(
     "dependency-dialog",
     sample,

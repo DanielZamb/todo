@@ -169,6 +169,14 @@ export function dependencyDialogExpression(candidateId: string): string {
 })()`;
 }
 
+/** The id of the first Task the open picker offers that is neither chosen nor refused. */
+export const firstDependencyChoiceExpression = `(() => {
+  const free = [...document.querySelectorAll('[data-testid="dependency-picker"] [data-testid^="dependency-choice-"]')]
+    .find((choice) => choice.getAttribute("aria-checked") !== "true" &&
+      choice.getAttribute("aria-disabled") !== "true" && !choice.hasAttribute("data-disabled"));
+  return free ? free.getAttribute("data-testid").slice("dependency-choice-".length) : null;
+})()`;
+
 export const graphStageExpression = `(() => {
   const stage = document.querySelector('[data-testid="dependency-graph"]');
   if (!stage) {

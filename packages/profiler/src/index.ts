@@ -11,6 +11,7 @@ export * from "./recording-summary.ts";
 export * from "./server-summary.ts";
 export * from "./server-timing.ts";
 export * from "./span.ts";
+export * from "./stage-total.ts";
 export * from "./trace-joins.ts";
 export * from "./vocabulary.ts";
 export * from "./wal.ts";

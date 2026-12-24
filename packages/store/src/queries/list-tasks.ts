@@ -8,6 +8,7 @@ import {
   type TaskListResult,
   taskSearchExecution,
 } from "@todo/domain";
+import { stageTotal } from "@todo/profiler";
 import {
   materializeDependencies,
   readDependencyRows,
@@ -84,20 +85,15 @@ export function readTaskList(
           },
   );
   const execution = taskSearchExecution();
+  const preparation = stageTotal();
   return evaluateTaskList(facts, request, clock, {
     search: {
       work: execution.work,
       prepareSync(text) {
-        return lease.measureRead(
-          { stage: "search_preparation", metadata: { operation } },
-          () => prepareField(text),
-        );
+        return preparation.measure(() => prepareField(text));
       },
       *prepare(text) {
-        return lease.measureRead(
-          { stage: "search_preparation", metadata: { operation } },
-          () => prepareField(text),
-        );
+        return preparation.measure(() => prepareField(text));
       },
     },
     measure(phase: TaskListPhase, run) {
@@ -112,6 +108,12 @@ export function readTaskList(
           run,
         );
       } finally {
+        const prepared = preparation.timing();
+        if (prepared)
+          lease.recordRead(
+            { stage: "search_preparation", metadata: { operation } },
+            prepared,
+          );
         const metadata: { operation: typeof operation; work_units: number } = {
           operation,
           work_units: 0,

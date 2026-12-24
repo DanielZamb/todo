@@ -8,6 +8,7 @@ import {
 import { listWindow, revealRow } from "../whole-list.ts";
 import type { SeededWave1 } from "./fixture.ts";
 import {
+  runUnsearchedPicker,
   runWave1Iteration,
   type Wave1JourneyContext,
   type Wave1SampleMeta,
@@ -243,6 +244,8 @@ export function wave1Bench({
   return {
     samples,
     ready: waitListReady,
+    unsearchedPicker: (sample: Wave1SampleMeta) =>
+      runUnsearchedPicker(journeyCtx, sample),
     async iterate(sample: Wave1SampleMeta) {
       let journey = "";
       try {

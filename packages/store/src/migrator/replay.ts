@@ -43,6 +43,7 @@ export function createWriteLease(db: Database): WriteLease {
       }
     },
     measureRead: <A>(_phase: unknown, run: () => A) => run(),
+    recordRead: () => undefined,
     run(sql: string, ...bindings: SQLQueryBindings[]) {
       const query = db.prepare(sql);
       try {

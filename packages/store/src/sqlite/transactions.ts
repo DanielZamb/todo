@@ -1,9 +1,12 @@
 import type { Database, SQLQueryBindings } from "bun:sqlite";
+import type { StageTiming } from "@todo/profiler";
 import type { ReadPhase, StorageMeasurements } from "./measurements.ts";
 
 export interface ReadLease {
   all(sql: string, ...bindings: SQLQueryBindings[]): readonly unknown[];
   measureRead<A>(phase: ReadPhase, run: () => A): A;
+  /** Records a phase that was timed elsewhere, such as a sum of many steps. */
+  recordRead(phase: ReadPhase, timing: StageTiming): void;
   /**
    * The Store's listener for a credential that has just authenticated, handed
    * to every lease the Store makes (`StoreOptions.credentialUsed`). Absent when
@@ -75,6 +78,11 @@ export function inTransaction<A>(
       if (!active || !db.inTransaction)
         throw new Error("SQLite lease has ended");
       return measurements.readPhase(phase, run);
+    },
+    recordRead(phase: ReadPhase, timing: StageTiming) {
+      if (!active || !db.inTransaction)
+        throw new Error("SQLite lease has ended");
+      measurements.record("read", { ...phase, ...timing });
     },
     all(sql: string, ...bindings: SQLQueryBindings[]) {
       const query = statement(sql, /^\s*SELECT\b/i);

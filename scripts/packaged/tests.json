@@ -859,6 +859,7 @@
       "hasPosixTools",
       "hasSandbox",
       "onWindows",
+      "process.platform !== \"darwin\"",
       "process.platform === \"win32\"",
       "windows"
     ],
@@ -879,6 +880,7 @@
       "harness/test/candidate15.test.ts",
       "harness/test/guard-tools.test.ts",
       "harness/test/m63-driver.test.ts",
+      "harness/test/normal-load.test.ts",
       "harness/test/owned-groups.test.ts",
       "harness/test/port-trap.test.ts",
       "harness/test/position-batch.test.ts",

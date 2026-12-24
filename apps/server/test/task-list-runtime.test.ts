@@ -57,6 +57,7 @@ const completed = [
     valid: true,
   },
 ];
+/** One for a whole search, however many fields it prepared. */
 const preparation = {
   stage: "search_preparation",
   outcome: "completed",
@@ -137,9 +138,8 @@ describe.skipIf(!binary || !isolation)("packaged Task List", () => {
       absent: completed,
       present: [
         ...completed,
-        preparation,
-        preparation,
         evaluation("completed"),
+        preparation,
         meter(14.4),
       ],
     });
@@ -162,8 +162,8 @@ describe.skipIf(!binary || !isolation)("packaged Task List", () => {
       recovery: ["a"],
       stages: [
         ...completed,
-        ...Array.from({ length: 8 }, () => preparation),
         evaluation("failed"),
+        preparation,
         meter(expected.work),
       ],
     });

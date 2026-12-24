@@ -253,6 +253,17 @@ await withScratch("m59-load", async (root, env) => {
       await measure("window open, idle after the journeys", idle);
 
       const summary = summarizeWave1Samples(name, bench.samples);
+      const wave1Samples = bench.samples.length;
+      for (let iteration = -1; iteration < repetitions; iteration++)
+        await bench.unsearchedPicker({
+          batch: 0,
+          iteration,
+          warmup: iteration < 0,
+        });
+      const unsearchedPicker = summarizeWave1Samples(
+        `${name}, Dependency picker without a search`,
+        bench.samples.slice(wave1Samples),
+      );
       const host = {
         macos: release(),
         processor: cpus()[0]?.model.trim(),
@@ -263,10 +274,12 @@ await withScratch("m59-load", async (root, env) => {
       };
       writeFileSync(
         join(evidence, `${name}.json`),
-        `${JSON.stringify({ host, phases, summary }, null, 2)}\n`,
+        `${JSON.stringify({ host, phases, summary, unsearchedPicker }, null, 2)}\n`,
         { mode: 0o600 },
       );
-      const table = formatWave1MarkdownTable(summary);
+      const table = [summary, unsearchedPicker]
+        .map(formatWave1MarkdownTable)
+        .join("\n");
       writeFileSync(join(evidence, `${name}.md`), table, { mode: 0o600 });
       console.log(table);
     } finally {
