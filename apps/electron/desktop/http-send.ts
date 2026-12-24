@@ -1,10 +1,12 @@
 import { Buffer } from "node:buffer";
 import { Agent, type IncomingMessage, request } from "node:http";
+import { Agent as SecureAgent, request as secureRequest } from "node:https";
 import { isWriteMethod } from "@todo/client-core";
 
 const redirects = new Set([301, 302, 303, 307, 308]);
 const noBody = new Set([204, 205, 304]);
 const readAgent = new Agent({ keepAlive: true });
+const secureReadAgent = new SecureAgent({ keepAlive: true });
 
 type Options = RequestInit & {
   readonly method: string;
@@ -15,10 +17,12 @@ type Options = RequestInit & {
 
 export function sendDesktopHttp(url: URL, options: Options): Promise<Response> {
   const { method, headers, body, signal } = options;
+  const secure = url.protocol === "https:";
+  const keepAlive = secure ? secureReadAgent : readAgent;
   // Fetch can resubmit on HTTP 421. Node HTTP sends each exchange once.
   return new Promise((resolve, reject) => {
     const bytes = body === null ? null : Buffer.from(body);
-    const outgoing = request(
+    const outgoing = (secure ? secureRequest : request)(
       url,
       {
         method,
@@ -27,7 +31,7 @@ export function sendDesktopHttp(url: URL, options: Options): Promise<Response> {
           ...(bytes && { "Content-Length": bytes.length }),
         },
         signal,
-        agent: isWriteMethod(method) ? false : readAgent,
+        agent: isWriteMethod(method) ? false : keepAlive,
       },
       (incoming) => {
         try {
@@ -49,7 +53,10 @@ export function sendDesktopHttp(url: URL, options: Options): Promise<Response> {
 
 function toResponse(incoming: IncomingMessage, method: string) {
   const status = incoming.statusCode ?? 0;
-  if (redirects.has(status)) throw new Error("Todo HTTP cannot redirect.");
+  if (redirects.has(status))
+    throw Object.assign(new Error("Todo HTTP cannot redirect."), {
+      code: "UnexpectedRedirect",
+    });
   const headers = new Headers();
   const { rawHeaders } = incoming;
   for (let index = 0; index < rawHeaders.length; index += 2) {

@@ -14,6 +14,7 @@ import {
 } from "../graph/use-graph-stage.tsx";
 import { createSearchSlot } from "../search/search-slot.ts";
 import { TaskSearch } from "../search/task-search.tsx";
+import { ShellHost } from "../settings/route-badge.tsx";
 import { inputKind } from "../shell/interaction.ts";
 import type { ShellAction } from "../shell/navigation.tsx";
 import { OtherProfileDraftBanner } from "../shell/other-profile-draft-banner.tsx";
@@ -467,6 +468,7 @@ const WorkspaceMain = memo(function WorkspaceMain(
               notifications={notifications}
             />
           }
+          host={<ShellHost bridge={bridge} />}
           closeSettingsSignal={notifications?.closeSettingsSignal}
           toggleCompactSignal={menuActions.toggleCompactSignal}
           toggleAppearanceSignal={menuActions.toggleAppearanceSignal}

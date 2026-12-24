@@ -1,4 +1,4 @@
-import type { ManagedServerReport } from "@todo/client-core";
+import type { ManagedServerReport, RouteReport } from "@todo/client-core";
 
 export const channels = {
   endpoint: "todo:endpoint",
@@ -64,6 +64,11 @@ export const channels = {
   trayAppearanceChanged: "todo:tray:appearance-changed",
   trayAuthCleared: "todo:tray:auth-cleared",
   trayMainSelectTask: "todo:tray:main-select-task",
+  remoteStatus: "todo:remote:status",
+  remoteChange: "todo:remote:change",
+  remoteCheck: "todo:remote:check",
+  remoteStatusChanged: "todo:remote:status-changed",
+  remoteSelectionChanged: "todo:remote:selection-changed",
 } as const;
 
 export const maxRequestBytes = 29 * 1024 * 1024;
@@ -93,7 +98,11 @@ export type HttpRequest = HttpExchange & {
 };
 
 export type HttpReply =
-  | { readonly kind: "refused" }
+  | {
+      /** Nothing was sent. The message says why, when a remote host is in use. */
+      readonly kind: "refused";
+      readonly message?: string;
+    }
   | { readonly kind: "failed" }
   | {
       readonly kind: "response";
@@ -411,6 +420,42 @@ export interface DesktopTrayBridge {
   ): () => void;
 }
 
+/** The hosts the app can talk to besides this computer, and how each route to them is doing. */
+export type RemoteHostsStatus = {
+  /** The remote host in use, or null for the server on this computer. */
+  readonly selected: string | null;
+  /** Why the stored list cannot be used. */
+  readonly problem?: string;
+  readonly remotes: readonly {
+    readonly name: string;
+    /** First is preferred. Only the host in use has its routes checked. */
+    readonly routes: readonly RouteReport[];
+  }[];
+};
+
+export type RemoteHostsChange =
+  | {
+      readonly kind: "add" | "routes";
+      readonly name: string;
+      readonly routes: readonly string[];
+    }
+  | { readonly kind: "remove"; readonly name: string }
+  | { readonly kind: "select"; readonly name: string | null };
+
+export type RemoteHostsResult =
+  | { readonly ok: true; readonly status: RemoteHostsStatus }
+  | { readonly ok: false; readonly message: string };
+
+export interface DesktopRemoteBridge {
+  status(): Promise<RemoteHostsStatus>;
+  change(change: RemoteHostsChange): Promise<RemoteHostsResult>;
+  /** Asks every route of the host in use now. */
+  check(): Promise<RemoteHostsStatus>;
+  onStatusChanged(listener: (status: RemoteHostsStatus) => void): () => void;
+  /** The app talks to another host from now on, so the Session must start again. */
+  onSelectionChanged(listener: () => void): () => void;
+}
+
 export interface DesktopBridge {
   endpoint(): Promise<DesktopEndpoint>;
   provisioning?: {
@@ -441,6 +486,7 @@ export interface DesktopBridge {
     cancel(exchange: HttpExchange): Promise<void>;
   };
   notifications?: DesktopNotificationsBridge;
+  remote?: DesktopRemoteBridge;
 }
 
 declare global {

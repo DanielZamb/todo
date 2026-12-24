@@ -161,11 +161,12 @@ export function installDiagnosticsAndNativeBridge({
     );
   }
 
-  const stateStore = native?.stateStore;
-  if (stateStore) {
+  if (native?.stateStore) {
+    // Each host has a store of its own, so the one in use is asked for at every call.
+    const state = () => native.stateStore as DesktopStateStore;
     handle(channels.stateGetInitialSnapshot, (profileId) => {
       const validId = validateNativeProfileId(profileId);
-      const snapshot = stateStore.getInitialSnapshot(validId);
+      const snapshot = state().getInitialSnapshot(validId);
       return snapshot ? serializeProfileSnapshot(snapshot) : null;
     });
     handle(channels.stateSaveSnapshot, (value) => {
@@ -182,30 +183,30 @@ export function installDiagnosticsAndNativeBridge({
       if (!validCursor) {
         throw new Error("Todo state snapshot payload was invalid.");
       }
-      stateStore.setProfileCursorState(validId, validCursor);
+      state().setProfileCursorState(validId, validCursor);
     });
     handle(channels.stateGetQuickAddDraft, (profileId) =>
-      stateStore.getQuickAddDraft(validateNativeProfileId(profileId)),
+      state().getQuickAddDraft(validateNativeProfileId(profileId)),
     );
     handle(channels.stateSetQuickAddDraft, (value) => {
       if (typeof value !== "object" || value === null || Array.isArray(value)) {
         throw new Error("Todo Quick Add draft payload must be an object.");
       }
       const record = value as Record<string, unknown>;
-      stateStore.setQuickAddDraft(
+      state().setQuickAddDraft(
         validateNativeProfileId(record.profileId),
         validateQuickAddDraftInput(record.draft),
       );
     });
     handle(channels.stateClearProfile, (profileId) => {
-      stateStore.clearProfile(validateNativeProfileId(profileId));
+      state().clearProfile(validateNativeProfileId(profileId));
     });
     handle(
       channels.stateGetLastProfileId,
-      () => stateStore.getLastProfileId() ?? null,
+      () => state().getLastProfileId() ?? null,
     );
     handle(channels.stateSetLastProfileId, (value) => {
-      stateStore.setLastProfileId(
+      state().setLastProfileId(
         value === null ? null : validateNativeProfileId(value),
       );
     });
@@ -214,7 +215,7 @@ export function installDiagnosticsAndNativeBridge({
         throw new Error("Todo editor draft payload must be an object.");
       }
       const record = value as Record<string, unknown>;
-      stateStore.setEditorDraft(
+      state().setEditorDraft(
         validateNativeProfileId(record.profileId),
         validateEditorDraftInput(record.draft),
       );
@@ -224,14 +225,12 @@ export function installDiagnosticsAndNativeBridge({
         throw new Error("Todo editor draft clear payload must be an object.");
       }
       const record = value as Record<string, unknown>;
-      stateStore.clearEditorDraft(
+      state().clearEditorDraft(
         validateNativeProfileId(record.profileId),
         validateEditorDraftTaskId(record.taskId),
       );
     });
-    handle(channels.stateGetDraftSummaries, () =>
-      stateStore.getDraftSummaries(),
-    );
+    handle(channels.stateGetDraftSummaries, () => state().getDraftSummaries());
   }
 
   const clipboardHandler = native?.clipboard;

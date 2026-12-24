@@ -25,12 +25,13 @@ import {
   SNAPSHOT_ID_PATTERN,
 } from "./desktop-shell-paths.ts";
 import type { DiagnosticsWindowBridgeHost } from "./diagnostics-window.ts";
-import type { desktopTransport } from "./endpoint.ts";
+import type { DesktopTransport } from "./endpoint.ts";
 import {
   installDiagnosticsAndNativeBridge,
   installHttpBridge,
   type NativeBridgeHost,
 } from "./ipc-native.ts";
+import { hostWrites, installRemoteBridge } from "./ipc-remote.ts";
 import { MAX_ACCOUNT_PASSWORD_BYTES } from "./macos-password.ts";
 import {
   type NotificationController,
@@ -38,6 +39,7 @@ import {
   validateReminderNotificationInput,
   validateTestNotificationInput,
 } from "./notifications.ts";
+import type { DesktopHosts } from "./remote-hosts.ts";
 
 export function isTrustedAppFrame(
   expected: { mainFrame: { url: string } },
@@ -376,11 +378,12 @@ export function installBridge({
   desktopShell,
   diagnostics,
   native,
+  hosts,
   ownsTransport = true,
 }: {
   contents: WebContents;
   policy: ReturnType<typeof assetPolicy>;
-  transport: ReturnType<typeof desktopTransport>;
+  transport: DesktopTransport;
   credentials: Credentials;
   copyText(value: string): void;
   setCompact(compact: boolean): void;
@@ -390,6 +393,7 @@ export function installBridge({
   desktopShell?: DesktopShellBridge;
   diagnostics?: DiagnosticsWindowBridgeHost | undefined;
   native?: NativeBridgeHost | undefined;
+  hosts?: DesktopHosts | undefined;
   ownsTransport?: boolean | undefined;
 }) {
   const pipe = transport.http;
@@ -413,6 +417,10 @@ export function installBridge({
   let unsubOpened: (() => void) | undefined;
   let unsubStatus: (() => void) | undefined;
   let disposeNative: (() => void) | undefined;
+  let disposeHosts: (() => void) | undefined;
+  /** The host whose endpoint this window has. After another choice it is out of date until the window asks again. */
+  let connectedTo: string | null | undefined;
+  const hostInUse = () => hosts?.key() ?? null;
 
   contents.on("did-start-navigation", ({ isMainFrame, isSameDocument }) => {
     if (!isMainFrame || isSameDocument) return;
@@ -425,6 +433,7 @@ export function installBridge({
     unsubOpened?.();
     unsubStatus?.();
     disposeNative?.();
+    disposeHosts?.();
     if (ownsTransport) notifications?.dispose();
   });
   contents.on("render-process-gone", closeFrame);
@@ -436,6 +445,13 @@ export function installBridge({
         frame.signal.aborted
       )
         throw new Error("Todo bridge refused an untrusted frame.");
+      // The credential or a draft of one host must never be stored for another.
+      if (
+        hostWrites.has(channel) &&
+        connectedTo !== undefined &&
+        connectedTo !== hostInUse()
+      )
+        return undefined;
       try {
         return await operation(value);
       } catch {
@@ -444,7 +460,13 @@ export function installBridge({
     });
   }
 
-  handle(channels.endpoint, () => transport.discover(frame.signal));
+  handle(channels.endpoint, async () => {
+    const host = hostInUse();
+    const endpoint = await transport.discover(frame.signal);
+    if (host !== hostInUse()) throw new Error("Todo uses another host now.");
+    connectedTo = host;
+    return endpoint;
+  });
   handle(channels.initialize, async (value) => {
     const validated = validateInitializeInput(value);
     if (!validated.ok) return validated;
@@ -533,6 +555,8 @@ export function installBridge({
       if (canSend()) contents.send(channels.notificationStatusChanged, status);
     });
   }
+  if (hosts)
+    disposeHosts = installRemoteBridge({ contents, handle, canSend, hosts });
   disposeNative = installDiagnosticsAndNativeBridge({
     contents,
     handle,

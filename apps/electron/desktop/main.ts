@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -11,13 +11,18 @@ import {
   Menu,
   Notification,
   nativeImage,
+  powerMonitor,
   safeStorage,
   screen,
   shell,
   Tray,
 } from "electron";
 import { assetPolicy } from "./asset-policy.ts";
-import { encryptedCredentials, memoryCredentials } from "./credentials.ts";
+import {
+  type Credentials,
+  encryptedCredentials,
+  memoryCredentials,
+} from "./credentials.ts";
 import { createMacLaunchServicesOpener } from "./desktop-shell-opener.ts";
 import {
   createDesktopShellActions,
@@ -36,6 +41,12 @@ import {
   createNotificationController,
   createScratchNotificationAdapter,
 } from "./notifications.ts";
+import {
+  desktopHosts,
+  remoteHostFile,
+  remoteHostFolder,
+  shellForHost,
+} from "./remote-hosts.ts";
 import { configureScratch, scratchRecord } from "./scratch.ts";
 import { createTrayIconImage } from "./tray-icon.ts";
 import { loadDesktopWindow } from "./window-load.ts";
@@ -134,8 +145,7 @@ async function main() {
     process.env.TODO_DB ??
     join(app.getPath("home"), ".todo", "todo.db");
   if (!isAbsolute(database)) throw new Error("TODO_DB must be absolute.");
-  const transport = desktopTransport(resolve(database), scratch?.ports);
-  const policy = assetPolicy(entry, () => transport.current()?.origin);
+  const localTransport = desktopTransport(resolve(database), scratch?.ports);
   const observe = scratch ? scratchRecord : () => {};
   const signalQuit = () => app.quit();
   process.once("SIGTERM", signalQuit);
@@ -148,12 +158,41 @@ async function main() {
   const databaseKey = createHash("sha256")
     .update(resolve(database))
     .digest("hex");
-  const credentials = scratch
+  let nativeRuntime: ReturnType<typeof createDesktopNativeRuntime> | undefined;
+  // A scratch app reaches only the servers it started, so it has no remote hosts.
+  const hosts = scratch
+    ? undefined
+    : desktopHosts({
+        local: localTransport,
+        storage: remoteHostFile(join(userData, "remotes.json")),
+        useStored: process.env.TODO_DB === undefined,
+        forget(key) {
+          rmSync(remoteHostFolder(userData, key), {
+            recursive: true,
+            force: true,
+          });
+          nativeRuntime?.forgetHost(key);
+        },
+      });
+  const transport = hosts?.transport ?? localTransport;
+  const policy = assetPolicy(entry, () => localTransport.current()?.origin);
+  const credentialFile = () => {
+    const key = hosts?.key() ?? null;
+    if (key === null) return join(userData, `credential-${databaseKey}`);
+    const folder = remoteHostFolder(userData, key);
+    mkdirSync(folder, { recursive: true, mode: 0o700 });
+    return join(folder, "credential");
+  };
+  const stored = () => encryptedCredentials(credentialFile(), safeStorage);
+  const credentials: Credentials = scratch
     ? memoryCredentials()
-    : encryptedCredentials(
-        join(userData, `credential-${databaseKey}`),
-        safeStorage,
-      );
+    : {
+        read: () => stored().read(),
+        store: (value) => stored().store(value),
+        clear: () => stored().clear(),
+      };
+  // Routes that failed while the computer slept are asked again at once.
+  powerMonitor.on("resume", () => void hosts?.check());
   // The scratch clipboard is write-only to callers, as the native clipboard is here.
   const scratchClipboard = memoryCredentials();
   startupPhase = "create-window";
@@ -196,7 +235,7 @@ async function main() {
       sha256: createHash("sha256").update(target).digest("hex"),
     });
   };
-  const desktopShell = createDesktopShellActions({
+  const localShell = createDesktopShellActions({
     database: resolve(database),
     openPath: stubOsShell
       ? async (path) => {
@@ -219,6 +258,7 @@ async function main() {
         ? createMacLaunchServicesOpener()
         : undefined,
   });
+  const desktopShell = shellForHost(localShell, () => hosts?.name());
   startupPhase = "load-window";
   const notifications = createNotificationController({
     adapter: scratch
@@ -243,7 +283,6 @@ async function main() {
     if (scratch && decision.kind === "blocked") setImmediate(() => app.exit(1));
   };
   const preloadPath = join(app.getAppPath(), "dist/desktop/preload.cjs");
-  let nativeRuntime: ReturnType<typeof createDesktopNativeRuntime> | undefined;
   const diagnosticsWindow = createDiagnosticsWindowController({
     entry,
     preload: preloadPath,
@@ -256,6 +295,7 @@ async function main() {
         credentials,
         policy,
         transport,
+        hosts,
         managedServer,
         desktopShell,
         copyText,
@@ -274,6 +314,7 @@ async function main() {
       credentials,
       policy,
       transport,
+      hosts,
       managedServer,
       desktopShell,
       copyText,
@@ -307,6 +348,7 @@ async function main() {
     preload: preloadPath,
     userData,
     scratch: Boolean(scratch),
+    hostKey: () => hosts?.key() ?? null,
     writeText: copyText,
     mainWindow: window,
     setMainCompact: windowMode(window),
@@ -323,6 +365,7 @@ async function main() {
     credentials,
     policy,
     transport,
+    hosts,
     managedServer,
     desktopShell,
     copyText,
@@ -393,6 +436,7 @@ async function main() {
   } finally {
     input?.close();
     nativeRuntime?.dispose();
+    hosts?.close();
     if (scratch) {
       credentials.clear();
       scratchClipboard.clear();

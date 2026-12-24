@@ -68,6 +68,8 @@ export function SignIn({
   onInitializeOwner,
   onResetPassphrase,
   initialResetState,
+  hostName,
+  host,
 }: {
   busy?: CredentialProgress;
   error?: string;
@@ -90,6 +92,10 @@ export function SignIn({
     readonly indeterminate?: boolean;
     readonly busy?: boolean;
   };
+  /** The remote host that will receive the passphrase, if it is not this computer. */
+  hostName?: string;
+  /** The route to it, and the way to choose another host. */
+  host?: ReactNode;
 }) {
   const [method, setMethod] = useState<SignInMethod>("passphrase");
   const [setupMode, setSetupMode] = useState(false);
@@ -167,10 +173,15 @@ export function SignIn({
         ) : undefined
       }
       subtitle={
-        !setupMode && !busy ? "Sign in to your local tasks." : undefined
+        !setupMode && !busy
+          ? hostName
+            ? `Sign in to your Tasks on ${hostName}.`
+            : "Sign in to your local tasks."
+          : undefined
       }
       focusHeading={false}
     >
+      {host}
       {visibleError && (
         <p role="alert" className="access-error">
           {visibleError}

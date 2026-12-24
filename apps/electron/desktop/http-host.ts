@@ -1,5 +1,6 @@
 import {
   attachResponseBytes,
+  ClientFailure,
   type HttpHost,
   RequestNotSent,
   type SpanObserver,
@@ -151,7 +152,16 @@ export function createDesktopHttpHost(
         (result) => result.kind !== "response",
       );
       signal.throwIfAborted();
-      if (reply.kind === "refused") throw new RequestNotSent();
+      if (reply.kind === "refused")
+        throw new RequestNotSent(
+          reply.message,
+          reply.message
+            ? new ClientFailure(
+                { code: "server_required", exitCode: 1 },
+                reply.message,
+              )
+            : undefined,
+        );
       if (reply.kind === "failed")
         throw new Error("Todo HTTP transport failed.");
       if (!reply.streaming && reply.body !== undefined) {

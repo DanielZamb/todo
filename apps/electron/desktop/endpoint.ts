@@ -302,3 +302,5 @@ export function desktopTransport(
     },
   };
 }
+
+export type DesktopTransport = ReturnType<typeof desktopTransport>;

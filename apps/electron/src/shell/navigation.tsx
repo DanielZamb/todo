@@ -12,7 +12,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
-import { type Ref, useRef } from "react";
+import { type ReactNode, type Ref, useRef } from "react";
 import { Icon } from "./icons.tsx";
 import { useVisibleCount, type VisibleCountStore } from "./visible-count.ts";
 import "./navigation.css";
@@ -143,6 +143,7 @@ export function Sidebar({
   projects,
   project,
   selectProject,
+  host,
 }: {
   page: ShellPage;
   profile?: ProfileNavigation;
@@ -152,6 +153,8 @@ export function Sidebar({
   projects?: Projects;
   project?: ProjectId;
   selectProject: (id: ProjectId, event: Event) => void;
+  /** The remote host in use, above Settings. */
+  host?: ReactNode;
 }) {
   return (
     <aside className="shell-sidebar" aria-label="Sidebar" data-shell-navigation>
@@ -249,6 +252,7 @@ export function Sidebar({
           ))}
         </nav>
       )}
+      {host}
       <Button
         ref={settingsRef}
         className="shell-nav-row mt-auto"

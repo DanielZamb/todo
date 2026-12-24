@@ -8,10 +8,14 @@ import {
   type FileChooserDialogAdapter,
   readClipboardImageFromSource,
 } from "./clipboard-native.ts";
-import { createDesktopStateStore } from "./desktop-state.ts";
+import {
+  createDesktopStateStore,
+  type DesktopStateStore,
+} from "./desktop-state.ts";
 import type { DiagnosticsWindowBridgeHost } from "./diagnostics-window.ts";
 import type { NativeBridgeHost } from "./ipc-native.ts";
 import type { NotificationController } from "./notifications.ts";
+import { remoteHostFolder } from "./remote-hosts.ts";
 import {
   createSettingsWindowController,
   type SettingsBrowserWindow,
@@ -56,6 +60,8 @@ export interface DesktopNativeRuntimeDeps<
   readonly preload: string;
   readonly userData: string;
   readonly scratch: boolean;
+  /** The key of the remote host in use, or null for the server on this computer. */
+  readonly hostKey?: () => string | null;
   readonly writeText: (text: string) => void;
   readonly mainWindow: W;
   readonly setMainCompact: (compact: boolean) => void;
@@ -84,6 +90,7 @@ export function createDesktopNativeRuntime<
   preload,
   userData,
   scratch,
+  hostKey = () => null,
   writeText,
   mainWindow,
   setMainCompact,
@@ -95,7 +102,18 @@ export function createDesktopNativeRuntime<
   notifications,
   observe,
 }: DesktopNativeRuntimeDeps<W>) {
-  const stateStore = createDesktopStateStore({ userData, scratch });
+  // Two hosts can have a Profile with the same id, so their drafts and Cursors never share a file.
+  const stateStores = new Map<string | null, DesktopStateStore>();
+  function stateStoreOf(key: string | null) {
+    const stored = stateStores.get(key);
+    if (stored) return stored;
+    const store = createDesktopStateStore({
+      userData: key === null ? userData : remoteHostFolder(userData, key),
+      scratch,
+    });
+    stateStores.set(key, store);
+    return store;
+  }
   const clipboardHandler = createClipboardCopyHandler({ writeText });
   const effectiveClipboard: ClipboardImageSource = scratch
     ? {
@@ -270,7 +288,9 @@ export function createDesktopNativeRuntime<
   });
 
   const native: NativeBridgeHost = {
-    stateStore,
+    get stateStore() {
+      return stateStoreOf(hostKey());
+    },
     clipboard: clipboardHandler,
     readClipboardImage: readImage,
     fileChooser,
@@ -289,6 +309,10 @@ export function createDesktopNativeRuntime<
       appMenu.setCompact(next);
     },
     showMainWindow: () => lifecycle.showMainWindow(),
+    /** Drops what is held in memory for a remote host whose folder was removed. */
+    forgetHost: (key: string) => {
+      stateStores.delete(key);
+    },
     dispose,
   };
 }

@@ -1,4 +1,4 @@
-import type { RequestOptions } from "@todo/client-core";
+import { type RequestOptions, remoteOrigin } from "@todo/client-core";
 import { Button } from "@ui-sdk/react/button";
 import {
   Select,
@@ -41,10 +41,14 @@ export function profileDisplayLabel(
     : profile.name;
 }
 
+/** The endpoint of a remote host names no address, because its routes change. */
+const originText = (origin: string) =>
+  origin === remoteOrigin ? "the remote host in use" : origin;
+
 function compatibilitySummaryText(result: CompatibilityCheckResult): string {
   switch (result.kind) {
     case "compatible":
-      return `Compatible (contract v${result.contractMajor}, ${result.profileCount} ${result.profileCount === 1 ? "profile" : "profiles"}) at ${result.origin || "local server"}.`;
+      return `Compatible (contract v${result.contractMajor}, ${result.profileCount} ${result.profileCount === 1 ? "profile" : "profiles"}) at ${originText(result.origin) || "local server"}.`;
     case "incompatible":
     case "unreachable":
       return result.message;
@@ -170,7 +174,11 @@ export function ReachabilitySettings({
               type="text"
               className="reachability-input"
               data-testid="settings-server-url-input"
-              placeholder={resolvedOrigin ?? "Local desktop server"}
+              placeholder={
+                resolvedOrigin === undefined
+                  ? "Local desktop server"
+                  : originText(resolvedOrigin)
+              }
               value={state.serverUrlInput}
               disabled={signingOut}
               onChange={(event) =>
@@ -208,7 +216,9 @@ export function ReachabilitySettings({
               {state.savedServerUrl
                 ? `Configured origin: ${state.savedServerUrl}`
                 : resolvedOrigin
-                  ? `Active local server: ${resolvedOrigin}`
+                  ? resolvedOrigin === remoteOrigin
+                    ? "Active server: the remote host chosen above"
+                    : `Active local server: ${resolvedOrigin}`
                   : "Using discovered local desktop server."}
             </p>
           )}

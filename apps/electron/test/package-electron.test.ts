@@ -333,6 +333,10 @@ describe("M7-5 Part B Electron packaging helpers (port-free)", () => {
     expect(byKey.get("CFBundleIconName")).toBe(ELECTRON_ICON_NAME);
     expect(ELECTRON_ICON_NAME).toBe("Todo");
     expect(byKey.get("NSUserNotificationAlertStyle")).toBe("alert");
+    // PlistBuddy reads a quote as the start of a quoted value.
+    expect(byKey.get("NSLocalNetworkUsageDescription")).toMatch(
+      /^Todo connects to a remote host [^'"]+$/u,
+    );
     expect(ELECTRON_NOTIFICATION_ALERT_STYLE).toBe("alert");
     expect(byKey.get("TodoContractId")).toBe(CONTRACT_ID);
 

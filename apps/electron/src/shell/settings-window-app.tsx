@@ -40,12 +40,14 @@ import {
   DEFAULT_PROFILE_STORAGE_KEY,
   resolveDefaultProfileId,
 } from "../settings/reachability-state.ts";
+import { RemoteHostsSettings } from "../settings/remote-hosts-settings.tsx";
 import { type Appearance, AppearanceSettings } from "./appearance.tsx";
 import {
   initSystemAppearance,
   syncSystemAppearance,
 } from "./appearance-init.ts";
 import { DiagnosticsSection } from "./diagnostics-view.tsx";
+import { isInteractiveEscapeTarget } from "./escape-target.ts";
 import { Icon, type IconName } from "./icons.tsx";
 import { commitLayout, inputKind, type ShellProfiler } from "./interaction.ts";
 import { NotificationSettings } from "./notification-settings.tsx";
@@ -110,7 +112,6 @@ export type SettingsWindowAppProps = {
 };
 
 const NARROW_QUERY = "(width < 640px)";
-const STOP_ROLES = new Set(["dialog", "alertdialog", "listbox", "menu"]);
 
 function initialAppearance(): Appearance {
   if (typeof document !== "undefined") {
@@ -123,17 +124,6 @@ function initialAppearance(): Appearance {
       : "light";
   }
   return "light";
-}
-
-function isInteractiveEscapeTarget(target: EventTarget | null): boolean {
-  if (typeof Element === "undefined" || !(target instanceof Element))
-    return false;
-  if (target.closest("[data-open], input, textarea, select")) return true;
-  for (let el: Element | null = target; el; el = el.parentElement) {
-    const role = el.getAttribute("role");
-    if (role && STOP_ROLES.has(role)) return true;
-  }
-  return false;
 }
 
 export function SettingsWindowApp({
@@ -415,6 +405,8 @@ export function SettingsWindowApp({
               )}
             </>
           )}
+          {/* Without a server that answers, choosing another one is the way forward. */}
+          <RemoteHostsSettings bridge={bridge} />
         </main>
       </div>
     );
@@ -543,6 +535,7 @@ export function SettingsWindowApp({
             />
           </TabsPanel>
           <TabsPanel value="server" className="settings-window-panel">
+            <RemoteHostsSettings bridge={bridge} />
             <ReachabilitySettings
               session={session}
               profiles={profiles}

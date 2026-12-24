@@ -315,6 +315,12 @@ export function buildInfoPlistUpdates(input: {
     ["CFBundleVersion", "string", input.buildId],
     ["TodoBuildId", "string", input.buildId],
     ["TodoContractId", "string", meta.contractId],
+    // macOS asks before an app may reach another computer on the LAN, and shows this text.
+    [
+      "NSLocalNetworkUsageDescription",
+      "string",
+      "Todo connects to a remote host on your network after you add one in Settings.",
+    ],
     ["NSHighResolutionCapable", "bool", true],
     ["NSSupportsAutomaticGraphicsSwitching", "bool", true],
   ];

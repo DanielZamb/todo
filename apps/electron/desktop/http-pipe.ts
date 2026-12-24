@@ -1,3 +1,4 @@
+import { RequestNotSent } from "@todo/client-core";
 import {
   type DesktopEndpoint,
   type HttpReply,
@@ -159,9 +160,12 @@ export function desktopHttpPipe(
           headers: replyHeaders,
           streaming: true,
         };
-      } catch {
+      } catch (error) {
         finish(id, exchange);
-        return { kind: "failed" };
+        // A change that never left this computer must not look like one with an unknown outcome.
+        return error instanceof RequestNotSent
+          ? { kind: "refused", message: error.message }
+          : { kind: "failed" };
       }
     },
     async read(value: unknown) {

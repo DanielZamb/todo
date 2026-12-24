@@ -285,3 +285,12 @@
   background: var(--tint-primary);
   color: var(--link);
 }
+
+.shell-sidebar .shell-host {
+  margin-block-start: auto;
+  padding: var(--near) 10px;
+}
+
+.shell-sidebar .shell-host + .shell-nav-row {
+  margin-block-start: 0;
+}

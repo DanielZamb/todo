@@ -296,6 +296,20 @@ export function createDesktopSession(
     }
   }
 
+  function handleExternalSignOut() {
+    const hasState = Boolean(
+      session || connection || active || profiles.length,
+    );
+    if (recoveryUi.isExternalSignOutNoop(view, hasState)) return;
+    begin();
+    profiles = [];
+    selection = undefined;
+    session = undefined;
+    receipt = undefined;
+    retireConnection();
+    publish({ kind: "signedOut" });
+  }
+
   type Input = Parameters<typeof begin>[1];
   type Submission = Parameters<SyncedProfileScope["submitIntent"]>;
 
@@ -338,18 +352,13 @@ export function createDesktopSession(
         begin({ inventory_id: "I01", subtype: "restoreSession" }),
       );
     },
-    handleExternalSignOut() {
-      const hasState = Boolean(
-        session || connection || active || profiles.length,
-      );
-      if (recoveryUi.isExternalSignOutNoop(view, hasState)) return;
-      begin();
-      profiles = [];
-      selection = undefined;
-      session = undefined;
-      receipt = undefined;
-      retireConnection();
-      publish({ kind: "signedOut" });
+    handleExternalSignOut,
+    /** The app uses another host now: nothing of the old Session may reach it. */
+    switchHost() {
+      handleExternalSignOut();
+      const signal = begin({ inventory_id: "I01", subtype: "restoreSession" });
+      publish({ kind: "starting" });
+      return authorize(signal);
     },
     close() {
       begin();

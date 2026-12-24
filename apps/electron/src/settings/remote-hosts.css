@@ -1,0 +1,167 @@
+/* Remote hosts, their routes and the badge of the route in use. Theme tokens only. */
+
+.route-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.route-badge strong {
+  min-width: 0;
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.route-badge-kind {
+  flex: none;
+}
+
+.route-badge small {
+  flex: none;
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Filled: the route answers. Hollow: not known yet. Red: it does not answer. */
+.route-dot {
+  flex: none;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--muted-foreground);
+  border-radius: 9999px;
+}
+
+.route-list .route-dot {
+  margin-block-start: 6px;
+}
+
+[data-tone="good"] > .route-dot {
+  border-color: var(--success);
+}
+
+[data-tone="bad"] > .route-dot {
+  border-color: var(--destructive);
+  background: var(--destructive);
+}
+
+[data-tone="good"][data-active="true"] > .route-dot {
+  background: var(--success);
+}
+
+.remote-hosts,
+.remote-host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.remote-hosts {
+  gap: var(--group);
+}
+
+.remote-host {
+  gap: var(--near);
+}
+
+.remote-host-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.remote-host-choice input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.remote-host-routes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding-inline-start: 26px;
+}
+
+.route-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.route-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.route-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.route-text strong {
+  font-weight: 600;
+}
+
+.route-text > span {
+  color: var(--muted-foreground);
+}
+
+.route-text .route-state {
+  flex-basis: 100%;
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.route-actions {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.route-actions [data-slot="button"] {
+  height: 26px;
+  padding-inline: 8px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.remote-host-remove[data-slot] {
+  color: var(--destructive);
+}
+
+.remote-host-input {
+  flex: none;
+}
+
+.route-badge[data-tone="bad"] .route-badge-kind,
+.route-list [data-tone="bad"] .route-state {
+  color: var(--destructive);
+}

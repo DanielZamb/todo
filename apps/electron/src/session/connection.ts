@@ -103,5 +103,12 @@ export function sessionError(error: unknown) {
     return "Sign-in is temporarily locked. Try again later.";
   if (error instanceof ClientFailure && error.code === "incompatible_contract")
     return "The Todo server uses an incompatible contract.";
+  // Only a remote host gives a reason of its own, such as why it will not take the passphrase.
+  if (
+    error instanceof ClientFailure &&
+    error.code === "server_required" &&
+    error.message.startsWith("Signing in ")
+  )
+    return error.message;
   return "Could not complete the request. Check the Todo server and try again.";
 }

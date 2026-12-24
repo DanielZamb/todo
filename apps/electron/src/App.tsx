@@ -20,6 +20,9 @@ import {
 } from "./session/recovery-interactions.ts";
 import { createDesktopSession } from "./session/session.ts";
 import type { ProfileId } from "./session/session-profiles.ts";
+import { hostSummary, useRemoteHosts } from "./settings/remote-hosts.ts";
+import { RouteList } from "./settings/remote-hosts-settings.tsx";
+import { RouteBadge } from "./settings/route-badge.tsx";
 import { syncSystemAppearance } from "./shell/appearance-init.ts";
 import {
   DiagnosticsWindowApp,
@@ -71,6 +74,7 @@ export function DesktopApp({
     state.kind === "choosing",
   );
   const discoveryShow = useCrossProfileDiscoveryShow(profiler, state, root);
+  const host = hostSummary(useRemoteHosts(bridge, state.kind !== "profile"));
   useEffect(() => {
     void session.restore();
     return session.close;
@@ -255,6 +259,23 @@ export function DesktopApp({
     </Button>
   );
 
+  const hostAccess = host && (
+    <div className="access-host">
+      <RouteBadge host={host} />
+      {host.tone === "bad" && (
+        <RouteList host={host.name} routes={host.routes} />
+      )}
+      {bridge.settings && (
+        <Button
+          className="access-method"
+          onClick={() => void bridge.settings?.openWindow()}
+        >
+          Change host…
+        </Button>
+      )}
+    </div>
+  );
+
   function page() {
     switch (state.kind) {
       case "starting":
@@ -278,8 +299,11 @@ export function DesktopApp({
             submit={(method, value, event) => {
               void session.signIn(method, value, source(event));
             }}
+            hostName={host?.name}
+            host={hostAccess}
             onInitializeOwner={
-              bridge.provisioning
+              // Only the host itself can set its first passphrase or replace it.
+              bridge.provisioning && !host
                 ? async (input, event) => {
                     const provisioning = bridge.provisioning;
                     if (!provisioning) {
@@ -300,7 +324,7 @@ export function DesktopApp({
                 : undefined
             }
             onResetPassphrase={
-              bridge.provisioning?.resetPassphrase
+              bridge.provisioning?.resetPassphrase && !host
                 ? async (input) => {
                     const reset = bridge.provisioning?.resetPassphrase;
                     if (!reset) {
@@ -328,6 +352,7 @@ export function DesktopApp({
         return (
           <AccessPane title="Todo is unavailable">
             <p role="alert">{state.error}</p>
+            {hostAccess}
             {signOutStatus}
             {retry}
             {state.canSignOut && leave}
@@ -459,6 +484,11 @@ export default function App() {
     });
     return { session: createDesktopSession(window.todo, profiler), profiler };
   });
+  useEffect(
+    () =>
+      window.todo.remote?.onSelectionChanged(() => void session.switchHost()),
+    [session],
+  );
   if (isDiagnosticsWindowLocation()) {
     return (
       <DiagnosticsWindowApp

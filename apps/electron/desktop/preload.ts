@@ -6,6 +6,7 @@ import {
   type DesktopTrayHandoffTarget,
   type NotificationOpenEvent,
   type NotificationStatus,
+  type RemoteHostsStatus,
 } from "./bridge.ts";
 
 function subscribeValue<T>(channel: string, listener: (value: T) => void) {
@@ -198,6 +199,15 @@ const bridge: DesktopBridge = {
         channels.trayMainSelectTask,
         listener,
       ),
+  },
+  remote: {
+    status: () => ipcRenderer.invoke(channels.remoteStatus),
+    change: (change) => ipcRenderer.invoke(channels.remoteChange, change),
+    check: () => ipcRenderer.invoke(channels.remoteCheck),
+    onStatusChanged: (listener) =>
+      subscribeValue<RemoteHostsStatus>(channels.remoteStatusChanged, listener),
+    onSelectionChanged: (listener) =>
+      subscribeEmpty(channels.remoteSelectionChanged, listener),
   },
 };
 

@@ -84,6 +84,7 @@ export function Shell({
   takeover,
   record,
   settings,
+  host,
   closeSettingsSignal,
   toggleCompactSignal,
   toggleAppearanceSignal,
@@ -105,6 +106,8 @@ export function Shell({
     selectView?: (view: PlanningView, event?: Event) => void,
   ) => PlanningContent;
   queryViewResult?: boolean;
+  /** The remote host in use and its route. */
+  host?: ReactNode;
   detail?: ReactNode;
   detailLabel?: string;
   // A view that takes the window's work area: Wide keeps the sidebar and puts it in place of the list and
@@ -350,6 +353,7 @@ export function Shell({
           selectProject={(id, event) => select("all", event, id)}
           select={select}
           settingsRef={settingsButton}
+          host={host}
         />
       )}
       <main
@@ -460,6 +464,7 @@ export function Shell({
             {!settingsOpen && content?.actions}
           </div>
         </header>
+        {compact && !settingsOpen && host}
         <div role="alert">{error}</div>
         {settingsOpen ? (
           <div className="shell-settings">

@@ -4,6 +4,7 @@ import type { DesktopSession } from "../App.tsx";
 import type { Profile } from "../session/session-types.ts";
 import { ManagedServerSection } from "../settings/managed-server-section.tsx";
 import { ReachabilitySettings } from "../settings/reachability-settings.tsx";
+import { RemoteHostsSettings } from "../settings/remote-hosts-settings.tsx";
 import { DiagnosticsSection } from "./diagnostics-view.tsx";
 import type { ShellProfiler } from "./interaction.ts";
 import { NotificationSettings } from "./notification-settings.tsx";
@@ -48,6 +49,7 @@ export function WorkspaceSettings({
         connectionError={connectionError}
         copyText={bridge.copyText}
       />
+      <RemoteHostsSettings bridge={bridge} />
       <ReachabilitySettings
         session={session}
         profiles={profiles}
