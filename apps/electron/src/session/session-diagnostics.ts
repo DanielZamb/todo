@@ -3,6 +3,7 @@ import {
   HttpRefusal,
   type RequestOptions,
 } from "@todo/client-core";
+import type { AuthRejectionPage } from "@todo/contract";
 import type { DiagnosticsSnapshot } from "@todo/profiler";
 import {
   type DesktopConnection,
@@ -26,13 +27,20 @@ export type DiagnosticsAccess = {
   readonly reconnecting: boolean;
 };
 
-export type DiagnosticsReadResult =
-  | { readonly kind: "ok"; readonly snapshot: DiagnosticsSnapshot }
+type OwnerReadFailure =
   | { readonly kind: "forbidden"; readonly message: string }
   | { readonly kind: "unauthorized"; readonly message: string }
   | { readonly kind: "unavailable"; readonly message: string }
   | { readonly kind: "error"; readonly message: string }
   | { readonly kind: "stale" };
+
+export type OwnerReadResult<A> =
+  | { readonly kind: "ok"; readonly value: A }
+  | OwnerReadFailure;
+
+export type DiagnosticsReadResult =
+  | { readonly kind: "ok"; readonly snapshot: DiagnosticsSnapshot }
+  | OwnerReadFailure;
 
 export function createAdminScopeStore() {
   let state: AdminScopeState | undefined;
@@ -125,6 +133,44 @@ export async function readDesktopDiagnostics(
   detail = false,
   options?: RequestOptions,
 ): Promise<DiagnosticsReadResult> {
+  const answer = await readAsOwner(
+    context,
+    (scope, opts) =>
+      scope.request(
+        (api) =>
+          api.diagnostics.read({ query: detail ? { detail: "true" } : {} }),
+        opts,
+      ),
+    options,
+  );
+  return answer.kind === "ok"
+    ? { kind: "ok", snapshot: answer.value.body }
+    : answer;
+}
+
+/** The refused sign-ins and access attempts the Diagnostics window lists (M9 c0fb11a1). */
+export function createAuthRejectionsReader(context: DiagnosticsReaderContext) {
+  return async (
+    query: { readonly before?: number } = {},
+    options?: RequestOptions,
+  ): Promise<OwnerReadResult<AuthRejectionPage>> => {
+    const answer = await readAsOwner(
+      context,
+      (scope, opts) =>
+        scope.request((api) => api.diagnostics.authRejections({ query }), opts),
+      options,
+    );
+    return answer.kind === "ok"
+      ? { kind: "ok", value: answer.value.body }
+      : answer;
+  };
+}
+
+async function readAsOwner<A>(
+  context: DiagnosticsReaderContext,
+  call: (scope: AdminScope, options?: RequestOptions) => Promise<A>,
+  options?: RequestOptions,
+): Promise<OwnerReadResult<A>> {
   if (options?.signal?.aborted) return { kind: "stale" };
   const start = context.readAccess();
   if (start.signingOut)
@@ -162,18 +208,14 @@ export async function readDesktopDiagnostics(
   };
 
   try {
-    const reply = await scope.request(
-      (api) =>
-        api.diagnostics.read({ query: detail ? { detail: "true" } : {} }),
-      options,
-    );
+    const value = await call(scope, options);
     if (!isCurrent()) return { kind: "stale" };
     let committed = false;
     scope.commit(() => {
       committed = true;
     });
     if (!committed) return { kind: "stale" };
-    return { kind: "ok", snapshot: reply.body };
+    return { kind: "ok", value };
   } catch (error) {
     if (!isCurrent()) return { kind: "stale" };
     if (rejectedCredential(error)) {

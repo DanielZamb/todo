@@ -317,9 +317,9 @@ export function renderTop(
 export const diagnosticsGuides = {
   diagnostics: {
     purpose:
-      "Read Owner Diagnostics from the running server once, follow updates as a stream, or manage persistent recording runs.",
+      "Read Owner Diagnostics from the running server once, follow updates as a stream, list refused access attempts, or manage persistent recording runs.",
     synopsis:
-      "todo diagnostics [--server <loopback-url>] [--detail] [--follow] [--interval <ms>] | todo diagnostics <import|runs|show|export|compare>",
+      "todo diagnostics [--server <loopback-url>] [--detail] [--follow] [--interval <ms>] | todo diagnostics <rejections|import|runs|show|export|compare>",
     flags: [
       "--server <loopback-url> (target loopback URL: 127.0.0.1, localhost, or [::1])",
       "--detail (include bounded active/recent profiler spans; cannot combine with --follow)",
@@ -333,6 +333,23 @@ export const diagnosticsGuides = {
       "todo diagnostics --server http://127.0.0.1:4311 --format json",
       "todo diagnostics --detail --format json",
       "todo diagnostics --follow --interval 1000 --format json",
+    ],
+  },
+  "diagnostics rejections": {
+    purpose:
+      "List refused sign-ins and access attempts, newest first: who tried to reach which Profile, and why it was refused.",
+    synopsis:
+      "todo diagnostics rejections [--server <loopback-url>] [--limit <n>] [--before <seq>]",
+    flags: [
+      "--limit <n> (rows in the page, 1 to 200; default 50)",
+      "--before <seq> (the older page: next_before of the page before it)",
+      "--server <loopback-url> (target loopback URL: 127.0.0.1, localhost, or [::1])",
+    ],
+    output:
+      "JSON returns rejections with seq, occurred_at, action, detail, actor, actor_kind, actor_label (a Token's name), and profile (null when the request named none), then next_before. Only the Owner's Session may read it.",
+    examples: [
+      "todo diagnostics rejections --format json",
+      "todo diagnostics rejections --limit 20 --before 420",
     ],
   },
   "diagnostics import": {

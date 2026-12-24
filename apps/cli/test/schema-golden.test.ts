@@ -54,6 +54,8 @@ const published: Readonly<Record<string, string>> = {
     "b1a65695645fbc97ba3eecefddbc84e9b6b893a8c28cb1af7c3e191493ebf8d1",
   "diagnostics import":
     "425b638c64eba4919be4a72d4b45716f9c056b2671d1370c467072e680b3149c",
+  "diagnostics rejections":
+    "b7e8850b4aa1daf5a3017442c559205e754435a60b5542d33da08dd6e20d14dd",
   "diagnostics runs":
     "3e821f598d2f70e102dba92f56e24ac73543fc2e32a8bbdd2d3772bbc97cd912",
   "diagnostics show":

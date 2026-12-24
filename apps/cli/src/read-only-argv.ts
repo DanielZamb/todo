@@ -101,6 +101,7 @@ export function isReadOnlyInvocation(facts: {
   if (
     command === "diagnostics" &&
     (subcommand === undefined ||
+      subcommand === "rejections" ||
       subcommand === "runs" ||
       subcommand === "show" ||
       subcommand === "export" ||

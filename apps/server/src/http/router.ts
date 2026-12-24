@@ -27,7 +27,11 @@ import { attachmentHandlers } from "./attachments.ts";
 import { bulkWriteHandlers } from "./bulk-writes.ts";
 import { catalogHandler } from "./catalog-read.ts";
 import { dependencyWriteHandlers } from "./dependency-writes.ts";
-import { type DiagnosticsSources, diagnosticsHandler } from "./diagnostics.ts";
+import {
+  authRejectionsHandler,
+  type DiagnosticsSources,
+  diagnosticsHandler,
+} from "./diagnostics.ts";
 import { planningReadHandlers } from "./planning-reads.ts";
 import { profileDeleteHandler } from "./profile-delete.ts";
 import { profileListHandler } from "./profile-list.ts";
@@ -134,6 +138,7 @@ export function todoRoutes({
     (handlers) =>
       handlers.handleAll({
         read: diagnosticsHandler({ authority, store, spans, build, sources }),
+        authRejections: authRejectionsHandler(authority, spans),
       }),
   );
   const profilerGroup = HttpApiBuilder.group(TodoApi, "profiler", (handlers) =>

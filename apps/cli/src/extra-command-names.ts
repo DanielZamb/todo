@@ -18,6 +18,7 @@ export const extraCommandNames: readonly string[] = [
   "server.repair",
   "server.restart",
   "server.uninstall",
+  "diagnostics.rejections",
   "diagnostics.import",
   "diagnostics.runs",
   "diagnostics.show",

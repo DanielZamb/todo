@@ -24,6 +24,7 @@ import {
   AttachManyReport15,
   AttachmentCommandResponse15,
 } from "./attachment-shape.ts";
+import { AuthRejectionsResponse } from "./auth-rejections-shape.ts";
 import { BatchEditReport15, ImportReport15 } from "./bulk-shape.ts";
 import { CatalogResponse15 } from "./catalog-shape.ts";
 import { WriteMode } from "./config.ts";
@@ -262,6 +263,7 @@ const schemas = new Map<string, Schema.Constraint>([
   ["profile delete", ProfileDeletionReport15],
   ["parse", ParseResponse15],
   ["diagnostics", DiagnosticsResponse],
+  ["diagnostics rejections", AuthRejectionsResponse],
   ["diagnostics import", ProfilerIngestResponse],
   ["diagnostics runs", ProfilerRunsResponse],
   ["diagnostics show", ProfilerShowResponse],
@@ -398,6 +400,7 @@ export function manualPage(name: string) {
     "lookup",
     "parse",
     "diagnostics",
+    "diagnostics rejections",
     "diagnostics import",
     "diagnostics runs",
     "diagnostics show",

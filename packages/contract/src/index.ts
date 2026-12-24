@@ -27,6 +27,9 @@ export {
 export {
   ActedOpLogEntry,
   ActorKind,
+  AuthRejection,
+  AuthRejectionPage,
+  authRejectionLimits,
   CommittedOperation,
   Event,
   HistoricalTask,

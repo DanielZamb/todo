@@ -10,6 +10,7 @@ export {
   selectExportTasks,
   type TaskPredicate,
 } from "@todo/domain";
+export { describeAuthRejection } from "./auth-rejections.ts";
 export type { ProfileScope } from "./client.ts";
 export { createClient } from "./client.ts";
 export {

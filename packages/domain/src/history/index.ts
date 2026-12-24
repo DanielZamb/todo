@@ -1,4 +1,10 @@
 export {
+  AuthRejection,
+  AuthRejectionPage,
+  AuthRejectionQuery,
+  authRejectionLimits,
+} from "./auth-rejections.ts";
+export {
   DependencyAdvice,
   DependencyChanges,
   dependencyErrorVariants,

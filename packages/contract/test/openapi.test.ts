@@ -193,6 +193,10 @@ const operationInventory = {
     "200,400,401,403,404,500",
   ],
   "GET /diagnostics": ["diagnostics.read", "200,400,401,403,500"],
+  "GET /diagnostics/auth-rejections": [
+    "diagnostics.authRejections",
+    "200,400,401,403,500",
+  ],
   "POST /diagnostics/profiler/ingest": [
     "profiler.ingest",
     "200,400,401,403,409,500,503",
@@ -223,19 +227,35 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(3_285_083);
+  expect(Buffer.byteLength(generated)).toBe(3_292_882);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "6ad179d84ced7df3b09cac173c08af65af705ca372de94894059dfdb50e14705",
+    "eb1e831f2aa43721a38f88e6c134694beb311ddda09f111f571492662c803f71",
   );
   expect(CONTRACT_ID).toBe(
-    "a64e4a68f55f9ad5f4997e6f0d4490be6dc7588e43512d972f51de305299066e",
+    "cdd168cb7de63184300c9db9ced5e8c8b170b28529244ee1c8fb03d6601ad4ed",
+  );
+});
+
+// The refused access attempts added one path and nothing else but what `beforeAuthRejections` takes away.
+function beforeAuthRejections() {
+  const previous = structuredClone(document);
+  Reflect.deleteProperty(previous.paths, "/diagnostics/auth-rejections");
+  Reflect.deleteProperty(previous.components.schemas, "AuthRejection");
+  return previous;
+}
+
+it("preserves every previous OpenAPI byte after removing the refused access attempts", () => {
+  const previous = `${JSON.stringify(beforeAuthRejections(), null, 2)}\n`;
+  expect(Buffer.byteLength(previous)).toBe(3_285_083);
+  expect(createHash("sha256").update(previous).digest("hex")).toBe(
+    "6ad179d84ced7df3b09cac173c08af65af705ca372de94894059dfdb50e14705",
   );
 });
 
 // The Import scope, the additive Dependency mode and the report's Snapshot id added three optional leaves, and moved
 // nothing else.
 function beforeImportOptions() {
-  const previous = structuredClone(document);
+  const previous = beforeAuthRejections();
   const { post } = previous.paths["/profiles/{profile}/import"];
   const { properties } = post.requestBody.content["application/json"].schema;
   for (const leaf of ["close_missing_scope", "depends_on_mode"])

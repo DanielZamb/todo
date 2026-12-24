@@ -128,6 +128,8 @@ const outsideVocabulary: Record<string, string> = {
     "P2 36eba94c manages local LaunchAgent server without C01-C08 vocabulary rows",
   "server.uninstall":
     "P2 36eba94c manages local LaunchAgent server without C01-C08 vocabulary rows",
+  "diagnostics.rejections":
+    "M9 c0fb11a1 reads the Owner's refused access attempts without a C01-C08 vocabulary row",
   "diagnostics.import":
     "Wave 6 exposes recording import under diagnostics subcommands without modifying packages/profiler or command-names.ts",
   "diagnostics.runs":

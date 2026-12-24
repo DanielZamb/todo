@@ -81,6 +81,7 @@ export const completionSubcommands = {
     { name: "delete", summary: "Delete an empty Profile" },
   ],
   diagnostics: [
+    { name: "rejections", summary: "List refused access attempts" },
     { name: "import", summary: "Import or dry-run validate a recording batch" },
     { name: "runs", summary: "List visible recorded profiler runs" },
     { name: "show", summary: "Summarize one recorded profiler run" },

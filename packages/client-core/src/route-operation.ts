@@ -21,6 +21,7 @@ const routes: readonly (readonly [Method, string, Operation])[] = [
   ["GET", "/auth/tokens", "auth"],
   ["DELETE", "/auth/tokens/[^/]+", "auth"],
   ["GET", "/diagnostics", "diagnostics"],
+  ["GET", "/diagnostics/auth-rejections", "diagnostics"],
   ["POST", "/diagnostics/profiler/ingest", "profiler.ingest"],
   ["GET", "/diagnostics/profiler/runs", "profiler.runs"],
   ["GET", "/diagnostics/profiler/runs/[^/]+", "profiler.show"],

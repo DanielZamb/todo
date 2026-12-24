@@ -14,6 +14,7 @@ import { Toggle, ToggleIcon } from "@ui-sdk/react/toggle";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { DiagnosticsReadResult } from "../session/session-diagnostics.ts";
 import type { ProfilerSessionApi } from "../session/session-profiler.ts";
+import type { ReadAuthRejections } from "./auth-rejections-card.tsx";
 import {
   type DiagnosticsPaneId,
   diagnosticsPanes,
@@ -69,6 +70,7 @@ export function DiagnosticsSurface({
   state,
   actions,
   profilerApi,
+  readAuthRejections,
   profiler,
   copyText,
   variant = "window",
@@ -76,6 +78,7 @@ export function DiagnosticsSurface({
   readonly state: DiagnosticsViewState;
   readonly actions: DiagnosticsBodyActions;
   readonly profilerApi?: ProfilerSessionApi;
+  readonly readAuthRejections?: ReadAuthRejections;
   readonly profiler?: ShellProfiler;
   readonly copyText?: (value: string) => Promise<void>;
   readonly variant?: "window" | "dialog";
@@ -263,6 +266,8 @@ export function DiagnosticsSurface({
                 selectedRow={state.selectedRow}
                 onSelectRow={actions.onSelectRow}
                 following={state.following}
+                readAuthRejections={readAuthRejections}
+                active={state.open && state.pane === "security"}
               />
             </TabsPanel>
             <TabsPanel value="latency">
@@ -306,6 +311,7 @@ export function DiagnosticsDialogBody(props: {
   readonly state: DiagnosticsViewState;
   readonly actions: DiagnosticsBodyActions;
   readonly profilerApi?: ProfilerSessionApi;
+  readonly readAuthRejections?: ReadAuthRejections;
   readonly profiler?: ShellProfiler;
   readonly copyText?: (value: string) => Promise<void>;
 }) {
@@ -334,6 +340,7 @@ export function blockedDiagnosticsReason({
 
 export function DiagnosticsSection({
   readDiagnostics,
+  readAuthRejections,
   profilerApi,
   copyText,
   offline,
@@ -347,6 +354,7 @@ export function DiagnosticsSection({
     options?: RequestOptions,
   ) => Promise<DiagnosticsReadResult>;
   readonly profilerApi?: ProfilerSessionApi;
+  readonly readAuthRejections?: ReadAuthRejections;
   readonly copyText?: (value: string) => Promise<void>;
   readonly offline: boolean;
   readonly reconnecting: boolean;
@@ -420,6 +428,7 @@ export function DiagnosticsSection({
           <DiagnosticsDialogBody
             state={state}
             profilerApi={profilerApi}
+            readAuthRejections={readAuthRejections}
             profiler={profiler}
             copyText={copyText}
             actions={{

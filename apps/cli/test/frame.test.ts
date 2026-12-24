@@ -139,6 +139,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "diagnostics compare",
       "diagnostics export",
       "diagnostics import",
+      "diagnostics rejections",
       "diagnostics runs",
       "diagnostics show",
       "done",
