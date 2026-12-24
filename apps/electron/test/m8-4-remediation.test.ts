@@ -10,6 +10,7 @@ import { pathToFileURL } from "node:url";
 import { expect, it, vi } from "@effect/vitest";
 import { work } from "../../../packages/client-core/test/sync-fixture.ts";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import { isPrivate } from "../../../scripts/test-files.ts";
 import { assetPolicy } from "../desktop/asset-policy.ts";
 import { channels } from "../desktop/bridge.ts";
 import {
@@ -473,8 +474,8 @@ it("P3-3 & P3-4 & P2-1 index.html: atomic 0600 bounds persistence, explicit webP
 
     expect(existsSync(settingsPath)).toBe(true);
     expect(existsSync(diagPath)).toBe(true);
-    expect(statSync(settingsPath).mode & 0o777).toBe(0o600);
-    expect(statSync(diagPath).mode & 0o777).toBe(0o600);
+    expect(isPrivate(settingsPath)).toBe(true);
+    expect(isPrivate(diagPath)).toBe(true);
     expect(readdirSync(scratch.path).sort()).toEqual([
       DIAGNOSTICS_WINDOW_BOUNDS_FILE,
       SETTINGS_WINDOW_BOUNDS_FILE,

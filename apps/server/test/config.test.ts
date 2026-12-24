@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { reservedPorts } from "@todo/contract";
 import { isAllowedPort, parsePort, serverConfig } from "../src/config.ts";
@@ -29,7 +30,7 @@ describe("server configuration", () => {
       TODO_PORT: "4400",
       TODO_ALLOWED_HOSTS: " Example.COM , 127.0.0.1 , ",
     });
-    expect(config.database).toBe("/tmp/todo-config-test.db");
+    expect(config.database).toBe(resolve("/tmp/todo-config-test.db"));
     expect(config.port).toBe(4400);
     expect([...config.allowedHosts]).toEqual(["example.com", "127.0.0.1"]);
 

@@ -10,6 +10,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { profileSnapshotFromBootstrap } from "@todo/client-core";
 import { type Bootstrap, Task } from "@todo/contract";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import { isPrivate } from "../../../scripts/test-files.ts";
 import {
   buildAppMenuTemplate,
   createAppMenuController,
@@ -113,7 +114,7 @@ describe("desktop-state persistence", () => {
 
       const stateFile = join(userData, DESKTOP_STATE_FILE);
       expect(existsSync(stateFile)).toBe(true);
-      expect(statSync(stateFile).mode & 0o777).toBe(0o600);
+      expect(isPrivate(stateFile)).toBe(true);
       const onDisk = JSON.parse(readFileSync(stateFile, "utf8")) as {
         version: number;
         profiles: Record<string, { quickAddDraft?: string }>;

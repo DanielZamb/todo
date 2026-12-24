@@ -1,3 +1,4 @@
+import { join, resolve } from "node:path";
 import { expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import { prepareArgv } from "../src/argv.ts";
@@ -272,7 +273,7 @@ it("publishes the init synopsis and the real local database default in the manua
 
 it("resolves the database before discovery and preserves candidate override precedence", () => {
   expect(resolveDatabase(undefined, undefined, {}, "/fixture/scratch")).toBe(
-    "/fixture/scratch/.todo/todo.db",
+    join("/fixture/scratch", ".todo", "todo.db"),
   );
   expect(
     resolveDatabase(
@@ -281,7 +282,7 @@ it("resolves the database before discovery and preserves candidate override prec
       { TODO_DB: "/fixture/a/../b.db" },
       "/fixture/scratch",
     ),
-  ).toBe("/fixture/b.db");
+  ).toBe(resolve("/fixture/b.db"));
   expect(
     resolveDatabase(
       "/explicit/a.db",
@@ -289,7 +290,7 @@ it("resolves the database before discovery and preserves candidate override prec
       { TODO_DB: "bad" },
       "/fixture/scratch",
     ),
-  ).toBe("/explicit/a.db");
+  ).toBe(resolve("/explicit/a.db"));
   expect(() =>
     resolveDatabase(
       undefined,

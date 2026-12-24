@@ -1,4 +1,3 @@
-import { symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
 import {
@@ -6,6 +5,7 @@ import {
   bypassViolations,
 } from "../../../scripts/bypass-rule.ts";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import { linkFolder } from "../../../scripts/test-files.ts";
 import {
   bypassPlugin,
   bypassStub,
@@ -80,7 +80,7 @@ it("finds its module through a symlinked tree, as the user temp folder is /var u
   const scratch = createScratchDirectory("todo-m66-link-");
   try {
     const link = join(scratch.path, "tree");
-    symlinkSync(root, link);
+    linkFolder(root, link);
     const { plugin, changes } = bypassPlugin(link);
     const probe = await bundle(
       "apps/cli/test/fixtures/macos-password-entry.ts",

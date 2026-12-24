@@ -22,8 +22,8 @@ export function bypassPlugin(tree: string = root) {
   const plugin: BunPlugin = {
     name: "reset-probe-macos-password",
     setup(builder) {
-      builder.onLoad({ filter: /\/macos-password\.ts$/u }, ({ path }) => {
-        if (path !== target) return undefined;
+      builder.onLoad({ filter: /[/\\]macos-password\.ts$/u }, ({ path }) => {
+        if (resolve(path) !== target) return undefined;
         changes++;
         return { contents: bypassStub, loader: "ts" };
       });

@@ -43,76 +43,79 @@ const launch = (
     encoding: "utf8",
   });
 
-describe("the lifecycle tests' environment", () => {
-  it("is built from nothing: the fake's folder alone on PATH, a scratch HOME, and only the TODO_* variables named", () => {
-    process.env.TODO_CANARY_SPREAD = "leaked";
-    process.env.SOME_OTHER_CANARY = "leaked";
-    try {
-      withFake((fake) => {
-        const env = childEnvironment(fake, { TODO_DB: "/srv/todo/todo.db" });
-        expect(Object.keys(env).sort()).toEqual([
-          "FAKE_LAUNCHCTL_DIR",
-          "FAKE_LAUNCHCTL_HOME",
-          "FAKE_LAUNCHCTL_LABEL",
-          "FAKE_LAUNCHCTL_UID",
-          "HOME",
-          "PATH",
-          "TMPDIR",
-          "TODO_DB",
-        ]);
-        expect(env.PATH).toBe(fake.bin);
-        expect(env.HOME).toBe(fake.home);
-        expect(env.TODO_DB).toBe("/srv/todo/todo.db");
-      });
-    } finally {
-      delete process.env.TODO_CANARY_SPREAD;
-      delete process.env.SOME_OTHER_CANARY;
-    }
-  });
-
-  it("refuses, before anything is spawned, a PATH with another entry, a HOME outside the temp folder and a variable that is not TODO_*", () => {
-    withFake((fake) => {
-      const temp = temporaryRoot();
-      const good = childEnvironment(fake);
-      expect(() => assertSafeEnvironment(good, fake, temp)).not.toThrow();
-      expect(() =>
-        assertSafeEnvironment(
-          { ...good, PATH: `${fake.bin}:/usr/bin` },
-          fake,
-          temp,
-        ),
-      ).toThrow("PATH is not the fake's folder alone");
-      expect(() =>
-        assertSafeEnvironment(
-          { ...good, PATH: `/usr/bin:${fake.bin}` },
-          fake,
-          temp,
-        ),
-      ).toThrow("PATH is not the fake's folder alone");
-      expect(() =>
-        assertSafeEnvironment({ ...good, HOME: dirname(temp) }, fake, temp),
-      ).toThrow("HOME is outside the temp folder");
-      expect(() =>
-        assertSafeEnvironment({ ...good, HOME: temp }, fake, temp),
-      ).toThrow("HOME is outside the temp folder");
-      expect(() =>
-        assertSafeEnvironment({ ...good, TMPDIR: dirname(temp) }, fake, temp),
-      ).toThrow("TMPDIR is outside the temp folder");
-      expect(() =>
-        assertSafeEnvironment({ ...good, LANG: "C" }, fake, temp),
-      ).toThrow("LANG is not allowed");
-      expect(() => childEnvironment(fake, { LANG: "C" })).toThrow(
-        "Only TODO_* variables may be passed: LANG",
-      );
-      const { HOME: _home, ...withoutHome } = good;
-      expect(() => assertSafeEnvironment(withoutHome, fake, temp)).toThrow(
-        "HOME is not set",
-      );
+describe.skipIf(process.platform === "win32")(
+  "the lifecycle tests' environment",
+  () => {
+    it("is built from nothing: the fake's folder alone on PATH, a scratch HOME, and only the TODO_* variables named", () => {
+      process.env.TODO_CANARY_SPREAD = "leaked";
+      process.env.SOME_OTHER_CANARY = "leaked";
+      try {
+        withFake((fake) => {
+          const env = childEnvironment(fake, { TODO_DB: "/srv/todo/todo.db" });
+          expect(Object.keys(env).sort()).toEqual([
+            "FAKE_LAUNCHCTL_DIR",
+            "FAKE_LAUNCHCTL_HOME",
+            "FAKE_LAUNCHCTL_LABEL",
+            "FAKE_LAUNCHCTL_UID",
+            "HOME",
+            "PATH",
+            "TMPDIR",
+            "TODO_DB",
+          ]);
+          expect(env.PATH).toBe(fake.bin);
+          expect(env.HOME).toBe(fake.home);
+          expect(env.TODO_DB).toBe("/srv/todo/todo.db");
+        });
+      } finally {
+        delete process.env.TODO_CANARY_SPREAD;
+        delete process.env.SOME_OTHER_CANARY;
+      }
     });
-  });
-});
 
-describe("the fake launchctl", () => {
+    it("refuses, before anything is spawned, a PATH with another entry, a HOME outside the temp folder and a variable that is not TODO_*", () => {
+      withFake((fake) => {
+        const temp = temporaryRoot();
+        const good = childEnvironment(fake);
+        expect(() => assertSafeEnvironment(good, fake, temp)).not.toThrow();
+        expect(() =>
+          assertSafeEnvironment(
+            { ...good, PATH: `${fake.bin}:/usr/bin` },
+            fake,
+            temp,
+          ),
+        ).toThrow("PATH is not the fake's folder alone");
+        expect(() =>
+          assertSafeEnvironment(
+            { ...good, PATH: `/usr/bin:${fake.bin}` },
+            fake,
+            temp,
+          ),
+        ).toThrow("PATH is not the fake's folder alone");
+        expect(() =>
+          assertSafeEnvironment({ ...good, HOME: dirname(temp) }, fake, temp),
+        ).toThrow("HOME is outside the temp folder");
+        expect(() =>
+          assertSafeEnvironment({ ...good, HOME: temp }, fake, temp),
+        ).toThrow("HOME is outside the temp folder");
+        expect(() =>
+          assertSafeEnvironment({ ...good, TMPDIR: dirname(temp) }, fake, temp),
+        ).toThrow("TMPDIR is outside the temp folder");
+        expect(() =>
+          assertSafeEnvironment({ ...good, LANG: "C" }, fake, temp),
+        ).toThrow("LANG is not allowed");
+        expect(() => childEnvironment(fake, { LANG: "C" })).toThrow(
+          "Only TODO_* variables may be passed: LANG",
+        );
+        const { HOME: _home, ...withoutHome } = good;
+        expect(() => assertSafeEnvironment(withoutHome, fake, temp)).toThrow(
+          "HOME is not set",
+        );
+      });
+    });
+  },
+);
+
+describe.skipIf(process.platform === "win32")("the fake launchctl", () => {
   it("answers print, bootstrap and bootout about one throwaway service, and records every call", () => {
     withFake((fake) => {
       const target = `gui/${fake.uid}/${fake.label}`;

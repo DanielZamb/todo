@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { chmodSync, symlinkSync } from "node:fs";
+import { chmodSync, lstatSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import {
+  hasPrivateMode,
   makeDirectoryPrivate,
   makePrivateFile,
 } from "../packages/private-files/src/index.ts";
@@ -40,6 +41,12 @@ function probeFileLinks() {
 
 /** False on Windows without Developer Mode or administrator rights: such an account cannot make a link to a file at all. */
 export const canLinkFiles = probeFileLinks();
+
+/** Whether a file is 0600 and a folder 0700, or on Windows whether its access list keeps other accounts out. */
+export function isPrivate(path: string) {
+  const entry = lstatSync(path);
+  return hasPrivateMode(path, entry, entry.isDirectory() ? 0o700 : 0o600);
+}
 
 /** `chmod` to a `mode` that lets another account in. */
 export function openToOthers(path: string, mode: number) {

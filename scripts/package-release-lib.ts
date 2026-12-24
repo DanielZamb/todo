@@ -1,4 +1,4 @@
-import { join, resolve } from "node:path";
+import { join, parse, resolve } from "node:path";
 
 /** Valid release build ID pattern: 8-64 lowercase hex characters or "dev". */
 export const RELEASE_BUILD_ID_PATTERN = /^(?:[0-9a-f]{8,64}|dev)$/u;
@@ -104,7 +104,7 @@ export function parseReleaseArgs(
     if (flag === "--out") {
       const taken = takeValue("--out", index, inline);
       const resolved = resolve(taken.value);
-      if (resolved === "/") {
+      if (resolved === parse(resolved).root) {
         throw new Error("Refusing to write release output to '/'.");
       }
       outDir = resolved;

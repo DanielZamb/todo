@@ -100,299 +100,316 @@ const withScratch = async (run: (scratch: string) => Promise<void>) => {
 
 const verbs: LifecycleVerb[] = ["install", "uninstall", "status"];
 
-describe("the lifecycle verbs, in candidate 15's order", () => {
-  it("refuse a label that is not the managed one before any file or launchctl access, every verb alike", async () => {
-    await withScratch(async (scratch) => {
-      for (const verb of verbs)
-        for (const as of [c15Label, "com.todo.server.T", "x", ""]) {
+// These read plists with plutil and check macOS paths. Windows has no managed server.
+describe.skipIf(process.platform === "win32")(
+  "the lifecycle verbs, in candidate 15's order",
+  () => {
+    it("refuse a label that is not the managed one before any file or launchctl access, every verb alike", async () => {
+      await withScratch(async (scratch) => {
+        for (const verb of verbs)
+          for (const as of [c15Label, "com.todo.server.T", "x", ""]) {
+            const one = setup(
+              `label-${verb}-${as || "empty"}`,
+              {
+                env: { TODO_SERVICE_LABEL: as, TODO_DB: "/srv/todo/todo.db" },
+              },
+              scratch,
+            );
+            expect(await outcome(verb, one.context), `${verb} ${as}`).toEqual({
+              ok: false,
+              message: `Refusing to manage ${JSON.stringify(as)}: TODO_SERVICE_LABEL must be com.todo.server or com.todo.server.<suffix>`,
+            });
+            expect(one.calls).toEqual([]);
+            expect(readdirSync(one.home)).toEqual(["bin"]);
+          }
+      });
+    });
+
+    it("check the platform, then the user, then the label", async () => {
+      await withScratch(async (scratch) => {
+        const bad = { TODO_SERVICE_LABEL: c15Label };
+        const one = setup("order", { env: bad, platform: "linux" }, scratch);
+        expect(await outcome("status", one.context)).toEqual({
+          ok: false,
+          message: "LaunchAgent lifecycle requires macOS",
+        });
+        const two = setup("order-uid", { env: bad, uid: undefined }, scratch);
+        expect(await outcome("status", two.context)).toEqual({
+          ok: false,
+          message: "Cannot determine the current user",
+        });
+        expect(one.calls).toEqual([]);
+        expect(two.calls).toEqual([]);
+        const three = setup("relative-home", { home: "relative" }, scratch);
+        expect(await outcome("status", three.context)).toEqual({
+          ok: false,
+          message: "HOME must be absolute",
+        });
+      });
+    });
+
+    it("report status and uninstall of a service that is not there, in the contract's shape and order", async () => {
+      await withScratch(async (scratch) => {
+        for (const verb of ["status", "uninstall"] as const) {
+          const one = setup(`absent-${verb}`, {}, scratch);
+          const result = await outcome(verb, one.context);
+          if (!result.ok) throw new Error(result.message);
+          expect(Object.keys(result.value)).toEqual([
+            "build",
+            "contract",
+            "label",
+            "path",
+            "installed",
+            "loaded",
+            "configuration",
+          ]);
+          expect(result.value).toEqual({
+            build: "test-build",
+            contract: "test-contract",
+            label,
+            path: join(one.home, "Library", "LaunchAgents", `${label}.plist`),
+            installed: false,
+            loaded: false,
+            configuration: null,
+          });
+          expect(
+            Schema.decodeUnknownSync(ManagedServerStatus)(result.value),
+          ).toEqual(result.value);
+        }
+      });
+    });
+
+    it("demand a database and a port for an install, in order, and the compiled binary last", async () => {
+      await withScratch(async (scratch) => {
+        const attempt = async (
+          name: string,
+          env: Record<string, string>,
+          compiled = true,
+        ) => {
           const one = setup(
-            `label-${verb}-${as || "empty"}`,
+            name,
+            { env: { TODO_SERVICE_LABEL: label, ...env }, compiled },
+            scratch,
+          );
+          const result = await outcome("install", one.context);
+          return {
+            result,
+            calls: one.calls,
+            written: existsSync(join(one.home, "Library")),
+          };
+        };
+        const refused = (message: string) => ({
+          result: { ok: false, message },
+          calls: [],
+          written: false,
+        });
+        expect(await attempt("no-db", {})).toEqual(
+          refused("TODO_DB is required for install"),
+        );
+        // The port is read before the database is checked for being absolute.
+        expect(
+          await attempt("relative-bad-port", {
+            TODO_DB: "todo.db",
+            TODO_PORT: "x",
+          }),
+        ).toEqual(refused(portMessage));
+        expect(await attempt("relative", { TODO_DB: "todo.db" })).toEqual(
+          refused("TODO_DB must be absolute for install"),
+        );
+        for (const port of [
+          "4310",
+          "14310",
+          "abc",
+          "70000",
+          "-1",
+          "1.5",
+          "",
+          "004311x",
+        ])
+          expect(
+            await attempt(`port-${port || "empty"}`, {
+              TODO_DB: "/srv/todo/todo.db",
+              TODO_PORT: port,
+            }),
+            port,
+          ).toEqual(refused(portMessage));
+        expect(
+          await attempt(
+            "not-compiled",
+            { TODO_DB: "/srv/todo/todo.db" },
+            false,
+          ),
+        ).toEqual(refused("Install requires the compiled todo-server binary"));
+      });
+    });
+
+    it("install on the default port 4311, or on one that was asked for (0 asks the kernel), and report what it wrote", async () => {
+      await withScratch(async (scratch) => {
+        for (const [name, env, port] of [
+          ["default", {}, 4311],
+          ["named", { TODO_PORT: "4400" }, 4400],
+          ["kernel", { TODO_PORT: "0" }, 0],
+        ] as const) {
+          const one = setup(
+            name,
             {
-              env: { TODO_SERVICE_LABEL: as, TODO_DB: "/srv/todo/todo.db" },
+              env: {
+                TODO_SERVICE_LABEL: label,
+                TODO_DB: "/srv/todo/todo.db",
+                ...env,
+              },
             },
             scratch,
           );
-          expect(await outcome(verb, one.context), `${verb} ${as}`).toEqual({
-            ok: false,
-            message: `Refusing to manage ${JSON.stringify(as)}: TODO_SERVICE_LABEL must be com.todo.server or com.todo.server.<suffix>`,
+          const result = await outcome("install", one.context);
+          if (!result.ok) throw new Error(result.message);
+          expect(result.value).toEqual({
+            build: "test-build",
+            contract: "test-contract",
+            label,
+            path: join(one.home, "Library", "LaunchAgents", `${label}.plist`),
+            installed: true,
+            loaded: true,
+            configuration: {
+              executable: one.executable,
+              database: "/srv/todo/todo.db",
+              port,
+            },
           });
-          expect(one.calls).toEqual([]);
-          expect(readdirSync(one.home)).toEqual(["bin"]);
+          expect(
+            Schema.decodeUnknownSync(ManagedServerStatus)(result.value),
+          ).toEqual(result.value);
         }
-    });
-  });
-
-  it("check the platform, then the user, then the label", async () => {
-    await withScratch(async (scratch) => {
-      const bad = { TODO_SERVICE_LABEL: c15Label };
-      const one = setup("order", { env: bad, platform: "linux" }, scratch);
-      expect(await outcome("status", one.context)).toEqual({
-        ok: false,
-        message: "LaunchAgent lifecycle requires macOS",
-      });
-      const two = setup("order-uid", { env: bad, uid: undefined }, scratch);
-      expect(await outcome("status", two.context)).toEqual({
-        ok: false,
-        message: "Cannot determine the current user",
-      });
-      expect(one.calls).toEqual([]);
-      expect(two.calls).toEqual([]);
-      const three = setup("relative-home", { home: "relative" }, scratch);
-      expect(await outcome("status", three.context)).toEqual({
-        ok: false,
-        message: "HOME must be absolute",
       });
     });
-  });
 
-  it("report status and uninstall of a service that is not there, in the contract's shape and order", async () => {
-    await withScratch(async (scratch) => {
-      for (const verb of ["status", "uninstall"] as const) {
-        const one = setup(`absent-${verb}`, {}, scratch);
-        const result = await outcome(verb, one.context);
-        if (!result.ok) throw new Error(result.message);
-        expect(Object.keys(result.value)).toEqual([
-          "build",
-          "contract",
-          "label",
-          "path",
-          "installed",
-          "loaded",
-          "configuration",
-        ]);
-        expect(result.value).toEqual({
-          build: "test-build",
-          contract: "test-contract",
-          label,
-          path: join(one.home, "Library", "LaunchAgents", `${label}.plist`),
-          installed: false,
-          loaded: false,
-          configuration: null,
-        });
+    it("assigns typed refusal codes and one-line JSON stdout lines strictly to ownership refusals", async () => {
+      const decodeOutput = Schema.decodeUnknownSync(ManagedServerOutput);
+      expect(lifecycleRefusalLine(new Refused("plain"))).toBeNull();
+      expect(lifecycleRefusalLine(new Error("plain"))).toBeNull();
+      expect(lifecycleRefusalLine("not_managed_label")).toBeNull();
+      expect(lifecycleRefusalLine(null)).toBeNull();
+
+      await withScratch(async (scratch) => {
+        for (const verb of verbs) {
+          const badLabel = setup(
+            `code-label-${verb}`,
+            {
+              env: {
+                TODO_SERVICE_LABEL: c15Label,
+                TODO_DB: "/srv/todo/todo.db",
+              },
+            },
+            scratch,
+          );
+          const labelError = await outcomeError(verb, badLabel.context);
+          expect(labelError).toBeInstanceOf(Refused);
+          expect((labelError as Refused).code).toBe("not_managed_label");
+          const labelLine = lifecycleRefusalLine(labelError);
+          expect(labelLine).toBe('{"refused":"not_managed_label"}\n');
+          expect(decodeOutput(JSON.parse(labelLine ?? ""))).toEqual({
+            refused: "not_managed_label",
+          });
+
+          const foreignFile = setup(
+            `code-foreign-file-${verb}`,
+            {
+              env: { TODO_SERVICE_LABEL: label, TODO_DB: "/srv/todo/todo.db" },
+            },
+            scratch,
+          );
+          const agentsDir = join(foreignFile.home, "Library", "LaunchAgents");
+          mkdirSync(agentsDir, { recursive: true });
+          const plist = join(agentsDir, `${label}.plist`);
+          writeFileSync(plist, "foreign content", "utf8");
+          const fileError = await outcomeError(verb, foreignFile.context);
+          expect(fileError).toBeInstanceOf(Refused);
+          expect((fileError as Refused).code).toBe("foreign_plist");
+          const fileLine = lifecycleRefusalLine(fileError);
+          expect(fileLine).toBe('{"refused":"foreign_plist"}\n');
+          expect(decodeOutput(JSON.parse(fileLine ?? ""))).toEqual({
+            refused: "foreign_plist",
+          });
+          expect(readFileSync(plist, "utf8")).toBe("foreign content");
+          expect(foreignFile.calls).toEqual([]);
+
+          const foreignDir = setup(
+            `code-foreign-dir-${verb}`,
+            {
+              env: { TODO_SERVICE_LABEL: label, TODO_DB: "/srv/todo/todo.db" },
+            },
+            scratch,
+          );
+          const dirPlist = join(
+            foreignDir.home,
+            "Library",
+            "LaunchAgents",
+            `${label}.plist`,
+          );
+          mkdirSync(dirPlist, { recursive: true });
+          const dirError = await outcomeError(verb, foreignDir.context);
+          expect(dirError).toBeInstanceOf(Refused);
+          expect((dirError as Refused).code).toBe("foreign_plist");
+          expect(lifecycleRefusalLine(dirError)).toBe(
+            '{"refused":"foreign_plist"}\n',
+          );
+          expect(foreignDir.calls).toEqual([]);
+        }
+
+        const linux = setup("uncoded-linux", { platform: "linux" }, scratch);
         expect(
-          Schema.decodeUnknownSync(ManagedServerStatus)(result.value),
-        ).toEqual(result.value);
-      }
-    });
-  });
-
-  it("demand a database and a port for an install, in order, and the compiled binary last", async () => {
-    await withScratch(async (scratch) => {
-      const attempt = async (
-        name: string,
-        env: Record<string, string>,
-        compiled = true,
-      ) => {
-        const one = setup(
-          name,
-          { env: { TODO_SERVICE_LABEL: label, ...env }, compiled },
+          lifecycleRefusalLine(await outcomeError("status", linux.context)),
+        ).toBeNull();
+        const noUid = setup("uncoded-uid", { uid: undefined }, scratch);
+        expect(
+          lifecycleRefusalLine(await outcomeError("status", noUid.context)),
+        ).toBeNull();
+        const relHome = setup("uncoded-home", { home: "relative" }, scratch);
+        expect(
+          lifecycleRefusalLine(await outcomeError("status", relHome.context)),
+        ).toBeNull();
+        const missingDb = setup("uncoded-db", {}, scratch);
+        expect(
+          lifecycleRefusalLine(
+            await outcomeError("install", missingDb.context),
+          ),
+        ).toBeNull();
+        const relDb = setup(
+          "uncoded-reldb",
+          { env: { TODO_SERVICE_LABEL: label, TODO_DB: "relative.db" } },
           scratch,
         );
-        const result = await outcome("install", one.context);
-        return {
-          result,
-          calls: one.calls,
-          written: existsSync(join(one.home, "Library")),
-        };
-      };
-      const refused = (message: string) => ({
-        result: { ok: false, message },
-        calls: [],
-        written: false,
-      });
-      expect(await attempt("no-db", {})).toEqual(
-        refused("TODO_DB is required for install"),
-      );
-      // The port is read before the database is checked for being absolute.
-      expect(
-        await attempt("relative-bad-port", {
-          TODO_DB: "todo.db",
-          TODO_PORT: "x",
-        }),
-      ).toEqual(refused(portMessage));
-      expect(await attempt("relative", { TODO_DB: "todo.db" })).toEqual(
-        refused("TODO_DB must be absolute for install"),
-      );
-      for (const port of [
-        "4310",
-        "14310",
-        "abc",
-        "70000",
-        "-1",
-        "1.5",
-        "",
-        "004311x",
-      ])
         expect(
-          await attempt(`port-${port || "empty"}`, {
-            TODO_DB: "/srv/todo/todo.db",
-            TODO_PORT: port,
-          }),
-          port,
-        ).toEqual(refused(portMessage));
-      expect(
-        await attempt("not-compiled", { TODO_DB: "/srv/todo/todo.db" }, false),
-      ).toEqual(refused("Install requires the compiled todo-server binary"));
-    });
-  });
-
-  it("install on the default port 4311, or on one that was asked for (0 asks the kernel), and report what it wrote", async () => {
-    await withScratch(async (scratch) => {
-      for (const [name, env, port] of [
-        ["default", {}, 4311],
-        ["named", { TODO_PORT: "4400" }, 4400],
-        ["kernel", { TODO_PORT: "0" }, 0],
-      ] as const) {
-        const one = setup(
-          name,
+          lifecycleRefusalLine(await outcomeError("install", relDb.context)),
+        ).toBeNull();
+        const badPort = setup(
+          "uncoded-port",
           {
             env: {
               TODO_SERVICE_LABEL: label,
               TODO_DB: "/srv/todo/todo.db",
-              ...env,
+              TODO_PORT: "14310",
             },
           },
           scratch,
         );
-        const result = await outcome("install", one.context);
-        if (!result.ok) throw new Error(result.message);
-        expect(result.value).toEqual({
-          build: "test-build",
-          contract: "test-contract",
-          label,
-          path: join(one.home, "Library", "LaunchAgents", `${label}.plist`),
-          installed: true,
-          loaded: true,
-          configuration: {
-            executable: one.executable,
-            database: "/srv/todo/todo.db",
-            port,
-          },
-        });
         expect(
-          Schema.decodeUnknownSync(ManagedServerStatus)(result.value),
-        ).toEqual(result.value);
-      }
-    });
-  });
-
-  it("assigns typed refusal codes and one-line JSON stdout lines strictly to ownership refusals", async () => {
-    const decodeOutput = Schema.decodeUnknownSync(ManagedServerOutput);
-    expect(lifecycleRefusalLine(new Refused("plain"))).toBeNull();
-    expect(lifecycleRefusalLine(new Error("plain"))).toBeNull();
-    expect(lifecycleRefusalLine("not_managed_label")).toBeNull();
-    expect(lifecycleRefusalLine(null)).toBeNull();
-
-    await withScratch(async (scratch) => {
-      for (const verb of verbs) {
-        const badLabel = setup(
-          `code-label-${verb}`,
+          lifecycleRefusalLine(await outcomeError("install", badPort.context)),
+        ).toBeNull();
+        const notCompiled = setup(
+          "uncoded-uncompiled",
           {
-            env: { TODO_SERVICE_LABEL: c15Label, TODO_DB: "/srv/todo/todo.db" },
+            env: { TODO_SERVICE_LABEL: label, TODO_DB: "/srv/todo/todo.db" },
+            compiled: false,
           },
           scratch,
         );
-        const labelError = await outcomeError(verb, badLabel.context);
-        expect(labelError).toBeInstanceOf(Refused);
-        expect((labelError as Refused).code).toBe("not_managed_label");
-        const labelLine = lifecycleRefusalLine(labelError);
-        expect(labelLine).toBe('{"refused":"not_managed_label"}\n');
-        expect(decodeOutput(JSON.parse(labelLine ?? ""))).toEqual({
-          refused: "not_managed_label",
-        });
-
-        const foreignFile = setup(
-          `code-foreign-file-${verb}`,
-          { env: { TODO_SERVICE_LABEL: label, TODO_DB: "/srv/todo/todo.db" } },
-          scratch,
-        );
-        const agentsDir = join(foreignFile.home, "Library", "LaunchAgents");
-        mkdirSync(agentsDir, { recursive: true });
-        const plist = join(agentsDir, `${label}.plist`);
-        writeFileSync(plist, "foreign content", "utf8");
-        const fileError = await outcomeError(verb, foreignFile.context);
-        expect(fileError).toBeInstanceOf(Refused);
-        expect((fileError as Refused).code).toBe("foreign_plist");
-        const fileLine = lifecycleRefusalLine(fileError);
-        expect(fileLine).toBe('{"refused":"foreign_plist"}\n');
-        expect(decodeOutput(JSON.parse(fileLine ?? ""))).toEqual({
-          refused: "foreign_plist",
-        });
-        expect(readFileSync(plist, "utf8")).toBe("foreign content");
-        expect(foreignFile.calls).toEqual([]);
-
-        const foreignDir = setup(
-          `code-foreign-dir-${verb}`,
-          { env: { TODO_SERVICE_LABEL: label, TODO_DB: "/srv/todo/todo.db" } },
-          scratch,
-        );
-        const dirPlist = join(
-          foreignDir.home,
-          "Library",
-          "LaunchAgents",
-          `${label}.plist`,
-        );
-        mkdirSync(dirPlist, { recursive: true });
-        const dirError = await outcomeError(verb, foreignDir.context);
-        expect(dirError).toBeInstanceOf(Refused);
-        expect((dirError as Refused).code).toBe("foreign_plist");
-        expect(lifecycleRefusalLine(dirError)).toBe(
-          '{"refused":"foreign_plist"}\n',
-        );
-        expect(foreignDir.calls).toEqual([]);
-      }
-
-      const linux = setup("uncoded-linux", { platform: "linux" }, scratch);
-      expect(
-        lifecycleRefusalLine(await outcomeError("status", linux.context)),
-      ).toBeNull();
-      const noUid = setup("uncoded-uid", { uid: undefined }, scratch);
-      expect(
-        lifecycleRefusalLine(await outcomeError("status", noUid.context)),
-      ).toBeNull();
-      const relHome = setup("uncoded-home", { home: "relative" }, scratch);
-      expect(
-        lifecycleRefusalLine(await outcomeError("status", relHome.context)),
-      ).toBeNull();
-      const missingDb = setup("uncoded-db", {}, scratch);
-      expect(
-        lifecycleRefusalLine(await outcomeError("install", missingDb.context)),
-      ).toBeNull();
-      const relDb = setup(
-        "uncoded-reldb",
-        { env: { TODO_SERVICE_LABEL: label, TODO_DB: "relative.db" } },
-        scratch,
-      );
-      expect(
-        lifecycleRefusalLine(await outcomeError("install", relDb.context)),
-      ).toBeNull();
-      const badPort = setup(
-        "uncoded-port",
-        {
-          env: {
-            TODO_SERVICE_LABEL: label,
-            TODO_DB: "/srv/todo/todo.db",
-            TODO_PORT: "14310",
-          },
-        },
-        scratch,
-      );
-      expect(
-        lifecycleRefusalLine(await outcomeError("install", badPort.context)),
-      ).toBeNull();
-      const notCompiled = setup(
-        "uncoded-uncompiled",
-        {
-          env: { TODO_SERVICE_LABEL: label, TODO_DB: "/srv/todo/todo.db" },
-          compiled: false,
-        },
-        scratch,
-      );
-      expect(
-        lifecycleRefusalLine(
-          await outcomeError("install", notCompiled.context),
-        ),
-      ).toBeNull();
+        expect(
+          lifecycleRefusalLine(
+            await outcomeError("install", notCompiled.context),
+          ),
+        ).toBeNull();
+      });
     });
-  });
-});
+  },
+);

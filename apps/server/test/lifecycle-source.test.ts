@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 
 // launchctl is found by name on PATH and nowhere else, so a test can put a fake
@@ -26,7 +26,7 @@ describe("how the server reaches launchctl", () => {
       // A string that is a path and names launchctl: "/bin/launchctl" and kin.
       if (/["'`]\/[^"'`\s]*launchctl[^"'`]*["'`]/u.test(text)) named.push(file);
       if (/spawn(?:Sync)?\(\s*\[?\s*["'`]launchctl["'`]/u.test(text))
-        spawned.push(file.slice(source.length + 1));
+        spawned.push(relative(source, file).replaceAll("\\", "/"));
     }
     expect(named).toEqual([]);
     expect(spawned).toEqual(["lifecycle/launchctl.ts"]);
@@ -54,7 +54,7 @@ describe("how the server reaches launchctl", () => {
           (name) => name === "launchctl" || name.startsWith("* as "),
         );
         if (typeOnly === undefined && reaches)
-          importers.push(file.slice(root.length + 1));
+          importers.push(relative(root, file).replaceAll("\\", "/"));
       }
     }
     expect(importers).toEqual(["src/main.ts"]);

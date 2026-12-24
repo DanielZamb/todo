@@ -1,11 +1,15 @@
 import { Database, type SQLQueryBindings } from "bun:sqlite";
-import { chmodSync, lstatSync, mkdirSync } from "node:fs";
+import { lstatSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
 import type { SpanSample } from "@todo/profiler";
 import type { Store } from "@todo/store";
 import { Effect, Schema } from "effect";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import {
+  closeFolderToOthers,
+  openToOthers,
+} from "../../../scripts/test-files.ts";
 import { dailySnapshots } from "../src/daily-snapshots.ts";
 import type { JobClock } from "../src/job.ts";
 import {
@@ -176,7 +180,7 @@ it("classifies an existing 0500 snapshots folder during dailySnapshots as storag
   const scratch = createScratchDirectory("p3-job-failure-");
   const snapshots = join(scratch.path, "snapshots");
   mkdirSync(snapshots, { mode: 0o700 });
-  chmodSync(snapshots, 0o500);
+  openToOthers(snapshots, 0o500);
   const db = new Database(":memory:");
   try {
     db.exec(
@@ -237,7 +241,7 @@ it("classifies an existing 0500 snapshots folder during dailySnapshots as storag
     now += delay;
   } finally {
     if ((lstatSync(snapshots).mode & 0o7777) !== 0o700) {
-      chmodSync(snapshots, 0o700);
+      closeFolderToOthers(snapshots);
     }
     db.close(true);
     scratch.remove();
