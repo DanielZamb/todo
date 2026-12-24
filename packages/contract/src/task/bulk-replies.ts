@@ -1,4 +1,4 @@
-import { Instant, ProfileId, TaskId, Version } from "@todo/domain";
+import { Instant, ProfileId, SnapshotId, TaskId, Version } from "@todo/domain";
 import { Schema } from "effect";
 import { operationPositionField } from "../history/position.ts";
 import { exitStatusFields } from "../http/exit-status.ts";
@@ -92,5 +92,7 @@ export const ImportReport = Schema.Struct({
     unchanged: Schema.Int,
     rejected: Schema.Int,
   }),
+  /** The automatic Owner Snapshot from just before an apply. Absent in a dry run, and when nothing was sent. */
+  snapshot_id: Schema.optionalKey(SnapshotId),
 });
 export type ImportReport = typeof ImportReport.Type;

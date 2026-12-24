@@ -25,10 +25,11 @@ import { pickInOrder } from "./output-shapes.ts";
 // `apps/cli/src/main.ts:1263-1275`, and `apps/cli/src/help.ts:150-161, 344-362`). Every report struct is frozen
 // to candidate 15's key lists in its order so any server contract addition is stripped before printing.
 
-/** Candidate 15's key lists for `BatchEditReport`, `ImportReport`, and nested row errors, in order. */
+/** Candidate 15's key lists (and the rewrite's `snapshot_id`, last) for `BatchEditReport`, `ImportReport`, and nested row errors, in order. */
 // biome-ignore format: one key list per line
 export const bulkKeys: readonly (readonly string[])[] = [
   ["operation_position", "generated_at", "dry_run", "items", "totals"],
+  ["operation_position", "generated_at", "dry_run", "items", "totals", "snapshot_id"],
   ["updated", "rejected"],
   ["created", "updated", "unchanged", "rejected"],
   ["task_id", "from_version", "current_version", "outcome", "error"],
@@ -175,11 +176,17 @@ export function renderBatchEdit(
     .join("\n")}\n`;
 }
 
+const importSnapshot = (report: typeof ImportReport15.Type) =>
+  report.snapshot_id ? { snapshot_id: report.snapshot_id } : {};
+
 export function renderImport(
   report: typeof ImportReport15.Type,
   format: Format,
   selection?: FieldOutputOptions<ImportItemField>,
 ) {
+  const snapshotLine = report.snapshot_id
+    ? `\nSnapshot before the import: ${report.snapshot_id}\n`
+    : "";
   if (selection && (selection.fields !== undefined || selection.compact)) {
     const activeFields = selection.fields ?? COMPACT_IMPORT_FIELDS;
     if (format === "json") {
@@ -199,6 +206,7 @@ export function renderImport(
           dry_run: report.dry_run,
           items: report.items,
           totals: report.totals,
+          ...importSnapshot(report),
         } as never,
         selection.compact,
       );
@@ -223,8 +231,8 @@ export function renderImport(
           ? ""
           : "_No items._\n";
     return selection.compact
-      ? `${report.dry_run ? "dry_run=true " : ""}created=${report.totals.created} updated=${report.totals.updated} unchanged=${report.totals.unchanged} rejected=${report.totals.rejected}\n${itemsText}`
-      : `# Import${report.dry_run ? " preview" : ""}\n\nCreated ${report.totals.created}, updated ${report.totals.updated}, unchanged ${report.totals.unchanged}, rejected ${report.totals.rejected}\n\n${itemsText}`;
+      ? `${report.dry_run ? "dry_run=true " : ""}created=${report.totals.created} updated=${report.totals.updated} unchanged=${report.totals.unchanged} rejected=${report.totals.rejected}\n${itemsText}${snapshotLine}`
+      : `# Import${report.dry_run ? " preview" : ""}\n\nCreated ${report.totals.created}, updated ${report.totals.updated}, unchanged ${report.totals.unchanged}, rejected ${report.totals.rejected}\n\n${itemsText}${snapshotLine}`;
   }
   if (format === "json")
     return printJson(ImportReport15, {
@@ -235,6 +243,7 @@ export function renderImport(
       dry_run: report.dry_run,
       items: report.items,
       totals: report.totals,
+      ...importSnapshot(report),
     });
   const rows = report.items
     .map(
@@ -246,7 +255,7 @@ export function renderImport(
         }`,
     )
     .join("\n");
-  return `${format === "md" ? `# Import${report.dry_run ? " preview" : ""}\n\n` : ""}Created ${report.totals.created}, updated ${report.totals.updated}, unchanged ${report.totals.unchanged}, rejected ${report.totals.rejected}\n\nEXTERNAL ID\tOUTCOME\tCHANGED FIELDS\n${rows}\n`;
+  return `${format === "md" ? `# Import${report.dry_run ? " preview" : ""}\n\n` : ""}Created ${report.totals.created}, updated ${report.totals.updated}, unchanged ${report.totals.unchanged}, rejected ${report.totals.rejected}\n\nEXTERNAL ID\tOUTCOME\tCHANGED FIELDS\n${rows}\n${snapshotLine}`;
 }
 
 function guide(
@@ -273,17 +282,21 @@ export const bulkGuides = {
   ),
   import: guide(
     "Import Tasks by stable external id from a JSON array or NDJSON file.",
-    "todo import <file|-> [--dry-run] [--close-missing] [--format json]",
+    "todo import <file|-> [--dry-run] [--close-missing [--close-missing-project <name|id>] [--close-missing-prefix <prefix>]] [--add-dependencies] [--format json]",
     [
       "--dry-run (preview without writing)",
       "--close-missing (cancel absent open Tasks with external ids)",
+      "--close-missing-project <name|id> (with --close-missing, only Tasks in this Project)",
+      "--close-missing-prefix <prefix> (with --close-missing, only Tasks whose external id starts with it; case matters)",
+      "--add-dependencies (add the Dependencies in depends_on and remove none)",
       "--fields <a,b,...>",
       "--compact",
     ],
-    "One import report with generated_at, dry_run, items and totals. Outcomes are created, updated, unchanged or rejected, in file order. Fields omitted by an item stay untouched. Explicit null clears nullable fields. depends_on contains external ids in this Profile, including later file rows; an empty array removes Dependencies. Each Task applies atomically. Dependency refusals retain details.current_version and the full details.dependency_error.",
+    "One import report with generated_at, dry_run, items and totals. Apply also returns snapshot_id, the Owner Snapshot it took first. Outcomes are created, updated, unchanged or rejected, in file order. Fields omitted by an item stay untouched. Explicit null clears nullable fields. depends_on contains external ids in this Profile, including later file rows; an empty array removes Dependencies, and so does leaving one out, unless --add-dependencies is given. Each Task applies atomically. Dependency refusals retain details.current_version and the full details.dependency_error.",
     [
       "todo schema import-item",
       "todo import tasks.json --dry-run --format json",
+      "todo import plan.json --close-missing --close-missing-prefix plan- --add-dependencies --dry-run",
       "todo import tasks.json --fields external_id,outcome,task_id --compact --format table",
     ],
   ),

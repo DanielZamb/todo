@@ -3,9 +3,8 @@ import type {
   IntentOutcome,
   ProfileSnapshot,
 } from "@todo/client-core";
-import type { ImportReport } from "@todo/contract";
+import { closesWhenMissing, type ImportReport } from "@todo/contract";
 import { Button } from "@ui-sdk/react/button";
-import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import {
   Collapsible,
   CollapsiblePanel,
@@ -25,7 +24,6 @@ import {
   FileInputTrigger,
   type FileRejection,
 } from "@ui-sdk/react/file-input";
-import { Label } from "@ui-sdk/react/label";
 import { Textarea } from "@ui-sdk/react/textarea";
 import { useRef, useState } from "react";
 import type { DesktopSession } from "../App.tsx";
@@ -34,6 +32,11 @@ import type { ShellProfiler } from "../shell/interaction.ts";
 import { importTasks } from "./bulk-commands.ts";
 import { importInteraction } from "./bulk-interactions.ts";
 import { ImportTasksInsight } from "./import-tasks-insight.tsx";
+import {
+  type ImportOptions,
+  ImportTasksOptions,
+  importCloseScope,
+} from "./import-tasks-options.tsx";
 import { ImportTasksReportView } from "./import-tasks-report.tsx";
 import {
   buildImportRequest,
@@ -73,6 +76,7 @@ export type ImportTasksInitialState = {
   readonly sourceText?: string;
   readonly fileName?: string;
   readonly closeMissing?: boolean;
+  readonly options?: Partial<ImportOptions>;
   readonly pasteOpen?: boolean;
   readonly report?: ImportReport;
   readonly applied?: boolean;
@@ -109,9 +113,13 @@ export function ImportTasksDialogBody({
   );
   const [fileError, setFileError] = useState<string>();
   const [pasteOpen, setPasteOpen] = useState(() => initial?.pasteOpen === true);
-  const [closeMissing, setCloseMissing] = useState(
-    () => initial?.closeMissing === true,
-  );
+  const [options, setOptions] = useState<ImportOptions>(() => ({
+    closeMissing: initial?.closeMissing === true,
+    closeProjectId: "",
+    closePrefix: "",
+    addDependencies: false,
+    ...initial?.options,
+  }));
   const [report, setReport] = useState<ImportReport | undefined>(
     () => initial?.report,
   );
@@ -131,9 +139,17 @@ export function ImportTasksDialogBody({
     write.state.kind === "unknown" || write.state.kind === "stale_scope";
   const drifted =
     !applying && hasImportSnapshotDrifted(drawn, snapshot, appliedThrough);
-  const parsed = parseImportDocument(sourceText, drawn, fileName);
+  const closeScope = options.closeMissing
+    ? importCloseScope(options)
+    : undefined;
+  const parsed = parseImportDocument(sourceText, drawn, fileName, closeScope);
+  const request = {
+    closeMissing: options.closeMissing,
+    closeScope,
+    addDependencies: options.addDependencies,
+  };
   const requestCheck = parsed.ok
-    ? buildImportRequest(parsed, { dryRun: true, closeMissing })
+    ? buildImportRequest(parsed, { dryRun: true, ...request })
     : parsed;
   const isWide = !report && parsed.ok && parsed.rows.length > 0;
 
@@ -203,7 +219,7 @@ export function ImportTasksDialogBody({
 
   function submit(dryRun: boolean, event: Event | undefined) {
     if (!canWrite || busy || unknown || applied || !parsed.ok) return;
-    const built = buildImportRequest(parsed, { dryRun, closeMissing });
+    const built = buildImportRequest(parsed, { dryRun, ...request });
     if (!built.ok) return;
     const category = dryRun
       ? importInteraction.preview
@@ -372,24 +388,24 @@ export function ImportTasksDialogBody({
               </CollapsiblePanel>
             </Collapsible>
 
-            <Label className="bulk-radio-chip">
-              <Checkbox
-                checked={closeMissing}
-                disabled={busy || applied}
-                onCheckedChange={(checked, details) => {
-                  if (busy || applied) return;
-                  recordAction(importInteraction.edit, details.event);
-                  setCloseMissing(checked === true);
-                  clearStaleWriteFeedback();
-                }}
-              >
-                <CheckboxIndicator>
-                  <Icon name="check" />
-                </CheckboxIndicator>
-              </Checkbox>
-              Close missing tracked Tasks ({drawn.openWithExternalId.length}{" "}
-              candidates)
-            </Label>
+            <ImportTasksOptions
+              options={options}
+              projects={snapshot.catalog.projects}
+              closing={
+                closeScope
+                  ? drawn.openWithExternalId.filter((task) =>
+                      closesWhenMissing(task, closeScope),
+                    ).length
+                  : drawn.openWithExternalId.length
+              }
+              disabled={busy || applied}
+              onChange={(next, event) => {
+                if (busy || applied) return;
+                recordAction(importInteraction.edit, event);
+                setOptions(next);
+                clearStaleWriteFeedback();
+              }}
+            />
           </section>
         )}
 

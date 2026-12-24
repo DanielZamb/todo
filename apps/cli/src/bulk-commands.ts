@@ -6,7 +6,7 @@ import {
   type ImportRow,
   type ProfileSummary,
 } from "@todo/contract";
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { Argument, Command } from "effect/cli";
 import { booleanFlag } from "./argv.ts";
 import {
@@ -21,7 +21,12 @@ import {
   IMPORT_ITEM_FIELDS,
   resolveFieldOptions,
 } from "./field-selection.ts";
-import { asCliFailure, invalidArgs, PrintedFailure } from "./output.ts";
+import {
+  asCliFailure,
+  CliFailure,
+  invalidArgs,
+  PrintedFailure,
+} from "./output.ts";
 import { withGuide } from "./reference.ts";
 import { optionalString } from "./task-input.ts";
 import { scopedTask, type TaskSettings, taskNotFound } from "./task-scope.ts";
@@ -108,6 +113,32 @@ function batchExit(items: readonly (typeof BatchEditRow.Type)[]): 2 | 3 | 4 {
   return 2;
 }
 
+type TaskScope = Parameters<Parameters<typeof scopedTask>[2]>[0]["scope"];
+
+/** The Project a flag names, by id or by name. An unknown one is refused: a scope that matches nothing would hide a typo. */
+async function projectId(
+  host: CommandHost,
+  scope: TaskScope,
+  profile: RowProfile["id"],
+  named: string,
+) {
+  const profiles = await scope.request(
+    (api) => api.reads.profiles({ query: { include_projects: "true" } }),
+    host.trace.request(),
+  );
+  const projects = profiles.find(({ id }) => id === profile)?.projects ?? [];
+  const found =
+    projects.find(({ id }) => id === named) ??
+    projects.find(({ name }) => name === named);
+  if (!found)
+    throw new CliFailure(
+      3,
+      "not_found",
+      `Project ${JSON.stringify(named)} not found; run todo profile list --projects`,
+    );
+  return found.id;
+}
+
 /** `batch-edit` and `import` commands (`d9a9ef9a:apps/cli/src/main.ts:1215-1279, 2113-2155`). */
 export function bulkCommands(
   host: CommandHost,
@@ -183,19 +214,44 @@ export function bulkCommands(
       file: Argument.String("file"),
       dryRun: booleanFlag("dry-run"),
       closeMissing: booleanFlag("close-missing"),
+      closeProject: optionalString("close-missing-project"),
+      closePrefix: optionalString("close-missing-prefix"),
+      addDependencies: booleanFlag("add-dependencies"),
       fields: optionalString("fields"),
       compact: booleanFlag("compact"),
     },
-    ({ file, dryRun, closeMissing, fields, compact }) =>
+    ({
+      file,
+      dryRun,
+      closeMissing,
+      closeProject,
+      closePrefix,
+      addDependencies,
+      fields,
+      compact,
+    }) =>
       Effect.gen(function* () {
         const cfg = yield* cliRoot;
         const selection = yield* Effect.try({
           try: () => resolveFieldOptions(fields, compact, IMPORT_ITEM_FIELDS),
           catch: asCliFailure,
         });
+        const inProject = Option.getOrUndefined(closeProject);
+        const withPrefix = Option.getOrUndefined(closePrefix);
+        const scoped = inProject !== undefined || withPrefix !== undefined;
+        if (scoped && !closeMissing)
+          return yield* Effect.fail(
+            invalidArgs(
+              "--close-missing-project and --close-missing-prefix need --close-missing",
+            ),
+          );
         const report = yield* Effect.tryPromise({
           try: () =>
             scopedTask(host, cfg, async ({ scope, profile }) => {
+              const project_id =
+                inProject === undefined
+                  ? undefined
+                  : await projectId(host, scope, profile.id, inProject);
               let payload: ImportRequest;
               try {
                 const items = parseImportText(readText(file));
@@ -204,6 +260,15 @@ export function bulkCommands(
                   file_name: file === "-" ? "stdin" : basename(file) || file,
                   dry_run: dryRun,
                   close_missing: closeMissing,
+                  ...(scoped && {
+                    close_missing_scope: {
+                      ...(project_id !== undefined && { project_id }),
+                      ...(withPrefix !== undefined && {
+                        external_id_prefix: withPrefix,
+                      }),
+                    },
+                  }),
+                  ...(addDependencies && { depends_on_mode: "add" }),
                 });
               } catch (error) {
                 throw invalidArgs(`Cannot read import file: ${String(error)}`);

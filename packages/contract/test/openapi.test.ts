@@ -223,17 +223,40 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(3_284_224);
+  expect(Buffer.byteLength(generated)).toBe(3_285_083);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "aa2f602ba2636a52da33f8984c742505262993ddc35ee1a8360b01d8a94eac50",
+    "6ad179d84ced7df3b09cac173c08af65af705ca372de94894059dfdb50e14705",
   );
   expect(CONTRACT_ID).toBe(
-    "1dd4e89fdbdf48d63c326a53595c33335cf73fe63d5ef036244b21f479c2dd3c",
+    "a64e4a68f55f9ad5f4997e6f0d4490be6dc7588e43512d972f51de305299066e",
+  );
+});
+
+// The Import scope, the additive Dependency mode and the report's Snapshot id added three optional leaves, and moved
+// nothing else.
+function beforeImportOptions() {
+  const previous = structuredClone(document);
+  const { post } = previous.paths["/profiles/{profile}/import"];
+  const { properties } = post.requestBody.content["application/json"].schema;
+  for (const leaf of ["close_missing_scope", "depends_on_mode"])
+    Reflect.deleteProperty(properties, leaf);
+  Reflect.deleteProperty(
+    post.responses["200"].content["application/json"].schema.properties,
+    "snapshot_id",
+  );
+  return previous;
+}
+
+it("preserves every previous OpenAPI byte after removing the three Import leaves", () => {
+  const previous = `${JSON.stringify(beforeImportOptions(), null, 2)}\n`;
+  expect(Buffer.byteLength(previous)).toBe(3_284_224);
+  expect(createHash("sha256").update(previous).digest("hex")).toBe(
+    "aa2f602ba2636a52da33f8984c742505262993ddc35ee1a8360b01d8a94eac50",
   );
 });
 
 function beforeWhoami() {
-  const previous = structuredClone(document);
+  const previous = beforeImportOptions();
   Reflect.deleteProperty(previous.paths["/auth/session"], "get");
   return previous;
 }

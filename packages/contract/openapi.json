@@ -19064,6 +19064,9 @@
                         "rejected"
                       ],
                       "additionalProperties": false
+                    },
+                    "snapshot_id": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -19271,6 +19274,28 @@
                       "additionalProperties": false
                     },
                     "maxItems": 10000
+                  },
+                  "close_missing_scope": {
+                    "type": "object",
+                    "properties": {
+                      "project_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "external_id_prefix": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1000
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "depends_on_mode": {
+                    "type": "string",
+                    "enum": [
+                      "replace",
+                      "add"
+                    ]
                   }
                 },
                 "required": [

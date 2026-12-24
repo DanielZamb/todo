@@ -159,7 +159,10 @@ export {
 } from "./task-input/attachment.ts";
 export { BatchEditRequest } from "./task-input/batch-edit.ts";
 export {
+  closesWhenMissing,
   ImportCancellation,
+  ImportCloseScope,
+  ImportDependsOnMode,
   ImportItem,
   ImportRequest,
   importHasWork,

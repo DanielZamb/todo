@@ -165,6 +165,9 @@ export function bulkWriteHandlers({
             }),
             totals: result.totals,
             ...(result.position && { operation_position: result.position }),
+            ...(result.snapshot_id !== undefined && {
+              snapshot_id: result.snapshot_id,
+            }),
           } satisfies ImportReport;
         default:
           return yield* Effect.fail(storageFailure());

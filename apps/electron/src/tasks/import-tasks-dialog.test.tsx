@@ -211,3 +211,35 @@ it("keeps the Import schema table bounded inside Compact dialog widths", async (
   expect(compactMedia).toContain("table-layout: fixed");
   expect(compactMedia).toContain("overflow-wrap: anywhere");
 });
+
+it("shows the close-missing scope only while Close missing is on, and the Snapshot of a finished Import", () => {
+  const sourceText = '[{"external_id":"new-1","title":"New"}]';
+  const plain = renderBody(makeSnapshot(), { sourceText });
+  expect(plain).toContain("Keep Dependencies the file does not list");
+  expect(plain).not.toContain("Close missing Tasks in Project");
+
+  const scoped = renderBody(makeSnapshot(), {
+    sourceText,
+    options: { closeMissing: true, closePrefix: "other:" },
+  });
+  expect(scoped).toContain("Close missing Tasks in Project");
+  expect(scoped).toContain("(0 candidates)");
+  expect(
+    renderBody(makeSnapshot(), {
+      sourceText,
+      options: { closeMissing: true, closePrefix: "crm:" },
+    }),
+  ).toContain("(1 candidates)");
+
+  const snapshot_id = "0b8f7c52-3f0e-4a53-9f1b-5a5a1d0c7e11";
+  const report = {
+    generated_at: at,
+    dry_run: false,
+    items: [],
+    totals: { created: 0, updated: 0, unchanged: 0, rejected: 0 },
+    snapshot_id,
+  } as unknown as ImportReport;
+  expect(
+    renderBody(makeSnapshot(), { sourceText, report, applied: true }),
+  ).toContain(snapshot_id);
+});
