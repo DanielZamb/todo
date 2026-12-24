@@ -83,6 +83,26 @@ Each `differences` entry names its actual Ledger row, exact ruling, step, pointe
 
 Keep raw results in a private directory under ignored `.scratch/evidence/`. Raw stdout and HTTP observations can contain scratch credentials. A controlled match or two runs of the same build demonstrate Oracle behavior. Rewrite Parity requires the compiled candidate and rewrite on the intended Ledger Scenario.
 
+The five apply steps of `http-m62-import` use the rewrite witness
+`{"kind":"import-snapshot-id"}` for the approved addition at
+`/body/snapshot_id`. It requires a UUIDv4 on the rewrite and absence on
+candidate 15. The Oracle retains the actual id. Preview steps cannot use it.
+
+## Restart an M6-3 server
+
+Use an HTTP step with `"input": {"kind":"m63-restart"}` and
+`"expect": [{"path":"/restarted","value":true}]`. The session stops its own
+server, checks that its group and listener are gone, and starts the same
+build on the same scratch database with port 0. It verifies health before
+publishing the new endpoint. The previous and new ports are in Driver
+evidence. Reopen any streams after restart, using the same names if desired.
+
+Run the live proof on macOS with the same absolute paths as the Oracle.
+
+```sh
+bun harness/scripts/m63-restart.ts "$retained_candidate_bin" "$bin" "$build_receipt"
+```
+
 ## Candidate 15 runner
 
 Run the supervisor with Bun on macOS from a full-access shell. Node is required for the five standing-orders isolation controls. Each runner proves a fresh sandbox profile before it launches a candidate executable. It uses an exclusive loopback listener on 14310 for the controls and stops if the port is occupied.
@@ -105,7 +125,7 @@ Use one `withSession` callback per Scenario. Await each command and request with
 
 `session.request` forwards a bounded, buffered request to the owned server through a sandboxed client. The supervisor checks the listener against the server PID before dispatch. The client checks the destination again and returns redirects as responses. To cancel a run, pass an `AbortSignal` in the runner options. The supplied smoke script connects SIGINT and SIGTERM to that signal. Session cleanup stops the owned groups, checks them with `ps`, and removes the scratch files.
 
-Run the smoke with a pinned build directory or build from source. Set `HOME` and `TMPDIR` to existing directories under your user temp directory first. Resolve the pnpm store path before switching HOME.
+Run the smoke with a pinned build directory or build from source. Set `HOME`, `USERPROFILE` and `TMPDIR` to existing scratch directories under your user temp directory first. Resolve the pnpm store path before switching HOME.
 
 ```sh
 sh scripts/disk-guard.sh batch

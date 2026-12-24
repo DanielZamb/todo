@@ -29,7 +29,7 @@ it("runs the planned steps in order, each exactly as planned, and every rule it 
   expect(scenario.steps.map(({ id }) => id)).toEqual(
     m63Plans.map(({ id }) => id),
   );
-  expect(scenario.steps).toHaveLength(53);
+  expect(scenario.steps).toHaveLength(54);
   for (const each of scenario.steps) {
     expect(matchesM63Step(each)).toBe(true);
     for (const path of each.capture ?? [])
@@ -45,7 +45,7 @@ it("runs the planned steps in order, each exactly as planned, and every rule it 
   expect(rules.witnesses).toHaveLength(102);
 });
 
-it("states what each rule covers: 49 captures, 21 ties, 7 normalizations, 4 id-bearing texts and 4,659 expectations", () => {
+it("states what each rule covers: 49 captures, 21 ties, 7 normalizations, 4 id-bearing texts and 4,681 expectations", () => {
   expect(
     scenario.steps.reduce((n, each) => n + (each.capture ?? []).length, 0),
   ).toBe(49);
@@ -65,7 +65,7 @@ it("states what each rule covers: 49 captures, 21 ties, 7 normalizations, 4 id-b
     { step: "history-purged", path: "/body/15/event/occurred_at" },
   ]);
   expect(scenario.steps.reduce((n, each) => n + each.expect.length, 0)).toBe(
-    4659,
+    4681,
   );
   const texts = scenario.steps.flatMap((each) =>
     each.expect.flatMap((entry) =>

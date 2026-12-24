@@ -2,7 +2,7 @@
  * The two messages the CLI prints for a refusal it may or may not have asked the server about (unit B of the Oracle's method parity, P1 b601c5b4).
  * "Profile not found; run todo init --profile <name>" comes back from the server's 403 `profile_scope` or 404 and from nowhere else in the rewrite's
  * CLI; "target Profile not found; ..." comes back after a server 403 or 422 for a Token and, with no request at all, for a session. The output is the same
- * either way, so a step that prints one says in its `refusal` field whether the request reached the server.
+ * either way, so a step that prints one says in its `refusal` field whether authorization failed, the Profile never existed, or the CLI answered locally.
  */
 export const ambiguousProfileMessages = [
   "Profile not found; run todo init --profile",

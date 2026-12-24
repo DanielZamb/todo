@@ -7,6 +7,7 @@ import {
   capGraphRead,
   capHistory,
   capReport,
+  importApply,
   importBlocker,
   mixedImport,
 } from "../src/oracle-bulk.ts";
@@ -15,6 +16,7 @@ import {
   expectsValue,
   m56ListRead,
 } from "../src/oracle-m56-reads.ts";
+import { matchesM63Step } from "../src/oracle-m63-steps.ts";
 import {
   bindsSelector,
   isResponseStep,
@@ -306,6 +308,19 @@ const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
     ),
   ],
   [
+    "http.operation.tasks.importtasks",
+    {
+      appliesTo: importApply,
+      locations: [
+        {
+          path: "/body/snapshot_id",
+          candidate: missing,
+          rewrite: { kind: "import-snapshot-id" },
+        },
+      ],
+    },
+  ],
+  [
     "http.import.dependency-advice-wording",
     {
       appliesTo: (step) => capReport(step) || capHistory(step),
@@ -397,6 +412,39 @@ const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
   [
     "cli.task-error-version.edit.latest",
     taskVersionCli("edit", 4, "/output/value/details/latest"),
+  ],
+  [
+    "cli.error.auth_required",
+    {
+      appliesTo: (step) => step.surface === "cli" && matchesM63Step(step),
+      locations: [
+        {
+          path: "/output/value/message",
+          appliesTo: (step) => step.id === "force-no-credential",
+          candidate: {
+            kind: "value",
+            value:
+              'No stored credential for credential Profile "m63-missing". Run todo login with --credential-profile.',
+          },
+          rewrite: {
+            kind: "value",
+            value:
+              'No stored credential for credential Profile "m63-missing". Run todo login --profile m63-a --credential-profile m63-missing.',
+          },
+        },
+        {
+          path: "/output/value/message",
+          appliesTo: (step) =>
+            step.id === "force-read-only" || step.id === "revert-reader",
+          candidate: { kind: "value", value: "invalid or expired session" },
+          rewrite: {
+            kind: "value",
+            value:
+              "invalid or expired session; run todo login --profile m63-a --credential-profile m63-reader",
+          },
+        },
+      ],
+    },
   ],
   ...m63CliSpecs,
   ["cli.task-version.revert.task", taskVersionCli("revert", 0)],

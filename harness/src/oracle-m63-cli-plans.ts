@@ -542,4 +542,6 @@ export const m63CliHttpPlans: readonly M63Plan[] = [
     ["profiles", "m63-a", "tasks"],
     "owner",
   ),
+  plan("force-rows-auth", "auth-rejections"),
+  plan("cli-transfer-rows-auth", "auth-rejections"),
 ];

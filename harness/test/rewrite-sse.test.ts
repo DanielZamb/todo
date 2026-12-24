@@ -86,7 +86,7 @@ it("is wired into the rewrite session with its own profile, group evidence, life
     "env,",
     "profile,",
     "port: listener.port,",
-    "signal: active,",
+    "signal: AbortSignal.any([active, streams.signal]),",
     "evidence: groupEvidence,",
     "sseCleanup.track(closed, () => true)",
   ])
@@ -96,5 +96,5 @@ it("is wired into the rewrite session with its own profile, group evidence, life
     /openSse: RewriteSession\["openSse"\] = \(path, options\) => \{\s*assertOwned\(\);/u,
   );
   expect(source).toContain("() => sseCleanup.finish(),");
-  expect(source.match(/\bopenSse,/gu)?.length).toBeGreaterThanOrEqual(2);
+  expect(source).toContain("server.current().openSse(path, options)");
 });

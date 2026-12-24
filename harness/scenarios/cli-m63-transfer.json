@@ -1,7 +1,7 @@
 {
   "id": "cli-m63-transfer",
   "parity": "outcome",
-  "boundary": "Both builds are driven by the stock candidate-15 and the compiled rewrite CLI, each against its own server and scratch HOME, as the owner of Profiles m63-a and m63-b and, where a step names one, as the writer, reader, unscoped or other Token. Every Version in an argv is a literal; every id and Revert sequence comes from an earlier step. The move and copy --dry-run steps are left out because the rewrite refuses them until the server previews (a PLATFORM follow-up), and four Markdown steps are left out whose output holds an id or an instant no earlier step shows. The five arms where a credential cannot reach or write a Profile are last, after every step that reports a position: candidate 15 records a refused authorization in History for four of them and not for the reader's Revert, the rewrite the opposite (a separate SURFACES P1).",
+  "boundary": "Both builds are driven by the stock candidate-15 and the compiled rewrite CLI, each against its own server and scratch HOME, as the owner of Profiles m63-a and m63-b and, where a step names one, as the writer, reader, unscoped or other Token. Every Version in an argv is a literal; every id and Revert sequence comes from an earlier step. The move and copy --dry-run steps are left out because the rewrite refuses them until the server previews (a PLATFORM follow-up), and four Markdown steps are left out whose output holds an id or an instant no earlier step shows. The final audit read checks the authorization refusals after all commands.",
   "steps": [
     {
       "id": "fixture",
@@ -14266,10 +14266,6 @@
           "value": "auth_required"
         },
         {
-          "path": "/output/value/message",
-          "value": "invalid or expired session"
-        },
-        {
           "path": "/output/value/exit_code",
           "value": 3
         },
@@ -14291,6 +14287,131 @@
           "inputPath": "/argv/1",
           "step": "history-att",
           "path": "/body/2/seq"
+        }
+      ]
+    },
+    {
+      "id": "cli-transfer-rows-auth",
+      "surface": "http",
+      "input": {
+        "kind": "auth-rejections"
+      },
+      "expect": [
+        {
+          "path": "/rows/0/seq",
+          "value": 108
+        },
+        {
+          "path": "/rows/0/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "authenticate"
+        },
+        {
+          "path": "/rows/0/detail",
+          "value": "profile_scope"
+        },
+        {
+          "path": "/rows/0/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/0/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/0/actor",
+          "value": "credential-1"
+        },
+        {
+          "path": "/rows/1/seq",
+          "value": 109
+        },
+        {
+          "path": "/rows/1/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/rows/1/action",
+          "value": "authenticate"
+        },
+        {
+          "path": "/rows/1/detail",
+          "value": "profile_scope"
+        },
+        {
+          "path": "/rows/1/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/1/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/1/actor",
+          "value": "credential-2"
+        },
+        {
+          "path": "/rows/2/seq",
+          "value": 110
+        },
+        {
+          "path": "/rows/2/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/rows/2/action",
+          "value": "authenticate"
+        },
+        {
+          "path": "/rows/2/detail",
+          "value": "profile_scope"
+        },
+        {
+          "path": "/rows/2/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/2/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/2/actor",
+          "value": "credential-3"
+        },
+        {
+          "path": "/rows/3/seq",
+          "value": 111
+        },
+        {
+          "path": "/rows/3/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/rows/3/action",
+          "value": "mutate"
+        },
+        {
+          "path": "/rows/3/detail",
+          "value": "write_scope"
+        },
+        {
+          "path": "/rows/3/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/3/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/3/actor",
+          "value": "credential-1"
+        },
+        {
+          "path": "/rows",
+          "arrayLength": 4
         }
       ]
     }
@@ -17439,6 +17560,20 @@
       "rewrite": {
         "kind": "value",
         "value": 1
+      }
+    },
+    {
+      "row": "cli.error.auth_required",
+      "ruling": "owner 2026-11-24 (P2 7e1110b6)",
+      "step": "revert-reader",
+      "path": "/output/value/message",
+      "candidate": {
+        "kind": "value",
+        "value": "invalid or expired session"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "invalid or expired session; run todo login --profile m63-a --credential-profile m63-reader"
       }
     }
   ]

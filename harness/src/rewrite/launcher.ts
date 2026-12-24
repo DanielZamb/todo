@@ -42,6 +42,7 @@ set -eu
 exec 3<>${quote(ownership)}
 test "$#" -eq 0
 test "$HOME" = ${quote(home)}
+export USERPROFILE="$HOME"
 test "$TODO_DB" = ${quote(database)}
 test "$TODO_PORT" = 0
 ${check(build.server, build.sha256.server)}

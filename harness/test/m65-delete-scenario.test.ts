@@ -42,7 +42,7 @@ const sum = (count: (s: ScenarioStep) => number) =>
   scenario.steps.reduce((n, each) => n + count(each), 0);
 const order = scenario.steps.map(({ id }) => id);
 
-it("plans the 46 steps exactly, and every rule it uses is registered", () => {
+it("plans the 48 steps exactly, and every rule it uses is registered", () => {
   expect(scenario.id).toBe("http-m65-delete");
   expect(order).toEqual([
     "dl-create-b0",
@@ -62,6 +62,7 @@ it("plans the 46 steps exactly, and every rule it uses is registered", () => {
     "dl-owner-profiles",
     "dl-again-apply",
     "dl-again-dry",
+    "dl-rows-auth-before-restore",
     "dl-restore-dry",
     "dl-restore-apply",
     "dl-owner-profiles-restored",
@@ -91,6 +92,7 @@ it("plans the 46 steps exactly, and every rule it uses is registered", () => {
     "dl-files-matrix",
     "dl-init-b-again",
     "dl-profiles-end",
+    "dl-rows-auth",
   ]);
   for (const each of scenario.steps) {
     expect(
@@ -115,7 +117,7 @@ it("states what each rule covers", () => {
     ties: sum((s) => (s.equalsCapture ?? []).length),
     normalizations: scenario.normalize.length,
     expectations: sum((s) => s.expect.length),
-  }).toEqual({ captures: 19, ties: 9, normalizations: 50, expectations: 560 });
+  }).toEqual({ captures: 19, ties: 9, normalizations: 50, expectations: 604 });
   // The one byte expectation: the second deletion's report carries the generation the Restore started.
   const texts = scenario.steps.flatMap((each) =>
     each.expect.flatMap((entry) =>
@@ -429,7 +431,7 @@ it("puts the deleted Profile's reads and the matrix after every step that shows 
     expect(value(name, "/body/code")).toBe("not_found");
     expect(value(name, "/body/message")).toBe(notThere);
   }
-  // Candidate 15 writes three AuthAttemptRejected rows for the reads (P1 dc37e014 part 4), the rewrite none: nothing after them shows a position.
+  // The final audit reads each build's own refusal positions after the last public position.
   const first = order.indexOf("dl-gone-tasks");
   for (const name of order
     .slice(0, first)

@@ -36,8 +36,8 @@ const sum = (
 ) => steps.reduce((n, each) => n + count(each), 0);
 
 it.each([
-  [rm, 45],
-  [transfer, 110],
+  [rm, 46],
+  [transfer, 111],
 ] as const)(
   "%# plans every step exactly, and every rule it uses is registered",
   (scenario, steps) => {
@@ -60,7 +60,7 @@ it.each([
         registeredNormalization(find(scenario.steps, name), path, scenario.id),
       ).toBeDefined();
     expect(oracleRules(scenario).witnesses).toHaveLength(
-      scenario === rm ? 76 : 211,
+      scenario === rm ? 78 : 212,
     );
   },
 );
@@ -76,13 +76,13 @@ it("states what each rule covers", () => {
     captures: 37,
     ties: 21,
     normalizations: 26,
-    expectations: 1753,
+    expectations: 1766,
   });
   expect(counts(transfer)).toEqual({
     captures: 81,
     ties: 36,
     normalizations: 100,
-    expectations: 2369,
+    expectations: 2397,
   });
   const texts = (scenario: typeof rm) =>
     scenario.steps.flatMap((each) =>
@@ -126,12 +126,13 @@ it("puts the arms where a credential cannot reach a Profile after every step tha
         /^\/body\/\d+\/seq$/u.test(path),
     );
   const ids = (scenario: typeof rm) => scenario.steps.map(({ id }) => id);
-  expect(ids(rm).slice(-1)).toEqual(["force-foreign-token"]);
-  expect(ids(transfer).slice(-4)).toEqual([
+  expect(ids(rm).slice(-2)).toEqual(["force-foreign-token", "force-rows-auth"]);
+  expect(ids(transfer).slice(-5)).toEqual([
     "move-read-only",
     "move-writer",
     "copy-other",
     "revert-reader",
+    "cli-transfer-rows-auth",
   ]);
   for (const [scenario, first] of [
     [rm, "force-foreign-token"],
@@ -202,6 +203,7 @@ it("pins each Version witness to the operation it covers", () => {
     ],
     "cli.task-version.add.task": ["add-cli-rm"],
     "cli.json.empty-attachments-key": ["force-cli-live"],
+    "cli.error.auth_required": ["force-no-credential", "force-read-only"],
   });
   const cli = rows(transfer);
   expect(cli["http.task-version.tasks-create.200.body"]).toEqual([
@@ -291,6 +293,27 @@ it("pins each Version witness to the operation it covers", () => {
     "revert-stale-cli",
     "revert-v2c",
   ]);
+});
+
+it("keeps the missing Profile lookup distinct from a Token scope refusal", () => {
+  const absent = find(rm.steps, "force-missing-profile");
+  expect(absent.refusal).toBe("absent");
+  expect(absent.input).toMatchObject({
+    argv: [
+      "rm",
+      null,
+      "--force",
+      "--profile",
+      "missing-profile",
+      "--credential-profile",
+      "m63-owner",
+      "--expected-version",
+      "3",
+      "--format",
+      "json",
+    ],
+  });
+  expect(find(rm.steps, "force-foreign-token").refusal).toBe("server");
 });
 
 it("pins what candidate 15 printed for each Purge arm", () => {
@@ -428,15 +451,21 @@ it("pins what candidate 15 printed for each Move, Copy and Revert arm", () => {
   expect(value(transfer.steps, "files-after-move", "/exists/0")).toBe(true);
   // The credential arms.
   expect(
-    ["move-read-only", "move-writer", "copy-other", "revert-reader"].map(
-      (name) => [out(name, "/code"), out(name, "/message")],
-    ),
+    ["move-read-only", "move-writer", "copy-other"].map((name) => [
+      out(name, "/code"),
+      out(name, "/message"),
+    ]),
   ).toEqual([
     ["not_found", "target Profile not found; run todo init --profile <name>"],
     ["not_found", "target Profile not found; run todo init --profile <name>"],
     ["not_found", "Profile not found; run todo init --profile <name>"],
-    ["auth_required", "invalid or expired session"],
   ]);
+  expect(out("revert-reader", "/code")).toBe("auth_required");
+  expect(
+    transfer.differences?.find(
+      (w) => w.step === "revert-reader" && w.path === "/output/value/message",
+    )?.candidate,
+  ).toEqual({ kind: "value", value: "invalid or expired session" });
 });
 
 it("pins what candidate 15 printed for the arms that close the Ledger sentences", () => {

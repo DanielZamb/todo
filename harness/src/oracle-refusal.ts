@@ -1,4 +1,5 @@
 import type { Schema } from "effect";
+import type { ScenarioStep } from "./scenario.ts";
 
 /**
  * Refused requests and the rows that record them (unit B of the Oracle's method parity, P1 b601c5b4; owner decision 2026-11-22 12:30).
@@ -39,7 +40,7 @@ export type RowKey = {
 /**
  * The CLI's refusals that the server answered, by what the CLI prints (apps/cli/src/output.ts:47-62, task-scope.ts, task-transfer.ts). The message is part of
  * the key where one code has two origins. `needsAnnotation` entries print a message the CLI also prints without asking the server, so the step's `refusal`
- * field decides; every other `not_found`, every `invalid_args` and every exit 1 is a local answer or an outcome, not a refusal this rule stamps.
+ * field distinguishes denied requests from local checks and authorized lookups of absent Profiles. Every other `not_found`, every `invalid_args` and every exit 1 is a local answer or an outcome, not a refusal this rule stamps.
  */
 export const cliServerRefusals: readonly {
   readonly exit: number;
@@ -94,7 +95,7 @@ function flag(argv: readonly Json[], name: string): string | undefined {
  * A step that shows none, or whose refusal the CLI made by itself, is not stamped.
  */
 export function stampFor(
-  step: { readonly id: string; readonly refusal?: "server" | "local" },
+  step: Pick<ScenarioStep, "id" | "refusal">,
   input: Json,
   observed: Json,
 ): Refusal | undefined {
@@ -282,7 +283,7 @@ export function refusalTracker() {
   const streams = new Map<string, string>();
   return {
     observe(
-      step: { readonly id: string; readonly refusal?: "server" | "local" },
+      step: Pick<ScenarioStep, "id" | "refusal">,
       input: Json,
       observed: Json,
     ) {

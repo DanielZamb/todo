@@ -70,7 +70,10 @@ const LedgerDifference = Schema.Struct({
   ruling: Schema.NonEmptyString,
   ...bindingSource,
   candidate: LiteralObservation,
-  rewrite: LiteralObservation,
+  rewrite: Schema.Union([
+    LiteralObservation,
+    Schema.Struct({ kind: Schema.Literal("import-snapshot-id") }),
+  ]),
 });
 const Step = Schema.Struct({
   id: Id,
@@ -81,12 +84,10 @@ const Step = Schema.Struct({
   /**
    * Whether a CLI refusal that prints a message the CLI also prints without asking the server ("Profile not found; run todo init --profile ...",
    * "target Profile not found; ...") reached the server. `server`: the CLI sent the request and the server refused it, so the rewrite must have recorded
-   * a row for it. `local`: the CLI refused on its own, so no build writes one. Every step that prints one of those two messages names which
+   * a row for it. `absent`: the server authorized the request but the Profile never existed. `local`: the CLI refused on its own, so no build writes one. Every step that prints one of those two messages names which
    * (a test fails on a step that does not); nothing decides it from the output, because the output is the same.
    */
-  refusal: Schema.optionalKey(
-    Schema.Union([Schema.Literal("server"), Schema.Literal("local")]),
-  ),
+  refusal: Schema.optionalKey(Schema.Literals(["server", "local", "absent"])),
   capture: Schema.optionalKey(Schema.Array(JsonPointer)),
   equalsCapture: Schema.optionalKey(
     Schema.Array(

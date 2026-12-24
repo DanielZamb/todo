@@ -7,8 +7,8 @@ import {
 import { decodeScenario } from "../src/scenario.ts";
 
 /**
- * A CLI step that prints "Profile not found; ..." or "target Profile not found; ..." names whether its request reached the server (`refusal: "server" | "local"`):
- * the rewrite must record a row for the first and no build writes one for the second, and the output cannot tell them apart. No default: a step that prints
+ * A CLI step that prints "Profile not found; ..." or "target Profile not found; ..." names why it failed (`refusal: "server" | "local" | "absent"`):
+ * the rewrite must record a row for the first and no build writes one for the other two, and the output cannot tell them apart. No default: a step that prints
  * one of the messages and says nothing fails this file.
  */
 const directory = new URL("../scenarios/", import.meta.url);
@@ -30,11 +30,12 @@ const printing = scenarios.flatMap(({ id, steps }) =>
     .map((step) => ({ scenario: id, step: step.id, refusal: step.refusal })),
 );
 
-it("names `server` or `local` on every step that prints an ambiguous Profile message: none is left to a default", () => {
+it("names `server`, `local` or `absent` on every step that prints an ambiguous Profile message: none is left to a default", () => {
   expect(printing.filter(({ refusal }) => refusal === undefined)).toEqual([]);
   expect(
     printing.every(
-      ({ refusal }) => refusal === "server" || refusal === "local",
+      ({ refusal }) =>
+        refusal === "server" || refusal === "local" || refusal === "absent",
     ),
   ).toBe(true);
 });
@@ -62,8 +63,18 @@ it("says `local` for exactly the two refusals the CLI makes by itself: an Owner 
     "cli-profile-scope ps-g-cli-owner-absent",
   ]);
   expect(printing.filter(({ refusal }) => refusal === "server")).toHaveLength(
-    45,
+    44,
   );
+});
+
+it("distinguishes the Owner's authorized lookup of a never-created Profile from Token scope denials", () => {
+  expect(printing.filter(({ refusal }) => refusal === "absent")).toEqual([
+    {
+      scenario: "cli-rm-force",
+      step: "force-missing-profile",
+      refusal: "absent",
+    },
+  ]);
 });
 
 it("puts the annotation on no other step, and only on a CLI step", () => {

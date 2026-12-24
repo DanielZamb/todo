@@ -3,6 +3,7 @@ export type Kind =
   | "probe"
   | "m63-fixture"
   | "m63-files"
+  | "m63-restart"
   | "m63-purge"
   | "snapshot-files"
   | "snapshot-manifest"

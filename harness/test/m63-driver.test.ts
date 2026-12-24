@@ -8,7 +8,9 @@ import {
   m63Driver,
   referenceText,
 } from "../src/m63-driver.ts";
+import { PendingOperations } from "../src/pending-operations.ts";
 import { withScratch } from "../src/scratch.ts";
+import { restartableServer } from "../src/server-restart.ts";
 import { canLink } from "./support/platform.ts";
 
 const openapi = {
@@ -36,6 +38,12 @@ function session(
   calls: { authorization: string | null; purge: M63PurgeRequest[] },
 ): M63Session {
   return {
+    async openSse() {
+      throw new Error("No stream in this fixture");
+    },
+    async restartServer() {
+      throw new Error("No server in this fixture");
+    },
     async cliBytes() {
       throw new Error("The driver tests run no CLI");
     },
@@ -307,4 +315,91 @@ it("refuses CLI metadata that names anything but the stamp", async () => {
         input: { argv: ["revert", 1], output: "bytes", m63 } as never,
       }),
     ).rejects.toThrow("may only name a stamp");
+});
+
+it("restarts only the owned server, refreshes the served contract and keeps ports in evidence", async () => {
+  const s = session("fixture", { authorization: null, purge: [] });
+  const request = s.request;
+  let documents = 0;
+  let restarts = 0;
+  s.request = (path, options) => {
+    if (path === "/openapi.json") documents++;
+    return request(path, options);
+  };
+  s.restartServer = async () => {
+    restarts++;
+    return { previousPort: 50101, port: 50102 };
+  };
+  const read = {
+    kind: "request",
+    method: "GET",
+    segments: ["profiles", "m63-a", "tasks"],
+  };
+  await run(s, read);
+  await run(s, read);
+  expect(documents).toBe(1);
+  const input = { kind: "m63-restart" };
+  for (const extra of [{ port: 50105 }, { database: "other" }, { pid: 1 }])
+    await expect(run(s, { ...input, ...extra })).rejects.toThrow();
+  await expect(
+    m63Driver()({ session: s, input, signal: AbortSignal.abort() }),
+  ).rejects.toThrow();
+  expect(restarts).toBe(0);
+  const evidence: unknown[] = [];
+  expect(
+    await m63Driver()({
+      session: s,
+      input,
+      signal,
+      recordEvidence: (raw) => evidence.push(raw),
+    }),
+  ).toEqual({ restarted: true });
+  expect(restarts).toBe(1);
+  expect(evidence).toEqual([
+    { kind: "m63-restart", previousPort: 50101, port: 50102 },
+  ]);
+  await run(s, read);
+  expect(documents).toBe(2);
+});
+
+it("drains clients and refuses overlapping restarts or reuse after a failed stop", async () => {
+  const pending = new PendingOperations();
+  const streams = new PendingOperations();
+  const wait = Promise.withResolvers<void>();
+  const order: string[] = [];
+  pending.track(
+    wait.promise.then(() => order.push("drained")),
+    () => true,
+  );
+  const endpoint = {
+    port: 50101,
+    serverPid: 100,
+    assertOwned() {
+      order.push("owned");
+    },
+    closeStreams() {
+      order.push("closed");
+    },
+  };
+  const server = restartableServer(endpoint, {
+    signal,
+    pending,
+    streams,
+    async stop() {
+      order.push("stop");
+      throw new Error("stop failed");
+    },
+    async start() {
+      order.push("start");
+      return endpoint;
+    },
+  });
+  const first = server.restartServer();
+  await expect(server.restartServer()).rejects.toThrow("No active server");
+  expect(order).toEqual(["owned", "closed"]);
+  wait.resolve();
+  await expect(first).rejects.toThrow("stop failed");
+  expect(order).toEqual(["owned", "closed", "drained", "stop"]);
+  expect(server.current).toThrow("No active server");
+  await server.finish();
 });

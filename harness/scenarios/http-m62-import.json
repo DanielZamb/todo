@@ -21478,6 +21478,75 @@
           "path": "/body/id"
         }
       ]
+    },
+    {
+      "id": "import-rows-auth",
+      "surface": "http",
+      "input": {
+        "kind": "auth-rejections"
+      },
+      "expect": [
+        {
+          "path": "/rows/0/seq",
+          "value": 10
+        },
+        {
+          "path": "/rows/0/profile",
+          "value": "default"
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "authenticate"
+        },
+        {
+          "path": "/rows/0/detail",
+          "value": "invalid_credential"
+        },
+        {
+          "path": "/rows/0/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/0/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/0/actor",
+          "value": "anonymous"
+        },
+        {
+          "path": "/rows/1/seq",
+          "value": 11
+        },
+        {
+          "path": "/rows/1/profile",
+          "value": "default"
+        },
+        {
+          "path": "/rows/1/action",
+          "value": "authenticate"
+        },
+        {
+          "path": "/rows/1/detail",
+          "value": "write_scope"
+        },
+        {
+          "path": "/rows/1/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/1/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/1/actor",
+          "value": "credential-1"
+        },
+        {
+          "path": "/rows",
+          "arrayLength": 2
+        }
+      ]
     }
   ],
   "normalize": [
@@ -25107,6 +25176,66 @@
       "rewrite": {
         "kind": "value",
         "value": "1"
+      }
+    },
+    {
+      "row": "http.operation.tasks.importtasks",
+      "ruling": "owner 2026-11-24 / 2026-12-24 (M9 a77a0399, e44a0b7d)",
+      "step": "mixed-apply",
+      "path": "/body/snapshot_id",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "import-snapshot-id"
+      }
+    },
+    {
+      "row": "http.operation.tasks.importtasks",
+      "ruling": "owner 2026-11-24 / 2026-12-24 (M9 a77a0399, e44a0b7d)",
+      "step": "close-reviewed-apply",
+      "path": "/body/snapshot_id",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "import-snapshot-id"
+      }
+    },
+    {
+      "row": "http.operation.tasks.importtasks",
+      "ruling": "owner 2026-11-24 / 2026-12-24 (M9 a77a0399, e44a0b7d)",
+      "step": "collision-apply",
+      "path": "/body/snapshot_id",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "import-snapshot-id"
+      }
+    },
+    {
+      "row": "http.operation.tasks.importtasks",
+      "ruling": "owner 2026-11-24 / 2026-12-24 (M9 a77a0399, e44a0b7d)",
+      "step": "distinct-apply",
+      "path": "/body/snapshot_id",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "import-snapshot-id"
+      }
+    },
+    {
+      "row": "http.operation.tasks.importtasks",
+      "ruling": "owner 2026-11-24 / 2026-12-24 (M9 a77a0399, e44a0b7d)",
+      "step": "cap-apply",
+      "path": "/body/snapshot_id",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "import-snapshot-id"
       }
     }
   ]

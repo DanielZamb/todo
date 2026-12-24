@@ -120,6 +120,7 @@ export const m65DeletePlans: readonly M63Plan[] = [
     ),
     ["body"],
   ),
+  plan("dl-rows-auth-before-restore", "auth-rejections"),
   without(
     pinned(
       plan(
@@ -434,6 +435,7 @@ export const m65DeletePlans: readonly M63Plan[] = [
     "json",
     "body",
   ]),
+  plan("dl-rows-auth", "auth-rejections"),
 ];
 
 export const m65DeleteCliPlans: readonly M63CliPlan[] = [

@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import type { Schema } from "effect";
+import { Schema } from "effect";
 import { witnessHasEvidence } from "../ledger/witness-specs.ts";
 import type { Candidate15Runner } from "./candidate15.ts";
 import { positionRanks } from "./oracle-method.ts";
@@ -86,6 +86,19 @@ export function countMethods(
   for (const difference of differences)
     if (difference.kind === "method") counts[difference.class] += 1;
   return counts;
+}
+
+const isSnapshotId = Schema.is(Schema.String.check(Schema.isUUID(4)));
+
+function matchesRewrite(witness: Witness, observed: ComparedValues["rewrite"]) {
+  if (witness.rewrite.kind !== "import-snapshot-id")
+    return isDeepStrictEqual(observed, witness.rewrite);
+  return (
+    witness.row === "http.operation.tasks.importtasks" &&
+    witness.path === "/body/snapshot_id" &&
+    observed.kind === "value" &&
+    isSnapshotId(observed.value)
+  );
 }
 
 function compare(
@@ -175,7 +188,7 @@ function compare(
     if (
       rule?.kind === "ledger" &&
       isDeepStrictEqual(candidate, rule.witness.candidate) &&
-      isDeepStrictEqual(rewrite, rule.witness.rewrite) &&
+      matchesRewrite(rule.witness, rewrite) &&
       witnessHasEvidence(rule.witness, candidateRun, rewriteRun)
     ) {
       const { row, ruling } = rule.witness;

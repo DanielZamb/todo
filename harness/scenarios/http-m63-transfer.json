@@ -28723,6 +28723,103 @@
           "value": 404
         }
       ]
+    },
+    {
+      "id": "transfer-rows-auth",
+      "surface": "http",
+      "input": {
+        "kind": "auth-rejections"
+      },
+      "expect": [
+        {
+          "path": "/rows/0/seq",
+          "value": 13
+        },
+        {
+          "path": "/rows/0/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "authenticate"
+        },
+        {
+          "path": "/rows/0/detail",
+          "value": "profile_scope"
+        },
+        {
+          "path": "/rows/0/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/0/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/0/actor",
+          "value": "credential-1"
+        },
+        {
+          "path": "/rows/1/seq",
+          "value": 14
+        },
+        {
+          "path": "/rows/1/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/rows/1/action",
+          "value": "authenticate"
+        },
+        {
+          "path": "/rows/1/detail",
+          "value": "profile_scope"
+        },
+        {
+          "path": "/rows/1/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/1/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/1/actor",
+          "value": "credential-2"
+        },
+        {
+          "path": "/rows/2/seq",
+          "value": 28
+        },
+        {
+          "path": "/rows/2/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/rows/2/action",
+          "value": "read"
+        },
+        {
+          "path": "/rows/2/detail",
+          "value": "profile_scope"
+        },
+        {
+          "path": "/rows/2/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/2/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/2/actor",
+          "value": "credential-2"
+        },
+        {
+          "path": "/rows",
+          "arrayLength": 3
+        }
+      ]
     }
   ],
   "normalize": [

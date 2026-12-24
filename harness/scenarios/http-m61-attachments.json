@@ -15122,6 +15122,215 @@
           "value": "runtime failure"
         }
       ]
+    },
+    {
+      "id": "attachment-rows-auth",
+      "surface": "http",
+      "input": {
+        "kind": "auth-rejections"
+      },
+      "expect": [
+        {
+          "path": "/rows/0/seq",
+          "value": 22
+        },
+        {
+          "path": "/rows/0/profile",
+          "value": "m61"
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "mutate"
+        },
+        {
+          "path": "/rows/0/detail",
+          "value": "write_scope"
+        },
+        {
+          "path": "/rows/0/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/0/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/0/actor",
+          "value": "credential-1"
+        },
+        {
+          "path": "/rows/1/seq",
+          "value": 36
+        },
+        {
+          "path": "/rows/1/profile",
+          "value": null
+        },
+        {
+          "path": "/rows/1/action",
+          "value": "mutate"
+        },
+        {
+          "path": "/rows/1/detail",
+          "value": "profile_scope"
+        },
+        {
+          "path": "/rows/1/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/1/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/1/actor",
+          "value": "credential-2"
+        },
+        {
+          "path": "/rows/2/seq",
+          "value": 37
+        },
+        {
+          "path": "/rows/2/profile",
+          "value": null
+        },
+        {
+          "path": "/rows/2/action",
+          "value": "authenticate"
+        },
+        {
+          "path": "/rows/2/detail",
+          "value": "profile_scope"
+        },
+        {
+          "path": "/rows/2/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/2/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/2/actor",
+          "value": "credential-2"
+        },
+        {
+          "path": "/rows/3/seq",
+          "value": 38
+        },
+        {
+          "path": "/rows/3/profile",
+          "value": null
+        },
+        {
+          "path": "/rows/3/action",
+          "value": "read"
+        },
+        {
+          "path": "/rows/3/detail",
+          "value": "profile_scope"
+        },
+        {
+          "path": "/rows/3/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/3/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/3/actor",
+          "value": "credential-2"
+        },
+        {
+          "path": "/rows/4/seq",
+          "value": 39
+        },
+        {
+          "path": "/rows/4/profile",
+          "value": "m61"
+        },
+        {
+          "path": "/rows/4/action",
+          "value": "mutate"
+        },
+        {
+          "path": "/rows/4/detail",
+          "value": "invalid_credential"
+        },
+        {
+          "path": "/rows/4/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/4/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/4/actor",
+          "value": "anonymous"
+        },
+        {
+          "path": "/rows/5/seq",
+          "value": 40
+        },
+        {
+          "path": "/rows/5/profile",
+          "value": "m61"
+        },
+        {
+          "path": "/rows/5/action",
+          "value": "authenticate"
+        },
+        {
+          "path": "/rows/5/detail",
+          "value": "invalid_credential"
+        },
+        {
+          "path": "/rows/5/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/5/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/5/actor",
+          "value": "anonymous"
+        },
+        {
+          "path": "/rows/6/seq",
+          "value": 41
+        },
+        {
+          "path": "/rows/6/profile",
+          "value": "m61"
+        },
+        {
+          "path": "/rows/6/action",
+          "value": "read"
+        },
+        {
+          "path": "/rows/6/detail",
+          "value": "invalid_credential"
+        },
+        {
+          "path": "/rows/6/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/6/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/6/actor",
+          "value": "anonymous"
+        },
+        {
+          "path": "/rows",
+          "arrayLength": 7
+        }
+      ]
     }
   ]
 }

@@ -56,7 +56,6 @@ async function prepareCandidate(
   const root = dirname(session.home);
   assert.equal(candidateRoots.has(root), false, "Reused a scratch root");
   candidateRoots.add(root);
-  candidatePorts.add(session.port);
   report({
     role: "candidate",
     kind: "scratch-created",
@@ -69,7 +68,7 @@ async function prepareCandidate(
   );
   assert.equal(init.exitCode, 0, init.stderrBytes.toString());
   return provisionM63(
-    session as never,
+    session,
     {
       role: "candidate",
       profile,
@@ -98,7 +97,10 @@ const result = await withCandidate15Runner(
       report({ role: "candidate", pgid, remaining, unreaped });
       assert.equal(remaining + unreaped, 0);
     },
-    onListen: (pgid, port) => report({ role: "candidate", pgid, port }),
+    onListen(pgid, port) {
+      candidatePorts.add(port);
+      report({ role: "candidate", pgid, port });
+    },
   },
   async (candidate) => {
     assert.equal(
