@@ -66,6 +66,7 @@ import {
   warningView,
 } from "./dependency-presentation.ts";
 import { useDependencySearch } from "./dependency-search.ts";
+import { useGrowingList } from "./growing-list.ts";
 import { useTaskReceipt } from "./receipt.ts";
 import { latestCallback } from "./row-props.ts";
 import { dialogContainer } from "./series-recurrence.tsx";
@@ -267,6 +268,8 @@ export function DependencyDialogBody({
     () => [rootNow, ...choices.map(({ task }) => task)],
     [rootNow, choices],
   );
+  const rows = useGrowingList(choices.length, `${state.direction} ${query}`);
+  const partial = rows.shown < choices.length;
   const writing = { canWrite, busy };
   const held = writesHeld(writing);
 
@@ -438,7 +441,7 @@ export function DependencyDialogBody({
               })}
               {state.notice && <p role="status">{state.notice}</p>}
             </div>
-            <div className="dependency-scroll">
+            <div className="dependency-scroll" onScroll={rows.onScroll}>
               {readOnlyNotice(writing) && (
                 <p role="status">
                   Dependencies are read-only while offline or writes are
@@ -449,28 +452,32 @@ export function DependencyDialogBody({
                 <p className="dependency-empty">No matching Tasks</p>
               )}
               <ul className="dependency-choices">
-                {choices.map(({ task, checked }) => {
-                  const attempted = isAttempted(state, task.id);
-                  return (
-                    <DependencyChoiceRow
-                      key={task.id}
-                      task={task}
-                      checked={state.pending.get(task.id) ?? checked}
-                      pending={state.pending.has(task.id)}
-                      disabled={held || rowDisabled(state, root.id, task.id)}
-                      attempted={attempted}
-                      attemptRole={
-                        state.failure && attempted
-                          ? failureRole(state.failure.kind)
-                          : undefined
-                      }
-                      matches={matches.get(task.id)}
-                      names={names}
-                      meta={statusLine(task, projects)}
-                      onToggle={toggleCallback.call}
-                    />
-                  );
-                })}
+                {choices
+                  .slice(0, rows.shown)
+                  .map(({ task, checked }, index) => {
+                    const attempted = isAttempted(state, task.id);
+                    return (
+                      <DependencyChoiceRow
+                        key={task.id}
+                        task={task}
+                        checked={state.pending.get(task.id) ?? checked}
+                        pending={state.pending.has(task.id)}
+                        disabled={held || rowDisabled(state, root.id, task.id)}
+                        attempted={attempted}
+                        attemptRole={
+                          state.failure && attempted
+                            ? failureRole(state.failure.kind)
+                            : undefined
+                        }
+                        matches={matches.get(task.id)}
+                        names={names}
+                        meta={statusLine(task, projects)}
+                        position={partial ? index + 1 : undefined}
+                        setSize={partial ? choices.length : undefined}
+                        onToggle={toggleCallback.call}
+                      />
+                    );
+                  })}
               </ul>
             </div>
             <footer>

@@ -476,3 +476,39 @@ it("supports controlled open/close without trigger for graph editing of non-root
   expect(conflictHtml).toContain('data-testid="dependency-reload"');
   expect(conflictHtml).toContain('data-role="caution"');
 });
+
+it("draws the first rows of a long list and says each one's place in all of it", () => {
+  const waiting = Array.from({ length: 200 }, (_, index) =>
+    fixtureTask({
+      id: id(`w-${String(index).padStart(3, "0")}`),
+      title: `Waiting ${index}`,
+    }),
+  );
+  const long = {
+    ...snapshot,
+    tasks: new Map([root, ...waiting].map((task) => [task.id, task])),
+    dependencies: new Map(
+      waiting.map(({ id: dependent }) => [
+        `${dependent}>root`,
+        {
+          profile_id: "profile-1",
+          dependent_id: dependent,
+          blocker_id: root.id,
+        },
+      ]),
+    ),
+  } as unknown as ProfileSnapshot;
+  const html = renderToStaticMarkup(
+    <Dialog open>
+      <DependencyDialogBody
+        {...editing({ snapshot: long })}
+        task={root}
+        initial={{ ...openDependencyDialog(), direction: "blocks" }}
+      />
+    </Dialog>,
+  );
+  expect(html.match(/data-testid="dependency-choice-/gu)).toHaveLength(60);
+  expect(html).toContain('<li aria-posinset="60" aria-setsize="200">');
+  expect(html).toContain("Waiting 59");
+  expect(html).not.toContain("Waiting 60");
+});
