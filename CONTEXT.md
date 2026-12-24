@@ -200,6 +200,14 @@ The SQLite library the server loads. The server refuses to start on an Engine ol
 **client-core**:
 The headless package every client is built on: transport, the synced Profile store, Patch apply, Task query, Intents and view selectors. A client adds only input and rendering.
 
+**Remote host**:
+Another computer whose todo-server a client uses, stored under a name with its Routes. The name `local` always means the server on this computer.
+_Avoid_: Remote server, peer, environment
+
+**Route**:
+One address of a Remote host, such as its LAN address or its Tailscale Serve name. A Remote host has them in order, and client-core uses the first one that answers.
+_Avoid_: Endpoint (that is the local server's address), URL, connection
+
 **Patch**:
 The change one committed operation makes to what a client may see: changed and removed Tasks, graph outputs and Catalog values, in one envelope, named by its Cursor and its predecessor Cursor.
 _Avoid_: Diff, delta, event (an event is a row of the Operation log)

@@ -222,3 +222,7 @@ Answered by this branch: **2** and **15** (`todo profile create`, and a second `
 95. **`todo add --recurrence FREQ=DAILY` answers with a parser's own words.** Exit 2, `invalid_args`, "SyntaxError: JSON Parse error: Unexpected identifier". The flag takes JSON, and neither the message nor its first line says so. Fix: name the flag, say that it takes a JSON rule, and show one example.
 96. **Agent mistake: `todo token create reader`.** Exit 2, `invalid_args`; the command is `todo token issue <name>`. Every other group makes a thing with `create`. Fix, if the owner wants it: accept `token create` as another name for `token issue`.
 97. **Agent mistake (Windows): a test's `HOME` did not isolate the CLI.** Bun reads `USERPROFILE` on Windows, so `apps/cli/test/read-only.test.ts` ran `todo config set write-mode direct` against the owner's own config three times (01:38, 01:56 and 02:00 -05). Fixed: child environments set both names, and `scripts/check-structure.ts` refuses one without the other. The owner puts the setting back with `todo config set write-mode automatic`, or the value it had.
+
+## 2026-12-24, M10 remote hosts (`feat/m10-tailscale-lan-sync`)
+
+98. **Agent mistake (discoverability): `todo man token issue`.** Exit 2, `invalid_args`, "Unexpected positional argument: \"issue\"". A command of two words is one argument, `todo man "token issue"`. This was the scratch build, not the owner's CLI. Fix: let `todo man` join its words, or name the quoted form in the refusal.
