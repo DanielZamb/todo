@@ -17,6 +17,7 @@ import {
   invalidArgs,
   printJson,
 } from "./output.ts";
+import { profileCreateCommand } from "./profile-create.ts";
 import {
   LookupQuery15,
   LookupResponse15,
@@ -209,7 +210,7 @@ export function profileCommands(host: CommandHost, directory?: string) {
   ).pipe(withGuide("profile use"));
 
   const profile = Command.make("profile").pipe(
-    Command.withSubcommands([list, use, remove]),
+    Command.withSubcommands([list, profileCreateCommand(host), use, remove]),
     withGuide("profile"),
   );
 

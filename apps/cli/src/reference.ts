@@ -82,6 +82,7 @@ export const ParseResponse15 = Schema.Struct({
 import { ExportResponse, ReviewResponse } from "./planning-output.ts";
 import {
   LookupResponse15,
+  ProfileCreateResponse,
   ProfileDeletionReport15,
   ProfileListResponse15,
   ProfileUseResponse,
@@ -256,6 +257,7 @@ const schemas = new Map<string, Schema.Constraint>([
   ["lookup", LookupResponse15],
   ["profile", TextResponse],
   ["profile list", ProfileListResponse15],
+  ["profile create", ProfileCreateResponse],
   ["profile use", ProfileUseResponse],
   ["profile delete", ProfileDeletionReport15],
   ["parse", ParseResponse15],
@@ -391,6 +393,7 @@ export function manualPage(name: string) {
     "snapshot restore",
     "snapshot prune",
     "profile list",
+    "profile create",
     "profile delete",
     "lookup",
     "parse",

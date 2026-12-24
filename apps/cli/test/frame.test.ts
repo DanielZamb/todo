@@ -159,6 +159,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "move",
       "parse",
       "profile",
+      "profile create",
       "profile delete",
       "profile list",
       "profile use",

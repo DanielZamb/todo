@@ -49,7 +49,7 @@ export const completionCommands = [
   { name: "export", summary: "Export Profile data" },
   { name: "sync", summary: "Sync notes with external vaults" },
   { name: "snapshot", summary: "Manage recovery Snapshots" },
-  { name: "profile", summary: "List or delete Profiles" },
+  { name: "profile", summary: "List, create or delete Profiles" },
   { name: "lookup", summary: "Locate a Task across Profiles" },
   { name: "diagnostics", summary: "Inspect live server Diagnostics" },
   { name: "top", summary: "Watch live server Diagnostics summary" },
@@ -76,6 +76,7 @@ export const completionSubcommands = {
   ],
   profile: [
     { name: "list", summary: "List Profiles" },
+    { name: "create", summary: "Create another Profile" },
     { name: "use", summary: "Set or clear the default CLI Profile" },
     { name: "delete", summary: "Delete an empty Profile" },
   ],

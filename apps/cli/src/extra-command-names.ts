@@ -4,6 +4,7 @@
  */
 export const extraCommandNames: readonly string[] = [
   "catalog",
+  "profile.create",
   "profile.use",
   "token.issue",
   "token.list",

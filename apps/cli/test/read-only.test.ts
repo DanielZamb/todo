@@ -295,6 +295,7 @@ it("is read-only for the manual's commands exactly where the set says, so a new 
     "snapshot prune",
     "profile",
     "profile list",
+    "profile create",
     "profile delete",
     "profile use",
     "lookup",

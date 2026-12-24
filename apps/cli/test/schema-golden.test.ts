@@ -18,6 +18,8 @@ import { schemaOutput } from "../src/reference.ts";
 // P2 bf9ff7ab added `lookup`, `profile`, `profile list`, `profile delete`, and restored `{ visible_task_count }` on
 // `error` details (candidate 15 presentation.ts:196).
 // P2 6f5e8cc3 added `batch-edit` and `import` (plus input schemas `batch-edit-input` and `import-item`).
+// M9 moved two: `import` prints `snapshot_id` (e44a0b7d), and `graph` prints a second report for a whole Profile,
+// `--depth` and `--critical` (ea65c0cb), next to candidate 15's. It added `profile create` (0dd227a3).
 // They change again only when a printed shape does.
 const published: Readonly<Record<string, string>> = {
   add: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
@@ -60,10 +62,10 @@ const published: Readonly<Record<string, string>> = {
   edit: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   error: "27443dfc90c16a486c2fd5ddb46cb0746d7aca1d28c859404bb5f93adffd6d64",
   export: "29b2fb1ef2dbe147e4e3476b1a1f7632af5ac3d4ca617ba371dda45c2f5b59e5",
-  graph: "881b5a3e671ab35e492d82c8871a87f47a0f2f0e9e070bb7c69312bdf6b3d890",
+  graph: "0ce582787bf52a1f3c5cd38efe1b079074b2246e9ac09339ab20855367672312",
   help: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
   history: "543ad8ce96d0bc9a8eb48e80b1c31ccba69c7db6fe485d6bab2844038d27cf64",
-  import: "e8b69e6129621c4b1d5b321960cb9cb81b316ec87e683c5317833047bb7014f2",
+  import: "fc9ae9c7319eb108c6c971d6aacb1cc9879abcea8efb202e118fa8cd3de640b7",
   init: "3e1360a58fa151ae37ca77f7aab8abf45ad12511ce4ea8cdf02428592e6c7f13",
   "label-attachment":
     "c3758fa44c4443d8d591bbb7efbb664b1cb666ff33d1699745130667b828c8f6",
@@ -75,6 +77,8 @@ const published: Readonly<Record<string, string>> = {
   move: "af02893e427f0048a160a34e21f8d915fcfd7beacc6417b101c16b926173182d",
   parse: "0af47c74c8d59671adb2a8813daced7c8984c3d95a6fb144698d5f2a3d98d8f6",
   profile: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
+  "profile create":
+    "556c21bec8ea871013b827f8e22fd02f32a5e21e97ec1f0a4eb151fa768cd0de",
   "profile delete":
     "773fca19d4f4f71a478d59cf22d3fdb8070f7cb9af0cf49153ec8868a5ff648a",
   "profile list":

@@ -35,6 +35,7 @@ import {
 } from "./output.ts";
 import { readPassphrase } from "./passphrase.ts";
 import { profileCommands } from "./profile-commands.ts";
+import { initFailure } from "./profile-create.ts";
 import { profilerCommand } from "./profiler-commands.ts";
 import {
   ConfigResponse,
@@ -94,13 +95,15 @@ export function cliCommandTree(host: CommandHost, directory: string) {
     ({ password, passwordStdin }) =>
       Effect.gen(function* () {
         const cfg = yield* root;
+        let supplied: string | undefined;
         const initialized = yield* Effect.tryPromise({
           try: async () => {
             if (passwordStdin && Option.isSome(password))
               throw invalidArgs("use either --password or --password-stdin");
-            const supplied = Option.getOrUndefined(password);
-            if (supplied) process.stderr.write(passwordNotice);
-            const passphrase = passwordStdin ? readPassphrase() : supplied;
+            const visible = Option.getOrUndefined(password);
+            if (visible) process.stderr.write(passwordNotice);
+            const passphrase = passwordStdin ? readPassphrase() : visible;
+            supplied = passphrase;
             const local = host.local(cfg);
             await local.connect();
             return local.initialize(
@@ -111,7 +114,7 @@ export function cliCommandTree(host: CommandHost, directory: string) {
               trace.request(),
             );
           },
-          catch: asCliFailure,
+          catch: (error) => initFailure(error, cfg.profile, supplied),
         });
         const { operation_position } = initialized;
         yield* response(
