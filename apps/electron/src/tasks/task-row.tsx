@@ -50,6 +50,8 @@ export const TaskRow = memo(function TaskRow({
   onDragLeave,
   onDrop,
   onDragEnd,
+  position,
+  setSize,
 }: RowProps) {
   const { title, id, priority, energy, estimate_min: estimate } = task;
   const busy = pending || writeState.kind === "pending";
@@ -72,6 +74,8 @@ export const TaskRow = memo(function TaskRow({
         energy === null ? undefined : ({ "--energy": energy } as CSSProperties)
       }
       data-task-id={id}
+      aria-posinset={position}
+      aria-setsize={setSize}
       data-priority={priority}
       data-energy={energy ?? undefined}
       data-urgency={urgency}

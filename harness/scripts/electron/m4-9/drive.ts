@@ -7,6 +7,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { chromiumPipe } from "../../../src/electron/pipe.ts";
 import { untilAborted } from "../../../src/process-group.ts";
+import { listWindow, readWholeList, revealRow } from "../whole-list.ts";
 import {
   type Edit,
   editorTask,
@@ -143,6 +144,7 @@ try {
     assert.ok(initialEdit && selectionTasks.length === 2);
     let editTask: Task = initialEdit;
     const list = ".task-search-result";
+    const rows = listWindow(win.query, listExpression);
     const editor = ".task-editor";
     function expectedRows(ids: readonly string[]) {
       return ids.map((id) => {
@@ -152,7 +154,7 @@ try {
       });
     }
     async function checkList(ids: readonly string[]) {
-      const actual = await win.query(listExpression);
+      const actual = await readWholeList(rows);
       assert.deepEqual(actual, {
         busy: "false",
         alert: null,
@@ -250,8 +252,10 @@ try {
       assert.ok("outcome" in end);
       assert.equal(end.outcome, "completed");
     }
-    const open = (title: string) =>
-      interact(i.open, () => win.click("button", `Open ${title}`, list));
+    const open = async (title: string) => {
+      assert.ok(await revealRow(rows, title), `No row for ${title}`);
+      await interact(i.open, () => win.click("button", `Open ${title}`, list));
+    };
     const back = () =>
       interact(i.back, () => win.click("button", "Back to tasks", editor));
 

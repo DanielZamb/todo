@@ -327,6 +327,26 @@ describe("reset-passphrase IPC validation, error mapping, and bridge wiring", ()
       verifyMacPassword: async (password) => password === "correct-login",
     });
 
+    if (process.platform !== "darwin") {
+      const elsewhere = desktopTransport("/tmp/scratch-todo.db", undefined, {
+        exchange,
+      });
+      expect(
+        await elsewhere.resetPassphrase(
+          {
+            accountPassword: "any-login",
+            newPassphrase: "new-correct-passphrase",
+          },
+          new AbortController().signal,
+        ),
+      ).toMatchObject({
+        ok: false,
+        code: "failed",
+        message: expect.stringContaining("only on macOS"),
+      });
+      expect(requests).toHaveLength(0);
+    }
+
     const badAuth = await transport.resetPassphrase(
       {
         accountPassword: "wrong-login",

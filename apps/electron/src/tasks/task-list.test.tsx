@@ -299,13 +299,71 @@ it("memoizes TaskRow with sameRowProps as the row comparator", () => {
   expect(memoRow.compare).toBe(sameRowProps);
 });
 
+it("draws only the start of a long list, says where each row is, and always draws the selected row and the one focus goes back to", () => {
+  const { snapshot } = buildLargeFixture();
+  const result = catalogResult(snapshot);
+  const p4 = result.groups[3]?.task_ids ?? [];
+  const [selected, opener] = [p4[60], p4[100]];
+  if (!selected || !opener) throw new Error("Missing P4 rows");
+  const html = renderToStaticMarkup(
+    <TaskList
+      result={result}
+      snapshot={snapshot}
+      selected={selected as Task["id"]}
+      returnTo={{ current: { id: opener as Task["id"] } }}
+      pending={new Set()}
+      canWrite
+      bridge={{ copyText: async () => undefined } as never}
+      session={{} as never}
+      open={() => undefined}
+    />,
+  );
+  const rows = html.match(/class="task-row"/gu) ?? [];
+  expect(rows.length).toBeGreaterThan(10);
+  expect(rows.length).toBeLessThan(40);
+  expect(html).toContain(
+    `data-task-id="${selected}" aria-posinset="61" aria-setsize="120"`,
+  );
+  expect(html).toContain(
+    `data-task-id="${opener}" aria-posinset="101" aria-setsize="120"`,
+  );
+  for (const { name } of result.groups)
+    expect(html).toContain(`aria-label="${name}"`);
+  expect(html).toContain("480 tasks");
+});
+
+it("draws a short list whole, without gaps or positions", () => {
+  const { snapshot } = buildLargeFixture();
+  const all = catalogResult(snapshot);
+  const tasks = all.tasks.slice(0, 100);
+  const html = renderToStaticMarkup(
+    <TaskList
+      result={{
+        ...all,
+        tasks,
+        groups: [{ name: "P1", task_ids: tasks.map(({ id }) => id) }],
+      }}
+      snapshot={snapshot}
+      selected={undefined}
+      pending={new Set()}
+      canWrite
+      bridge={{ copyText: async () => undefined } as never}
+      session={{} as never}
+      open={() => undefined}
+    />,
+  );
+  expect(html.match(/class="task-row"/gu)).toHaveLength(100);
+  expect(html).not.toContain("task-row-gap");
+  expect(html).not.toContain("aria-setsize");
+});
+
 it("renders the TaskList groups and reflects a committed Title edit Patch", () => {
   const { tasks, snapshot: before } = buildLargeFixture();
-  const target = tasks[1];
-  if (!target) throw new Error("Missing bench-0002");
+  const target = tasks[4];
+  if (!target) throw new Error("Missing bench-0005");
   const edited = fixtureTask({
     ...target,
-    title: "Bench 0002 edited",
+    title: "Bench 0005 edited",
     version: 2 as Task["version"],
   });
   const after = applyProfilePatch(
@@ -330,9 +388,9 @@ it("renders the TaskList groups and reflects a committed Title edit Patch", () =
 
   const beforeHtml = render(before);
   const afterHtml = render(after);
-  expect(beforeHtml).toContain("Bench 0002");
-  expect(beforeHtml).not.toContain("Bench 0002 edited");
-  expect(afterHtml).toContain("Bench 0002 edited");
+  expect(beforeHtml).toContain("Bench 0005");
+  expect(beforeHtml).not.toContain("Bench 0005 edited");
+  expect(afterHtml).toContain("Bench 0005 edited");
   expect(afterHtml).toContain("480 tasks");
   expect(afterHtml).not.toContain("480 tasks total");
 });

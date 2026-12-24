@@ -56,6 +56,14 @@ export const macPasswordRefused = () =>
     "macOS did not accept that login password for this account",
   );
 
+/** Said before any secret is asked for: elsewhere no password can pass, and a refusal of it would send its owner looking for a typo. */
+export const resetNeedsMacos = () =>
+  new CliFailure(
+    1,
+    "unsupported",
+    "todo reset-passphrase checks the macOS login password, so it runs only on macOS",
+  );
+
 export const resetSucceeded = (sessions: number) =>
   `owner passphrase reset; ${sessions} Session${sessions === 1 ? "" : "s"} revoked. Run todo login.\n`;
 

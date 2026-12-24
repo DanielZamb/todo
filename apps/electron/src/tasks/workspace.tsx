@@ -546,6 +546,7 @@ const WorkspaceMain = memo(function WorkspaceMain(
                       hasProject={Boolean(project)}
                       compact={compact}
                       lifecycle={lifecycle}
+                      returnTo={returnTo}
                       onOpenQuickAdd={toggleQuickAdd}
                       onSelectView={selectView}
                       open={open}

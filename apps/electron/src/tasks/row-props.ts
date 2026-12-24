@@ -50,6 +50,9 @@ export type RowProps = {
       ) => void)
     | undefined;
   readonly onDragEnd: (() => void) | undefined;
+  /** The row's place in its group and the size of the group, said only when a long list leaves rows out of the page. */
+  readonly position?: number | undefined;
+  readonly setSize?: number | undefined;
 };
 
 type Compare<Value> = (left: Value, right: Value) => boolean;
@@ -117,6 +120,8 @@ const rowFields = {
   onDragLeave: same,
   onDrop: same,
   onDragEnd: same,
+  position: same,
+  setSize: same,
 } satisfies { [Prop in keyof RowProps]-?: Compare<RowProps[Prop]> };
 
 export const comparedRowProps = Object.keys(rowFields) as (keyof RowProps)[];
@@ -186,6 +191,8 @@ export const rowPropsFor = (
   onDragLeave: context.onDragLeave,
   onDrop: context.onDrop,
   onDragEnd: context.onDragEnd,
+  position: undefined,
+  setSize: undefined,
 });
 
 /**

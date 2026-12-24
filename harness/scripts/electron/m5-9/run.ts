@@ -107,6 +107,8 @@ function identity() {
     summaryModule: digest(join(scriptDir, "summary.ts")),
     seedModule: digest(join(scriptDir, "fixture.ts")),
     journeys: digest(join(scriptDir, "journeys.ts")),
+    context: digest(join(scriptDir, "context.ts")),
+    wholeList: digest(join(scriptDir, "../whole-list.ts")),
     evidenceHelper: digest(join(scriptDir, "evidence.ts")),
     runtime: digest(runtime),
     server: digest(server),

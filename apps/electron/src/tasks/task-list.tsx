@@ -5,6 +5,7 @@ import {
   type DragEvent,
   type KeyboardEvent,
   memo,
+  type RefObject,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -44,6 +45,7 @@ import { TaskRow } from "./task-row.tsx";
 import { type RowMenuActions, SharedRowMenu } from "./task-row-actions.tsx";
 import { taskInteraction, useTaskListWrites } from "./task-write.ts";
 import { useDependencyDrag } from "./use-dependency-drag.ts";
+import { useRowWindow } from "./use-row-window.ts";
 import "./task-list.css";
 
 export const TaskList = memo(function TaskList({
@@ -60,6 +62,7 @@ export const TaskList = memo(function TaskList({
   hasProject = false,
   compact = false,
   lifecycle,
+  returnTo,
   onOpenQuickAdd,
   onSelectView,
   open,
@@ -79,6 +82,8 @@ export const TaskList = memo(function TaskList({
   lifecycle?: {
     readonly triggersFor: (task: Task) => TaskLifecycleTriggers;
   };
+  /** The Task whose row gets the focus back when the editor closes: a long list must draw it. */
+  returnTo?: RefObject<{ readonly id: Task["id"] } | null>;
   onOpenQuickAdd?: (event: Event) => void;
   onSelectView?: (view: EmptyViewKind, event?: Event) => void;
   open: (task: Task, trigger: HTMLElement, event: Event) => void;
@@ -236,6 +241,15 @@ export const TaskList = memo(function TaskList({
     draggingTaskId: drag.activeDragId,
     dropTargetTaskId: drag.dropTargetId,
   };
+  const rowWindow = useRowWindow(groupedRows, collapsedGroups, listSurface, [
+    selected,
+    returnTo?.current?.id,
+    menuTaskId,
+    dependencyTaskId,
+    copy.activeId,
+    drag.activeDragId,
+    drag.dropTargetId,
+  ]);
   const dependencyTask = dependencyTaskId
     ? (byId.get(dependencyTaskId) ?? snapshot.tasks.get(dependencyTaskId))
     : undefined;
@@ -302,7 +316,7 @@ export const TaskList = memo(function TaskList({
           }}
         />
       )}
-      {groupedRows.map(({ name, rows }) => {
+      {groupedRows.map(({ name, rows }, groupIndex) => {
         const collapsed = collapsedGroups.has(name);
         return (
           <section key={name} aria-label={name} className="task-group">
@@ -323,6 +337,7 @@ export const TaskList = memo(function TaskList({
             </div>
             {!collapsed && (
               <ul
+                onFocus={rowWindow.onFocus}
                 onDragStart={(event: DragEvent<HTMLUListElement>) => {
                   const hit = rowHitFromEvent(event.target);
                   if (!hit) return;
@@ -369,9 +384,28 @@ export const TaskList = memo(function TaskList({
                   if (drag.activeDragId) drag.onDragEnd();
                 }}
               >
-                {rows.map((task) => (
-                  <TaskRow key={task.id} {...rowPropsFor(task, context)} />
-                ))}
+                {rowWindow
+                  .itemsOf(groupIndex)
+                  ?.map((item) =>
+                    item.kind === "gap" ? (
+                      <li
+                        key={`gap-${item.after}`}
+                        className="task-row-gap"
+                        aria-hidden="true"
+                        style={{ height: item.height }}
+                      />
+                    ) : (
+                      <TaskRow
+                        key={item.row.id}
+                        {...rowPropsFor(item.row, context)}
+                        position={item.position}
+                        setSize={rows.length}
+                      />
+                    ),
+                  ) ??
+                  rows.map((task) => (
+                    <TaskRow key={task.id} {...rowPropsFor(task, context)} />
+                  ))}
               </ul>
             )}
           </section>
