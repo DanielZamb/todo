@@ -122,6 +122,15 @@ export const windowsForm = (text: string): string =>
       /(?<![A-Za-z0-9])([A-Za-z]):(?=\/)/g,
       (_, drive: string) => `/${drive.toLowerCase()}`,
     );
+/**
+ * A tool's path in that form. Windows reads a path that starts at the root from the drive the call runs in, so `/Users`
+ * there is `C:/Users`, and `//?/C:/x` is the long form of `C:/x`.
+ */
+export const windowsPath = (text: string, cwd: string): string => {
+  const path = windowsForm(text).replace(/^\/+[?.]\/+/, "/");
+  const drive = /^\/[a-z](?=\/|$)/.exec(windowsForm(cwd))?.[0] ?? "";
+  return /^\/(?![A-Za-z](?:\/|$))/.test(path) ? `${drive}${path}` : path;
+};
 const readable = (text: string) => (onWindows ? windowsForm(text) : text);
 const environmentHome = () =>
   readable(
@@ -302,7 +311,7 @@ export const toolRefusal = (
             name,
             // A Grep pattern is text, and its backslashes are escapes: the text rule reads both forms itself.
             typeof value === "string" && !(tool === "Grep" && name !== "path")
-              ? windowsForm(value)
+              ? windowsPath(value, cwd)
               : value,
           ]),
         )

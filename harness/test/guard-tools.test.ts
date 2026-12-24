@@ -14,6 +14,16 @@ const script = fileURLToPath(
 );
 const home = userInfo().homedir;
 const name = basename(home);
+// On Windows one folder has several spellings: `C:\x`, `C:/x`, Git Bash's `/c/x`, any case, and %USERPROFILE% in each
+// shell's form. The rule reads Git Bash's. Elsewhere all of these are the home itself.
+const forward = home.replaceAll("\\", "/");
+const gitBash = forward.replace(
+  /^([A-Za-z]):/,
+  (_, drive: string) => `/${drive.toLowerCase()}`,
+);
+/** Drops a row about /System/Volumes/Data, a second spelling of the disk, where only macOS has it. */
+const onDataVolume = <Row>(row: Row): Row[] =>
+  process.platform === "win32" ? [] : [row];
 const scratch = "/var/folders/ab/xyz/T/todo-scratch";
 // A cwd under the home, four levels deep: `../../../../` from it is the home.
 const deep = `${home}/.t3/worktrees/x/y`;
@@ -127,7 +137,10 @@ const readRefused: ReadonlyArray<readonly [string, string, string?]> = [
   ["a tilde walk", "~/Work/../.todo/x"],
   ["upper case", `${home}/.TODO-CLI/x`],
   ["mixed case", `${home}/.Todo/x`],
-  ["the data volume's spelling", `/System/Volumes/Data${home}/.todo-cli/x`],
+  ...onDataVolume<[string, string]>([
+    "the data volume's spelling",
+    `/System/Volumes/Data${home}/.todo-cli/x`,
+  ]),
   ["a backup-named sibling", `${home}/.todo-cli-backup/x`],
   ["a suffix on the future home", `${home}/.todo.bak`],
 ];
@@ -194,10 +207,10 @@ const globRefused: readonly Search[] = [
   ["the home as the root, spelled twice", { path: `${home}//`, pattern: "*" }],
   ["the root of the disk", { path: "/", pattern: "**/session*.json" }],
   ["a root above the home", { path: "/Users", pattern: "**/*.json" }],
-  [
+  ...onDataVolume<Search>([
     "the data volume as the root",
     { path: "/System/Volumes/Data", pattern: "**" },
-  ],
+  ]),
   ["a brace root", { pattern: `{${home}/.todo-cli,/tmp}/x` }],
   // A brace the expansion cannot resolve is a wildcard segment: the root stays the home, which a search reaches through.
   ["an unbalanced brace under the home", { pattern: `${home}/{x/*.ts` }],
@@ -258,10 +271,10 @@ const grepRefused: readonly Search[] = [
   ["the home as a tilde root", { path: "~", pattern: "x" }],
   ["the root of the disk", { path: "/", pattern: "x" }],
   ["a root above the home", { path: "/Users", pattern: "x" }],
-  [
+  ...onDataVolume<Search>([
     "the data volume as the root",
     { path: "/System/Volumes/Data", pattern: "x" },
-  ],
+  ]),
   [
     "a walk to the folder",
     { path: `${deep}/../../../../.todo-cli`, pattern: "x" },
@@ -453,7 +466,7 @@ const refused = ownerPathRefusal(tool, input, {
 process.stdout.write(JSON.stringify({ refused, asked }));`;
 const spawned = (tool: string, input: object, cwd: string) => {
   const run = spawnSync(process.execPath, ["-e", probe], {
-    input: JSON.stringify({ tool, input, cwd, home }),
+    input: JSON.stringify({ tool, input, cwd, home: gitBash }),
     encoding: "utf8",
     timeout: 10_000,
   });
@@ -519,7 +532,7 @@ it.each([
     "Grep",
     { path: "/Users/someone", pattern: "x" },
   ],
-  ["a Grep root that is the env home", "Grep", { path: home, pattern: "x" }],
+  ["a Grep root that is the env home", "Grep", { path: gitBash, pattern: "x" }],
   ["a Glob root by tilde", "Glob", { path: "~", pattern: "*" }],
   [
     "a Glob root under /System",
@@ -535,13 +548,6 @@ it.each([
   expect(spawned(tool, input, `${home}/Work/todo`).asked).toBeGreaterThan(0);
 });
 
-// On Windows one folder has several spellings: `C:\x`, `C:/x`, Git Bash's `/c/x`, any case, and %USERPROFILE% in each
-// shell's form.
-const forward = home.replaceAll("\\", "/");
-const gitBash = forward.replace(
-  /^([A-Za-z]):/,
-  (_, drive: string) => `/${drive.toLowerCase()}`,
-);
 const folder = [".todo", ".todo-cli"] as const;
 
 const status = (tool: string, input: unknown, cwd = `${home}\\work\\repo`) =>
@@ -591,5 +597,25 @@ describe.runIf(process.platform === "win32")("the guard on Windows", () => {
     expect(status("Read", { file_path: `${home}\\work\\a.ts` })).toBe(0);
     expect(status("Glob", { path: `${home}\\work`, pattern: "*.ts" })).toBe(0);
     expect(basename(home)).not.toBe("");
+  }, 60_000);
+
+  it("reads a path from the drive's root, and the long form of one", () => {
+    const long = `\\\\?\\${home}\\${folder[0]}\\todo.db`;
+    expect(status("Read", { file_path: long })).toBe(2);
+    expect(status("Grep", { path: "\\Users", pattern: "x" })).toBe(2);
+    expect(status("Glob", { pattern: "/Users/**/*.db" })).toBe(2);
+    expect(status("Grep", { path: "\\scratch", pattern: "x" })).toBe(0);
+  }, 60_000);
+
+  it("knows a search above the account's home when it runs with another", () => {
+    const other = "C:\\scratch";
+    const search = (path: string) =>
+      call("Grep", { path, pattern: "x" }, other, {
+        env: { ...process.env, HOME: other, USERPROFILE: other },
+        cwd: process.cwd(),
+      });
+    expect(search("C:\\Users")).toEqual(refused("Grep"));
+    expect(search("C:\\")).toEqual(refused("Grep"));
+    expect(search("C:\\Windows")).toEqual(passed);
   }, 60_000);
 });
