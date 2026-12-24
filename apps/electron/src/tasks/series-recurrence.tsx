@@ -111,6 +111,18 @@ export type SeriesController = {
 export const dialogContainer = () =>
   typeof document === "undefined" ? undefined : document.body;
 
+/**
+ * Lets go of the focus inside the dialog before a settled write closes it (M9 9995e1ae). Taking an element with the focus out of the
+ * page makes the browser style the whole page at once, in the middle of the commit, and again after it. The dialog gives the focus
+ * back to the Recurrence button in the same commit, so nobody meets a page without one.
+ */
+export function leaveDialog(
+  focused = typeof document === "undefined" ? null : document.activeElement,
+) {
+  if (focused?.closest(".series-dialog") && "blur" in focused)
+    (focused as HTMLElement).blur();
+}
+
 // Without an editor (nothing to write through) the dialog opens read only.
 const readOnlySeries = (): SeriesController => ({
   opened: { version: 0 } as Task,
@@ -249,6 +261,7 @@ export function SeriesRecurrence({
 
   const label = rule && presetNames[ruleDraft(rule.recurrence.rrule).preset];
   const finish = (message: string) => {
+    leaveDialog();
     setPendingAction(undefined);
     setOpen(null);
     setResolving(false);

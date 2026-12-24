@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "@effect/vitest";
-import { dialogContainer } from "./series-recurrence.tsx";
+import { dialogContainer, leaveDialog } from "./series-recurrence.tsx";
 
 const original = Object.getOwnPropertyDescriptor(globalThis, "document");
 afterEach(() => {
@@ -22,4 +22,18 @@ it("mounts the Series dialog on the page's body, never inside the Task details",
 it("keeps the dialog in place for a server render, which has no page to mount on", () => {
   Reflect.deleteProperty(globalThis, "document");
   expect(dialogContainer()).toBeUndefined();
+});
+
+it("lets go of the focus inside the closing dialog, and of no other focus", () => {
+  const blurred: string[] = [];
+  const focused = (name: string, inside: boolean) =>
+    ({
+      closest: (selector: string) =>
+        inside && selector === ".series-dialog" ? {} : null,
+      blur: () => blurred.push(name),
+    }) as unknown as Element;
+  leaveDialog(focused("Save Series", true));
+  leaveDialog(focused("Search tasks", false));
+  leaveDialog(null);
+  expect(blurred).toEqual(["Save Series"]);
 });
