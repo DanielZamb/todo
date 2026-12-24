@@ -73,6 +73,17 @@ export type FileEntry = {
   readonly companion?: string;
 };
 
+/**
+ * Tests that run everywhere but on some operating systems. They need no packaged
+ * binary, and the ordinary suite runs them where they apply, so the packaged
+ * stage, which fails on any skip, leaves them out.
+ */
+export type HostFiles = {
+  /** The only conditions these files may give skipIf or runIf, as written. */
+  readonly conditions: ReadonlyArray<string>;
+  readonly files: ReadonlyArray<string>;
+};
+
 export type Manifest = {
   readonly roots: ReadonlyArray<string>;
   readonly ambient: ReadonlyArray<string>;
@@ -80,6 +91,7 @@ export type Manifest = {
   readonly companions: Readonly<Record<string, Companion>>;
   readonly env: Readonly<Record<string, EnvSource>>;
   readonly files: Readonly<Record<string, FileEntry>>;
+  readonly host: HostFiles;
 };
 
 export const loadManifest = (root: string) =>

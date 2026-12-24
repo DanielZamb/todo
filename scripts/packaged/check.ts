@@ -1,9 +1,10 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, normalize } from "node:path";
+import { join, posix } from "node:path";
 import { ENGINE_SIDECAR, ENGINE_SOURCE, engineReach } from "./engine-reach.ts";
 import { scanEnvReads } from "./env-scan.ts";
 import { verifyFixture } from "./fixture.ts";
+import { checkHostFiles } from "./host-files.ts";
 import {
   type Build,
   isIsolation,
@@ -12,6 +13,8 @@ import {
 } from "./manifest.ts";
 
 const codeFile = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+/** Tracked paths carry forward slashes on every system. */
+const { dirname, normalize } = posix;
 const relativeImport = /(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g;
 
 /** Tracked source files under the manifest's roots that mention `skipIf` or `runIf`. */
@@ -38,12 +41,12 @@ const testTree = (file: string) => {
 };
 
 function resolveImport(root: string, from: string, spec: string) {
-  const base = normalize(join(dirname(from), spec));
+  const base = normalize(posix.join(dirname(from), spec));
   for (const candidate of [
     base,
     base.replace(/\.js$/, ".ts"),
     `${base}.ts`,
-    join(base, "index.ts"),
+    posix.join(base, "index.ts"),
   ])
     if (existsSync(join(root, candidate)) && codeFile.test(candidate))
       return candidate;
@@ -83,7 +86,7 @@ function compiledEntry(root: string, build: Build) {
     scripts[build.script] ?? "",
   );
   return compile
-    ? normalize(join(build.package, compile[1] as string))
+    ? normalize(posix.join(build.package, compile[1] as string))
     : undefined;
 }
 
@@ -112,12 +115,18 @@ export function checkManifest(root: string, manifest: Manifest) {
   const fail = (rule: string, detail: string) =>
     failures.push(`manifest ${rule}: ${detail}`);
 
-  const derived = gatedFiles(root, manifest.roots);
+  const gated = gatedFiles(root, manifest.roots);
+  const hostFiles = manifest.host.files;
+  const derived = gated.filter((file) => !hostFiles.includes(file));
+  for (const detail of checkHostFiles(root, manifest, gated, (file) =>
+    readsOf(root, file),
+  ))
+    fail("host", detail);
   for (const file of derived)
     if (!(file in manifest.files))
       fail(
         "file-list",
-        `${file} uses skipIf or runIf and is not in ${MANIFEST_PATH}`,
+        `${file} uses skipIf or runIf and is not in ${MANIFEST_PATH}: map it under files, or under host.files when only the operating system decides`,
       );
   const ids = new Map<string, string>();
   for (const [file, entry] of Object.entries(manifest.files)) {
