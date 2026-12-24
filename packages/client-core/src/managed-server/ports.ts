@@ -40,6 +40,8 @@ export type RunResult = {
 export type PortProbe = "free" | "occupied" | "unknown";
 
 export interface ManagedServerPorts {
+  /** Why this host has no managed server at all, if it has none: every verb refuses with it before it touches anything. */
+  readonly unsupported?: string;
   /** The HOME the service belongs to: the host's own HOME, a scratch folder in tests. */
   readonly home: string;
   /** The OS account's home folder, never read from `$HOME`. */

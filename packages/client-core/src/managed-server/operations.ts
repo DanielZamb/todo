@@ -165,6 +165,8 @@ export function createManagedServer(
     });
 
   async function preflight() {
+    if (ports.unsupported !== undefined)
+      throw runtimeFailure("managed_server_refused", ports.unsupported);
     await refuseRealHome(ports);
     checkManagedLabel(label);
   }

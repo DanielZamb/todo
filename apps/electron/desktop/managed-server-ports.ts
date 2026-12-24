@@ -129,6 +129,10 @@ export function nodeProbe(
   });
 }
 
+// The service is a LaunchAgent. ADR-0031 records that Windows has none yet.
+const windowsRefusal =
+  "The managed server needs macOS. On Windows the todo command starts the server when it needs one.";
+
 const defined = (environment: NodeJS.ProcessEnv) =>
   Object.fromEntries(
     Object.entries(environment).flatMap(([key, value]) =>
@@ -174,6 +178,7 @@ export function nodeManagedServerPorts({
   readonly servicePath?: string;
 }): ManagedServerPorts {
   return {
+    ...(process.platform === "win32" && { unsupported: windowsRefusal }),
     home,
     realHome: resolveAccountHome,
     bundled,
