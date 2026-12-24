@@ -94,7 +94,14 @@ export async function runUnsearchedPicker(
   ctx: Wave1JourneyContext,
   sample: Wave1SampleMeta,
 ): Promise<void> {
-  const { win, fixture, interactCategory, openTask, closeEditor } = ctx;
+  const {
+    win,
+    fixture,
+    interactCategory,
+    waitForCondition,
+    openTask,
+    closeEditor,
+  } = ctx;
   const journey = "dependency-unsearched";
   await openTask(journey, sample, fixture.depRoot.title);
   await interactCategory(journey, sample, w.openDependencies, () =>
@@ -103,9 +110,13 @@ export async function runUnsearchedPicker(
   await interactCategory(journey, sample, w.openDependencyPicker, () =>
     win.clickSelector(s.dependencyAdd),
   );
-  const candidate = await win.query(firstDependencyChoiceExpression);
-  if (typeof candidate !== "string")
-    throw new Error("The Dependency picker offers no Task");
+  // The dialog can be open a moment before its rows are drawn.
+  let candidate = "";
+  await waitForCondition(async () => {
+    const found = await win.query(firstDependencyChoiceExpression);
+    if (typeof found === "string") candidate = found;
+    return candidate !== "";
+  }, "The Dependency picker offers no Task");
   await toggleDependencyTwice(ctx, journey, sample, candidate);
   await interactCategory(journey, sample, w.closeDependencyPicker, () =>
     win.clickSelector(s.dependencyClose),

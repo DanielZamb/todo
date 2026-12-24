@@ -254,6 +254,28 @@ await withScratch("m59-load", async (root, env) => {
 
       const summary = summarizeWave1Samples(name, bench.samples);
       const wave1Samples = bench.samples.length;
+      const write = (unsearchedPicker?: typeof summary) => {
+        const host = {
+          macos: release(),
+          processor: cpus()[0]?.model.trim(),
+          threads: cpus().length,
+          before: loadBefore,
+          after: hostLoad(),
+          display,
+        };
+        writeFileSync(
+          join(evidence, `${name}.json`),
+          `${JSON.stringify({ host, phases, summary, unsearchedPicker }, null, 2)}\n`,
+          { mode: 0o600 },
+        );
+        const table = [summary, ...(unsearchedPicker ? [unsearchedPicker] : [])]
+          .map(formatWave1MarkdownTable)
+          .join("\n");
+        writeFileSync(join(evidence, `${name}.md`), table, { mode: 0o600 });
+        return table;
+      };
+      // Kept even if the picker's own run fails.
+      write();
       for (let iteration = -1; iteration < repetitions; iteration++)
         await bench.unsearchedPicker({
           batch: 0,
@@ -264,24 +286,7 @@ await withScratch("m59-load", async (root, env) => {
         `${name}, Dependency picker without a search`,
         bench.samples.slice(wave1Samples),
       );
-      const host = {
-        macos: release(),
-        processor: cpus()[0]?.model.trim(),
-        threads: cpus().length,
-        before: loadBefore,
-        after: hostLoad(),
-        display,
-      };
-      writeFileSync(
-        join(evidence, `${name}.json`),
-        `${JSON.stringify({ host, phases, summary, unsearchedPicker }, null, 2)}\n`,
-        { mode: 0o600 },
-      );
-      const table = [summary, unsearchedPicker]
-        .map(formatWave1MarkdownTable)
-        .join("\n");
-      writeFileSync(join(evidence, `${name}.md`), table, { mode: 0o600 });
-      console.log(table);
+      console.log(write(unsearchedPicker));
     } finally {
       child.stdin.end("close\n");
       await Promise.race([exited, delay(3000)]);
