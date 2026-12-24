@@ -10,8 +10,11 @@ export const countTasks = (count: number) =>
 
 export type NodeSignal = "done" | "cancelled" | "blocked" | "ready";
 
+/** What a Task's state reads from: one Task's graph and the whole Profile's both have it. */
+type Signalled = Pick<Node, "task" | "ready" | "blocked">;
+
 /** Derives visual node state from Task status and dependency readiness. */
-export const nodeSignal = (node: Node): NodeSignal | undefined =>
+export const nodeSignal = (node: Signalled): NodeSignal | undefined =>
   node.task.status === "done" || node.task.status === "cancelled"
     ? node.task.status
     : node.blocked
@@ -32,7 +35,7 @@ export const nodeName = (node: Node) =>
     .join(", ");
 
 /** Status text shown in the selected Task preview card. */
-export const previewStatus = (node: Node) =>
+export const previewStatus = (node: Signalled) =>
   node.task.status !== "open"
     ? node.task.status
     : node.blocked

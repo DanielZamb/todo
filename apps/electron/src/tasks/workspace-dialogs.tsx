@@ -9,6 +9,7 @@ import {
 import { type RefObject, useMemo, useRef } from "react";
 import { type DesktopBridge, wideWindowWidth } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
+import { ProfileGraphDialog } from "../graph/profile-graph-dialog.tsx";
 import {
   recoveryInteraction,
   useRecoveryEdgeInteraction,
@@ -26,14 +27,12 @@ import {
   profileNavigationActions,
 } from "../shell/profile-lifecycle-dialogs.tsx";
 import { AddTask } from "./add-task.tsx";
-import { batchInteraction, importInteraction } from "./bulk-interactions.ts";
 import type { Task } from "./commands.ts";
 import { DraftProtectionDialog } from "./draft-protection-dialog.tsx";
 import type { DraftProtectionPrompt } from "./draft-protection-state.ts";
 import { HistoryEntry } from "./history-view.tsx";
 import { ImportTasksDialog } from "./import-tasks-dialog.tsx";
 import { sortedQuickAddCandidates } from "./quick-add-draft-persistence.ts";
-import { taskInteraction } from "./task-write.ts";
 import type { useHistoryRevert } from "./use-history-revert.ts";
 import type { useTaskHistory } from "./use-task-history.ts";
 import type { useTaskLifecycle } from "./use-task-lifecycle.ts";
@@ -50,6 +49,7 @@ export type ProfileModalKind =
   | "profiles-projects"
   | "discovery"
   | "create"
+  | "dependencies"
   | undefined;
 
 export function buildWorkspaceProfile({
@@ -164,43 +164,6 @@ export function findTaskOpener(
     first ??= button;
   }
   return first;
-}
-
-export function buildWorkspaceBulkActions({
-  profiler,
-  disabled,
-  recordReceipt,
-  onOpenBatch,
-  onOpenImport,
-}: {
-  readonly profiler?: ShellProfiler;
-  readonly disabled: boolean;
-  readonly recordReceipt: (
-    interaction: ReturnType<typeof taskInteraction>,
-  ) => void;
-  readonly onOpenBatch: () => void;
-  readonly onOpenImport: () => void;
-}): readonly ShellAction[] {
-  return [
-    {
-      id: "edit-tasks",
-      name: "Edit Tasks…",
-      disabled,
-      select: (event) => {
-        recordReceipt(taskInteraction(profiler, batchInteraction.open, event));
-        onOpenBatch();
-      },
-    },
-    {
-      id: "import",
-      name: "Import…",
-      disabled,
-      select: (event) => {
-        recordReceipt(taskInteraction(profiler, importInteraction.open, event));
-        onOpenImport();
-      },
-    },
-  ];
 }
 
 export function WorkspaceConnectionStatus({
@@ -549,6 +512,13 @@ export function WorkspaceDialogs({
         canWrite={canWrite}
         pending={pendingRoot}
         onClose={onCloseImport}
+        returnFocus={bulkReturnFocus}
+      />
+      <ProfileGraphDialog
+        open={profileModal === "dependencies"}
+        snapshot={snapshot}
+        onOpenTask={onSelectLocalTask}
+        onClose={onCloseProfileModal}
         returnFocus={bulkReturnFocus}
       />
       <WorkspaceLifecycleDialogs

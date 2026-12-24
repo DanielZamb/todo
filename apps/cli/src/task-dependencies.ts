@@ -25,6 +25,11 @@ import {
   PrintedFailure,
   printJson,
 } from "./output.ts";
+import {
+  depthProblem,
+  readProfileGraph,
+  renderProfileGraph,
+} from "./profile-graph.ts";
 import { withGuide } from "./reference.ts";
 import {
   scopedTask,
@@ -165,29 +170,48 @@ function graphCommand(host: CommandHost) {
   return Command.make(
     "graph",
     {
-      id: Argument.String("task-id"),
+      id: Argument.String("task-id").pipe(Argument.optional),
+      depth: Flag.Int("depth").pipe(Flag.optional),
+      critical: booleanFlag("critical"),
     },
-    ({ id }) =>
+    ({ id: named, depth: levels, critical }) =>
       Effect.gen(function* () {
         const cfg = yield* cliRoot;
-        const task = yield* Effect.try({
-          try: () => {
-            try {
-              return Schema.decodeUnknownSync(TaskId)(id);
-            } catch {
-              throw invalidArgs(
-                "graph requires a nonempty task-id. Read todo list and retry with a full Task id.",
-              );
-            }
-          },
-          catch: asCliFailure,
-        });
+        const id = Option.getOrUndefined(named);
+        const depth = Option.getOrUndefined(levels);
+        const problem = depthProblem(depth, id);
+        if (problem) return yield* Effect.fail(problem);
+        const task =
+          id === undefined
+            ? undefined
+            : yield* Effect.try({
+                try: () => {
+                  try {
+                    return Schema.decodeUnknownSync(TaskId)(id);
+                  } catch {
+                    throw invalidArgs(
+                      "graph requires a nonempty task-id. Read todo list and retry with a full Task id.",
+                    );
+                  }
+                },
+                catch: asCliFailure,
+              });
         if (cfg.format === "table") {
           return yield* Effect.fail(
             invalidArgs(
               "graph accepts json, md or mermaid. Choose --format json, md or mermaid.",
             ),
           );
+        }
+        if (task === undefined || depth !== undefined || critical) {
+          const report = yield* Effect.tryPromise({
+            try: () => readProfileGraph(host, cfg, { task, depth, critical }),
+            catch: asCliFailure,
+          });
+          yield* host.write(
+            renderProfileGraph(report, cfg.format, host.graphMermaid),
+          );
+          return;
         }
         const report = yield* Effect.tryPromise({
           try: () =>

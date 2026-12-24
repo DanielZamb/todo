@@ -31,6 +31,7 @@ import {
   BatchEdgeReport15,
   EdgeReport15,
   GraphReport15,
+  ProfileGraphResponse,
 } from "./dependency-shape.ts";
 import { DiagnosticsResponse } from "./diagnostics-shape.ts";
 import { CliErrorResponse } from "./error-shape.ts";
@@ -228,7 +229,7 @@ const schemas = new Map<string, Schema.Constraint>([
   ["revert", TaskCommandResponse],
   ["depend", EdgeReport15],
   ["undepend", EdgeReport15],
-  ["graph", GraphReport15],
+  ["graph", Schema.Union([GraphReport15, ProfileGraphResponse])],
   ["batch-depend", BatchEdgeReport15],
   ["batch-edit", BatchEditReport15],
   ["import", ImportReport15],

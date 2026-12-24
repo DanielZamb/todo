@@ -1,0 +1,27 @@
+/* The whole Profile's Dependencies in a dialog; its rows and Critical path come from graph-rail.css. */
+.profile-graph-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: var(--apart);
+  flex: 1 1 auto;
+  min-block-size: 0;
+  padding-inline-end: 4px;
+  overflow-y: auto;
+}
+
+.more-list-toggle[data-slot="button"] {
+  justify-self: start;
+  block-size: auto;
+  min-block-size: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--link);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.more-list-toggle[data-slot="button"]:hover {
+  background: var(--surface-well);
+}

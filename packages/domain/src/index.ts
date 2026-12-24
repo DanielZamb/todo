@@ -80,6 +80,11 @@ export { dependencyOrder } from "./graph/dependency-order.ts";
 export { dependencyWarnings } from "./graph/dependency-warnings.ts";
 export { graphMermaid } from "./graph/mermaid.ts";
 export {
+  type ProfileGraphQuery,
+  type ProfileGraphReport,
+  profileGraphReport,
+} from "./graph/profile-graph.ts";
+export {
   dependencyState,
   lightestNext,
   type RemainingEnergy,

@@ -64,6 +64,38 @@ export const graphShape = <S extends Schema.Constraint>(base: S): S =>
 /** What `todo graph` prints as JSON: candidate 15's `GraphReport`, keeping `Task.version` per `cli.task-version`. */
 export const GraphReport15 = graphShape(GraphReport);
 
+const connected = GraphReport15.members[0].fields;
+const node = connected.nodes.value.fields;
+const energy = node.remaining_energy;
+
+/** What `todo graph` prints as JSON for a whole Profile, `--depth` and `--critical`. */
+export const ProfileGraphResponse = Schema.Struct({
+  generated_at: connected.generated_at,
+  profile_id: connected.profile_id,
+  task_id: Schema.NullOr(connected.task_id),
+  depth: Schema.NullOr(Schema.Int),
+  critical_only: Schema.Boolean,
+  critical_path: Schema.Struct({
+    chain: Schema.Array(connected.task_id),
+    ...energy.fields,
+  }),
+  nodes: Schema.Array(
+    Schema.Struct({
+      task: node.task,
+      level: Schema.Int,
+      critical: Schema.Boolean,
+      in_degree: node.in_degree,
+      out_degree: node.out_degree,
+      ready: node.ready,
+      blocked: node.blocked,
+      remaining_energy: energy,
+    }),
+  ),
+  edges: connected.edges,
+  unlinked_tasks: Schema.Int,
+  mermaid: connected.mermaid,
+});
+
 const batchEdgeReportKeys = [
   "operation_position",
   "generated_at",
@@ -175,12 +207,20 @@ export const dependencyGuides = {
   },
   graph: {
     purpose:
-      "Read the selected Task connected group, status and remaining energy.",
-    synopsis: "todo graph <task-id> --format json|md|mermaid",
-    flags: ["--format json|md|mermaid"],
+      "Read a Profile's Dependencies and Critical path, or the selected Task connected group, status and remaining energy.",
+    synopsis:
+      "todo graph [<task-id>] [--depth N] [--critical] --format json|md|mermaid",
+    flags: [
+      "--depth N (positive; with a <task-id>, only that Task and the Dependencies up to N steps before it: 1 is its direct ones)",
+      "--critical (only the Critical path: the chain of Dependencies with the most remaining Energy, in the Profile or in what <task-id> needs)",
+      "--format json|md|mermaid",
+    ],
     output:
-      "One typed graph report includes deterministic Mermaid. ancestors and descendants describe only the requested Task, in whole-Profile topological order. lightest_next contains Ready members of its remaining set, including a Ready root, by own energy ascending, unknown energy last, then topological position. Query another Task to obtain its sets. Nodes carry identity, Task, degrees, readiness, depth and remaining energy. Shapes are single, chain, tree with orientation, and dag. Energy sums distinct unresolved ancestors and the root, pruning done/cancelled branches; missing weights are counted separately. No minutes or critical path.",
+      "Without a <task-id>, or with --depth or --critical, JSON returns generated_at, profile_id, task_id and depth (or null), critical_only, critical_path (chain, energy, unweighted), nodes in Dependency order with level and critical, edges, unlinked_tasks and mermaid. The whole Profile leaves out Tasks without Dependencies and counts them in unlinked_tasks. Degrees, readiness and remaining energy are always the whole Profile's. With only a <task-id>: one typed graph report includes deterministic Mermaid. ancestors and descendants describe only the requested Task, in whole-Profile topological order. lightest_next contains Ready members of its remaining set, including a Ready root, by own energy ascending, unknown energy last, then topological position. Query another Task to obtain its sets. Nodes carry identity, Task, degrees, readiness, depth and remaining energy. Shapes are single, chain, tree with orientation, and dag. Energy sums distinct unresolved ancestors and the root, pruning done/cancelled branches; missing weights are counted separately. No minutes.",
     examples: [
+      "todo graph --format json",
+      "todo graph --critical",
+      "todo graph TASK --depth 1",
       "todo graph TASK --format json",
       "todo graph TASK --format mermaid",
     ],

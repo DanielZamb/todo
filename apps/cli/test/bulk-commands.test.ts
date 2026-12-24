@@ -692,8 +692,11 @@ it("sends the close-missing scope and the additive Dependency mode, and prints t
         () => '[{"external_id":"ext-1","title":"One"}]',
       );
     const sent = () =>
-      (mock.calls.at(-1)?.input as { payload: Record<string, unknown> })
-        .payload;
+      (
+        mock.calls.at(-1)?.input as
+          | { payload?: Record<string, unknown> }
+          | undefined
+      )?.payload ?? {};
 
     const json = await run(
       "--close-missing",

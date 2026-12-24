@@ -255,7 +255,7 @@ it("publishes the init synopsis and the real local database default in the manua
     "Input contains items with task_id and from_version",
   );
   expect(manualPage("import")).toContain(
-    "todo import <file|-> [--dry-run] [--close-missing] [--format json]",
+    "todo import <file|-> [--dry-run] [--close-missing [--close-missing-project <name|id>] [--close-missing-prefix <prefix>]] [--add-dependencies] [--format json]",
   );
   expect(manualPage("import")).toContain("A stored credential is required.");
   expect(manualPage("import")).toContain(

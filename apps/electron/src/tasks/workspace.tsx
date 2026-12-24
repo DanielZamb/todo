@@ -38,9 +38,9 @@ import {
 } from "./use-history-revert.ts";
 import { useTaskHistory } from "./use-task-history.ts";
 import { useTaskLifecycle } from "./use-task-lifecycle.ts";
+import { buildWorkspaceBulkActions } from "./workspace-bulk-actions.ts";
 import {
   buildEditorHistory,
-  buildWorkspaceBulkActions,
   buildWorkspaceConnection,
   buildWorkspaceHistoryContext,
   compactNow,
@@ -336,6 +336,7 @@ const WorkspaceMain = memo(function WorkspaceMain(
     recordReceipt,
     onOpenBatch: () => openModal(batch.openBatch),
     onOpenImport: () => openModal(() => setImportOpen(true)),
+    onOpenDependencies: () => openModal(() => setProfileModal("dependencies")),
   });
   const reconnectAction: ShellAction = {
     id: "reconnect",
