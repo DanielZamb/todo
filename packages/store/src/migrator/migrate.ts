@@ -1,24 +1,21 @@
 import { Database } from "bun:sqlite";
-import {
-  chmodSync,
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  readdirSync,
-  renameSync,
-  rmdirSync,
-  rmSync,
-} from "node:fs";
+import { existsSync, lstatSync, readdirSync, rmdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Task, type TaskId } from "@todo/domain";
 import type { Event, TaskHistoryRedacted } from "@todo/domain/history";
+import {
+  makePrivateDirectory,
+  makePrivateFile,
+  replaceFile,
+  syncFile,
+} from "@todo/private-files";
 import { Schema } from "effect";
 import { redactHistory } from "../append/redact-history.ts";
 import { migrate } from "../migrations/migrate.ts";
 import { writeJson } from "../snapshots/files.ts";
 import { journalPath } from "../snapshots/journal.ts";
 import { verifySnapshot } from "../snapshots/verify.ts";
-import { publishOwnerSnapshot, syncFile } from "../sqlite/owner-snapshot.ts";
+import { publishOwnerSnapshot } from "../sqlite/owner-snapshot.ts";
 import { configure, requireWal } from "../sqlite/pragmas.ts";
 import { copyStagedSnapshot } from "../sqlite/snapshot.ts";
 import {
@@ -322,7 +319,7 @@ export function migrateLegacyStore(options: MigrateOptions): MigrationReceipt {
     });
 
     const stagedSnapshotsDir = join(stageArea.stageDir, "snapshots");
-    mkdirSync(stagedSnapshotsDir, { mode: 0o700 });
+    makePrivateDirectory(stagedSnapshotsDir);
     const sortedPurgedUnion = [...allPurgedSet].sort();
     writeJson(journalPath(stagedSnapshotsDir), sortedPurgedUnion);
     const journalDigest = sha256File(
@@ -388,7 +385,7 @@ export function migrateLegacyStore(options: MigrateOptions): MigrationReceipt {
       if (emptyState?.attachmentsDirExisted) {
         for (const entry of readdirSync(stagedAttachmentsDir)) {
           const dst = join(paths.targetAttachmentsDir, entry);
-          renameSync(join(stagedAttachmentsDir, entry), dst);
+          replaceFile(join(stagedAttachmentsDir, entry), dst);
           rollbackPaths.push(dst);
         }
         syncFile(paths.targetAttachmentsDir);
@@ -403,12 +400,12 @@ export function migrateLegacyStore(options: MigrateOptions): MigrationReceipt {
           probe = up;
         }
         if (missingParents.length > 0) {
-          mkdirSync(attParent, { recursive: true, mode: 0o700 });
+          makePrivateDirectory(attParent, { recursive: true });
           for (const dir of missingParents.reverse()) {
             if (!createdDirs.includes(dir)) createdDirs.push(dir);
           }
         }
-        renameSync(stagedAttachmentsDir, paths.targetAttachmentsDir);
+        replaceFile(stagedAttachmentsDir, paths.targetAttachmentsDir);
         rollbackPaths.push(paths.targetAttachmentsDir);
         syncFile(attParent);
       }
@@ -417,11 +414,11 @@ export function migrateLegacyStore(options: MigrateOptions): MigrationReceipt {
     // 2. Publish snapshots/purged.json and baseline "post-migration" snapshot
     const targetSnapshotsDir = join(dirname(paths.targetPath), "snapshots");
     if (!emptyState?.snapshotsDirExisted) {
-      mkdirSync(targetSnapshotsDir, { mode: 0o700 });
+      makePrivateDirectory(targetSnapshotsDir);
       createdDirs.push(targetSnapshotsDir);
     }
     const targetJournal = journalPath(targetSnapshotsDir);
-    renameSync(journalPath(stagedSnapshotsDir), targetJournal);
+    replaceFile(journalPath(stagedSnapshotsDir), targetJournal);
     rollbackPaths.push(targetJournal);
     syncFile(targetSnapshotsDir);
 
@@ -459,7 +456,7 @@ export function migrateLegacyStore(options: MigrateOptions): MigrationReceipt {
     }
     rmSync(`${stagedTargetPath}-wal`, { force: true });
     rmSync(`${stagedTargetPath}-shm`, { force: true });
-    chmodSync(stagedTargetPath, 0o600);
+    makePrivateFile(stagedTargetPath);
     syncFile(stagedTargetPath);
     const stagedTargetDigest = sha256File(
       stagedTargetPath,
@@ -470,7 +467,7 @@ export function migrateLegacyStore(options: MigrateOptions): MigrationReceipt {
     sourceHandle.verifySourceUnchanged();
 
     // 4. COMMIT POINT: publish target.db atomically
-    renameSync(stagedTargetPath, paths.targetPath);
+    replaceFile(stagedTargetPath, paths.targetPath);
     rollbackPaths.push(paths.targetPath);
     syncFile(dirname(paths.targetPath));
 
@@ -489,6 +486,8 @@ export function migrateLegacyStore(options: MigrateOptions): MigrationReceipt {
       );
     }
     const stability = sourceHandle.verifySourceUnchanged();
+    // The stage holds the source copy: Windows cannot delete a file that is still open.
+    sourceHandle.close();
     stageArea.cleanup();
 
     return buildMigrationReceipt({
@@ -535,6 +534,7 @@ export function migrateLegacyStore(options: MigrateOptions): MigrationReceipt {
         unlinks(path);
       }
     }
+    sourceHandle?.close();
     stageArea.cleanup();
     if (!dryRun) {
       for (const dir of [...createdDirs].reverse()) {

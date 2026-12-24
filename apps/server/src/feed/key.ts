@@ -6,10 +6,10 @@ import {
   fsyncSync,
   openSync,
   readFileSync,
-  renameSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
+import { hasPrivateMode, replaceFile } from "@todo/private-files";
 
 const keyBytes = 32;
 
@@ -37,7 +37,7 @@ export function loadCursorKey(database: string) {
       } finally {
         closeSync(output);
       }
-      renameSync(staged, path);
+      replaceFile(staged, path);
     } catch (error) {
       unlinkSync(staged);
       throw error;
@@ -46,12 +46,10 @@ export function loadCursorKey(database: string) {
   }
   try {
     const stat = fstatSync(fd);
-    const isPosix = process.platform !== "win32";
     if (
       !stat.isFile() ||
       stat.nlink !== 1 ||
-      (isPosix &&
-        (stat.uid !== process.getuid?.() || (stat.mode & 0o7777) !== 0o600)) ||
+      !hasPrivateMode(path, stat, 0o600) ||
       stat.size !== keyBytes
     )
       throw new Error("Expected a private 32-byte Cursor key");

@@ -13,7 +13,12 @@ it.skipIf(!binary)(
     try {
       const result = spawnSync(binary, [join(scratch.path, "db")], {
         encoding: "utf8",
-        env: { ...process.env, HOME: scratch.path, TMPDIR: scratch.path },
+        env: {
+          ...process.env,
+          HOME: scratch.path,
+          USERPROFILE: scratch.path,
+          TMPDIR: scratch.path,
+        },
         timeout: 50_000,
       });
       expect(result.signal).toBeNull();

@@ -34,6 +34,7 @@ describe.skipIf(!packageDir)("packaged server Engine", () => {
       cwd,
       env: {
         HOME: scratch.path,
+        USERPROFILE: scratch.path,
         TMPDIR: cwd,
         TODO_PORT: "0",
         PATH: process.env.PATH,

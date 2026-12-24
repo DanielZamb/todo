@@ -4,14 +4,20 @@ import {
   constants,
   fstatSync,
   lstatSync,
-  mkdirSync,
   openSync,
   readFileSync,
-  renameSync,
+  type Stats,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import {
+  hasPrivateMode,
+  makeDirectoryPrivate,
+  makePrivateDirectory,
+  onWindows,
+  replaceFile,
+} from "@todo/private-files";
 import {
   type AuthSelection,
   missingCredentialMessage,
@@ -27,15 +33,21 @@ export function sessionFile(database: string, selection: CredentialSelection) {
   const directory = `${database}.credentials`;
   const path = join(directory, `session-${hash}`);
 
-  const isPosix = process.platform !== "win32";
+  const isPrivate = (at: string, stat: Stats, mode: number) =>
+    onWindows ? hasPrivateMode(at, stat, mode) : (stat.mode & 0o777) === mode;
 
   function privateDirectory(create = false) {
-    if (create) mkdirSync(directory, { recursive: true, mode: 0o700 });
+    if (create) makePrivateDirectory(directory, { recursive: true });
     const stat = lstatSync(directory, { throwIfNoEntry: false });
+    // Earlier Windows builds let the folder inherit its parent's grants. It holds only Sessions, so close it.
     if (
-      stat &&
-      (!stat.isDirectory() || (isPosix && (stat.mode & 0o777) !== 0o700))
+      create &&
+      onWindows &&
+      stat?.isDirectory() &&
+      !isPrivate(directory, stat, 0o700)
     )
+      makeDirectoryPrivate(directory);
+    if (stat && (!stat.isDirectory() || !isPrivate(directory, stat, 0o700)))
       throw new CliFailure(
         1,
         "runtime_error",
@@ -57,7 +69,7 @@ export function sessionFile(database: string, selection: CredentialSelection) {
           const stat = fstatSync(fd);
           if (
             stat.isFile() &&
-            (!isPosix || (stat.mode & 0o777) === 0o600) &&
+            isPrivate(path, stat, 0o600) &&
             stat.size <= 4096
           ) {
             const token = readFileSync(fd, "utf8");
@@ -89,7 +101,7 @@ export function sessionFile(database: string, selection: CredentialSelection) {
         const temporary = join(directory, `write-${randomUUID()}`);
         writeFileSync(temporary, token, { flag: "wx", mode: 0o600 });
         try {
-          renameSync(temporary, path);
+          replaceFile(temporary, path);
         } catch (error) {
           unlinkSync(temporary);
           throw error;

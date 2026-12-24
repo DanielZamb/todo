@@ -123,6 +123,7 @@ export async function runTrack1Proof(options: Track1ProofOptions) {
 
   const env: NodeJS.ProcessEnv = {
     HOME: home,
+    USERPROFILE: home,
     TMPDIR: tmpdir,
     PATH: process.env.PATH ?? "/usr/bin:/bin",
     TODO_DB: dbPath,

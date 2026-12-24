@@ -527,7 +527,12 @@ it("classifies negated write flags directly and keeps command-less/group-only us
       const res = spawnSync("bun", ["--no-install", runner, ...entry.argv], {
         cwd: scratch.path,
         encoding: "utf8",
-        env: { HOME: home, NO_COLOR: "1", PATH: process.env.PATH ?? "" },
+        env: {
+          HOME: home,
+          USERPROFILE: home,
+          NO_COLOR: "1",
+          PATH: process.env.PATH ?? "",
+        },
       });
       expect(res.status, entry.argv.join(" ")).toBe(2);
       expect(res.stderr).not.toContain(firstRunNotice);
@@ -558,7 +563,12 @@ it("classifies negated write flags directly and keeps command-less/group-only us
       {
         cwd: scratch.path,
         encoding: "utf8",
-        env: { HOME: writeHome, NO_COLOR: "1", PATH: process.env.PATH ?? "" },
+        env: {
+          HOME: writeHome,
+          USERPROFILE: writeHome,
+          NO_COLOR: "1",
+          PATH: process.env.PATH ?? "",
+        },
       },
     );
     expect(writeRes.status).toBe(0);

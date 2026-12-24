@@ -439,7 +439,7 @@ async function invokeM55RewriteSeed(context: Parameters<RewriteStorePrep>[0]) {
   ];
   const run = await runGroupBytes(argv, {
     cwd: context.root,
-    env: { ...context.env, HOME: context.home },
+    env: { ...context.env, HOME: context.home, USERPROFILE: context.home },
     stdin: `${passphrase}\n`,
     timeoutMs: 30_000,
     signal: context.signal,

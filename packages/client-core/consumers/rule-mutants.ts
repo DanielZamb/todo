@@ -316,6 +316,7 @@ for (const [rule, name, test, before, after] of mutants) {
         env: {
           PATH: process.env.PATH ?? "",
           HOME: process.env.HOME ?? "",
+          USERPROFILE: process.env.USERPROFILE ?? process.env.HOME ?? "",
           TMPDIR: process.env.TMPDIR ?? "",
         },
         timeoutMs: 12000,

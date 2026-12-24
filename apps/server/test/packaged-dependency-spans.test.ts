@@ -20,7 +20,12 @@ const target = (id: string) => `${tasks}/${id}`;
 function runPackaged(command: string, args: readonly string[], home: string) {
   const run = spawnSync(command, args, {
     cwd: join(home, "elsewhere"),
-    env: { PATH: process.env.PATH, HOME: home, TMPDIR: join(home, "tmp") },
+    env: {
+      PATH: process.env.PATH,
+      HOME: home,
+      USERPROFILE: home,
+      TMPDIR: join(home, "tmp"),
+    },
     encoding: "utf8",
     timeout: 9000,
   });

@@ -152,6 +152,7 @@ async function runRule(
   const env = {
     PATH: process.env.PATH ?? "/usr/bin:/bin",
     HOME: join(sandboxRoot, "h"),
+    USERPROFILE: join(sandboxRoot, "h"),
     TMPDIR: join(sandboxRoot, "t"),
   };
   const evidence = (pgid: number, live: number, zombies: number) =>
@@ -182,7 +183,7 @@ async function runRule(
         "packages/client-core/consumers/query-proof.ts",
         binary,
       ],
-      { ...options, env: { ...env, HOME: homedir() } },
+      { ...options, env: { ...env, HOME: homedir(), USERPROFILE: homedir() } },
     );
     process.stdout.write(build.stdout);
     process.stderr.write(build.stderr);

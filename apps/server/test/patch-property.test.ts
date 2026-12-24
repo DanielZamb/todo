@@ -16,7 +16,12 @@ function run(mode: "all" | "omit-d") {
     for (const dir of [home, tmp]) mkdirSync(dir, { mode: 0o700 });
     const result = spawnSync(binary, [mode, scratch.path, server], {
       cwd: home,
-      env: { HOME: home, TMPDIR: tmp, PATH: process.env.PATH },
+      env: {
+        HOME: home,
+        USERPROFILE: home,
+        TMPDIR: tmp,
+        PATH: process.env.PATH,
+      },
       encoding: "utf8",
       timeout: 45000,
     });

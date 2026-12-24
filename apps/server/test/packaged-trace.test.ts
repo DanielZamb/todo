@@ -179,6 +179,7 @@ describe.skipIf(!packageDir)("packaged authenticated Task Trace", () => {
           env: {
             PATH: process.env.PATH,
             HOME: home.path,
+            USERPROFILE: home.path,
             TMPDIR: join(home.path, "tmp"),
           },
           encoding: "utf8",

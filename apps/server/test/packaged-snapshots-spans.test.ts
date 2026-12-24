@@ -98,6 +98,7 @@ it.skipIf(!binary || !recorder)(
         env: {
           PATH: process.env.PATH,
           HOME: home.path,
+          USERPROFILE: home.path,
           TMPDIR: join(home.path, "tmp"),
         },
         encoding: "utf8",

@@ -147,6 +147,7 @@ export async function withCliPairSession<T>(
       const env: Record<string, string> = {
         ...baseEnv,
         HOME: sideHome,
+        USERPROFILE: sideHome,
         TMPDIR: sideTmp,
         TODO_DB: database,
         TODO_PORT: "0",

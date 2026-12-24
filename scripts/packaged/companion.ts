@@ -35,6 +35,7 @@ export async function startCompanion(
       env: childEnvironment({
         ...companion.env,
         HOME: ctx.home,
+        USERPROFILE: ctx.home,
         TMPDIR: ctx.tmp,
       }),
     },

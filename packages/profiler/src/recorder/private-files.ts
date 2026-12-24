@@ -5,7 +5,6 @@ import {
   constants,
   fstatSync,
   lstatSync,
-  mkdirSync,
   openSync,
   readSync,
   realpathSync,
@@ -15,6 +14,13 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import {
+  deniesOthers,
+  hasPrivateMode,
+  makePrivateDirectory,
+  onWindows,
+  tryLock,
+} from "@todo/private-files";
 import type { EngineMetadata } from "../vocabulary.ts";
 import { inspectRecordingCatalog } from "./catalog.ts";
 import { sameEngine } from "./metadata.ts";
@@ -49,11 +55,8 @@ const present = (path: string) => {
 };
 const allocation = (stat: Stats | undefined) =>
   stat ? Math.max(stat.size, stat.blocks * 512) : 0;
-const isPrivate = (stat: Stats) =>
-  stat.isFile() &&
-  stat.nlink === 1 &&
-  stat.uid === process.getuid?.() &&
-  (stat.mode & 0o7777) === 0o600;
+const isPrivate = (path: string, stat: Stats) =>
+  stat.isFile() && stat.nlink === 1 && hasPrivateMode(path, stat, 0o600);
 const unsafe = () => new RecorderOpenError("unsafe_files");
 const foreign = () => new RecorderOpenError("foreign_database");
 const sameFile = (
@@ -65,32 +68,24 @@ function directoryFor(taskDatabase: string) {
   const parent = dirname(resolve(taskDatabase));
   if (!present(parent)) {
     try {
-      mkdirSync(parent, { mode: 0o700 });
+      makePrivateDirectory(parent);
     } catch (error) {
       if (!present(parent)) throw error;
     }
   }
   const canonical = realpathSync(parent);
   const owner = lstatSync(canonical);
-  if (
-    !owner.isDirectory() ||
-    owner.uid !== process.getuid?.() ||
-    owner.mode & 0o022
-  )
+  if (!owner.isDirectory() || !deniesOthers(canonical, owner, 0o022))
     throw unsafe();
 
   const directory = join(canonical, "diagnostic-recordings");
   try {
-    mkdirSync(directory, { mode: 0o700 });
+    makePrivateDirectory(directory);
   } catch (error) {
     if (!present(directory)) throw error;
   }
   const stat = lstatSync(directory);
-  if (
-    !stat.isDirectory() ||
-    stat.uid !== process.getuid?.() ||
-    (stat.mode & 0o7777) !== 0o700
-  )
+  if (!stat.isDirectory() || !hasPrivateMode(directory, stat, 0o700))
     throw unsafe();
   return directory;
 }
@@ -98,7 +93,17 @@ function directoryFor(taskDatabase: string) {
 let nativeLock: ((fd: number, operation: number) => number) | undefined;
 const sleepWord = new Int32Array(new SharedArrayBuffer(4));
 
-function lock(fd: number) {
+/** Holds the recording file until the returned function runs, so that one process at a time creates it. */
+function lock(fd: number, path: string): () => void {
+  const until = performance.now() + 100;
+  if (onWindows) {
+    do {
+      const release = tryLock(path);
+      if (release) return release;
+      Atomics.wait(sleepWord, 0, 0, 2);
+    } while (performance.now() < until);
+    throw new RecorderOpenError("open_failed");
+  }
   if (!nativeLock) {
     const library =
       process.platform === "darwin"
@@ -113,9 +118,9 @@ function lock(fd: number) {
     nativeLock = (descriptor, operation) =>
       native.symbols.flock(descriptor, operation);
   }
-  const until = performance.now() + 100;
+  const flock = nativeLock;
   do {
-    if (nativeLock(fd, 6) === 0) return;
+    if (flock(fd, 6) === 0) return () => flock(fd, 8);
     Atomics.wait(sleepWord, 0, 0, 2);
   } while (performance.now() < until);
   throw new RecorderOpenError("open_failed");
@@ -168,9 +173,11 @@ function preflight(fd: number, path: string, expected: string) {
       if (!present(walPath)?.size) return;
       wal = openSync(
         walPath,
-        constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+        constants.O_RDONLY |
+          (constants.O_NOFOLLOW ?? 0) |
+          (constants.O_NONBLOCK ?? 0),
       );
-      if (!isPrivate(fstatSync(wal))) throw unsafe();
+      if (!isPrivate(walPath, fstatSync(wal))) throw unsafe();
       const valid = inspectRecordingCatalog(file(fd), file(wal), expected);
       if (before !== stamp()) continue;
       if (!valid) throw foreign();
@@ -186,7 +193,7 @@ function preflight(fd: number, path: string, expected: string) {
 
 function initialize(path: string) {
   const uri = pathToFileURL(path);
-  uri.searchParams.set("vfs", "unix-none");
+  uri.searchParams.set("vfs", onWindows ? "win32-none" : "unix-none");
   const db = new Database(
     uri.href,
     constantsForSqlite.SQLITE_OPEN_READWRITE |
@@ -257,7 +264,7 @@ export function openPrivateStore(
     const sides = siblings();
     for (const { suffix, stat } of sides) {
       if (!stat) continue;
-      if (!isPrivate(stat)) throw unsafe();
+      if (!isPrivate(path + suffix, stat)) throw unsafe();
       if (stat.size && (suffix === "-journal" || (empty && suffix === "-wal")))
         throw foreign();
     }
@@ -272,22 +279,23 @@ export function openPrivateStore(
   };
 
   const existing = present(path);
-  if (existing && !isPrivate(existing)) throw unsafe();
+  if (existing && !isPrivate(path, existing)) throw unsafe();
   validate(!existing?.size);
   const fd = openSync(
     path,
     constants.O_RDWR |
       constants.O_CREAT |
-      constants.O_NOFOLLOW |
-      constants.O_NONBLOCK,
+      (constants.O_NOFOLLOW ?? 0) |
+      (constants.O_NONBLOCK ?? 0),
     0o600,
   );
   let db: Database | undefined;
+  let unlock: (() => void) | undefined;
   try {
-    lock(fd);
+    unlock = lock(fd, path);
     const stat = fstatSync(fd);
     const named = lstatSync(path);
-    if (!isPrivate(stat) || !sameFile(stat, named)) throw unsafe();
+    if (!isPrivate(path, stat) || !sameFile(stat, named)) throw unsafe();
     try {
       if (sameFile(stat, statSync(taskDatabase))) throw unsafe();
     } catch (error) {
@@ -298,13 +306,15 @@ export function openPrivateStore(
       for (const { suffix, stat: side } of sides) {
         if (!side) continue;
         const namedSide = lstatSync(path + suffix);
-        if (!isPrivate(namedSide) || !sameFile(side, namedSide)) throw unsafe();
+        if (!isPrivate(path + suffix, namedSide) || !sameFile(side, namedSide))
+          throw unsafe();
       }
       for (const { suffix, stat: side } of sides)
         if (side) unlinkSync(path + suffix);
       initialize(path);
     }
-    nativeLock?.(fd, 8);
+    unlock();
+    unlock = undefined;
     preflight(fd, path, expected);
     if (!sameFile(stat, lstatSync(path))) throw unsafe();
     db = new Database(path, { readwrite: true, create: false, strict: true });
@@ -352,6 +362,7 @@ export function openPrivateStore(
     };
   } catch (error) {
     try {
+      unlock?.();
       db?.close();
     } finally {
       closeSync(fd);

@@ -211,6 +211,7 @@ describe.skipIf(!cli)(
         timeout: 15_000,
         env: {
           HOME: place.home,
+          USERPROFILE: place.home,
           TMPDIR: place.tmp,
           PATH: process.env.PATH ?? "",
         },

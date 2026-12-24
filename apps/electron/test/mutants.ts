@@ -173,6 +173,7 @@ await withScratch("e43-mutants", async (root, scratch) => {
     ...scratch,
     PATH: process.env.PATH ?? "",
     HOME: userInfo().homedir,
+    USERPROFILE: userInfo().homedir,
   };
   const run = (command: readonly [string, ...string[]], timeoutMs = 30_000) =>
     runGroup(command, {

@@ -302,7 +302,7 @@ function runDoctor(argv: readonly string[]): number {
       encoding: "utf8",
       timeout: 5_000,
       env: {
-        HOME: darwinTemp,
+        HOME: darwinTemp, USERPROFILE: darwinTemp,
         TMPDIR: darwinTemp,
         PATH: "/usr/bin:/bin",
       },

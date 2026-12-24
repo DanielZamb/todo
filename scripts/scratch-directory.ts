@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
+import { makeDirectoryPrivate } from "../packages/private-files/src/index.ts";
 
 export function createScratchDirectory(prefix: string) {
   const temp =
@@ -12,6 +13,8 @@ export function createScratchDirectory(prefix: string) {
       : tmpdir();
   const root = realpathSync(temp);
   const path = mkdtempSync(join(root, prefix));
+  // mkdtemp is 0700 on macOS and Linux; on Windows the folder inherits whatever the temp folder grants.
+  if (process.platform === "win32") makeDirectoryPrivate(path);
   return {
     path,
     remove() {
@@ -33,7 +36,8 @@ export function createScratchDirectory(prefix: string) {
           `Refusing to remove unexpected scratch path: ${target}`,
         );
       }
-      rmSync(target, { recursive: true, force: true });
+      // A child that has just exited can hold a file for a moment on Windows.
+      rmSync(target, { recursive: true, force: true, maxRetries: 10 });
     },
   };
 }

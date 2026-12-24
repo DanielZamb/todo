@@ -235,7 +235,7 @@ it("keeps realHome distinct from scratch HOME even when HOME is overridden at Bu
         `import { nodeManagedServerPorts, resolveAccountHome } from ${JSON.stringify(portsModule)}; const home = process.env.HOME ?? ""; const ports = nodeManagedServerPorts({ home, bundled: home + "/todo-server" }); console.log(JSON.stringify({ direct: resolveAccountHome(), port: ports.realHome() }));`,
       ],
       {
-        env: { ...process.env, HOME: scratch.path },
+        env: { ...process.env, HOME: scratch.path, USERPROFILE: scratch.path },
         encoding: "utf8",
       },
     ).trim();

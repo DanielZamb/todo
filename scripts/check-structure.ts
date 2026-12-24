@@ -1,6 +1,10 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import { bypassRule, bypassViolations } from "./bypass-rule.ts";
+import {
+  homeIsolationRule,
+  homeIsolationViolations,
+} from "./home-isolation-rule.ts";
 import { ownerFolderRule, ownerFolderViolations } from "./owner-folder-rule.ts";
 import {
   domainRuntimePurityRule,
@@ -213,6 +217,10 @@ for (const path of bypassViolations(trackedText)) fail(bypassRule, path);
 // P1 ba1339c6: no tracked code names the owner's real-home Todo folders outside the five sites (STANDING-ORDERS section 4).
 for (const violation of ownerFolderViolations(trackedText))
   fail(ownerFolderRule, violation);
+
+// A child process that a test starts must not find the owner's real home on Windows either.
+for (const violation of homeIsolationViolations(trackedText))
+  fail(homeIsolationRule, violation);
 
 // M6-8 8b: the contract imports the profiler's schemas, so the profiler never imports the contract back.
 for (const violation of profilerLayeringViolations(trackedText))

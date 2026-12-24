@@ -4,14 +4,17 @@ import {
   closeSync,
   fsyncSync,
   lstatSync,
-  mkdirSync,
   openSync,
   readSync,
-  renameSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import {
+  makePrivateDirectory,
+  replaceFile,
+  syncFile,
+} from "@todo/private-files";
 import { Schema } from "effect";
 import { instant } from "../authority/model.ts";
 import {
@@ -71,16 +74,6 @@ export function copiedFacts(path: string): CopiedFacts {
   }
 }
 
-export function syncFile(path: string) {
-  if (process.platform === "win32" && lstatSync(path).isDirectory()) return;
-  const fd = openSync(path, "r");
-  try {
-    fsyncSync(fd);
-  } finally {
-    closeSync(fd);
-  }
-}
-
 export function checksum(path: string) {
   const hash = new Bun.CryptoHasher("sha256");
   const bytes = Buffer.allocUnsafe(1024 * 1024);
@@ -119,7 +112,7 @@ export function publishOwnerSnapshot({
 }) {
   const directory = join(dirname(databasePath), "snapshots");
   try {
-    mkdirSync(directory, { mode: 0o700 });
+    makePrivateDirectory(directory);
   } catch (error) {
     if (!(error instanceof Error && "code" in error && error.code === "EEXIST"))
       throw error;
@@ -154,7 +147,7 @@ export function publishOwnerSnapshot({
       task_counts: facts.task_counts,
     };
     syncFile(staged);
-    renameSync(staged, path);
+    replaceFile(staged, path);
     ownedCopy = path;
     const fd = openSync(stagedManifest, "wx", 0o600);
     ownedManifest = stagedManifest;
@@ -164,7 +157,7 @@ export function publishOwnerSnapshot({
     } finally {
       closeSync(fd);
     }
-    renameSync(stagedManifest, manifest);
+    replaceFile(stagedManifest, manifest);
     ownedManifest = manifest;
     syncFile(directory);
     return value;

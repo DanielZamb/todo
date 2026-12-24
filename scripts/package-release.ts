@@ -204,6 +204,7 @@ export function packageRelease(argv: readonly string[]): void {
       mkdirSync(verifyAliasDir, { recursive: true, mode: 0o755 });
       const verifyEnv: NodeJS.ProcessEnv = {
         HOME: verifyHome,
+        USERPROFILE: verifyHome,
         TMPDIR: verifyTmp,
         PATH: "/usr/bin:/bin",
       };

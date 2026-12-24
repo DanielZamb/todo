@@ -96,7 +96,12 @@ describe.skipIf(!binary || !profile)("packaged Dependency Append", () => {
       ["-f", profile, binary, scenario, join(scratch.path, "todo.db")],
       {
         cwd: scratch.path,
-        env: { ...process.env, HOME: scratch.path, TMPDIR: scratch.path },
+        env: {
+          ...process.env,
+          HOME: scratch.path,
+          USERPROFILE: scratch.path,
+          TMPDIR: scratch.path,
+        },
         encoding: "utf8",
         timeout: 50_000,
       },

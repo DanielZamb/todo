@@ -214,7 +214,12 @@ try {
   }
 
   const fixture = spawnSync(seedBinary, [], {
-    env: { HOME: home, TMPDIR: process.env.TMPDIR, TODO_DB: one },
+    env: {
+      HOME: home,
+      USERPROFILE: home,
+      TMPDIR: process.env.TMPDIR,
+      TODO_DB: one,
+    },
     timeout: 3000,
     stdio: "ignore",
   });

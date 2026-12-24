@@ -1,5 +1,5 @@
-import { Database } from "bun:sqlite";
-import { mkdirSync, realpathSync, symlinkSync } from "node:fs";
+import { Database, constants as sqlite } from "bun:sqlite";
+import { mkdirSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it } from "@effect/vitest";
@@ -29,6 +29,7 @@ vi.mock("../src/sqlite/snapshot.ts", async () => {
   return { copyStagedSnapshot: copyStagedSnapshotLeaseFree };
 });
 
+import { linkFolder } from "../../../scripts/test-files.ts";
 import {
   createAuthority,
   migrateLegacyStore,
@@ -62,7 +63,7 @@ describe("M7-4 migrated store live openStore + Authority + Purge + Snapshot oper
 
     const preOpenDb = new Database(
       `${pathToFileURL(f.targetDbPath).href}?immutable=1`,
-      { readonly: true, strict: true },
+      sqlite.SQLITE_OPEN_READONLY | sqlite.SQLITE_OPEN_URI,
     );
     try {
       expect(pendingMigration(preOpenDb)).toBeUndefined();
@@ -226,7 +227,7 @@ describe("M7-4 migrated store live openStore + Authority + Purge + Snapshot oper
     const realBase = join(f.scratchRoot, "real-base");
     mkdirSync(realBase, { mode: 0o700 });
     const linkBase = join(f.scratchRoot, "link-base");
-    symlinkSync(realBase, linkBase);
+    linkFolder(realBase, linkBase);
 
     const symTargetDb = join(linkBase, "new-home", "todo.db");
     const receipt = migrateLegacyStore({

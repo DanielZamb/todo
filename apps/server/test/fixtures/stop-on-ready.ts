@@ -21,7 +21,13 @@ export function stopOnReady(binary: string, home: string) {
   mkdirSync(tmp, { mode: 0o700, recursive: true });
   const child = spawn(binary, [], {
     cwd: home,
-    env: { HOME: home, PATH: process.env.PATH, TMPDIR: tmp, TODO_PORT: "0" },
+    env: {
+      HOME: home,
+      USERPROFILE: home,
+      PATH: process.env.PATH,
+      TMPDIR: tmp,
+      TODO_PORT: "0",
+    },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let stderr = "";

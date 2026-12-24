@@ -1,5 +1,12 @@
 import { Database } from "bun:sqlite";
-import { lstatSync, mkdirSync, readdirSync, statSync } from "node:fs";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import {
@@ -10,6 +17,7 @@ import {
   TaskId,
   Version,
 } from "@todo/domain";
+import { syncFile } from "@todo/private-files";
 import { Effect } from "effect";
 import { vi } from "vitest";
 
@@ -45,7 +53,7 @@ import * as stageModule from "../src/snapshots/stage.ts";
 import { verifySnapshot } from "../src/snapshots/verify.ts";
 import type { StorageObservation } from "../src/sqlite/measurements.ts";
 import { storageMeasurements } from "../src/sqlite/measurements.ts";
-import { checksum, syncFile } from "../src/sqlite/owner-snapshot.ts";
+import { checksum } from "../src/sqlite/owner-snapshot.ts";
 import { configure } from "../src/sqlite/pragmas.ts";
 import { replaceContent } from "../src/sqlite/replace-content.ts";
 import { withPurgeWriter, withWriter } from "../src/sqlite/store.ts";
@@ -163,7 +171,11 @@ describe("restoreSnapshot & replaceContent optimizations (P1 fae65182)", () => {
     const scratch = createScratchDirectory("p1-restore-zerocopy-");
     const prepareSpy = vi.spyOn(stageModule, "prepareStage");
     try {
-      const trickyDir = join(scratch.path, "dir #1?v=2 space");
+      // Windows allows no "?" in a name.
+      const trickyDir = join(
+        scratch.path,
+        process.platform === "win32" ? "dir #1&v=2 space" : "dir #1?v=2 space",
+      );
       mkdirSync(trickyDir, { mode: 0o700 });
       const dbPath = join(trickyDir, "todo.db");
       const observations: StorageObservation[] = [];
@@ -338,6 +350,9 @@ describe("restoreSnapshot & replaceContent optimizations (P1 fae65182)", () => {
           walDb.close(true);
         }
         expect(modeAfterSwitch).toBe("wal");
+        // Apple's SQLite keeps the sidecars at close; the Windows one removes them.
+        if (!existsSync(`${snapClean.path}-wal`))
+          writeFileSync(`${snapClean.path}-wal`, "", { mode: 0o600 });
         syncFile(snapClean.path);
         const dir = snapshotDirectory(dbB);
         expect(() => readManifest(dir, snapClean.id)).toThrow(SnapshotRefusal);

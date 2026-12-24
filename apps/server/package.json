@@ -17,7 +17,8 @@
     "@todo/domain": "workspace:*",
     "@todo/profiler": "workspace:*",
     "@todo/store": "workspace:*",
-    "@todo/sync": "workspace:*"
+    "@todo/sync": "workspace:*",
+    "@todo/private-files": "workspace:*"
   },
   "devDependencies": {
     "@effect/vitest": "4.1.4",

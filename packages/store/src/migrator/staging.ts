@@ -4,7 +4,6 @@ import {
   constants,
   fstatSync,
   lstatSync,
-  mkdirSync,
   openSync,
   readdirSync,
   readSync,
@@ -23,11 +22,11 @@ import {
   resolve,
   sep,
 } from "node:path";
+import { hasPrivateMode, makePrivateDirectory } from "@todo/private-files";
 import { MigrationRefusal } from "./types.ts";
 
 const reservedSuffix =
   /(?:-wal|-shm|-journal|\.owner|\.cursor-key|\.credentials)$/iu;
-const uid = process.getuid?.();
 
 export interface ResolvedPaths {
   readonly sourcePath: string;
@@ -67,11 +66,7 @@ function canonicalizePath(p: string): string {
 }
 
 function checkPrivateDir(path: string, stats: Stats, label: string) {
-  if (
-    !stats.isDirectory() ||
-    (uid !== undefined && stats.uid !== uid) ||
-    (stats.mode & 0o7777) !== 0o700
-  ) {
+  if (!stats.isDirectory() || !hasPrivateMode(path, stats, 0o700)) {
     throw new MigrationRefusal(
       "target_not_empty",
       `${label} must be a private 0700 directory owned by current user: ${path}`,
@@ -396,7 +391,7 @@ export function createStagingArea(
       realpathSync(tmpdir()),
       `todo-migrate-dry-${randomUUID()}`,
     );
-    mkdirSync(dir, { mode: 0o700 });
+    makePrivateDirectory(dir);
     return {
       stageDir: dir,
       cleanup() {
@@ -406,13 +401,13 @@ export function createStagingArea(
   }
   const targetDir = dirname(targetPath);
   if (!emptyState?.targetDirExisted) {
-    mkdirSync(targetDir, { mode: 0o700, recursive: true });
+    makePrivateDirectory(targetDir, { recursive: true });
   }
   const dirStat = lstatSync(targetDir);
   checkPrivateDir(targetDir, dirStat, "Target directory");
   const canonicalTargetDir = realpathSync(targetDir);
   const stageDir = join(canonicalTargetDir, `.migrate-stage-${randomUUID()}`);
-  mkdirSync(stageDir, { mode: 0o700 });
+  makePrivateDirectory(stageDir);
   return {
     stageDir,
     cleanup() {

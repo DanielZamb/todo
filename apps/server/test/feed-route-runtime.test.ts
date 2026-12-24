@@ -38,7 +38,12 @@ for (const [mode, expected] of Object.entries(cases)) {
         const result = spawnSync(binary, [scratch.path, mode], {
           cwd,
           encoding: "utf8",
-          env: { HOME: scratch.path, TMPDIR: tmp, PATH: process.env.PATH },
+          env: {
+            HOME: scratch.path,
+            USERPROFILE: scratch.path,
+            TMPDIR: tmp,
+            PATH: process.env.PATH,
+          },
           timeout: 50_000,
         });
         expect(result.signal).toBeNull();

@@ -331,7 +331,7 @@ export async function launchInstance(options: {
       {
         cwd: runtimeDir,
         env: childEnvironment({
-          HOME: homeDir,
+          HOME: homeDir, USERPROFILE: homeDir,
           TMPDIR: tmpDir,
           TODO_DB: dbPath,
           TODO_PORT: "0",

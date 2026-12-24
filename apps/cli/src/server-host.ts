@@ -109,7 +109,8 @@ export function serverSpawnEnv(
   env: NodeJS.ProcessEnv,
   home?: string,
 ): NodeJS.ProcessEnv {
-  return home === undefined ? env : { ...env, HOME: home };
+  // Windows reads the home folder from USERPROFILE, never HOME.
+  return home === undefined ? env : { ...env, HOME: home, USERPROFILE: home };
 }
 
 export function localServer({

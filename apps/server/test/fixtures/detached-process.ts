@@ -33,6 +33,7 @@ export function launchDetachedServer(
     detached: true,
     env: {
       HOME: home,
+      USERPROFILE: home,
       PATH: process.env.PATH,
       TMPDIR: tmp,
       TODO_DB: database,

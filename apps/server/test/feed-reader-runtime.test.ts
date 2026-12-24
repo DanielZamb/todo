@@ -10,7 +10,12 @@ it.skipIf(!binary)("reads authorized feeds through the packaged Store", () => {
   try {
     const result = spawnSync(binary, [scratch.path], {
       encoding: "utf8",
-      env: { ...process.env, HOME: scratch.path, TMPDIR: scratch.path },
+      env: {
+        ...process.env,
+        HOME: scratch.path,
+        USERPROFILE: scratch.path,
+        TMPDIR: scratch.path,
+      },
       timeout: 50_000,
     });
     expect(result.signal).toBeNull();

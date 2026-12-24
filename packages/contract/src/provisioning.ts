@@ -8,6 +8,21 @@ export function provisioningSocketPath(resolvedDatabasePath: string): string {
   return `${resolvedDatabasePath}.sock`;
 }
 
+/**
+ * Windows has no socket file, and any account may create a pipe of a name it knows and be handed the passphrase. So the
+ * server makes up a new pipe name each time it starts and writes it to `provisioningSocketPath`, which only the
+ * Owner's account can read or write (ADR-0031).
+ */
+export function provisioningPipeName(random: string): string {
+  return `\\\\.\\pipe\\todo-${random}`;
+}
+
+/** The pipe named by the text of the rendezvous file, or `undefined` when it names none of ours. */
+export function parseProvisioningPipe(text: string): string | undefined {
+  const name = text.trim();
+  return /^\\\\\.\\pipe\\todo-[0-9a-f]{32}$/u.test(name) ? name : undefined;
+}
+
 export const ProvisioningInit = Schema.Struct({
   kind: Schema.Literal("init"),
   profile: Schema.String,

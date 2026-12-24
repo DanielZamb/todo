@@ -1,6 +1,12 @@
 import { Database } from "bun:sqlite";
 import { createHash, randomUUID } from "node:crypto";
-import { chmodSync, lstatSync, mkdirSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import type { TaskId } from "@todo/domain";
 import { createScratchDirectory } from "../../../../scripts/scratch-directory.ts";
@@ -1590,11 +1596,13 @@ export function createRichC15Fixture(
     if (!walStat || walStat.size === 0) {
       throw new Error("Expected non-empty -wal file for fixture");
     }
-    // Note: closing the sole connection would checkpoint WAL! Keep a second read-only connection open
-    // briefly ONLY until after close, OR copy -wal before closing? No: closing when a reader is open leaves -wal!
-    const holder = new Database(sourceDbPath, { readonly: true });
-    db.close();
-    holder.close();
+    // Closing the last connection checkpoints the WAL. Put both files back as they were, so that no handle stays open:
+    // Windows cannot remove a folder while one does.
+    const unfolded = readFileSync(sourceDbPath);
+    const wal = readFileSync(`${sourceDbPath}-wal`);
+    db.close(true);
+    writeFileSync(sourceDbPath, unfolded);
+    writeFileSync(`${sourceDbPath}-wal`, wal, { mode: 0o600 });
   } else {
     db.exec("PRAGMA wal_checkpoint(TRUNCATE);");
     db.close(true);

@@ -145,6 +145,7 @@ export async function crashCase(path: string, boundary: Boundary) {
     env: {
       PATH: process.env.PATH,
       HOME: process.env.HOME,
+      USERPROFILE: process.env.USERPROFILE ?? process.env.HOME,
       TMPDIR: process.env.TMPDIR,
     },
     timeout: 6000,

@@ -103,6 +103,7 @@ export function childEnvironment(
   const env: Record<string, string> = {
     PATH: fake.bin,
     HOME: fake.home,
+    USERPROFILE: fake.home,
     TMPDIR: join(fake.home, "tmp"),
     FAKE_LAUNCHCTL_DIR: fake.dir,
     FAKE_LAUNCHCTL_UID: String(fake.uid),

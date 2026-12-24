@@ -1,4 +1,4 @@
-import { Database } from "bun:sqlite";
+import { Database, constants as sqlite } from "bun:sqlite";
 import {
   chmodSync,
   existsSync,
@@ -22,6 +22,7 @@ vi.mock("../src/sqlite/snapshot.ts", async () => {
   return { copyStagedSnapshot: copyStagedSnapshotLeaseFree };
 });
 
+import { canLinkFiles, linkFolder } from "../../../scripts/test-files.ts";
 import { hexKey } from "../src/attachments/purge-cleanup.ts";
 import { pendingMigration } from "../src/migrations/migrate.ts";
 import {
@@ -123,10 +124,7 @@ describe("M7-4 migrator (lease-free synthetic c15 user_version 7 -> rewrite v10)
     // Inspect target tasks payload (Q4 relocated paths + { version } without entity_version/row_version)
     const db = new Database(
       `${pathToFileURL(f.targetDbPath).href}?immutable=1`,
-      {
-        readonly: true,
-        strict: true,
-      },
+      sqlite.SQLITE_OPEN_READONLY | sqlite.SQLITE_OPEN_URI,
     );
     try {
       expect(pendingMigration(db)).toBeUndefined();
@@ -201,10 +199,7 @@ describe("M7-4 migrator (lease-free synthetic c15 user_version 7 -> rewrite v10)
 
     const db = new Database(
       `${pathToFileURL(f.targetDbPath).href}?immutable=1`,
-      {
-        readonly: true,
-        strict: true,
-      },
+      sqlite.SQLITE_OPEN_READONLY | sqlite.SQLITE_OPEN_URI,
     );
     try {
       const walTask = db
@@ -259,10 +254,7 @@ describe("M7-4 migrator (lease-free synthetic c15 user_version 7 -> rewrite v10)
 
     const db = new Database(
       `${pathToFileURL(f.targetDbPath).href}?immutable=1`,
-      {
-        readonly: true,
-        strict: true,
-      },
+      sqlite.SQLITE_OPEN_READONLY | sqlite.SQLITE_OPEN_URI,
     );
     try {
       expect(
@@ -453,10 +445,15 @@ describe("M7-4 migrator (lease-free synthetic c15 user_version 7 -> rewrite v10)
       mode: 0o600,
     });
     const linkSrc = join(f.scratchRoot, "link.db");
-    symlinkSync(f.sourceDbPath, linkSrc);
-    expect(() =>
-      migrateLegacyStore({ sourcePath: linkSrc, targetPath: f.targetDbPath }),
-    ).toThrow(MigrationRefusal);
+    if (canLinkFiles) {
+      symlinkSync(f.sourceDbPath, linkSrc);
+      expect(() =>
+        migrateLegacyStore({
+          sourcePath: linkSrc,
+          targetPath: f.targetDbPath,
+        }),
+      ).toThrow(MigrationRefusal);
+    }
 
     // Relative path refused
     expect(() =>
@@ -525,7 +522,7 @@ describe("M7-4 migrator (lease-free synthetic c15 user_version 7 -> rewrite v10)
     const realBase = join(f.scratchRoot, "real-base");
     mkdirSync(realBase, { mode: 0o700 });
     const linkBase = join(f.scratchRoot, "link-base");
-    symlinkSync(realBase, linkBase);
+    linkFolder(realBase, linkBase);
 
     const symlinkedTarget = join(linkBase, "new-home", "todo.db");
     const receipt = migrateLegacyStore({
@@ -555,7 +552,7 @@ describe("M7-4 migrator (lease-free synthetic c15 user_version 7 -> rewrite v10)
     // Symlink-ancestor overlap refusal even when nested dir does not exist yet
     const fOverlap = withFixture();
     const srcLink = join(fOverlap.scratchRoot, "src-link");
-    symlinkSync(fOverlap.sourceDir, srcLink);
+    linkFolder(fOverlap.sourceDir, srcLink);
     let overlapErr: unknown;
     try {
       migrateLegacyStore({

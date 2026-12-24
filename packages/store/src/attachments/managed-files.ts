@@ -2,9 +2,7 @@ import {
   closeSync,
   constants,
   fstatSync,
-  fsyncSync,
   lstatSync,
-  mkdirSync,
   openSync,
   readdirSync,
   readSync,
@@ -23,25 +21,27 @@ import {
   type ProfileId,
   type TaskId,
 } from "@todo/domain";
+import {
+  deniesOthers,
+  makePrivateDirectory,
+  syncFile,
+} from "@todo/private-files";
 import { imageExtension, imageMime } from "./image-format.ts";
 
 const hex = (value: string) => Buffer.from(value, "utf8").toString("hex");
-const uid = process.geteuid?.();
 
-function privateEntry(stats: Stats) {
-  if (process.platform === "win32") return true;
-  return (uid === undefined || stats.uid === uid) && !(stats.mode & 0o077);
-}
+const privateEntry = (path: string, stats: Stats) =>
+  deniesOthers(path, stats, 0o077);
 
 function privateDirectory(path: string) {
   const entry = lstatSync(path);
-  if (!entry.isDirectory() || !privateEntry(entry))
+  if (!entry.isDirectory() || !privateEntry(path, entry))
     throw new Error("Attachment directory is not private");
 }
 
 function createDirectory(path: string, recursive = false) {
   if (!lstatSync(path, { throwIfNoEntry: false }))
-    mkdirSync(path, { mode: 0o700, recursive });
+    makePrivateDirectory(path, { recursive });
   privateDirectory(path);
 }
 
@@ -116,19 +116,7 @@ export function managedAttachments(database: string, override?: string) {
       privateDirectory(target);
       for (const name of readdirSync(target)) unlinkSync(join(target, name));
       rmdirSync(target);
-      if (process.platform !== "win32") {
-        const fd = openSync(
-          profilePath,
-          constants.O_RDONLY |
-            (constants.O_DIRECTORY ?? 0) |
-            (constants.O_NOFOLLOW ?? 0),
-        );
-        try {
-          fsyncSync(fd);
-        } finally {
-          closeSync(fd);
-        }
-      }
+      syncFile(profilePath);
     },
 
     write({ profile, task, id, bytes, mime }: WriteImage) {
@@ -179,7 +167,11 @@ export function managedAttachments(database: string, override?: string) {
         const parent = directory(profile, taskSegment, false);
         const file = join(parent, filename);
         const before = lstatSync(file);
-        if (!before.isFile() || !privateEntry(before) || before.nlink !== 1)
+        if (
+          !before.isFile() ||
+          !privateEntry(file, before) ||
+          before.nlink !== 1
+        )
           return null;
         const fd = openSync(
           file,
@@ -192,7 +184,7 @@ export function managedAttachments(database: string, override?: string) {
           if (
             !stats.isFile() ||
             !sameFile(before, stats) ||
-            !privateEntry(stats) ||
+            !privateEntry(file, stats) ||
             stats.nlink !== 1 ||
             stats.size > attachmentImageLimit
           )

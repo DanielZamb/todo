@@ -89,6 +89,7 @@ describe("CLI sibling todo-server resolution across symlinks", () => {
       symlinkCli,
       {
         HOME: scratch.path,
+        USERPROFILE: scratch.path,
         PATH: "/usr/bin:/bin",
         TMPDIR: scratch.path,
       },

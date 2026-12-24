@@ -75,6 +75,7 @@ export function readBuildVersion(
   return withScratch("receipt-version", async (root, scratch) => {
     const env = {
       HOME: scratch.HOME,
+      USERPROFILE: scratch.HOME,
       TMPDIR: scratch.TMPDIR,
       PATH: scratch.PATH,
     };

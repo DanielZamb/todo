@@ -2,13 +2,15 @@ import {
   closeSync,
   constants,
   lstatSync,
-  mkdirSync,
   openSync,
   realpathSync,
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-
-const isPosix = process.platform !== "win32";
+import {
+  hasPrivateMode,
+  makePrivateDirectory,
+  onWindows,
+} from "@todo/private-files";
 
 export function privateFile(path: string) {
   const entry = lstatSync(path, { bigint: true, throwIfNoEntry: false });
@@ -16,14 +18,16 @@ export function privateFile(path: string) {
     entry &&
     (!entry.isFile() ||
       entry.nlink !== 1n ||
-      (isPosix &&
-        (entry.uid !== BigInt(process.getuid?.() ?? -1) ||
-          (entry.mode & 0o7777n) !== 0o600n)))
+      !hasPrivateMode(path, entry, 0o600))
   ) {
     throw new Error(`Expected a single-link regular 0600 file: ${path}`);
   }
   return entry;
 }
+
+const windowsHint = onWindows
+  ? ". Its Windows access list lets another account in; remove every grant except yours, SYSTEM and Administrators."
+  : "";
 
 export function privatePath(path: string, createDirectory = false) {
   const absolute = resolve(path);
@@ -36,21 +40,21 @@ export function privatePath(path: string, createDirectory = false) {
     throw new Error("Expected a regular database or Snapshot path");
   }
   const parent = dirname(absolute);
-  if (createDirectory) mkdirSync(parent, { mode: 0o700, recursive: true });
+  if (createDirectory) makePrivateDirectory(parent, { recursive: true });
   const directory = realpathSync(parent);
   const entry = lstatSync(directory);
   if (!entry.isDirectory()) {
     throw new Error(`Expected a private 0700 directory: ${directory}`);
   }
-  if (
-    isPosix &&
-    (entry.uid !== process.getuid?.() || (entry.mode & 0o7777) !== 0o700)
-  ) {
-    throw new Error(`Expected a private 0700 directory: ${directory}`, {
-      cause: Object.assign(new Error("Directory permissions refused"), {
-        code: "EACCES",
-      }),
-    });
+  if (!hasPrivateMode(directory, entry, 0o700)) {
+    throw new Error(
+      `Expected a private 0700 directory: ${directory}${windowsHint}`,
+      {
+        cause: Object.assign(new Error("Directory permissions refused"), {
+          code: "EACCES",
+        }),
+      },
+    );
   }
   return join(directory, name);
 }

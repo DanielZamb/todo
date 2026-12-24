@@ -13,7 +13,8 @@
   "dependencies": {
     "effect": "4.1.4",
     "@todo/domain": "workspace:*",
-    "@todo/profiler": "workspace:*"
+    "@todo/profiler": "workspace:*",
+    "@todo/private-files": "workspace:*"
   },
   "devDependencies": {
     "@effect/vitest": "4.1.4",

@@ -339,7 +339,12 @@ it("enriches untagged HTTP 401 from cliCommandTree list and reads missing creden
       {
         cwd: repoRoot,
         encoding: "utf8",
-        env: { ...process.env, HOME: subHome, NO_COLOR: "1" },
+        env: {
+          ...process.env,
+          HOME: subHome,
+          USERPROFILE: subHome,
+          NO_COLOR: "1",
+        },
       },
     );
     expect(res.status).toBe(3);

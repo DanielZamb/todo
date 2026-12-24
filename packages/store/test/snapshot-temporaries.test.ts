@@ -10,6 +10,7 @@ import {
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import { canLinkFiles, linkFolder } from "../../../scripts/test-files.ts";
 import { sweepJsonTemporaries, writeJson } from "../src/snapshots/files.ts";
 
 // P2 8b18243a: the staged JSON files that a killed process leaves in the
@@ -88,17 +89,18 @@ describe("sweepJsonTemporaries", () => {
         mode: 0o600,
       });
       plant(folder, [...dead, ...lookalikes]);
+      const link = canLinkFiles ? symlinkSync : linkFolder;
       // A directory, a symlink to a file outside, and a dangling symlink,
       // each named like a stray, are not files the writers ever leave.
       mkdirSync(join(folder, `purged.json.${U3}.tmp`));
       writeFileSync(join(folder, `purged.json.${U3}.tmp`, "inner"), "inner", {
         mode: 0o600,
       });
-      symlinkSync(
+      link(
         join(root, "elsewhere", "keep.txt"),
         join(folder, `${U3}.json.${U1}.tmp`),
       );
-      symlinkSync("nowhere", join(folder, `${U1}.json.tmp`));
+      link("nowhere", join(folder, `${U1}.json.tmp`));
       // The sweep is not recursive, and it stays inside the folder.
       mkdirSync(join(folder, "nested"));
       plant(join(folder, "nested"), dead);
@@ -147,7 +149,7 @@ describe("sweepJsonTemporaries", () => {
       const elsewhere = join(root, "elsewhere");
       mkdirSync(elsewhere);
       plant(elsewhere, dead);
-      symlinkSync(elsewhere, folder);
+      linkFolder(elsewhere, folder);
       expect(sweepJsonTemporaries(folder)).toEqual([]);
       expect(lstatSync(folder).isSymbolicLink()).toBe(true);
       expect(readdirSync(elsewhere).sort()).toEqual(dead);

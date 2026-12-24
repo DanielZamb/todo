@@ -8,6 +8,7 @@ const [root, action, ...args] = process.argv.slice(2);
 assert.ok(root && isAbsolute(root));
 const env = {
   HOME: join(root, "h"),
+  USERPROFILE: join(root, "h"),
   TMPDIR: join(root, "t"),
   PATH: process.env.PATH ?? "/usr/bin:/bin",
 };

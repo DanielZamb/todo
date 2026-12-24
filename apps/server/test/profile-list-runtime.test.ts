@@ -56,7 +56,7 @@ function runFixture(binary: string, mode: string, home: string) {
   mkdirSync(tmp, { recursive: true, mode: 0o700 });
   const result = spawnSync(binary, [mode], {
     cwd: home,
-    env: { PATH: process.env.PATH, HOME: home, TMPDIR: tmp },
+    env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home, TMPDIR: tmp },
     encoding: "utf8",
     timeout: 50_000,
   });

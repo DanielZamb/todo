@@ -70,6 +70,7 @@ describe.skipIf(!seedBinary || !serverBinary || !cliBinary)(
       const baseEnv = {
         PATH: process.env.PATH,
         HOME: scratch.path,
+        USERPROFILE: scratch.path,
         TMPDIR: tmp,
       };
 

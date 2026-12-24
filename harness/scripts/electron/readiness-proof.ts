@@ -136,6 +136,7 @@ await withCandidate15Runner(
                 env: {
                   ...env,
                   HOME: session.home,
+                  USERPROFILE: session.home,
                   TMPDIR: join(dirname(session.home), "tmp"),
                   TODO_ELECTRON_VERIFY_HOST: "1",
                   TODO_ELECTRON_DATA: data,
