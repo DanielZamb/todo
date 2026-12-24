@@ -329,6 +329,7 @@ export async function provisioningCases(
     );
   });
 
+  // A refused Profile name leaves no Owner behind (cb47cbfa): the same passphrase works with a corrected name.
   const failedProfile = join(app, "partial");
   await useRuntime(failedProfile, async ({ provisioning }) => {
     assert.deepEqual(
@@ -337,15 +338,11 @@ export async function provisioningCases(
     );
   });
   await useRuntime(failedProfile, async ({ provisioning, authority }) => {
-    assert.deepEqual(
-      await init(provisioning.path, { profile: "retry", passphrase }),
-      { kind: "refused", code: "owner_exists" },
+    assert.equal(
+      (await init(provisioning.path, { profile: "retry", passphrase })).kind,
+      "initialized",
     );
     assert.equal((await authority.signIn(passphrase)).kind, "issued");
-    assert.deepEqual(
-      await init(provisioning.path, { profile: "retry" }),
-      initialized,
-    );
   });
 
   return primary;
