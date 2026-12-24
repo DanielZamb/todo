@@ -105,9 +105,15 @@ it("runs `todo --version` under sandbox-exec with the scratch HOME, TMPDIR and P
     "/build/bin/todo",
     "--version",
   ]);
-  // The environment is exactly three variables, all pointing into the scratch root.
-  expect(Object.keys(call.env).sort()).toEqual(["HOME", "PATH", "TMPDIR"]);
+  // The environment is exactly four variables, all pointing into the scratch root.
+  expect(Object.keys(call.env).sort()).toEqual([
+    "HOME",
+    "PATH",
+    "TMPDIR",
+    "USERPROFILE",
+  ]);
   expect(call.env.HOME).toBe(join(call.cwd, "home"));
+  expect(call.env.USERPROFILE).toBe(join(call.cwd, "home"));
   expect(call.env.TMPDIR).toBe(join(call.cwd, "tmp"));
   expect(call.env.PATH).toBe("/usr/bin:/bin:/usr/sbin:/sbin");
   // The scratch root is a private folder of its own under the user temp folder.
