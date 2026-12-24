@@ -1,6 +1,6 @@
 # 0032. A Remote host is reached by an ordered list of Routes
 
-Status: proposed, 2026-12-24
+Status: accepted, 2026-12-24
 
 ## Context
 
