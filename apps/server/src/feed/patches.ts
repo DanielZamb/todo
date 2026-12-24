@@ -7,9 +7,13 @@ import {
   buildRollover,
   deriveProfile,
 } from "@todo/sync";
-import { Effect } from "effect";
 import type { HttpSpans } from "../http/tracing.ts";
-import { inspect, type Publications, type Subscription } from "./connection.ts";
+import {
+  inspect,
+  type Publications,
+  type Subscription,
+  untilNews,
+} from "./connection.ts";
 import type { CoveredCut, ReplayCoverage } from "./coverage.ts";
 import type { createCursorCodec } from "./cursor.ts";
 import type { StreamDeliveryHandle } from "./delivery.ts";
@@ -24,14 +28,19 @@ export type PatchFeed = {
   readonly observe: HttpSpans["observe"];
 };
 
+/** The day or the time zone a view was shown for is no longer the current one. */
+const turned = (shown: ViewClock, now: ViewClock) =>
+  now.day !== shown.day || now.time_zone !== shown.time_zone;
+
 export async function* patchPublications(
-  { feed, grant, signal }: Subscription,
+  subscription: Subscription,
   wake: FeedWake,
   { codec, coverage, clock, observe }: PatchFeed,
   profile: ProfileId,
   last: string | undefined,
   delivery?: StreamDeliveryHandle,
 ): Publications {
+  const { feed, grant, signal } = subscription;
   const scope = `profile:${profile}`;
   const cursor = (
     generation: number,
@@ -159,10 +168,7 @@ export async function* patchPublications(
     }
 
     const view_clock = clock();
-    if (
-      view_clock.day !== state.view_clock.day ||
-      view_clock.time_zone !== state.view_clock.time_zone
-    ) {
+    if (turned(state.view_clock, view_clock)) {
       const id = cursor(state.generation, state.through.seq, view_clock);
       const next: CoveredCut = { ...state, cursor: id, view_clock };
       const patch = buildRollover({
@@ -217,6 +223,13 @@ export async function* patchPublications(
     }
     after = page.scannedThrough;
     if (after < page.position.legacy.seq) continue;
-    await Effect.runPromise(wake.wait(revision), { signal });
+    const { through, view_clock: shown } = state;
+    await untilNews(
+      subscription,
+      wake,
+      revision,
+      { after, publicGeneration: through.generation },
+      () => turned(shown, clock()),
+    );
   }
 }

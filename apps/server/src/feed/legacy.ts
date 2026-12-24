@@ -1,7 +1,11 @@
 import type { FeedWake } from "@todo/store";
-import { Effect } from "effect";
 import { missingProfile } from "../http/errors.ts";
-import { inspect, type Publications, type Subscription } from "./connection.ts";
+import {
+  inspect,
+  type Publications,
+  type Subscription,
+  untilNews,
+} from "./connection.ts";
 import type { StreamDeliveryHandle } from "./delivery.ts";
 import { changeFrame, failureFrame } from "./wire.ts";
 
@@ -13,13 +17,14 @@ export function legacySequence(value: string | undefined) {
 }
 
 export async function* legacyPublications(
-  { feed, grant, signal }: Subscription,
+  subscription: Subscription,
   wake: FeedWake,
   last: number,
   suppliedGeneration: string | undefined,
   delivered?: (eventId: string) => void,
   delivery?: StreamDeliveryHandle,
 ): Publications {
+  const { feed, grant, signal } = subscription;
   let after = last;
   let generation = "initial";
   let ready = false;
@@ -109,6 +114,9 @@ export async function* legacyPublications(
       (tail.kind === "batch" && after < tail.position.legacy.seq)
     )
       continue;
-    await Effect.runPromise(wake.wait(revision), { signal });
+    await untilNews(subscription, wake, revision, {
+      after,
+      publicGeneration: generation,
+    });
   }
 }

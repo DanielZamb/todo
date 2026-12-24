@@ -16,6 +16,7 @@ import {
   recordingLimits,
 } from "./metadata.ts";
 import {
+  type CommandResult,
   type CompareReply,
   type Failure,
   type ObserveReceipt,
@@ -29,6 +30,7 @@ import {
   workerKind,
 } from "./protocol.ts";
 import { RecorderQueue } from "./queue.ts";
+import { spanBatches } from "./span-batches.ts";
 
 export { recordingLimits } from "./metadata.ts";
 export type {
@@ -214,18 +216,7 @@ export function startRecorder(options: RecorderOptions) {
     };
   };
 
-  const ingest = async (
-    text: string,
-    trusted: boolean,
-    permit?: () => boolean,
-    dryRun = false,
-  ): Promise<Receipt> => {
-    const batch = prepareBatch(text, engine, limits, trusted);
-    if (!batch) return { kind: "invalid_batch" };
-    const result = await queue.submit(
-      { kind: "ingest", batch, ...(dryRun ? { dryRun: true } : {}) },
-      permit,
-    );
+  const ingested = (result: CommandResult): Receipt => {
     if (
       result.kind !== "stored" &&
       result.kind !== "validated" &&
@@ -247,16 +238,43 @@ export function startRecorder(options: RecorderOptions) {
       : result;
   };
 
+  const ingest = async (
+    text: string,
+    permit: () => boolean,
+    dryRun: boolean,
+  ): Promise<Receipt> => {
+    const batch = prepareBatch(text, engine, limits, false);
+    if (!batch) return { kind: "invalid_batch" };
+    return ingested(
+      await submit(
+        { kind: "ingest", batch, ...(dryRun ? { dryRun: true } : {}) },
+        permit,
+      ),
+    );
+  };
+
+  const spans = spanBatches(limits, (batch) =>
+    queue.submit({ kind: "ingest", batch }),
+  );
+
   const submitTrusted = async (text: string): Promise<ObserveReceipt> => {
-    const result = await ingest(text, true);
+    const batch = prepareBatch(text, engine, limits, true);
+    if (!batch) return { kind: "invalid_batch" };
+    const result = ingested(await spans.add(batch, Buffer.byteLength(text)));
     if (result.kind === "stored")
       return {
         kind: "stored",
         duplicate: result.duplicate,
-        events: result.events,
+        events: batch.events.length,
       };
     if (result.kind === "validated") return unavailable;
     return result;
+  };
+
+  /** Submits a command after the Spans observed before it. */
+  const submit: RecorderQueue["submit"] = (command, permit) => {
+    spans.flush();
+    return queue.submit(command, permit);
   };
 
   return {
@@ -309,7 +327,6 @@ export function startRecorder(options: RecorderOptions) {
           if (!permit()) return denied;
           const result = await ingest(
             text,
-            false,
             permit,
             Boolean(ingestOptions.dryRun),
           );
@@ -323,7 +340,7 @@ export function startRecorder(options: RecorderOptions) {
           if (!permit()) return denied;
           if (!position(offset) || offset > limits.knownRuns)
             return { kind: "invalid_read" };
-          const result = await queue.submit({ kind: "runs", offset }, permit);
+          const result = await submit({ kind: "runs", offset }, permit);
           if (!permit()) return denied;
           if (result.kind === "runs") {
             const status = mergeQueueStatus(result.status);
@@ -345,7 +362,7 @@ export function startRecorder(options: RecorderOptions) {
           const id = decodeRunId(runId);
           if (id._tag === "None" || !position(after))
             return { kind: "invalid_read" };
-          const result = await queue.submit(
+          const result = await submit(
             { kind: "read", run: id.value, after },
             permit,
           );
@@ -372,10 +389,7 @@ export function startRecorder(options: RecorderOptions) {
           if (!permit()) return denied;
           const id = decodeRunId(requestedRunId);
           if (id._tag === "None") return { kind: "invalid_read" };
-          const result = await queue.submit(
-            { kind: "show", run: id.value },
-            permit,
-          );
+          const result = await submit({ kind: "show", run: id.value }, permit);
           if (!permit()) return denied;
           if (result.kind === "show")
             return { ...result, status: mergeQueueStatus(result.status) };
@@ -402,7 +416,7 @@ export function startRecorder(options: RecorderOptions) {
           const after = decodeRunId(afterRunId);
           if (before._tag === "None" || after._tag === "None")
             return { kind: "invalid_read" };
-          const result = await queue.submit(
+          const result = await submit(
             { kind: "compare", before: before.value, after: after.value },
             permit,
           );
@@ -443,7 +457,7 @@ export function startRecorder(options: RecorderOptions) {
           if (!permit()) return denied;
           if (!windowOf(windowMs, limits.retentionMs))
             return { kind: "invalid_read" };
-          const result = await queue.submit(
+          const result = await submit(
             {
               kind: "summary",
               run: runId,
@@ -485,7 +499,7 @@ export function startRecorder(options: RecorderOptions) {
             limit > recentSpanLimit
           )
             return { kind: "invalid_read" };
-          const result = await queue.submit(
+          const result = await submit(
             {
               kind: "recent",
               run: runId,
@@ -507,6 +521,9 @@ export function startRecorder(options: RecorderOptions) {
     /** The run this server's own Spans are recorded under. */
     runId,
     status: () => queue.status(),
-    close: () => queue.close(),
+    close() {
+      spans.flush();
+      return queue.close();
+    },
   };
 }

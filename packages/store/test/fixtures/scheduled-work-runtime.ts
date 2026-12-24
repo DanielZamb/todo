@@ -24,9 +24,9 @@ import {
   loadPackagedEngine,
   nextScheduledWake,
   openStore,
-  runDueWork,
   type StorageObservation,
   type Store,
+  scheduledWork,
 } from "../../src/index.ts";
 
 const directory = process.argv[2];
@@ -105,12 +105,23 @@ function commands(store: Store, scope = work) {
   };
 }
 
+// The job of each Store, which between passes keeps what the last one found.
+const jobs = new WeakMap<Store, ReturnType<typeof scheduledWork>>();
+function jobOf(store: Store) {
+  const job = jobs.get(store) ?? scheduledWork(store, now);
+  jobs.set(store, job);
+  return job;
+}
+
 // One pass: what it did, how many rows it appended and how many Writer
 // transactions it took.
 function pass(store: Store) {
+  const job = jobOf(store);
   const before = sequence(store);
   const begun = writes.length;
-  const done = runDueWork(store, now);
+  const done = job.run();
+  if (job.next() !== nextScheduledWake(store, now))
+    throw new Error("The job kept a wake that is no longer the next one");
   return {
     ...done,
     rows: sequence(store) - before,

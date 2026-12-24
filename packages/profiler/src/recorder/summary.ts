@@ -19,7 +19,7 @@ const important = `(${duration}>=${slowSpanMs} OR ${outcome}<>'completed')`;
 // The index of the histogram bucket a duration falls in, from the same upper
 // bounds the profiler object prints.
 const bucket = `CASE ${diagnosticBuckets
-  .map((bound, index) => `WHEN ${duration}<=${bound} THEN ${index}`)
+  .map((bound, index) => `WHEN duration_ms<=${bound} THEN ${index}`)
   .join(" ")} ELSE ${diagnosticBuckets.length} END`;
 
 /** The most distinct (stage, category, outcome, bucket) rows one summary can hold. */
@@ -31,6 +31,7 @@ type TallyRow = {
   outcome: string;
   bucket: number;
   count: number;
+  slow_total: number;
 };
 type SlowRow = {
   stage: string;
@@ -56,46 +57,50 @@ export function windowSummary(
   since: number,
 ): WindowSummary {
   return db.transaction(() => {
-    const tallies = db
+    // Each value is read out of the JSON once per Span and then counted. The
+    // slow Spans are added up over every group, also those past the limit.
+    const rows = db
       .query<TallyRow, [string, number]>(
-        `SELECT json_extract(content,'$.stage') AS stage,
-                json_extract(content,'$.category.inventory_id') AS category,
-                ${outcome} AS outcome, ${bucket} AS bucket, count(*) AS count
-           FROM events WHERE ${finished}
+        `WITH span AS MATERIALIZED (
+           SELECT json_extract(content,'$.stage') AS stage,
+                  json_extract(content,'$.category.inventory_id') AS category,
+                  ${outcome} AS outcome, ${duration} AS duration_ms
+             FROM events WHERE ${finished})
+         SELECT stage, category, outcome, ${bucket} AS bucket, count(*) AS count,
+                sum(total(duration_ms>=${slowSpanMs} OR outcome<>'completed')) OVER () AS slow_total
+           FROM span
           GROUP BY stage, category, outcome, bucket
           ORDER BY stage, category, outcome, bucket LIMIT ${tallyLimit}`,
       )
-      .all(run, since)
-      .map(
-        (row): SpanTally => ({
-          stage: row.stage,
-          category: row.category ?? "unknown",
-          outcome: row.outcome,
-          bucket: row.bucket,
-          count: row.count,
-        }),
-      );
-    const slowTotal =
-      db
-        .query<{ count: number }, [string, number]>(
-          `SELECT count(*) AS count FROM events WHERE ${finished} AND ${important}`,
-        )
-        .get(run, since)?.count ?? 0;
-    const slow = db
-      .query<SlowRow, [string, number]>(
-        `SELECT json_extract(content,'$.stage') AS stage, ${duration} AS duration_ms,
+      .all(run, since);
+    const tallies = rows.map(
+      (row): SpanTally => ({
+        stage: row.stage,
+        category: row.category ?? "unknown",
+        outcome: row.outcome,
+        bucket: row.bucket,
+        count: row.count,
+      }),
+    );
+    const slowTotal = rows[0]?.slow_total ?? 0;
+    // Without a slow Span this would look through the whole window for one.
+    const slow = !slowTotal
+      ? []
+      : db
+          .query<SlowRow, [string, number]>(
+            `SELECT json_extract(content,'$.stage') AS stage, ${duration} AS duration_ms,
                 ${outcome} AS outcome, json_extract(content,'$.request_id') AS request_id
            FROM events WHERE ${finished} AND ${important}
           ORDER BY ordinal DESC LIMIT ${slowSpanLimit}`,
-      )
-      .all(run, since)
-      .reverse()
-      .map((row) => ({
-        stage: row.stage,
-        duration_ms: row.duration_ms,
-        outcome: row.outcome,
-        ...(row.request_id ? { request_id: row.request_id } : {}),
-      }));
+          )
+          .all(run, since)
+          .reverse()
+          .map((row) => ({
+            stage: row.stage,
+            duration_ms: row.duration_ms,
+            outcome: row.outcome,
+            ...(row.request_id ? { request_id: row.request_id } : {}),
+          }));
     return { tallies, slow, slowTotal, loss: retainedLoss(db) };
   })();
 }

@@ -14,8 +14,10 @@ type MockStore = Store & {
 vi.mock("@todo/store", () => ({
   runDailySnapshot: (store: MockStore) => store.onSnapshot(),
   runCredentialCleanup: (store: MockStore) => store.onCleanupCredentials(),
-  runDueWork: (store: MockStore) => store.onDueWork(),
-  nextScheduledWake: (store: MockStore) => store.onNextWake(),
+  scheduledWork: (store: MockStore) => ({
+    run: () => store.onDueWork(),
+    next: () => store.onNextWake(),
+  }),
 }));
 
 import { credentialCleanup } from "../src/credential-cleanup.ts";

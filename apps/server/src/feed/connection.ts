@@ -1,5 +1,11 @@
 import type { ChangeStreamError } from "@todo/contract";
-import type { Authority, FeedDelivery, ProfileGrant } from "@todo/store";
+import type {
+  Authority,
+  FeedDelivery,
+  FeedWake,
+  ProfileGrant,
+} from "@todo/store";
+import { Effect } from "effect";
 import { HttpServerResponse } from "effect/http";
 import { accessError, storageFailure } from "../http/errors.ts";
 import { failureFrame } from "./wire.ts";
@@ -115,4 +121,25 @@ export function inspect<A>(prepared: FeedDelivery<A>) {
   return result.kind === "delivered"
     ? { kind: result.kind, value: result.value.value }
     : result;
+}
+
+/**
+ * Waits until a stream that has read `range` may have more to say: the wake it
+ * is told of a write by, or its fallback, after which the store is asked
+ * quietly. A stream that stays idle goes round here and reads no batch, so it
+ * costs next to nothing and records nothing. `turned` is whatever else can end
+ * the wait, such as the day.
+ */
+export async function untilNews(
+  { feed, grant, signal }: Subscription,
+  wake: FeedWake,
+  revision: number,
+  range: Parameters<Authority["feed"]["unchanged"]>[1],
+  turned: () => boolean = () => false,
+) {
+  let seen = revision;
+  do {
+    await Effect.runPromise(wake.wait(seen), { signal });
+    seen = wake.version;
+  } while (!signal.aborted && !turned() && feed.unchanged(grant, range));
 }

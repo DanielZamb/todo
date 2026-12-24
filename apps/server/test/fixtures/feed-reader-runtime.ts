@@ -11,7 +11,7 @@ import { Effect } from "effect";
 import { barrierCases, invalidRecordCase } from "./feed-barriers.ts";
 import { batchCases } from "./feed-batches.ts";
 import { assertPrivate } from "./feed-store.ts";
-import { waitCases } from "./feed-wait.ts";
+import { idleCases, waitCases } from "./feed-wait.ts";
 
 const [, , root, only] = process.argv;
 if (!root) throw new Error("Expected scratch directory path");
@@ -41,6 +41,7 @@ async function run(
 
 await run("shared", batchCases);
 await run("wait", (store) => waitCases(store, samples));
+await run("idle", (store) => idleCases(store, samples));
 await run("barriers", barrierCases);
 await run("invalid", invalidRecordCase);
 assertPrivate(samples);

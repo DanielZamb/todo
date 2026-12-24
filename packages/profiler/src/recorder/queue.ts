@@ -276,9 +276,17 @@ export class RecorderQueue {
           clock - active.sent,
         )
       : 0;
+    // A backlog holds many of one kind, which all have the same estimate.
+    const estimates = new Map<RecorderCommand["kind"], number>();
     for (const call of this.waiting.values()) {
-      if (call !== active?.call)
-        predicted += this.estimate(call.request.command.kind, clock);
+      if (call === active?.call) continue;
+      const { kind } = call.request.command;
+      let each = estimates.get(kind);
+      if (each === undefined) {
+        each = this.estimate(kind, clock);
+        estimates.set(kind, each);
+      }
+      predicted += each;
     }
     if (
       command.kind !== "close" &&

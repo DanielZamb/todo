@@ -17,8 +17,13 @@ export function nextScheduledWake(
   store: Store,
   now: () => number,
 ): number | null {
+  return readNextWake(store, now).at;
+}
+
+/** `nextScheduledWake`, with the committed cut it was read from. */
+export function readNextWake(store: Store, now: () => number) {
   const time = now();
-  const { value } = store.readCut((reader) => {
+  const { value, marker } = store.readCut((reader) => {
     const times = snoozedInstants(reader).map(({ at }) => deadline(at));
     for (const task of openInstantDues(reader)) {
       const at = deadline(task.at);
@@ -26,8 +31,9 @@ export function nextScheduledWake(
     }
     return times;
   }, quiet);
-  return value.reduce<number | null>(
+  const at = value.reduce<number | null>(
     (next, at) => (next === null ? at : Math.min(next, at)),
     null,
   );
+  return { at, marker };
 }

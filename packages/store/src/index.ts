@@ -99,6 +99,7 @@ export { materializeTaskGraph } from "./queries/task-graph.ts";
 export { readTaskHistory } from "./queries/task-history.ts";
 export { nextScheduledWake } from "./scheduled/next-wake.ts";
 export { type DueWork, runDueWork } from "./scheduled/run-due.ts";
+export { scheduledWork } from "./scheduled/scheduled-work.ts";
 export { runDailySnapshot } from "./snapshots/daily.ts";
 export {
   engineSidecarName,
