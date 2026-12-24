@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, it } from "@effect/vitest";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import { canLinkFiles, linkFolder } from "../../../scripts/test-files.ts";
 import { assetPolicy } from "../desktop/asset-policy.ts";
 import { channels, type DesktopShellActionResult } from "../desktop/bridge.ts";
 import { memoryCredentials } from "../desktop/credentials.ts";
@@ -22,7 +23,6 @@ import {
 import {
   createDesktopShellActions,
   isHeadlessOrTestShellEnv,
-  REFUSED_EXECUTABLE_EXTENSIONS,
   validateExternalLinkUrl,
 } from "../desktop/desktop-shell-paths.ts";
 import { desktopTransport } from "../desktop/endpoint.ts";
@@ -32,6 +32,81 @@ import {
   validateAttachmentRevealInput,
   validateSnapshotRevealInput,
 } from "../desktop/ipc.ts";
+import {
+  isDeceptiveWindowsPath,
+  REFUSED_EXECUTABLE_EXTENSIONS,
+} from "../desktop/refused-file-types.ts";
+
+const windows = process.platform === "win32";
+
+it("knows the names that Windows reads as another file", () => {
+  for (const path of [
+    "\\\\server\\share\\report.pdf",
+    "//server/share/report.pdf",
+    "\\\\?\\C:\\report.pdf",
+    "C:\\notes\\run.exe.",
+    "C:\\notes\\run.exe ",
+    "C:\\notes. \\report.pdf",
+    "C:\\notes\\report.txt:run.exe",
+    "C:\\notes\\report.exe::$DATA",
+  ])
+    expect(isDeceptiveWindowsPath(path), path).toBe(true);
+  for (const path of [
+    "C:\\notes\\report.pdf",
+    "C:/notes/v1.2/report final.pdf",
+    "C:\\.config\\report.pdf",
+  ])
+    expect(isDeceptiveWindowsPath(path), path).toBe(false);
+});
+
+it.runIf(windows)(
+  "opens a drive path on Windows, and refuses what Windows would run or read as another file",
+  async () => {
+    const scratch = createScratchDirectory("elec-win-paths-");
+    try {
+      const opened: string[] = [];
+      const actions = createDesktopShellActions({
+        database: join(scratch.path, "todo.db"),
+        openPath: async (path) => {
+          opened.push(path);
+          return "";
+        },
+        showItemInFolder: () => {},
+        openExternal: async () => {},
+      });
+      const note = join(scratch.path, "note.txt");
+      writeFileSync(note, "x");
+      expect(note).toMatch(/^[A-Z]:\\/u);
+      for (const path of [note, note.replaceAll("\\", "/")])
+        expect(await actions.openAttachment({ kind: "file", path })).toEqual({
+          ok: true,
+        });
+      for (const name of [
+        "a.lnk",
+        "a.PS1",
+        "a.scr",
+        "a.hta",
+        "a.reg",
+        "a.vbs",
+      ]) {
+        const path = join(scratch.path, name);
+        writeFileSync(path, "x");
+        expect(
+          await actions.openAttachment({ kind: "file", path }),
+          name,
+        ).toMatchObject({ ok: false, code: "executable_refused" });
+      }
+      for (const path of [`${note}.`, `${note} `, `${note}:hidden`])
+        expect(
+          await actions.openAttachment({ kind: "file", path }),
+          path,
+        ).toMatchObject({ ok: false });
+      expect(opened).toHaveLength(2);
+    } finally {
+      scratch.remove();
+    }
+  },
+);
 
 const SNAPSHOT_UUID = "11111111-1111-4111-8111-111111111111";
 const OTHER_UUID = "22222222-2222-4222-8222-222222222222";
@@ -60,9 +135,9 @@ it("allows valid local Attachment open/reveal in-place while refusing symlinks, 
     writeFileSync(outsideFile, "nope", { mode: 0o600 });
 
     const leafSymlink = join(nestedDir, "escape-link.txt");
-    symlinkSync(outsideFile, leafSymlink);
+    if (canLinkFiles) symlinkSync(outsideFile, leafSymlink);
     const dirSymlink = join(attachmentsRoot, "dir-escape");
-    symlinkSync(externalDir, dirSymlink);
+    linkFolder(externalDir, dirSymlink);
 
     const outsideBundleDir = join(
       externalDir,
@@ -79,7 +154,7 @@ it("allows valid local Attachment open/reveal in-place while refusing symlinks, 
     chmodSync(outsideExec, 0o755);
 
     const outsideSymlink = join(externalDir, "outside-link.txt");
-    symlinkSync(outsideFile, outsideSymlink);
+    if (canLinkFiles) symlinkSync(outsideFile, outsideSymlink);
 
     const outsideDangerous = join(externalDir, "outside-evil.sh");
     writeFileSync(outsideDangerous, "#!/bin/sh\n", { mode: 0o600 });
@@ -156,7 +231,7 @@ it("allows valid local Attachment open/reveal in-place while refusing symlinks, 
       ["relative-path", "outside/secret.txt", "invalid_path"],
       ["null-byte", `${outsideFile}\0.txt`, "invalid_path"],
       ["directory-target", externalDir, "invalid_path"],
-      ["device-target", "/dev/null", "invalid_path"],
+      ["device-target", windows ? "\\\\.\\NUL" : "/dev/null", "invalid_path"],
       ["raw-traversal", rawTraversal, "outside_root"],
       ["escaped-traversal", escapedTraversal, "outside_root"],
       ["leaf-symlink", leafSymlink, "symlink_refused"],
@@ -169,6 +244,14 @@ it("allows valid local Attachment open/reveal in-place while refusing symlinks, 
       ["outside-bundle-segment", outsideInBundle, "executable_refused"],
       ["outside-dangerous-ext", outsideDangerous, "executable_refused"],
     ] as const) {
+      if (
+        !canLinkFiles &&
+        label.endsWith("-symlink") &&
+        label !== "dir-symlink"
+      )
+        continue;
+      // Windows has no executable bit; there the extension decides.
+      if (windows && label.endsWith("chmod-exec")) continue;
       const res = await actions.openAttachment({ kind: "file", path });
       expect(res.ok, `${label} must fail`).toBe(false);
       if (!res.ok) expect(res.code, label).toBe(expectedCode);
@@ -180,6 +263,7 @@ it("allows valid local Attachment open/reveal in-place while refusing symlinks, 
       ["reveal-outside-ext", outsideDangerous, "executable_refused"],
       ["reveal-directory", externalDir, "invalid_path"],
     ] as const) {
+      if (!canLinkFiles && label === "reveal-outside-symlink") continue;
       const rev = await actions.revealAttachment({ kind: "file", path });
       expect(rev.ok, `${label} must fail`).toBe(false);
       if (!rev.ok) expect(rev.code, label).toBe(expectedCode);
@@ -218,7 +302,7 @@ it("allows valid local Attachment open/reveal in-place while refusing symlinks, 
 
     const symlinkRoot = join(scratch.path, "sym-db");
     mkdirSync(symlinkRoot, { mode: 0o700 });
-    symlinkSync(externalDir, join(symlinkRoot, "attachments"));
+    linkFolder(externalDir, join(symlinkRoot, "attachments"));
     const symActions = createDesktopShellActions({
       database: join(symlinkRoot, "todo.db"),
       openPath: async () => "",
@@ -487,7 +571,7 @@ it("opens .md and .MD attachments in Obsidian (md.obsidian) when installed, fall
     writeFileSync(execMd, "#!/bin/sh\n", { mode: 0o755 });
     chmodSync(execMd, 0o755);
     writeFileSync(outsideMd, "# Outside\n", { mode: 0o600 });
-    symlinkSync(outsideMd, symlinkMd);
+    if (canLinkFiles) symlinkSync(outsideMd, symlinkMd);
 
     const bundleDir = join(nestedDir, "Trap.app", "Contents", "Resources");
     mkdirSync(bundleDir, { recursive: true, mode: 0o700 });
@@ -550,8 +634,12 @@ it("opens .md and .MD attachments in Obsidian (md.obsidian) when installed, fall
         `${nestedDir}/../notes/../../outside/secret.md`,
         "outside_root",
       ],
-      ["symlink-md", symlinkMd, "symlink_refused"],
-      ["chmod-exec-md", execMd, "executable_refused"],
+      ...(canLinkFiles
+        ? ([["symlink-md", symlinkMd, "symlink_refused"]] as const)
+        : []),
+      ...(windows
+        ? []
+        : ([["chmod-exec-md", execMd, "executable_refused"]] as const)),
       ["bundle-segment-md", appMd, "executable_refused"],
       ["missing-md", join(nestedDir, "missing.md"), "not_found"],
       ["relative-md", "notes/plan.md", "invalid_path"],

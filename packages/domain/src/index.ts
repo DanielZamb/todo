@@ -31,7 +31,7 @@ export type {
   TransitionTaskInput,
 } from "./commands/task-append.ts";
 export { transitionTask } from "./commands/transition-task.ts";
-export { Attachment } from "./entities/attachment.ts";
+export { Attachment, absoluteFilePath } from "./entities/attachment.ts";
 export {
   AttachmentId,
   OccurrenceId,

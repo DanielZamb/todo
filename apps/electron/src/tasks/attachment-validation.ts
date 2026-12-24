@@ -1,3 +1,6 @@
+import { absoluteFilePath } from "@todo/contract";
+import { absolutePathExample } from "../platform-words.ts";
+
 export const MAX_ELECTRON_PATH_BYTES = 4096;
 export const MAX_ELECTRON_URL_BYTES = 4096;
 
@@ -33,6 +36,53 @@ export const REFUSED_EXECUTABLE_EXTENSIONS: ReadonlySet<string> = new Set([
   ".terminal",
   ".osa",
   ".dylib",
+  // What Windows runs, installs or merges into the registry when it is opened. PATHEXT names only some of them.
+  ".appinstaller",
+  ".application",
+  ".appref-ms",
+  ".appx",
+  ".appxbundle",
+  ".chm",
+  ".com",
+  ".cpl",
+  ".gadget",
+  ".hta",
+  ".inf",
+  ".iso",
+  ".jse",
+  ".lnk",
+  ".msc",
+  ".msix",
+  ".msixbundle",
+  ".msp",
+  ".mst",
+  ".pif",
+  ".ps1",
+  ".ps1xml",
+  ".psc1",
+  ".psd1",
+  ".psm1",
+  ".pyw",
+  ".pyz",
+  ".rdp",
+  ".reg",
+  ".scf",
+  ".scr",
+  ".search-ms",
+  ".settingcontent-ms",
+  ".sys",
+  ".theme",
+  ".vb",
+  ".vbe",
+  ".vbs",
+  ".vhd",
+  ".vhdx",
+  ".website",
+  ".ws",
+  ".wsc",
+  ".wsf",
+  ".wsh",
+  ".xll",
 ]);
 
 export const REFUSED_BUNDLE_SEGMENTS: ReadonlySet<string> = new Set([
@@ -171,7 +221,7 @@ export function validateElectronFilePath(
     return {
       ok: false,
       code: "invalid_path",
-      error: "Enter an absolute path starting with /.",
+      error: `Enter an absolute path starting with ${absolutePathExample}.`,
     };
   }
   if (hasPathControlOrNul(value)) {
@@ -188,11 +238,11 @@ export function validateElectronFilePath(
       error: `Path must be at most ${MAX_ELECTRON_PATH_BYTES} bytes.`,
     };
   }
-  if (!value.startsWith("/")) {
+  if (!absoluteFilePath.test(value)) {
     return {
       ok: false,
       code: "invalid_path",
-      error: "File or image path must be an absolute path starting with /.",
+      error: `File or image path must be an absolute path starting with ${absolutePathExample}.`,
     };
   }
   const rawSegments = value.split(/[/\\]+/u);

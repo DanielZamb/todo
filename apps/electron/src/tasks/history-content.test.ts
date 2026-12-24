@@ -71,6 +71,16 @@ const change = (field: string, before: string, after: string) => ({
   after,
 });
 
+// "Nov 24, 2026 at 9:00 AM" in one release of the runtime's locale data, "Nov 24, 2026, 9:00 AM" in another.
+const dateAndTime = (instant: string, timeZone: string) =>
+  new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone,
+  })
+    .format(new Date(instant))
+    .replaceAll("\u202f", " ");
+
 it("draws one row for each field an edit changed, old then new, as candidate 16 does", () => {
   expect(
     entryLines(
@@ -164,7 +174,11 @@ it("draws Due and Scheduled in the value's own zone, a date as a date", () => {
     ),
   ).toEqual([
     change("Due", "None", "Nov 25, 2026"),
-    change("Scheduled", "None", "Nov 24, 2026 at 9:00 AM · America/Bogota"),
+    change(
+      "Scheduled",
+      "None",
+      `${dateAndTime("2026-11-24T14:00:00Z", "America/Bogota")} · America/Bogota`,
+    ),
   ]);
   expect(historyTime(null, "en-US")).toBe("None");
 });
@@ -429,7 +443,11 @@ it("draws a Reminder's due time, a rejected attempt's witness message, and its v
       context,
     ),
   ).toEqual([
-    { kind: "value", field: "Due", value: "Nov 21, 2026 at 3:00 PM" },
+    {
+      kind: "value",
+      field: "Due",
+      value: dateAndTime("2026-11-21T15:00:00Z", "UTC"),
+    },
   ]);
   const rejected = (details: object | undefined) =>
     entry(

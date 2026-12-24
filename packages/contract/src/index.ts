@@ -3,6 +3,7 @@ export {
   AttachManyRequest,
   AttachmentInput,
   AttachTask,
+  absoluteFilePath,
   BatchEditRequest,
   CreateSeries,
   DependencyEdge,

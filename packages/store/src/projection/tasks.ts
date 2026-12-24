@@ -1,4 +1,5 @@
 import {
+  absoluteFilePath,
   type ProfileId,
   Task,
   type TaskId,
@@ -71,12 +72,12 @@ function isValidAttachment(value: unknown): boolean {
   if (obj.name !== undefined && !isNonEmptyString(obj.name)) return false;
   if (obj.label !== undefined && !isNonEmptyString(obj.label)) return false;
   if (obj.kind === "file") {
-    return typeof obj.path === "string" && /^\/[^\0]*$/.test(obj.path);
+    return typeof obj.path === "string" && absoluteFilePath.test(obj.path);
   }
   if (obj.kind === "image") {
     return (
       typeof obj.path === "string" &&
-      /^\/[^\0]*$/.test(obj.path) &&
+      absoluteFilePath.test(obj.path) &&
       (obj.byte_size === undefined ||
         (Number.isSafeInteger(obj.byte_size) && (obj.byte_size as number) > 0))
     );
