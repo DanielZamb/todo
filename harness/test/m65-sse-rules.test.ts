@@ -203,8 +203,8 @@ it("maps the alias of an opened stream to its Token, and passes every other stre
     { kind: "close", stream: "s" },
     { kind: "open", stream: "t", segments: ["profiles", "m63-b", "events"] },
   ]);
-  // The session handed on is the one the Scenario runs in, with its credentials and its way to open a stream.
-  expect(calls[0]?.sessionKeys).toEqual(["m63", "request", "openSse"]);
+  // Only the active transport reaches the stream Driver. The credential map stays with the session.
+  expect(calls[0]?.sessionKeys).toEqual(["request", "openSse"]);
   // An alias that no credential holds is refused before anything opens.
   expect(() =>
     driver(

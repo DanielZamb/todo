@@ -26,6 +26,7 @@ import {
   untilAborted,
 } from "../process-group.ts";
 import { isCleanupFailure, protectScratch, withScratch } from "../scratch.ts";
+import { restartableServer, type ServerRestart } from "../server-restart.ts";
 import type { SseOpen, SseOptions } from "../sse/connection.ts";
 import { type RewriteBuild, verifyDigest } from "./build.ts";
 import { readRewriteHealth } from "./health.ts";
@@ -65,7 +66,8 @@ type Options = {
   report: (event: object) => void;
 };
 type Health = Awaited<ReturnType<typeof readRewriteHealth>>;
-export type RewriteSession = CliSession &
+export type RewriteSession = ServerRestart &
+  CliSession &
   HttpSession & {
     readonly root: string;
     readonly env: Record<string, string>;
@@ -141,6 +143,7 @@ async function runColdStart<A>(
     const active = AbortSignal.any([signal, end.signal]);
     const pending = new PendingOperations();
     const sseCleanup = new PendingOperations();
+    let finishRestart: (() => Promise<void>) | undefined;
     const launches: ReturnType<typeof launchIdentity>[] = [];
     const lease = await openControlLease(
       root,
@@ -227,6 +230,23 @@ async function runColdStart<A>(
             const pid = Number(readFileSync(staged.barrier, "utf8").trim());
             return pid > 1 ? pid : undefined;
           }, startup);
+        const verifyListener = async (
+          barrier: number,
+          ready: ReturnType<typeof readyLine>,
+          identity: typeof launch,
+        ) => {
+          assert.equal(ready.build, build.source);
+          assert.equal(processText(barrier, "comm="), build.server);
+          assert.equal(loopbackPort(barrier), ready.port);
+          assert.ok(await ownsGroup(identity, barrier));
+          ports.add(ready.port);
+          const databaseHandles = execFileSync(
+            "/usr/sbin/lsof",
+            ["-nP", "-a", "-p", String(barrier), "-Fn", database],
+            { encoding: "utf8", timeout: 1500 },
+          );
+          assert.ok(databaseHandles.split("\n").includes(`n${database}`));
+        };
         const finishServerStartup = async (
           barrier: number,
           serverChild?: ReturnType<typeof startGroup>,
@@ -247,17 +267,7 @@ async function runColdStart<A>(
             if (!log.includes("\n")) return undefined;
             return readyLine(JSON.parse(log.split("\n")[0] ?? ""));
           }, startup);
-          assert.equal(ready.build, build.source);
-          assert.equal(processText(barrier, "comm="), build.server);
-          assert.equal(loopbackPort(barrier), ready.port);
-          assert.ok(await ownsGroup(launch, barrier));
-          ports.add(ready.port);
-          const databaseHandles = execFileSync(
-            "/usr/sbin/lsof",
-            ["-nP", "-a", "-p", String(barrier), "-Fn", database],
-            { encoding: "utf8", timeout: 1500 },
-          );
-          assert.ok(databaseHandles.split("\n").includes(`n${database}`));
+          await verifyListener(barrier, ready, launch);
           const inherited = readFileSync(staged.controls, "utf8");
           controlsPassed(inherited);
           report({
@@ -302,6 +312,7 @@ async function runColdStart<A>(
               isCleanupFailure,
             );
           };
+          const streams = new AbortController();
           const openSse: RewriteSession["openSse"] = (path, options) => {
             assertOwned();
             return openRewriteSse(
@@ -310,7 +321,7 @@ async function runColdStart<A>(
                 env,
                 profile,
                 port: listener.port,
-                signal: active,
+                signal: AbortSignal.any([active, streams.signal]),
                 evidence: groupEvidence,
                 trackCleanup(closed) {
                   sseCleanup.track(closed, () => true);
@@ -328,7 +339,14 @@ async function runColdStart<A>(
             major: health.contract_major,
             ...health,
           });
-          return { ...listener, assertOwned, request, openSse, health };
+          return {
+            ...listener,
+            assertOwned,
+            request,
+            openSse,
+            health,
+            closeStreams: () => streams.abort(),
+          };
         };
         const startDirectServer = async () => {
           let serverChild: ReturnType<typeof startGroup>;
@@ -462,12 +480,64 @@ async function runColdStart<A>(
               ),
           );
         };
-        const { request, openSse, health, port, serverPid } = initPassphrase
+        const initial = initPassphrase
           ? await startColdInit()
           : await startDirectServer();
         if (mode.kind === "interrupt") return mode.use();
+        let identity = launch;
+        const server = restartableServer(initial, {
+          signal: active,
+          pending,
+          streams: sseCleanup,
+          async stop({ serverPid }) {
+            await protectScratch(root, () =>
+              stopGroup(serverPid, groupEvidence, (pgid) =>
+                ownsGroup(identity, pgid),
+              ),
+            );
+          },
+          async start() {
+            build.verify();
+            identity = launchIdentity(cleanup, launches.length);
+            launches.push(identity);
+            let child: ReturnType<typeof startGroup>;
+            try {
+              child = startGroup([sandboxExec, "-f", profile, build.server], {
+                cwd: root,
+                env: cliEnv,
+                launchFd: identity.fd,
+              });
+            } finally {
+              identity.close();
+            }
+            const serverPid = child.pgid;
+            assert.ok(serverPid);
+            groups.add(serverPid);
+            const ready = await waitFor(
+              () => {
+                assert.ok(
+                  child.running,
+                  `Restart exited early (${child.status}): ${child.stderr}`,
+                );
+                if (!child.stdout.includes("\n")) return undefined;
+                return readyLine(JSON.parse(child.stdout.split("\n")[0] ?? ""));
+              },
+              AbortSignal.any([active, AbortSignal.timeout(8_000)]),
+            );
+            await verifyListener(serverPid, ready, identity);
+            report({
+              kind: "server-restarted",
+              serverPid,
+              database,
+              port: ready.port,
+            });
+            return connectTransport({ serverPid, port: ready.port });
+          },
+        });
+        finishRestart = server.finish;
         const cliBytes: CliSession["cliBytes"] = (argv, { stdin, signal }) => {
           validateCliArgs(argv);
+          server.current().assertOwned();
           const commandSignal = AbortSignal.any([active, signal]);
           commandSignal.throwIfAborted();
           verifyDigest(staged.cli, build.sha256.cli);
@@ -494,7 +564,7 @@ async function runColdStart<A>(
             entry.close();
           }
         };
-        const expected = `todo 0.1.0 build=${build.source} contract=${health.contract}`;
+        const expected = `todo 0.1.0 build=${build.source} contract=${initial.health.contract}`;
         const version = await cliBytes(["--version"], { signal: active });
         assert.equal(version.exitCode, 0, version.stderrBytes.toString());
         assert.equal(version.stdoutBytes.toString().trimEnd(), expected);
@@ -503,19 +573,27 @@ async function runColdStart<A>(
           root,
           env,
           database,
-          port,
-          serverPid,
+          get port() {
+            return server.current().port;
+          },
+          get serverPid() {
+            return server.current().serverPid;
+          },
           signal: active,
-          health,
+          get health() {
+            return server.current().health;
+          },
+          restartServer: server.restartServer,
           version: expected,
           profile,
           groupEvidence,
           cliBytes,
-          request,
-          openSse,
+          request: (path, options) => server.current().request(path, options),
+          openSse: (path, options) => server.current().openSse(path, options),
         });
       },
       () => end.abort(),
+      () => finishRestart?.(),
       () => pending.finish(),
       () => sseCleanup.finish(),
       () => lease.close().then(() => undefined),

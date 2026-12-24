@@ -115,16 +115,17 @@ function ownCleanup(
 
 const windows = process.platform === "win32";
 
-type WindowsVariable = "SystemRoot" | "TEMP" | "TMP" | "USERPROFILE";
+type WindowsVariable = "SystemRoot" | "TEMP" | "TMP";
 
 export type ScratchEnvironment = {
   HOME: string;
+  USERPROFILE: string;
   TMPDIR: string;
   PATH: string;
   LANG: string;
 } & { [Name in WindowsVariable]?: string };
 
-const systemEnvironment = (home: string, temp: string) => {
+const systemEnvironment = (temp: string) => {
   if (!windows) return { PATH: "/usr/bin:/bin:/usr/sbin:/sbin" };
   const root = process.env.SystemRoot ?? "C:\\Windows";
   // Windows reads the home folder from USERPROFILE, never HOME; its sockets and DLLs need SystemRoot.
@@ -133,7 +134,6 @@ const systemEnvironment = (home: string, temp: string) => {
     SystemRoot: root,
     TEMP: temp,
     TMP: temp,
-    USERPROFILE: home,
   };
 };
 
@@ -188,9 +188,10 @@ export async function withScratch<A>(
       root,
       {
         HOME,
+        USERPROFILE: HOME,
         TMPDIR,
         LANG: "en_US.UTF-8",
-        ...systemEnvironment(HOME, TMPDIR),
+        ...systemEnvironment(TMPDIR),
       },
       cleanup,
     );

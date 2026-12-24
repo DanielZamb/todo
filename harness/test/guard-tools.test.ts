@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { userInfo } from "node:os";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -401,15 +401,25 @@ it("reads the cwd the hook gives, not the one it was started in", () => {
 // A hook started with another HOME must still guard the account's home: the guard asks node, which reads the account
 // database, and Bun's userInfo follows $HOME.
 it("guards the account's home and $HOME's, whichever HOME the hook runs with", async () => {
+  const account = execFileSync(
+    "node",
+    ["-p", "require('node:os').userInfo().homedir"],
+    { encoding: "utf8", timeout: 5000 },
+  ).trim();
   await withScratch("guard-tools", async (root, scratchEnv) => {
     const where = (HOME: string) => ({
-      env: { ...process.env, HOME },
+      env: {
+        ...process.env,
+        HOME,
+        USERPROFILE: HOME,
+        TMPDIR: scratchEnv.TMPDIR,
+      },
       cwd: root,
     });
     expect(
       call(
         "Read",
-        { file_path: `${home}/.todo-cli/x` },
+        { file_path: `${account}/.todo-cli/x` },
         root,
         where(scratchEnv.HOME),
       ),
@@ -431,7 +441,12 @@ it("guards the account's home and $HOME's, whichever HOME the hook runs with", a
       ),
     ).toEqual(passed);
     expect(
-      call("Grep", { path: home, pattern: "x" }, root, where(scratchEnv.HOME)),
+      call(
+        "Grep",
+        { path: account, pattern: "x" },
+        root,
+        where(scratchEnv.HOME),
+      ),
     ).toEqual(refused("Grep"));
     expect(
       call(

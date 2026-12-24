@@ -146,6 +146,13 @@ function matchesReport(scenario: string, step: ScenarioStep) {
   );
 }
 
+export function importApply(step: ScenarioStep) {
+  const spec = reports[step.id];
+  return (
+    spec?.[0] === "import" && !spec[1] && matchesReport(importScenario, step)
+  );
+}
+
 export function mixedImport(step: ScenarioStep) {
   const payload = obj(obj(step.input)?.json);
   if (

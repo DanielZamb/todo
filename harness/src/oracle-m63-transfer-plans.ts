@@ -412,4 +412,5 @@ export const m63Plans: readonly M63Plan[] = [
     "owner",
     undefined,
   ),
+  plan("transfer-rows-auth", "auth-rejections"),
 ];

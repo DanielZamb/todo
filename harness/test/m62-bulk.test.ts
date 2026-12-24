@@ -1,4 +1,5 @@
 import { expect, it } from "@effect/vitest";
+import { runOracle } from "../src/oracle.ts";
 import { oracleRules } from "../src/oracle-rules.ts";
 import {
   isCaptureEquality,
@@ -24,7 +25,7 @@ function step(scenario: Scenario, id: string) {
 it("compares both complete public request sequences with their own Version witnesses", () => {
   for (const [data, count, witnesses] of [
     [batch, 22, 52],
-    [imports, 89, 272],
+    [imports, 90, 277],
   ] as const) {
     expect(data.steps).toHaveLength(count);
     expect(oracleRules(data).witnesses).toHaveLength(witnesses);
@@ -134,7 +135,8 @@ it("reads the two distinct blockers in public Task id order and preserves their 
 it("binds every cap History event to its own public reread and keeps the advice to six original witnesses", () => {
   const history = step(imports, "cap-apply-history");
   const repeat = step(imports, "cap-apply-history-repeat");
-  expect(repeat).toBe(imports.steps.at(-1));
+  expect(repeat).toBe(imports.steps.at(-2));
+  expect(imports.steps.at(-1)?.id).toBe("import-rows-auth");
   expect(repeat.input).toEqual(history.input);
   expect(repeat.bindings).toEqual(history.bindings);
   const body = repeat.expect.find((e) => e.path === "/body");
@@ -289,4 +291,66 @@ it("takes each reviewed close candidate from its singleton preview and rechecks 
         b.step === "close-conflict-history" && b.path === `/body${b.valuePath}`,
     ),
   ).toBe(true);
+});
+
+it("accepts a fresh rewrite Snapshot id only on the five Import applies", async () => {
+  const claims =
+    imports.differences?.filter(
+      (w) => w.row === "http.operation.tasks.importtasks",
+    ) ?? [];
+  expect(claims.map((w) => w.step)).toEqual([
+    "mixed-apply",
+    "close-reviewed-apply",
+    "collision-apply",
+    "distinct-apply",
+    "cap-apply",
+  ]);
+  const witness = claims[0];
+  if (!witness) throw new Error("Missing Import witness");
+  const report = step(imports, witness.step);
+  const minimal = {
+    id: imports.id,
+    normalize: [],
+    differences: [witness],
+    steps: [
+      {
+        id: report.id,
+        surface: report.surface,
+        input: report.input,
+        expect: [
+          { path: "/status", value: 200 },
+          { path: "/body/dry_run", value: false },
+        ],
+      },
+    ],
+  };
+  const build = (source: string, snapshot?: string) => ({
+    identity: { kind: "fixture" as const, source },
+    withSession: async <T>(use: (session: object) => Promise<T>) => use({}),
+    drivers: {
+      http: async () => ({
+        status: 200,
+        body: {
+          dry_run: false,
+          ...(snapshot === undefined ? {} : { snapshot_id: snapshot }),
+        },
+      }),
+    },
+  });
+  const candidate = build("candidate");
+  for (const [id, kind] of [
+    ["ee963db7-ea69-4221-b256-4f6996f6f205", "matched"],
+    ["bad", "different"],
+    [undefined, "different"],
+  ] as const)
+    expect(
+      (await runOracle(minimal, { candidate, rewrite: build("rewrite", id) }))
+        .kind,
+    ).toBe(kind);
+  expect(() =>
+    oracleRules({
+      ...imports,
+      differences: [{ ...witness, step: "mixed-preview" }],
+    }),
+  ).toThrow("outside");
 });

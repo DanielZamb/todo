@@ -5,6 +5,8 @@ import { Schema } from "effect";
 import type { CliSession } from "./cli/driver.ts";
 import type { HttpSession } from "./http/driver.ts";
 import type { M63PurgeRequest, M63Session } from "./m63-driver.ts";
+import type { ServerRestart } from "./server-restart.ts";
+import type { SseSession } from "./sse/driver.ts";
 
 type Role = "candidate" | "rewrite";
 export type M63Provision = {
@@ -101,7 +103,7 @@ function scopeFor(
  * from files under its own scratch HOME.
  */
 export async function provisionM63(
-  session: HttpSession & CliSession,
+  session: SseSession & CliSession & ServerRestart,
   { role, profile, destination, passphrase, signal, extraTokens }: M63Provision,
   { root, home, database }: Where,
 ): Promise<M63Session> {
@@ -147,15 +149,15 @@ export async function provisionM63(
     role === "candidate"
       ? candidatePurge(session, request)
       : rewritePurge(session, credentials, request);
-  return {
-    ...session,
+  // Keep the live endpoint getters when the server changes.
+  return Object.assign(session, {
     m63: {
       root,
       snapshots: join(database ? dirname(database) : root, "snapshots"),
       credentials,
       purge,
     },
-  };
+  });
 }
 
 /**

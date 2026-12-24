@@ -103,6 +103,7 @@ cli-m63-transfer	history-v2rc	seq-field
 cli-m63-transfer	revert-v2c	operation-position,seq-field
 cli-m63-transfer	create-wtask	operation-position,seq-field
 cli-m63-transfer	revert-reader	seq-field
+cli-m63-transfer	cli-transfer-rows-auth	seq-field,rejection-rows
 cli-profile-scope	ps-seed	operation-position,seq-field
 cli-profile-scope	ps-a-open	operation-position,seq-field
 cli-profile-scope	ps-a-rows	operation-position,seq-field,position-input,rejection-rows
@@ -178,6 +179,7 @@ cli-rm-force	create-small	operation-position,seq-field
 cli-rm-force	delete-small	operation-position,seq-field
 cli-rm-force	history-small	seq-field
 cli-rm-force	add-cli-rm	operation-position,seq-field
+cli-rm-force	force-rows-auth	seq-field,rejection-rows
 cli-rm-force-snapshots	snap-create-task	operation-position,seq-field
 cli-rm-force-snapshots	snap-create-existing	seq-field
 cli-rm-force-snapshots	snap-delete	operation-position,seq-field
@@ -220,6 +222,7 @@ http-m61-attachments	history-a	seq-field
 http-m61-attachments	history-a-repeat	literal-position
 http-m61-attachments	history-b	seq-field
 http-m61-attachments	history-c	seq-field
+http-m61-attachments	attachment-rows-auth	seq-field,rejection-rows
 http-m62-batch-edit	add-accepted	operation-position,seq-field
 http-m62-batch-edit	add-stale	operation-position,seq-field
 http-m62-batch-edit	make-stale	operation-position,seq-field
@@ -287,6 +290,7 @@ http-m62-import	cap-apply	operation-position,seq-field
 http-m62-import	cap-apply-history	seq-field
 http-m62-import	cap-apply-cut	seq-field,position-field
 http-m62-import	cap-apply-history-repeat	seq-field,literal-position
+http-m62-import	import-rows-auth	seq-field,rejection-rows
 http-m63-transfer	create-anchor	operation-position,seq-field
 http-m63-transfer	create-transfer	operation-position,seq-field
 http-m63-transfer	create-related	operation-position,seq-field
@@ -316,6 +320,7 @@ http-m63-transfer	history-after-preview	seq-field
 http-m63-transfer	history-purged	seq-field
 http-m63-transfer	history-retained	seq-field
 http-m63-transfer	revert-redaction	seq-field
+http-m63-transfer	transfer-rows-auth	seq-field,rejection-rows
 http-m65-delete	dl-create-b0	operation-position,seq-field
 http-m65-delete	dl-create-b1	operation-position,seq-field
 http-m65-delete	dl-create-b2	operation-position,seq-field
@@ -325,6 +330,7 @@ http-m65-delete	dl-files-before	seq-field
 http-m65-delete	dl-files-dry	seq-field
 http-m65-delete	dl-apply	operation-position,seq-field
 http-m65-delete	dl-files-after	seq-field
+http-m65-delete	dl-rows-auth-before-restore	seq-field,rejection-rows
 http-m65-delete	dl-restore-dry	seq-field
 http-m65-delete	dl-restore-apply	operation-position,seq-field
 http-m65-delete	dl-files-restored	seq-field
@@ -332,6 +338,7 @@ http-m65-delete	dl-delete-second	operation-position,seq-field
 http-m65-delete	dl-files-second	seq-field
 http-m65-delete	dl-files-end	seq-field
 http-m65-delete	dl-files-matrix	seq-field
+http-m65-delete	dl-rows-auth	seq-field,rejection-rows
 http-m65-delete-cut	dc-create-b0	operation-position,seq-field
 http-m65-delete-cut	dc-create-b1	operation-position,seq-field
 http-m65-delete-cut	dc-delete-b1	operation-position,seq-field

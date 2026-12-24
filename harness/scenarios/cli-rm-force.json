@@ -1,7 +1,7 @@
 {
   "id": "cli-rm-force",
   "parity": "outcome",
-  "boundary": "Both builds are driven by the stock candidate-15 and the compiled rewrite CLI, each against its own server and scratch HOME, as the owner of Profile m63-a and, where a step names one, as the writer, reader, unscoped or other Token. Every Version in an argv is a literal; every id and Revert sequence comes from an earlier step. The arm where a Token for another Profile asks to purge is last, after every step that reports a position: candidate 15 records a refused authorization in History when a credential names a Profile it cannot reach, and the rewrite does not (a separate SURFACES P1). Removing a managed image is checked by the m63-files steps.",
+  "boundary": "Both builds are driven by the stock candidate-15 and the compiled rewrite CLI, each against its own server and scratch HOME, as the owner of Profile m63-a and, where a step names one, as the writer, reader, unscoped or other Token. Every Version in an argv is a literal; every id and Revert sequence comes from an earlier step. The file checks verify managed image removal. The final audit read checks the authorization refusals after all commands.",
   "steps": [
     {
       "id": "fixture",
@@ -1140,10 +1140,6 @@
           "value": "auth_required"
         },
         {
-          "path": "/output/value/message",
-          "value": "No stored credential for credential Profile \"m63-missing\". Run todo login with --credential-profile."
-        },
-        {
           "path": "/output/value/exit_code",
           "value": 3
         },
@@ -1171,7 +1167,7 @@
     {
       "id": "force-missing-profile",
       "surface": "cli",
-      "refusal": "server",
+      "refusal": "absent",
       "input": {
         "argv": [
           "rm",
@@ -1269,10 +1265,6 @@
         {
           "path": "/output/value/code",
           "value": "auth_required"
-        },
-        {
-          "path": "/output/value/message",
-          "value": "invalid or expired session"
         },
         {
           "path": "/output/value/exit_code",
@@ -10962,6 +10954,75 @@
           "path": "/body/id"
         }
       ]
+    },
+    {
+      "id": "force-rows-auth",
+      "surface": "http",
+      "input": {
+        "kind": "auth-rejections"
+      },
+      "expect": [
+        {
+          "path": "/rows/0/seq",
+          "value": 14
+        },
+        {
+          "path": "/rows/0/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "mutate"
+        },
+        {
+          "path": "/rows/0/detail",
+          "value": "write_scope"
+        },
+        {
+          "path": "/rows/0/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/0/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/0/actor",
+          "value": "credential-1"
+        },
+        {
+          "path": "/rows/1/seq",
+          "value": 30
+        },
+        {
+          "path": "/rows/1/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/rows/1/action",
+          "value": "mutate"
+        },
+        {
+          "path": "/rows/1/detail",
+          "value": "profile_scope"
+        },
+        {
+          "path": "/rows/1/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/1/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/1/actor",
+          "value": "credential-2"
+        },
+        {
+          "path": "/rows",
+          "arrayLength": 2
+        }
+      ]
     }
   ],
   "normalize": [
@@ -12057,6 +12118,34 @@
       "rewrite": {
         "kind": "value",
         "value": 1
+      }
+    },
+    {
+      "row": "cli.error.auth_required",
+      "ruling": "owner 2026-11-24 (P2 7e1110b6)",
+      "step": "force-no-credential",
+      "path": "/output/value/message",
+      "candidate": {
+        "kind": "value",
+        "value": "No stored credential for credential Profile \"m63-missing\". Run todo login with --credential-profile."
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "No stored credential for credential Profile \"m63-missing\". Run todo login --profile m63-a --credential-profile m63-missing."
+      }
+    },
+    {
+      "row": "cli.error.auth_required",
+      "ruling": "owner 2026-11-24 (P2 7e1110b6)",
+      "step": "force-read-only",
+      "path": "/output/value/message",
+      "candidate": {
+        "kind": "value",
+        "value": "invalid or expired session"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "invalid or expired session; run todo login --profile m63-a --credential-profile m63-reader"
       }
     }
   ]

@@ -250,10 +250,9 @@ function refusalKeys(id: string) {
   return keys;
 }
 
-it("needs no auth-window: the Scenarios that repeat a refusal key state the outcome, so a minute that rolls over moves no verdict", () => {
-  // `at-window` and `im-window` (P1 21b3086e) opened the arm early in a UTC minute, because a key that repeats inside a run writes one more row on the build whose run crosses a
-  // minute, and every position after it moves. The Scenarios carry `"parity": "outcome"` now (P1 79f92716, D2): positions are compared by order and the number of rows is a build's own, so
-  // the extra row is a gap and a record, never a failure.
+it("identifies the repeated refusal keys whose candidate rows can span a UTC minute", () => {
+  // Candidate literals pin the observed rows. A minute boundary can add a row on that side.
+  // The rewrite checks coverage independently of how many rows it wrote.
   const repeating: Record<string, number> = {};
   for (const id of ids) {
     const document = scenarioOf(id);

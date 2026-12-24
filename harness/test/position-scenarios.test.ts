@@ -79,7 +79,7 @@ it("pins every step of the list and the rules that put it there", () => {
   const scenarios = listPositionScenarios();
   expect(formatPositionScenarios(scenarios)).toBe(fixture("list.txt"));
   expect(formatPositionScenarios(scenarios, true)).toBe(fixture("why.txt"));
-  expect(scenarios.reduce((n, { steps }) => n + steps.length, 0)).toBe(429);
+  expect(scenarios.reduce((n, { steps }) => n + steps.length, 0)).toBe(436);
 });
 
 it("classifies every Scenario file: listed, one-sided or position-free, and nothing else", () => {

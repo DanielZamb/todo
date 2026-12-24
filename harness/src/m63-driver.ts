@@ -3,12 +3,24 @@ import { join } from "node:path";
 import { Schema } from "effect";
 import { auditStep, isAuditKind } from "./audit-steps.ts";
 import type { CliSession } from "./cli/driver.ts";
-import { type HttpSession, httpDriver } from "./http/driver.ts";
+import { httpDriver } from "./http/driver.ts";
 import { isLookupKind, lookupStep } from "./lookup-steps.ts";
 import { isInside } from "./paths.ts";
 import type { ScenarioDriver } from "./scenario-runner.ts";
+import type { ServerRestart } from "./server-restart.ts";
 import { isSnapshotKind, snapshotStep } from "./snapshot-steps.ts";
 import { type SseSession, sseDriver } from "./sse/driver.ts";
+
+// The Drivers cache the served contract and named streams by session identity.
+// A replacement server starts with a fresh document and no open streams.
+const transports = new WeakMap<M63Session, SseSession>();
+function transport(session: M63Session) {
+  const cached = transports.get(session);
+  if (cached) return cached;
+  const current = { request: session.request, openSse: session.openSse };
+  transports.set(session, current);
+  return current;
+}
 
 /**
  * The SSE driver of an M6-3 session. An `open` step names its credential by alias, as every other step
@@ -18,10 +30,10 @@ import { type SseSession, sseDriver } from "./sse/driver.ts";
 export function m63SseDriver(): ScenarioDriver<M63Session> {
   const inner = sseDriver();
   return (context) => {
-    const session = context.session as M63Session & SseSession;
+    const session = transport(context.session);
     const input = context.input as { kind?: unknown; bearer?: unknown } | null;
     if (input?.kind === "open" && typeof input.bearer === "string") {
-      const token = session.m63.credentials.get(input.bearer);
+      const token = context.session.m63.credentials.get(input.bearer);
       if (token === undefined)
         throw new Error(`Unknown credential alias "${input.bearer}"`);
       return inner({
@@ -53,7 +65,8 @@ export type M63PurgeRequest = {
  * candidate 15 through `todo rm --force`, the rewrite through its additive POST.
  * `credentials` keeps the Tokens in memory; no Scenario or result holds one.
  */
-export type M63Session = HttpSession &
+export type M63Session = ServerRestart &
+  SseSession &
   CliSession & {
     readonly m63: {
       readonly root: string;
@@ -66,6 +79,10 @@ export type M63Session = HttpSession &
 
 const decodeFixture = Schema.decodeUnknownSync(
   Schema.Struct({ kind: Schema.Literal("m63-fixture") }),
+  { onExcessProperty: "error" },
+);
+const decodeRestart = Schema.decodeUnknownSync(
+  Schema.Struct({ kind: Schema.Literal("m63-restart") }),
   { onExcessProperty: "error" },
 );
 const decodeFiles = Schema.decodeUnknownSync(
@@ -111,9 +128,9 @@ function exists(path: string) {
 }
 
 /**
- * Wraps the HTTP Driver with the three things a Scenario of M6-3 needs beyond
+ * Wraps the HTTP Driver with the operations a Scenario of M6-3 needs beyond
  * HTTP, all inside the session's own root: the reference file, a file-existence
- * check and a Purge that each build performs on its own surface. It writes only
+ * check, a server restart and a Purge that each build performs on its own surface. It writes only
  * `reference.txt` and deletes nothing. The two Snapshot step kinds
  * (`snapshot-files`, `snapshot-manifest`) run through it too: the first reads,
  * the second edits one manifest of the session's own Snapshot folder and puts it
@@ -129,6 +146,14 @@ export function m63Driver(): ScenarioDriver<M63Session> {
       const referencePath = join(root, referenceName);
       writeFileSync(referencePath, referenceText, { flag: "wx", mode: 0o600 });
       return { fixture: { referencePath } };
+    }
+    if (name === "m63-restart") {
+      decodeRestart(input);
+      signal.throwIfAborted();
+      const ports = await session.restartServer();
+      transports.delete(session);
+      recordEvidence?.({ kind: name, ...ports });
+      return { restarted: true };
     }
     if (name === "m63-files") {
       const { paths } = decodeFiles(input);
@@ -165,7 +190,7 @@ export function m63Driver(): ScenarioDriver<M63Session> {
     }
     const bearer = decodeBearer(input);
     return httpDriver({
-      session,
+      session: transport(session),
       signal,
       ...(recordEvidence && { recordEvidence }),
       input:
