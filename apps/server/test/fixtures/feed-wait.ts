@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { FeedWake, type StorageObservation, type Store } from "@todo/store";
 import { Effect, Exit, Option } from "effect";
+import { untilNews } from "../../src/feed/connection.ts";
 import {
   initialBatch,
   prepared,
@@ -18,6 +19,94 @@ function fallback() {
       entered.resolve(() => resume(Effect.void));
     }),
   };
+}
+
+/** An idle stream asks the store quietly, and goes on only when a read would find something. */
+export async function idleCases(
+  store: Store,
+  samples: readonly StorageObservation[],
+) {
+  const fixture = await setupFeed(store);
+  const { feed } = fixture.authority;
+  const { grant } = fixture.open();
+  const cut = take(feed.cut(grant));
+  assert.equal(cut.kind, "cut");
+  const range = {
+    after: store.readCut(() => null).marker.seq,
+    publicGeneration: cut.position.through.generation,
+  };
+  const { signal } = new AbortController();
+  const subscription = { feed, grant, signal };
+  const settles = async (wait: Promise<void>, message: string) =>
+    assert.equal(
+      await Promise.race([
+        wait.then(() => "settled"),
+        Bun.sleep(2000).then(() => "waiting"),
+      ]),
+      "settled",
+      message,
+    );
+
+  assert.equal(feed.unchanged(grant, range), true);
+  assert.equal(
+    feed.unchanged(grant, { ...range, publicGeneration: "restored" }),
+    false,
+    "a restore ends the wait",
+  );
+  assert.equal(
+    feed.unchanged(grant, { ...range, after: range.after - 1 }),
+    false,
+    "a row that was not read ends the wait",
+  );
+
+  const wake = new FeedWake(Effect.sleep("1 millis"));
+  const recorded = samples.length;
+  let asked = 0;
+  await settles(
+    untilNews(subscription, wake, wake.version, range, () => ++asked > 20),
+    "whatever else changed ends the wait",
+  );
+  assert.equal(asked, 21, "an idle stream keeps waiting");
+  assert.equal(samples.length, recorded, "and records nothing");
+
+  let idle = true;
+  const waiting = untilNews(subscription, wake, wake.version, range).then(
+    () => {
+      idle = false;
+    },
+  );
+  await Bun.sleep(20);
+  assert.equal(idle, true);
+  const written = await fixture.create("news", "News without a wake");
+  assert.equal(written.kind, "Committed");
+  await settles(waiting, "a committed row ends the wait without a wake");
+  assert.equal(feed.unchanged(grant, range), false);
+
+  const expiring = fixture.token(
+    "idle-expiring",
+    work,
+    timestamp(fixture.time() + 1),
+  );
+  const expired = fixture.open(work, expiring.credential).grant;
+  const current = { ...range, after: store.readCut(() => null).marker.seq };
+  assert.equal(feed.unchanged(expired, current), true);
+  fixture.advance(1);
+  assert.equal(
+    feed.unchanged(expired, current),
+    false,
+    "a credential that no longer holds ends the wait",
+  );
+
+  const closing = new AbortController();
+  const closed = untilNews(
+    { feed, grant, signal: closing.signal },
+    new FeedWake(Effect.never),
+    0,
+    current,
+  );
+  closing.abort();
+  await assert.rejects(closed, "a closed stream stops waiting");
+  return { case: "idle", rounds: asked };
 }
 
 export async function waitCases(

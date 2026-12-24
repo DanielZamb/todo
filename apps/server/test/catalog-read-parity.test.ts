@@ -400,6 +400,10 @@ describe("Track B Server serializeCatalogReply and catalogHandler HTTP parity", 
             ] as const) {
               expect(stages).toContain(expectedStage);
             }
+            // A Span per field made a recorded search cost ten times the search.
+            expect(
+              stages.filter((stage) => stage === "search_preparation"),
+            ).toHaveLength(1);
 
             // Conditional unchanged request
             const unchangedParams = new URLSearchParams({

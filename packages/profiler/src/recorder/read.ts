@@ -28,12 +28,12 @@ import type {
   ShowPage,
   ShowReply,
 } from "./protocol.ts";
-import { recordingStatus } from "./retain.ts";
+import { expiredEvents, recordingStatus } from "./retain.ts";
 
 type RunRow = { definition: string; admission: string; expired: 0 | 1 };
 type RunCounts = { events: number; bytes: number };
 const visible = `(updated>=?1 OR EXISTS(SELECT 1 FROM events WHERE run=runs.id AND received>=?1))`;
-const columns = `definition,admission,EXISTS(SELECT 1 FROM events WHERE run=runs.id AND received<?1) expired`;
+const columns = `definition,admission,EXISTS(SELECT 1 FROM ${expiredEvents} AND run=runs.id) expired`;
 
 function readRun(row: RunRow): RecordedRun {
   const admission = decodeAdmission(JSON.parse(row.admission));

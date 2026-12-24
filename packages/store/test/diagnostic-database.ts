@@ -44,6 +44,7 @@ export function diagnosticDatabase() {
       return db.query(sql).all(...bindings);
     },
     measureRead: <A>(_phase: unknown, run: () => A) => run(),
+    recordRead: () => undefined,
   }) as ReadLease;
   return {
     db,

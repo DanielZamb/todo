@@ -1,4 +1,5 @@
 import { prepareField, taskSearchExecution } from "@todo/domain";
+import { stageTotal } from "@todo/profiler";
 import type { HttpSpans } from "./tracing.ts";
 
 type Operation = "reads.catalog" | "reads.view";
@@ -7,11 +8,11 @@ type Phase =
   | "graph"
   | "projection"
   | "search_evaluation"
-  | "search_preparation"
   | "task_materialization";
 
 export function catalogSpans(spans: HttpSpans, operation: Operation) {
   const execution = taskSearchExecution();
+  const preparation = stageTotal();
   function measure<A>(stage: Phase, run: () => A) {
     const start_ms = performance.now();
     let outcome: "completed" | "failed" = "failed";
@@ -27,7 +28,16 @@ export function catalogSpans(spans: HttpSpans, operation: Operation) {
         duration_ms: performance.now() - start_ms,
         metadata: { operation },
       });
-      if (stage === "search_evaluation") meter();
+      if (stage === "search_evaluation") {
+        const prepared = preparation.timing();
+        if (prepared)
+          spans.observe({
+            stage: "search_preparation",
+            ...prepared,
+            metadata: { operation },
+          });
+        meter();
+      }
     }
   }
   function meter() {
@@ -46,10 +56,10 @@ export function catalogSpans(spans: HttpSpans, operation: Operation) {
     search: {
       work: execution.work,
       prepareSync(text: string) {
-        return measure("search_preparation", () => prepareField(text));
+        return preparation.measure(() => prepareField(text));
       },
       *prepare(text: string) {
-        return measure("search_preparation", () => prepareField(text));
+        return preparation.measure(() => prepareField(text));
       },
     },
   };

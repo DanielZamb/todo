@@ -16,6 +16,7 @@ import {
   authorizationSpans,
   resolveAuthority,
 } from "../authority/resolve.ts";
+import { readPublicPosition } from "../sqlite/generation.ts";
 import type { Store } from "../sqlite/store.ts";
 import {
   type ReadLease,
@@ -206,6 +207,23 @@ export function feedReads(
           facts: readProfileFacts(lease, scope.profile),
         };
       });
+    },
+    /**
+     * Whether a `batch` of this range would find nothing: the credential still
+     * holds, the Profile is not deleted, the database was not restored and the
+     * Operation log has no row after it. An open stream asks this four times a
+     * second, and a poll that finds nothing is not an observation of the store:
+     * it records no Spans. A false answer says only that `batch` has to be read.
+     */
+    unchanged(grant: ProfileGrant, { after, publicGeneration }: FeedRange) {
+      const { value, marker } = inspect(
+        grant,
+        (lease, { scope }) =>
+          scope.kind !== "deleted" &&
+          readPublicPosition(lease).generation === publicGeneration,
+        false,
+      );
+      return value.kind === "selected" && value.data && marker.seq === after;
     },
     batch(grant: ProfileGrant, range: FeedRange) {
       return prepare<FeedBatch>(grant, (lease, { profile, scope }) =>

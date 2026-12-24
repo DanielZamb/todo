@@ -1034,6 +1034,7 @@ describe("P1 1e291e17 upstream subgraph projection and equivalence", () => {
     const lease: ReadLease = {
       all: (sql, ...bindings) => corrupt.query(sql).all(...bindings),
       measureRead: (_phase, run) => run(),
+      recordRead: () => undefined,
     };
     expect(() =>
       resolveDependency(lease, workProfile, t0, {

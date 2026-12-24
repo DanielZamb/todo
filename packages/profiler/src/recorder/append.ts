@@ -13,6 +13,7 @@ import {
   count,
   enforceQuotas,
   expire,
+  expiredEvents,
   expireInput,
   recordingStatus,
   runCount,
@@ -149,8 +150,8 @@ export function append(
       db.exec("RELEASE incoming");
       const hasExpired = Boolean(
         db
-          .query("SELECT 1 FROM events WHERE run=?1 AND received<?2 LIMIT 1")
-          .get(id, cutoff),
+          .query(`SELECT 1 FROM ${expiredEvents} AND run=?2 LIMIT 1`)
+          .get(cutoff, id),
       );
       const effectiveAdmission = hasExpired
         ? { ...mergedAdmission, incomplete: true }

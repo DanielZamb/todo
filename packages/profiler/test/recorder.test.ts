@@ -327,6 +327,28 @@ describe.skipIf(!testLibrary || process.platform !== "darwin")(
       expect(result).toEqual({ kind: "denied" });
     });
 
+    it("writes the Spans observed together as one batch, before anything that reads them", async () => {
+      const { recorder, owner } = open();
+      const observed = Array.from({ length: 30 }, () => recorder.observe(wal));
+      const summary = await owner.summary("owner");
+      if (summary.kind !== "summary") throw new Error(JSON.stringify(summary));
+      expect(summary.tallies.reduce((sum, row) => sum + row.count, 0)).toBe(30);
+      for (const receipt of await Promise.all(observed))
+        expect(receipt).toEqual({
+          kind: "stored",
+          duplicate: false,
+          events: 1,
+        });
+      const list = await owner.runs("owner");
+      if (list.kind !== "runs") throw new Error(JSON.stringify(list));
+      expect(list.items).toMatchObject([{ events: 30, batches: 1 }]);
+
+      // A server that stops keeps the Spans that were still waiting.
+      const last = recorder.observe(wal);
+      await recorder.close();
+      expect(await last).toMatchObject({ kind: "stored" });
+    });
+
     it("counts the server's own run over a window, and nothing of another run", async () => {
       const { recorder, owner } = open();
       const handler = (

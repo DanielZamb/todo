@@ -2,15 +2,11 @@ import type { Database } from "bun:sqlite";
 import type { RecordingStatus } from "../recording-schemas.ts";
 import type { RecordingLimits } from "./metadata.ts";
 import type { RecordingLoss } from "./protocol.ts";
+import { retainedUsage } from "./usage.ts";
 
 type Counter = Exclude<keyof RecordingLoss, "admission_bytes">;
 type Evictable = { ordinal: number; charge: number };
 export class CapacityError extends Error {}
-
-const total = (db: Database, sql: string, arg?: string) =>
-  db
-    .query<{ n: number }, string[]>(sql)
-    .get(...(arg === undefined ? [] : [arg]))?.n ?? 0;
 
 export function count(db: Database, name: Counter, n: number) {
   if (!n) return;
@@ -27,7 +23,7 @@ export function retainedLoss(db: Database): RecordingLoss {
     capacity_events: 0,
     storage_failures: 0,
     duplicate_batches: 0,
-    admission_bytes: total(db, "SELECT count(*) n FROM runs") * 4096,
+    admission_bytes: runCount(db) * 4096,
   };
   for (const row of db
     .query<{ name: Counter; value: number }, []>("SELECT * FROM counters")
@@ -42,30 +38,21 @@ export function recordingStatus(
   queuedBytes = 0,
 ): RecordingStatus {
   const loss = retainedLoss(db);
+  const { charge, batches } = retainedUsage(db);
   return {
-    bytes: total(db, "SELECT coalesce(sum(charge),0) n FROM events"),
+    bytes: charge,
     queued_bytes: queuedBytes,
-    batches: total(db, "SELECT count(*) n FROM batches"),
+    batches,
     loss,
     admission_bytes: loss.admission_bytes,
   };
 }
 
-export const runCount = (db: Database) =>
-  total(db, "SELECT count(*) n FROM runs");
+export const runCount = (db: Database) => retainedUsage(db).runs;
 
 function usage(db: Database, app?: string) {
-  const appClause = app === undefined ? "" : "WHERE app=?1";
-  const affected =
-    app === undefined ? "" : "WHERE run IN (SELECT id FROM runs WHERE app=?1)";
-  return total(
-    db,
-    `SELECT
-    (SELECT count(*)*4096 FROM runs ${appClause}) +
-    (SELECT count(*)*512 FROM batches ${affected}) +
-    (SELECT coalesce(sum(charge),0) FROM events ${affected}) n`,
-    app,
-  );
+  const { runs, batches, charge } = retainedUsage(db, app);
+  return runs * 4096 + batches * 512 + charge;
 }
 
 function bounded(rows: Evictable[]) {
@@ -87,25 +74,43 @@ function remove(
     WHERE id IN (SELECT run FROM events WHERE ordinal IN (SELECT value FROM json_each(?)))`).run(
     ids,
   );
+  // Only a batch that held one of these events can be left with none.
+  const touched = JSON.stringify(
+    db
+      .query<{ run: string; batch: string }, [string]>(
+        "SELECT DISTINCT run,batch FROM events WHERE ordinal IN (SELECT value FROM json_each(?))",
+      )
+      .all(ids)
+      .map(({ run, batch }) => [run, batch]),
+  );
   const removed = db
     .query(
       "DELETE FROM events WHERE ordinal IN (SELECT value FROM json_each(?))",
     )
     .run(ids).changes;
   const batches = db
-    .query(`DELETE FROM batches WHERE NOT EXISTS
+    .query(`DELETE FROM batches WHERE (run,id) IN
+      (SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]') FROM json_each(?))
+    AND NOT EXISTS
     (SELECT 1 FROM events WHERE events.run=batches.run AND events.batch=batches.id)`)
-    .run().changes;
+    .run(touched).changes;
   count(db, "dropped_events", removed);
   count(db, kind, removed);
   count(db, "dropped_batches", batches);
 }
 
+/**
+ * The events received before `?1`. There are seldom any, so they are found by
+ * age. Left to choose, SQLite looks through every event of the run instead, and
+ * did so twice for each write.
+ */
+export const expiredEvents = "events INDEXED BY event_age WHERE received<?1";
+
 export function expire(db: Database, cutoff: number) {
   const rows = bounded(
     db
       .query<Evictable, [number]>(
-        "SELECT ordinal,charge FROM events WHERE received<? ORDER BY received,ordinal LIMIT 128",
+        `SELECT ordinal,charge FROM ${expiredEvents} ORDER BY received,ordinal LIMIT 128`,
       )
       .all(cutoff),
   );
@@ -125,12 +130,12 @@ export function expireInput(
   identities: string,
 ) {
   const rows = db
-    .query<Evictable, [string, number, string, string]>(
-      `SELECT ordinal,charge FROM events WHERE run=? AND received<? AND (batch=? OR EXISTS
-      (SELECT 1 FROM json_each(?) WHERE json_extract(value,'$[0]')=events.role
+    .query<Evictable, [number, string, string, string]>(
+      `SELECT ordinal,charge FROM ${expiredEvents} AND run=?2 AND (batch=?3 OR EXISTS
+      (SELECT 1 FROM json_each(?4) WHERE json_extract(value,'$[0]')=events.role
         AND json_extract(value,'$[1]')=events.sequence)) LIMIT 256`,
     )
-    .all(run, cutoff, batch, identities);
+    .all(cutoff, run, batch, identities);
   remove(db, rows, "expired_events");
 }
 
@@ -149,7 +154,7 @@ export function enforceQuotas(
     if (
       !appFull &&
       usage(db) <= ceiling(limits.totalBytes) &&
-      total(db, "SELECT count(*) n FROM batches") <= limits.batches
+      retainedUsage(db).batches <= limits.batches
     )
       return;
     const rows = bounded(

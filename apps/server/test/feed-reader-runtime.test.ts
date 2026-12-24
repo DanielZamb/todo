@@ -40,6 +40,7 @@ it.skipIf(!binary)("reads authorized feeds through the packaged Store", () => {
         oldestReadLease: null,
       }),
     );
+    expect(cases).toContainEqual({ case: "idle", rounds: 21 });
     expect(cases).toContainEqual({
       case: "barriers",
       restore: 6,

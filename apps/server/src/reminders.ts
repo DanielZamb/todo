@@ -1,5 +1,5 @@
 import type { SpanSample } from "@todo/profiler";
-import { nextScheduledWake, runDueWork, type Store } from "@todo/store";
+import { type Store, scheduledWork } from "@todo/store";
 import { type JobClock, job, systemClock, waitUpTo } from "./job.ts";
 
 // Candidate 15's scheduler woke at the next scheduled or due time and never
@@ -23,16 +23,17 @@ export function reminders(
   clock: JobClock = systemClock,
   wake: () => void = () => undefined,
 ) {
+  const work = scheduledWork(store, clock.now);
   return job({
     operation: "reminders",
     observe,
     clock,
     run: () => {
-      const done = runDueWork(store, clock.now);
+      const done = work.run();
       return done.woken > 0 || done.reminders > 0;
     },
     wrote: wake,
-    wait: () => waitUpTo(nextScheduledWake(store, clock.now), clock.now()),
+    wait: () => waitUpTo(work.next(), clock.now()),
     retry: second,
   });
 }
