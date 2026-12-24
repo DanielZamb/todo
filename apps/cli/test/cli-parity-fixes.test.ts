@@ -321,7 +321,8 @@ describe("Wave 6 CLI parity fixes (#1-#3)", () => {
         });
       }
     }
-  });
+    // About 40 whole commands: 2 seconds alone, and more beside the other packages' tests.
+  }, 30_000);
 
   it("exposes --server and subcommand flags in --help and registers todo schema descriptors", async () => {
     for (const [argv, expectedFlags] of [

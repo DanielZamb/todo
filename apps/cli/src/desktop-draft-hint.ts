@@ -22,6 +22,7 @@ const SUPPRESSED_COMMAND_PREFIXES = [
   "server",
   "profiler",
   "init",
+  "remote",
 ] as const;
 
 const BARE_GROUP_COMMANDS = new Set([

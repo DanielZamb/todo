@@ -150,6 +150,24 @@ const outsideVocabulary: Record<string, string> = {
     "P2 b05112f4 covers HTTP profiler.export under M6-8 without changing packages/profiler or command-names.ts",
   "profiler.compare":
     "P2 b05112f4 covers HTTP profiler.compare under M6-8 without changing packages/profiler or command-names.ts",
+  "remote.add":
+    "M10 77724ca6 manages remote hosts and their routes on this computer without a C01-C08 vocabulary row",
+  "remote.list":
+    "M10 77724ca6 manages remote hosts and their routes on this computer without a C01-C08 vocabulary row",
+  "remote.status":
+    "M10 77724ca6 manages remote hosts and their routes on this computer without a C01-C08 vocabulary row",
+  "remote.use":
+    "M10 77724ca6 manages remote hosts and their routes on this computer without a C01-C08 vocabulary row",
+  "remote.token":
+    "M10 77724ca6 manages remote hosts and their routes on this computer without a C01-C08 vocabulary row",
+  "remote.remove":
+    "M10 77724ca6 manages remote hosts and their routes on this computer without a C01-C08 vocabulary row",
+  "remote.route.add":
+    "M10 77724ca6 manages remote hosts and their routes on this computer without a C01-C08 vocabulary row",
+  "remote.route.remove":
+    "M10 77724ca6 manages remote hosts and their routes on this computer without a C01-C08 vocabulary row",
+  "remote.route.reorder":
+    "M10 77724ca6 manages remote hosts and their routes on this computer without a C01-C08 vocabulary row",
 };
 
 const clientSubtypes = interactionCategories
@@ -250,6 +268,13 @@ it("names the words that look like a command but are not", () => {
   );
   expect(prepareArgv(["help", "config", "show"]).command).toBe("config.show");
   expect(prepareArgv(["config"]).command).toBe("config");
+  expect(prepareArgv(["remote"]).command).toBe("remote");
+  expect(prepareArgv(["remote", "route"]).command).toBe("remote.route");
+  expect(prepareArgv(["remote", "link", "desk"]).command).toBe("remote.add");
+  expect(prepareArgv(["remote", "unlink", "desk"]).command).toBe(
+    "remote.remove",
+  );
+  expect(prepareArgv(["--remote", "desk", "list"]).command).toBe("list");
   expect(prepareArgv(["completion", "zsh"]).command).toBe("completion");
   expect(prepareArgv(["completion"]).command).toBe("completion");
   expect(prepareArgv(["parse", "buy", "milk"]).command).toBe("parse");

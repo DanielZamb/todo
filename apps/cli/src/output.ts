@@ -29,22 +29,24 @@ export const invalidArgs = (message: string) =>
 
 // Candidate 15's answer, and the rewrite's, when the Profile a command names is not one the credential can
 // use: an absent Profile and a Profile of another Token read the same.
-export const profileNotFound = () =>
+export const profileNotFound = (remote?: string) =>
   new CliFailure(
     3,
     "not_found",
-    "Profile not found; run todo init --profile <name>",
+    remote === undefined || remote.toLowerCase() === "local"
+      ? "Profile not found; run todo init --profile <name>"
+      : `Profile not found on ${remote}; run todo profile list --remote ${remote} and pass one with --profile`,
   );
 
 // The server refused the user's real operation because the credential does not reach the Profile the
 // command named: HTTP 403, `Forbidden`, message `profile_scope`. The CLI never decides that itself (the L3's
 // ruling, 2026-11-22 02:06): the one gateway does, and records the refusal. This is the only place that
 // reads the refusal, and `asCliFailure` consults it before it maps any other 403 to `auth_required`.
-export function profileScopeRefusal(error: unknown) {
+export function profileScopeRefusal(error: unknown, remote?: string) {
   if (!(error instanceof HttpRefusal) || error.status !== 403) return undefined;
   const refusal = Schema.decodeUnknownOption(Forbidden)(error.body);
   return Option.isSome(refusal) && refusal.value.message === "profile_scope"
-    ? profileNotFound()
+    ? profileNotFound(remote)
     : undefined;
 }
 
@@ -77,7 +79,7 @@ export function asCliFailure(error: unknown, selection?: AuthSelection) {
   }
   if (error instanceof ClientFailure)
     return new CliFailure(error.exitCode, error.code, error.message);
-  const scope = profileScopeRefusal(error);
+  const scope = profileScopeRefusal(error, selection?.remote);
   if (scope) return scope;
   if (error instanceof HttpRefusal) {
     if (error.status === 401 || error.status === 403) {
@@ -92,7 +94,7 @@ export function asCliFailure(error: unknown, selection?: AuthSelection) {
             true,
           );
     }
-    if (error.status === 404) return profileNotFound();
+    if (error.status === 404) return profileNotFound(selection?.remote);
     if (error.status === 400 || error.status === 422)
       return invalidArgs(
         "The Todo server refused the request. Check todo --help.",

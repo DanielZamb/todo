@@ -13,6 +13,7 @@ export const sharedFlags = {
   ),
   profile: Flag.String("profile").pipe(Flag.withDefault("default")),
   credentialProfile: Flag.String("credential-profile").pipe(Flag.optional),
+  remote: Flag.String("remote").pipe(Flag.optional),
   noColor: booleanFlag("no-color"),
   helpHuman: booleanFlag("help-human-flag"),
   direct: booleanFlag("direct"),
@@ -24,6 +25,8 @@ const valueFlags = new Set([
   "--format",
   "--profile",
   "--credential-profile",
+  "--remote",
+  "--position",
   "--username",
   "--password",
   "--title",
@@ -99,6 +102,11 @@ const commandGroups = new Set([
   "token",
   "server",
   "profiler",
+  "remote",
+]);
+const remoteAliases = new Map([
+  ["link", "add"],
+  ["unlink", "remove"],
 ]);
 
 /**
@@ -226,6 +234,13 @@ export function prepareArgv(input: readonly string[]) {
     return values?.length === 1 && values[0] === "true";
   };
 
+  // `remote route add` is the one group inside a group, and `remote link` is another word for `remote add`.
+  if (command === "remote" && subcommand !== undefined)
+    subcommand =
+      subcommand === "route" && positional[2] !== undefined
+        ? `route.${positional[2]}`
+        : (remoteAliases.get(subcommand) ?? subcommand);
+
   // `rm --force` is the permanent delete, and `diagnostics --follow` is the stream of the same command: each is a command of its own
   // in the Diagnostics' vocabulary (`purge`, `diagnostics.follow`).
   const traced =
@@ -248,6 +263,10 @@ export function prepareArgv(input: readonly string[]) {
     format,
     help,
     hasExplicitProfile: flags.has("--profile"),
+    /** The command names its server itself, so the default remote host does not apply. */
+    namesServer: ["--remote", "--db", "--server"].some((name) =>
+      flags.has(name),
+    ),
     graphMermaid,
     humanHelp,
     readOnly: isReadOnlyInvocation({
@@ -265,6 +284,16 @@ export function prepareArgv(input: readonly string[]) {
         if (flags.get(selector)?.includes(""))
           throw invalidArgs(`${selector} must name a Profile`);
       }
+      const remotes = flags.get("--remote") ?? [];
+      if (remotes.includes(""))
+        throw invalidArgs("--remote must name a remote host");
+      if (
+        command === "server" &&
+        remotes.some((name) => name.toLowerCase() !== "local")
+      )
+        throw invalidArgs(
+          "todo server manages the server on this computer; it cannot be combined with --remote.",
+        );
       if (formats.length > 1)
         throw invalidArgs("--format can be supplied only once");
       if (enabled("--direct") && enabled("--require-server"))

@@ -7,6 +7,7 @@ const subcommandRequiredGroups = new Set([
   "token",
   "review",
   "sync",
+  "remote",
 ]);
 
 const nonReadOnlyFlags = new Set([
@@ -119,6 +120,14 @@ export function isReadOnlyInvocation(facts: {
     return true;
   }
   if (command === "server" && subcommand === "status") return true;
+  if (
+    command === "remote" &&
+    (subcommand === "list" ||
+      subcommand === "status" ||
+      (subcommand === "route" && positional.length === 2))
+  ) {
+    return true;
+  }
   if (command === "config" && (subcommand === "show" || subcommand === "get")) {
     return true;
   }

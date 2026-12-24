@@ -19,7 +19,11 @@ import {
 } from "@todo/contract";
 import { Effect, Option, Schema } from "effect";
 import { selectionFromConfig } from "./auth-recovery.ts";
-import { type CommandHost, selectedSession } from "./command-context.ts";
+import {
+  type CommandHost,
+  remoteName,
+  selectedSession,
+} from "./command-context.ts";
 import { asCliFailure, CliFailure, profileNotFound } from "./output.ts";
 import { dueDay, renderTask, taskView } from "./task-output.ts";
 
@@ -27,6 +31,7 @@ export type TaskSettings = {
   readonly db: Option.Option<string>;
   readonly profile: string;
   readonly credentialProfile: Option.Option<string>;
+  readonly remote?: Option.Option<string> | undefined;
 };
 
 export type DiscoveryScope = ReturnType<
@@ -168,7 +173,13 @@ export function taskNotFound(
   const credential = Option.getOrElse(cfg.credentialProfile, () => cfg.profile);
   const credentialFlag = shellFlag("--credential-profile", credential);
   const listCredential = credential === profile.id ? "" : ` ${credentialFlag}`;
-  const recovery = `Run todo list ${shellFlag("--profile", profile.id)} ${prefix}${listCredential} for this Profile, or todo lookup ${prefix} ${credentialFlag} across Profiles this credential can access. Mutations need the full Task id and an explicit Profile.`;
+  const remote = remoteName(cfg);
+  // On a remote host the same words select the same credential again, also when it is a token of the whole host.
+  const again =
+    remote === undefined
+      ? undefined
+      : `${prefix} ${shellFlag("--profile", cfg.profile)}${Option.isSome(cfg.credentialProfile) ? ` ${credentialFlag}` : ""} ${shellFlag("--remote", remote)}`;
+  const recovery = `Run todo list ${again ?? `${shellFlag("--profile", profile.id)} ${prefix}${listCredential}`} for this Profile, or todo lookup ${again ?? `${prefix} ${credentialFlag}`} across Profiles this credential can access. Mutations need the full Task id and an explicit Profile.`;
   return new CliFailure(
     3,
     "not_found",
@@ -218,7 +229,7 @@ export async function taskFailure(
       const detail = missing.value.details;
       // The server names a Task only inside a Profile it found. A Task-level 404 without that detail
       // says the Profile itself is not there for this credential, which candidate 15 answers by name.
-      if (!detail) return profileNotFound();
+      if (!detail) return profileNotFound(remoteName(cfg));
       return taskNotFound(cfg, detail.profile, detail.task_id);
     }
     const dependency = Schema.decodeUnknownOption(DependencyRejected)(

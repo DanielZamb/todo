@@ -11,6 +11,7 @@ import {
   type CliWriter,
   type CommandHost,
   commandHost,
+  remoteName,
   cliRoot as root,
 } from "./command-context.ts";
 import { completionScript, parseCompletionShell } from "./completion.ts";
@@ -47,6 +48,9 @@ import {
   TextResponse,
   withGuide,
 } from "./reference.ts";
+import { remoteCommand } from "./remote-commands.ts";
+import { refuseRemote } from "./remote-server.ts";
+import { readRemotes } from "./remote-store.ts";
 import { serverCommands } from "./server-commands.ts";
 import { sessionCommands } from "./session-commands.ts";
 import { snapshotCommands } from "./snapshot-commands.ts";
@@ -105,6 +109,7 @@ export function cliCommandTree(host: CommandHost, directory: string) {
             const passphrase = passwordStdin ? readPassphrase() : visible;
             supplied = passphrase;
             const local = host.local(cfg);
+            refuseRemote("todo init", local.remote);
             await local.connect();
             return local.initialize(
               {
@@ -223,6 +228,7 @@ export function cliCommandTree(host: CommandHost, directory: string) {
       profilerCommand(host),
       config,
       serverCommands(host, directory),
+      remoteCommand(host, directory),
       manual,
       schema,
       completion,
@@ -244,20 +250,20 @@ const BARE_GROUP_COMMANDS = new Set([
   "token",
   "review",
   "sync",
+  "remote",
 ]);
+/** Commands that never talk to a server of the user's choice. */
+const LOCAL_COMMANDS =
+  /^(?:schema|man|completion|config|server|remote|profile\.use)(?:\.|$)/u;
 
-function withDefaultProfileArgv(
+function withDefaultArgv(
   args: readonly string[],
-  profile: string,
+  flag: "--profile" | "--remote",
+  value: string,
 ): string[] {
   const dashDash = args.indexOf("--");
-  if (dashDash < 0) return [...args, "--profile", profile];
-  return [
-    ...args.slice(0, dashDash),
-    "--profile",
-    profile,
-    ...args.slice(dashDash),
-  ];
+  if (dashDash < 0) return [...args, flag, value];
+  return [...args.slice(0, dashDash), flag, value, ...args.slice(dashDash)];
 }
 
 export async function runCli(
@@ -271,6 +277,7 @@ export async function runCli(
     format,
     help,
     hasExplicitProfile,
+    namesServer,
     graphMermaid,
     direct,
     requireServer,
@@ -353,16 +360,29 @@ export async function runCli(
     command !== undefined &&
     command !== "profile.use" &&
     !BARE_GROUP_COMMANDS.has(command);
-  const effectiveArgs = (() => {
+  let effectiveArgs = (() => {
     if (!canInjectDefaultProfile) return args;
     const defaultProfile = resolveDefaultCliProfile(directory);
     return defaultProfile === "default"
       ? args
-      : withDefaultProfileArgv(args, defaultProfile);
+      : withDefaultArgv(args, "--profile", defaultProfile);
   })();
+  const mayUseDefaultRemote =
+    !namesServer &&
+    process.env.TODO_DB === undefined &&
+    !help &&
+    !humanHelp &&
+    command !== undefined &&
+    !BARE_GROUP_COMMANDS.has(command) &&
+    !LOCAL_COMMANDS.test(command);
 
   try {
     validate();
+    if (mayUseDefaultRemote) {
+      const { selected } = readRemotes(directory);
+      if (selected !== null)
+        effectiveArgs = withDefaultArgv(effectiveArgs, "--remote", selected);
+    }
     const run = (
       effect: Effect.Effect<void, unknown, BunServices.BunServices>,
     ) => Effect.runPromise(effect.pipe(Effect.provide(BunServices.layer)));
@@ -416,7 +436,13 @@ export async function runCli(
             help,
             humanHelp: Boolean(humanHelp),
             graphMermaid,
-          })
+          }) &&
+          // The desktop's drafts belong to the server on this computer.
+          remoteName({
+            remote: Option.fromUndefinedOr(
+              parseCredentialSelectionFromArgv(effectiveArgs).remote,
+            ),
+          }) === undefined
         ) {
           const currentProfile = hasExplicitProfile
             ? parseCredentialSelectionFromArgv(args).profile

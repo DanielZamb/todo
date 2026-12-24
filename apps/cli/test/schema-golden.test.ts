@@ -20,6 +20,7 @@ import { schemaOutput } from "../src/reference.ts";
 // P2 6f5e8cc3 added `batch-edit` and `import` (plus input schemas `batch-edit-input` and `import-item`).
 // M9 moved two: `import` prints `snapshot_id` (e44a0b7d), and `graph` prints a second report for a whole Profile,
 // `--depth` and `--critical` (ea65c0cb), next to candidate 15's. It added `profile create` (0dd227a3).
+// M10 added the `remote` group (77724ca6) and moved no other document.
 // They change again only when a printed shape does.
 const published: Readonly<Record<string, string>> = {
   add: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
@@ -98,6 +99,27 @@ const published: Readonly<Record<string, string>> = {
     "3e821f598d2f70e102dba92f56e24ac73543fc2e32a8bbdd2d3772bbc97cd912",
   "profiler show":
     "c74064ce727e91703b76e7cde0d8098d2418a771d2b3d89fe8152db68eb3248e",
+  remote: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
+  "remote add":
+    "ca6073245805f6dcb43a5e3f0489da4756edbca223f504c43611ea52f54ab319",
+  "remote list":
+    "7f95a802024543a670a038e55d2bfbfa6c0681960e35d13d228fc3dad78af2ee",
+  "remote remove":
+    "1d2ea143f9e7121cc45dc4e0b54e205bf048deacea07f7ee3d57a71832106b3b",
+  "remote route":
+    "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
+  "remote route add":
+    "ca6073245805f6dcb43a5e3f0489da4756edbca223f504c43611ea52f54ab319",
+  "remote route remove":
+    "ca6073245805f6dcb43a5e3f0489da4756edbca223f504c43611ea52f54ab319",
+  "remote route reorder":
+    "ca6073245805f6dcb43a5e3f0489da4756edbca223f504c43611ea52f54ab319",
+  "remote status":
+    "59693a96381c447be267baa7c6181ef424d91a3a7fd26aa27cc5a736394bd8ff",
+  "remote token":
+    "ca6073245805f6dcb43a5e3f0489da4756edbca223f504c43611ea52f54ab319",
+  "remote use":
+    "103f99fe81fc9ffd989f5fede77c4e7be3fe907e185dd1bba8bd99f9ce79e151",
   reopen: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   "reset-passphrase":
     "35dc9df935935d2999dff54ad115067bbde1aa63cff3af5e54b3b2b3ab141c64",

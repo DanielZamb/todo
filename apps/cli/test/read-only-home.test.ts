@@ -132,6 +132,30 @@ const readOnly: ReadonlyArray<{
       expect(config).toEqual({ db_path: null, write_mode: "automatic" }),
     ),
   },
+  {
+    argv: ["remote", "--help"],
+    prints: help(
+      "Use a Todo server on another computer over a LAN address, Tailscale Serve or both.",
+    ),
+  },
+  {
+    argv: ["remote", "add", "--help"],
+    prints: help(
+      "Store a remote host under a name, with its addresses in order of priority. Nothing is sent to the host yet.",
+    ),
+  },
+  {
+    argv: ["remote", "list"],
+    prints: exact(
+      "No remote hosts. Add one with todo remote add <name> <address>.\n",
+    ),
+  },
+  {
+    argv: ["remote", "list", "--format", "json"],
+    prints: json(({ selected, remotes }) =>
+      expect({ selected, remotes }).toEqual({ selected: null, remotes: [] }),
+    ),
+  },
 ];
 
 // P3 2c48a8d1: command-less and parent-only group calls exit 2 without creating `.todo` or printing the notice.
@@ -154,6 +178,22 @@ const commandlessRefusals: ReadonlyArray<{
     argv: ["server"],
     format: "md",
     message: "a subcommand is required; run todo --help",
+  },
+  {
+    argv: ["remote"],
+    format: "md",
+    message: "a subcommand is required; run todo --help",
+  },
+  {
+    argv: ["remote", "route"],
+    format: "md",
+    message: "a subcommand is required; run todo --help",
+  },
+  {
+    argv: ["remote", "status"],
+    format: "md",
+    message:
+      "No remote host is stored yet. Add one with todo remote add <name> <address>.",
   },
   {
     argv: ["--format", "json"],

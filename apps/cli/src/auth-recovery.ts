@@ -3,6 +3,8 @@ import { Option } from "effect";
 export type AuthSelection = {
   readonly profile: string;
   readonly credentialProfile?: string;
+  /** The remote host the command named, which a recovery command has to name again. */
+  readonly remote?: string;
 };
 
 export const EXPIRE_SOON_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -13,11 +15,14 @@ const MINUTE_MS = 60 * 1000;
 export function selectionFromConfig(cfg: {
   readonly profile: string;
   readonly credentialProfile: Option.Option<string>;
+  readonly remote?: Option.Option<string> | undefined;
 }): AuthSelection {
   const credentialProfile = Option.getOrUndefined(cfg.credentialProfile);
+  const remote = cfg.remote && Option.getOrUndefined(cfg.remote);
   return {
     profile: cfg.profile,
     ...(credentialProfile === undefined ? {} : { credentialProfile }),
+    ...(remote === undefined ? {} : { remote }),
   };
 }
 
@@ -36,6 +41,8 @@ export function formatLoginRecoveryCommand(selection: AuthSelection): string {
       formatShellArg(selection.credentialProfile),
     );
   }
+  if (selection.remote !== undefined)
+    parts.push("--remote", formatShellArg(selection.remote));
   return parts.join(" ");
 }
 
@@ -50,24 +57,36 @@ export function expiredSessionMessage(selection: AuthSelection): string {
 /** Formats missing local credential refusal text with the exact `todo login` flags. */
 export function missingCredentialMessage(selection: AuthSelection): string {
   const command = formatLoginRecoveryCommand(selection);
+  if (
+    selection.remote !== undefined &&
+    selection.remote.toLowerCase() !== "local" &&
+    selection.credentialProfile === undefined
+  )
+    return `run ${command}, or store an Access Token of the host with todo remote token ${formatShellArg(selection.remote)}`;
   return selection.credentialProfile === undefined
     ? `run ${command}`
     : `No stored credential for credential Profile ${JSON.stringify(selection.credentialProfile)}. Run ${command}.`;
 }
 
-/** Reads `--profile` and `--credential-profile` from raw argv ahead of any `--` sentinel. */
+/** Reads `--profile`, `--credential-profile` and `--remote` from raw argv ahead of any `--` sentinel. */
 export function parseCredentialSelectionFromArgv(
   argv: readonly string[],
 ): AuthSelection {
   let profile: string | undefined;
   let credentialProfile: string | undefined;
+  let remote: string | undefined;
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
     if (arg === undefined || arg === "--") break;
     if (!arg.startsWith("--")) continue;
     const equals = arg.indexOf("=");
     const name = equals < 0 ? arg : arg.slice(0, equals);
-    if (name !== "--profile" && name !== "--credential-profile") continue;
+    if (
+      name !== "--profile" &&
+      name !== "--credential-profile" &&
+      name !== "--remote"
+    )
+      continue;
     let value: string | undefined;
     if (equals >= 0) {
       value = arg.slice(equals + 1);
@@ -80,12 +99,14 @@ export function parseCredentialSelectionFromArgv(
     }
     if (value !== undefined && value.length > 0) {
       if (name === "--profile") profile = value;
+      else if (name === "--remote") remote = value;
       else credentialProfile = value;
     }
   }
   return {
     profile: profile ?? "default",
     ...(credentialProfile === undefined ? {} : { credentialProfile }),
+    ...(remote === undefined ? {} : { remote }),
   };
 }
 

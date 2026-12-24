@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { Effect, Option } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { booleanFlag } from "./argv.ts";
-import { type CommandHost, cliRoot } from "./command-context.ts";
+import { type CommandHost, cliRoot, remoteName } from "./command-context.ts";
 import {
   type DiagnosticsSettings,
   scopedDiagnosticsOwner,
@@ -21,6 +21,18 @@ import {
   renderProfilerShow,
 } from "./profiler-shape.ts";
 import { withGuide } from "./reference.ts";
+import { refuseRemote } from "./remote-server.ts";
+
+/** The server answers its profiler routes only on loopback, so no route to a remote host can reach them. */
+const profilerOwner: typeof scopedDiagnosticsOwner = async (
+  host,
+  cfg,
+  run,
+  serverUrl,
+) => {
+  if (serverUrl === undefined) refuseRemote("The profiler", remoteName(cfg));
+  return scopedDiagnosticsOwner(host, cfg, run, serverUrl);
+};
 
 const defaultRead = (file: string) =>
   readFileSync(file === "-" ? 0 : file, "utf8");
@@ -54,7 +66,7 @@ function executeProfilerIngest(
     });
     const receipt = yield* Effect.tryPromise({
       try: () =>
-        scopedDiagnosticsOwner(
+        profilerOwner(
           host,
           cfg,
           async (scope) => {
@@ -92,7 +104,7 @@ function executeProfilerRuns(
     });
     const list = yield* Effect.tryPromise({
       try: () =>
-        scopedDiagnosticsOwner(
+        profilerOwner(
           host,
           cfg,
           async (scope) => {
@@ -131,7 +143,7 @@ function executeProfilerShow(
     });
     const summary = yield* Effect.tryPromise({
       try: () =>
-        scopedDiagnosticsOwner(
+        profilerOwner(
           host,
           cfg,
           async (scope) => {
@@ -171,7 +183,7 @@ function executeProfilerExport(
     if (!input.ndjson) {
       const page = yield* Effect.tryPromise({
         try: () =>
-          scopedDiagnosticsOwner(
+          profilerOwner(
             host,
             cfg,
             async (scope) => {
@@ -198,7 +210,7 @@ function executeProfilerExport(
     yield* Effect.tryPromise({
       try: async () => {
         let wroteAny = false;
-        await scopedDiagnosticsOwner(
+        await profilerOwner(
           host,
           cfg,
           async (scope) => {
@@ -282,7 +294,7 @@ function executeProfilerCompare(
     });
     const comparison = yield* Effect.tryPromise({
       try: () =>
-        scopedDiagnosticsOwner(
+        profilerOwner(
           host,
           cfg,
           async (scope) => {

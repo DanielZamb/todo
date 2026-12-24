@@ -1,5 +1,10 @@
 import { userInfo } from "node:os";
-import { HttpRefusal } from "@todo/client-core";
+import {
+  findRemoteHost,
+  HttpRefusal,
+  parseRemoteRoute,
+  routeProvesHost,
+} from "@todo/client-core";
 import { Passphrase, TooManySignIns, Unauthorized } from "@todo/contract";
 import { Effect, Option, Redacted, Schema } from "effect";
 import { Command, Flag, Prompt } from "effect/cli";
@@ -8,6 +13,7 @@ import { formatWhoamiLine, selectionFromConfig } from "./auth-recovery.ts";
 import {
   type CommandHost,
   cliRoot,
+  remoteName,
   selectedSession,
 } from "./command-context.ts";
 import { verifyMacPassword } from "./macos-password.ts";
@@ -21,6 +27,7 @@ import {
   profileNotFound,
 } from "./output.ts";
 import { readPassphrase } from "./passphrase.ts";
+import { shellQuote } from "./profile-shape.ts";
 import {
   LoginResponse,
   ResetPassphraseResponse,
@@ -28,6 +35,8 @@ import {
   WhoamiResponse,
   withGuide,
 } from "./reference.ts";
+import { refuseRemote } from "./remote-server.ts";
+import { readRemotes } from "./remote-store.ts";
 import {
   type ResetSecrets,
   readResetInput,
@@ -38,7 +47,7 @@ import {
   resetPassphrasesDiffer,
   resetSucceeded,
 } from "./reset-passphrase.ts";
-import { resolveVisibleProfile } from "./task-scope.ts";
+import { type DiscoveryScope, resolveVisibleProfile } from "./task-scope.ts";
 
 const defaultPromptPassword = (message: string) =>
   Prompt.Password({ message }).pipe(Effect.map(Redacted.value));
@@ -85,6 +94,39 @@ function signInFailure(error: unknown) {
   return asCliFailure(error);
 }
 
+/** The passphrase needs a route that proves its host. Without one it still goes out, after this warning. */
+function warnPlainRoutes(host: CommandHost, remote: string | undefined) {
+  if (remote === undefined || host.directory === undefined) return;
+  const { name, routes } = findRemoteHost(readRemotes(host.directory), remote);
+  if (!routes.some((route) => routeProvesHost(parseRemoteRoute(route))))
+    process.stderr.write(
+      `warning: ${name} has only plain HTTP routes, so the passphrase crosses the network unencrypted; prefer an https:// route or an Access Token\n`,
+    );
+}
+
+/** A Profile is created on the host itself, so a remote sign-in names one that is there. */
+async function requireRemoteProfile(
+  scope: DiscoveryScope,
+  profile: string,
+  remote: string,
+  host: CommandHost,
+) {
+  const profiles = await scope.request(
+    (api) => api.reads.profiles({ query: {} }),
+    host.trace.request(),
+  );
+  if (profiles.some(({ id, name }) => id === profile || name === profile))
+    return;
+  await scope
+    .request((api) => api.credentials.signOut(), host.trace.request())
+    .catch(() => {});
+  throw new CliFailure(
+    3,
+    "not_found",
+    `${remote} has no Profile named ${JSON.stringify(profile)}, and it is created only on the host itself. Pass one of these with --profile: ${profiles.map(({ name }) => shellQuote(name)).join(", ") || "none yet"}.`,
+  );
+}
+
 export function sessionCommands(
   host: CommandHost,
   resetRuntime: ResetPassphraseRuntime = defaultResetRuntime,
@@ -115,16 +157,28 @@ export function sessionCommands(
         const expires_at = yield* Effect.tryPromise({
           try: async () => {
             const local = host.local(cfg);
+            warnPlainRoutes(host, remoteName(cfg));
             const { client } = await local.connect();
             const scope = client.setScope({ credential: null, profile: null });
             const issued = await scope.request(
               (api) => api.signIn.signIn({ payload: { passphrase } }),
               host.trace.request(),
             );
-            await local.initialize(
-              { profile: cfg.profile },
-              host.trace.request(),
-            );
+            if (local.remote === undefined)
+              await local.initialize(
+                { profile: cfg.profile },
+                host.trace.request(),
+              );
+            else
+              await requireRemoteProfile(
+                client.setScope({
+                  credential: issued.credential,
+                  profile: null,
+                }),
+                cfg.profile,
+                local.remote,
+                host,
+              );
             selectedSession(local.database, cfg).save(issued.credential);
             return iso(issued.expires_at);
           },
@@ -152,6 +206,11 @@ export function sessionCommands(
           const file = selectedSession(local.database, cfg);
           if (Option.isNone(cfg.credentialProfile) && !file.exists()) return;
           const credential = file.read();
+          // A token is the host's to revoke, with todo token revoke. Signing out only forgets it here.
+          if (local.remote !== undefined && !credential.startsWith("ses_")) {
+            file.remove(credential);
+            return;
+          }
           const { client } = await local.connect();
           const scope = client.setScope({ credential, profile: null });
           await scope.request(
@@ -194,7 +253,7 @@ export function sessionCommands(
               host.trace.request(),
             );
             if (!found || (info.profile !== null && found.id !== info.profile))
-              throw profileNotFound();
+              throw profileNotFound(remoteName(cfg));
             return { profile: found.id, expires_at: iso(info.expires_at) };
           } finally {
             client.signOut();
@@ -226,6 +285,10 @@ export function sessionCommands(
     ({ passwordStdin }) =>
       Effect.gen(function* () {
         const cfg = yield* cliRoot;
+        yield* Effect.try({
+          try: () => refuseRemote("todo reset-passphrase", remoteName(cfg)),
+          catch: asCliFailure,
+        });
         if (resetRuntime.supported?.() === false)
           return yield* Effect.fail(resetNeedsMacos());
         let secrets: ResetSecrets;

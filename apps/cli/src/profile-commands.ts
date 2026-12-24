@@ -8,6 +8,7 @@ import { clearActiveProfile, writeActiveProfile } from "./cli-state.ts";
 import {
   type CommandHost,
   cliRoot,
+  remoteName,
   selectedSession,
 } from "./command-context.ts";
 import {
@@ -31,9 +32,6 @@ import {
 } from "./profile-shape.ts";
 import { withGuide } from "./reference.ts";
 import type { TaskSettings } from "./task-scope.ts";
-
-const credentialProfileName = (cfg: TaskSettings) =>
-  Option.getOrElse(cfg.credentialProfile, () => cfg.profile);
 
 async function openDiscoveryScope(host: CommandHost, cfg: TaskSettings) {
   const local = host.local(cfg);
@@ -242,7 +240,15 @@ export function profileCommands(host: CommandHost, directory?: string) {
                 prefix: query.value.prefix,
                 matches,
               })
-            : lookupOutput(matches, cfg.format, credentialProfileName(cfg)),
+            : lookupOutput(
+                matches,
+                cfg.format,
+                selectedSession(
+                  host.local(cfg).database,
+                  cfg,
+                ).credentialProfile(),
+                remoteName(cfg),
+              ),
         );
       }),
   ).pipe(withGuide("lookup"));

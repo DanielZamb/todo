@@ -88,6 +88,13 @@ import {
   ProfileListResponse15,
   ProfileUseResponse,
 } from "./profile-shape.ts";
+import {
+  RemoteListResponse,
+  RemoteRemoveResponse,
+  RemoteResponse,
+  RemoteStatusResponse,
+  RemoteUseResponse,
+} from "./remote-shape.ts";
 import { RemoveResponse } from "./remove-shape.ts";
 import { ServerResponse } from "./server-output.ts";
 import {
@@ -182,6 +189,7 @@ const globals = [
   "--db <path> (default TODO_DB, config db.path, then ~/.todo/todo.db)",
   "--profile <name> (default default)",
   "--credential-profile <name>",
+  "--remote <name> (default todo remote use, then this computer; --remote local always means this computer)",
   "--no-color (default false)",
   "--help-human-flag (default false)",
   "--direct | --require-server",
@@ -191,7 +199,7 @@ const exitCodes =
 const compactExitCodes =
   "0 success, 1 runtime failure, 2 validation or usage, 3 not found or auth missing, 4 Conflict";
 const globalFlagsReference =
-  "Global flags: --format, --profile, --credential-profile, --db, --no-color, --help-human-flag (see todo --help or todo man index).";
+  "Global flags: --format, --profile, --credential-profile, --db, --remote, --no-color, --help-human-flag (see todo --help or todo man index).";
 const rootDiscovery = [
   "Task filters (todo list): --ready | --blocked | --status all|open|closed|done|cancelled|snoozed | --text <query> | --filter <typed words> | --prefix <hex> | --fields <a,b,...> | --compact",
   "Task lookup & Profiles: todo show <task-id|unique-prefix> | todo lookup --prefix <hex> | todo profile list [--projects]",
@@ -288,6 +296,17 @@ const schemas = new Map<string, Schema.Constraint>([
   ["server repair", ServerResponse],
   ["server restart", ServerResponse],
   ["server uninstall", ServerResponse],
+  ["remote", TextResponse],
+  ["remote add", RemoteResponse],
+  ["remote list", RemoteListResponse],
+  ["remote status", RemoteStatusResponse],
+  ["remote use", RemoteUseResponse],
+  ["remote token", RemoteResponse],
+  ["remote remove", RemoteRemoveResponse],
+  ["remote route", TextResponse],
+  ["remote route add", RemoteResponse],
+  ["remote route remove", RemoteResponse],
+  ["remote route reorder", RemoteResponse],
 ]);
 
 const inputSchemas = new Map<string, Schema.Constraint>([

@@ -6,6 +6,7 @@ import { dependencyGuides } from "./dependency-shape.ts";
 import { diagnosticsGuides } from "./diagnostics-shape.ts";
 import { profileGuides } from "./profile-shape.ts";
 import { profilerGuides } from "./profiler-shape.ts";
+import { remoteGuides } from "./remote-shape.ts";
 import { snapshotGuides } from "./snapshot-shape.ts";
 import { tokenGuides } from "./token-shape.ts";
 
@@ -58,7 +59,7 @@ export const guides = {
     ],
   ),
   login: reference(
-    "Authenticate the Owner of a database that todo init has set up, and save a private Session for the credential Profile. The selected Profile is created if it is missing.",
+    "Authenticate the Owner of a database that todo init has set up, and save a private Session for the credential Profile. The selected Profile is created if it is missing, except on a remote host.",
     "todo login [--username <name>] [--password-stdin]",
     [
       "--username <name> (compatibility flag)",
@@ -416,4 +417,5 @@ export const guides = {
     "todo server uninstall [--label <label>]",
     ["--label <label> (default com.todo.server)"],
   ),
+  ...remoteGuides,
 };

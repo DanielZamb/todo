@@ -9,11 +9,16 @@ import {
   ServiceUnavailable,
 } from "@todo/contract";
 import { Option, Schema } from "effect";
-import { type CommandHost, selectedSession } from "./command-context.ts";
+import {
+  type CommandHost,
+  remoteName,
+  selectedSession,
+} from "./command-context.ts";
 import {
   asCliFailure,
   CliFailure,
   type CliFailure as CliFailureType,
+  invalidArgs,
 } from "./output.ts";
 
 /** Maps diagnostics and profiler client/HTTP failures to CLI exit codes and envelopes. */
@@ -129,6 +134,10 @@ export async function scopedDiagnosticsOwner<A>(
   run: (scope: DiagnosticsOwnerScope) => Promise<A>,
   serverUrl?: string,
 ): Promise<A> {
+  if (serverUrl !== undefined && remoteName(cfg) !== undefined)
+    throw invalidArgs(
+      "--server names a server on this computer; it cannot be combined with --remote.",
+    );
   const local = host.local(cfg);
   const credential = selectedSession(local.database, cfg).read();
   const client =

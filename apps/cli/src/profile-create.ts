@@ -5,6 +5,7 @@ import { selectionFromConfig } from "./auth-recovery.ts";
 import {
   type CommandHost,
   cliRoot,
+  remoteName,
   selectedSession,
 } from "./command-context.ts";
 import {
@@ -20,6 +21,7 @@ import {
   shellQuote,
 } from "./profile-shape.ts";
 import { withGuide } from "./reference.ts";
+import { refuseRemote } from "./remote-server.ts";
 import type { TaskSettings } from "./task-scope.ts";
 
 /** The length the server allows (`inputLimits.name`), and the Electron dialog's. */
@@ -57,6 +59,7 @@ async function createProfile(
   dryRun: boolean,
 ) {
   newProfileName(raw, []);
+  refuseRemote("todo profile create", remoteName(cfg));
   const local = host.local(cfg);
   const credential = selectedSession(local.database, cfg).read();
   const { client } = await local.connect();

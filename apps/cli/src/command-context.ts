@@ -11,14 +11,15 @@ import { Command } from "effect/cli";
 import { sharedFlags } from "./argv.ts";
 import { readConfig } from "./config.ts";
 import { nodeManagedServerPorts } from "./managed-server-ports.ts";
-import type { CliFailure } from "./output.ts";
+import { type CliFailure, invalidArgs } from "./output.ts";
 import { withGuide } from "./reference.ts";
+import { remoteServer } from "./remote-server.ts";
 import {
   localServer,
   resolveDatabase,
   resolveSiblingServer,
 } from "./server-host.ts";
-import { sessionFile } from "./session-files.ts";
+import { remoteSessionFile, sessionFile } from "./session-files.ts";
 import type { cliTrace } from "./trace.ts";
 
 export const cliRoot = Command.make("todo").pipe(
@@ -38,15 +39,43 @@ export type ManagedServerTarget = {
   readonly server: ManagedServer;
 };
 
+/** The remote host a command names, or undefined for the server on this computer. */
+export function remoteName(cfg: {
+  readonly remote?: Option.Option<string> | undefined;
+}) {
+  const name = cfg.remote && Option.getOrUndefined(cfg.remote);
+  return name === undefined || name.toLowerCase() === "local"
+    ? undefined
+    : name;
+}
+
+export type ServerTarget = {
+  readonly db: Option.Option<string>;
+  readonly remote?: Option.Option<string> | undefined;
+};
+
+/** The server a command talks to: the one on this computer, or a remote host over its routes. */
+export type CliServer = Pick<
+  ReturnType<typeof localServer>,
+  "database" | "initialize" | "resetPassphrase"
+> & {
+  /** The stored name of the remote host. */
+  readonly remote?: string;
+  connect(): Promise<
+    Pick<
+      Awaited<ReturnType<ReturnType<typeof localServer>["connect"]>>,
+      "client" | "health"
+    >
+  >;
+};
+
 export type CommandHost = {
   readonly directory?: string;
   readonly trace: ReturnType<typeof cliTrace>;
   readonly write: CliWriter;
   readonly graphMermaid: boolean;
   readonly now?: () => number;
-  local(cfg: {
-    readonly db: Option.Option<string>;
-  }): ReturnType<typeof localServer>;
+  local(cfg: ServerTarget): CliServer;
   readonly connectServer?: (baseUrl: string) => ReturnType<typeof createClient>;
   readonly managedServer?: (label?: string) => ManagedServerTarget;
 };
@@ -86,7 +115,20 @@ export function commandHost(
     trace,
     write,
     graphMermaid,
-    local(cfg: { readonly db: Option.Option<string> }) {
+    local(cfg: ServerTarget) {
+      const remote = remoteName(cfg);
+      if (remote !== undefined) {
+        if (Option.isSome(cfg.db))
+          throw invalidArgs(
+            "--db names a database on this computer; it cannot be combined with --remote.",
+          );
+        return remoteServer({
+          directory,
+          name: remote,
+          options: trace.request(),
+          observe: trace.observe,
+        });
+      }
       const database = resolveDatabase(
         Option.getOrUndefined(cfg.db),
         readConfig(directory).db_path ?? undefined,
@@ -113,11 +155,17 @@ export function selectedSession(
   cfg: {
     readonly profile: string;
     readonly credentialProfile: Option.Option<string>;
+    readonly remote?: Option.Option<string> | undefined;
   },
 ) {
   const credentialProfile = Option.getOrUndefined(cfg.credentialProfile);
-  return sessionFile(database, {
+  const remote = remoteName(cfg);
+  const selection = {
     profile: cfg.profile,
     ...(credentialProfile === undefined ? {} : { credentialProfile }),
-  });
+    ...(remote === undefined ? {} : { remote }),
+  };
+  return remote === undefined
+    ? sessionFile(database, selection)
+    : remoteSessionFile(database, selection);
 }

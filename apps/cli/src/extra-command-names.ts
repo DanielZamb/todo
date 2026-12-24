@@ -29,4 +29,13 @@ export const extraCommandNames: readonly string[] = [
   "profiler.show",
   "profiler.export",
   "profiler.compare",
+  "remote.add",
+  "remote.list",
+  "remote.status",
+  "remote.use",
+  "remote.token",
+  "remote.remove",
+  "remote.route.add",
+  "remote.route.remove",
+  "remote.route.reorder",
 ];

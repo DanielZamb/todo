@@ -54,6 +54,7 @@ export const completionCommands = [
   { name: "diagnostics", summary: "Inspect live server Diagnostics" },
   { name: "top", summary: "Watch live server Diagnostics summary" },
   { name: "profiler", summary: "Ingest and inspect profiler recordings" },
+  { name: "remote", summary: "Use a Todo server on another computer" },
   { name: "config", summary: "Read or write CLI settings" },
   { name: "man", summary: "Show the CLI manual" },
   { name: "schema", summary: "Publish JSON Schemas" },
@@ -100,6 +101,15 @@ export const completionSubcommands = {
     { name: "weekly", summary: "Weekly review" },
   ],
   sync: [{ name: "obsidian", summary: "Sync Obsidian markdown notes" }],
+  remote: [
+    { name: "add", summary: "Store a remote host and its routes" },
+    { name: "list", summary: "List remote hosts" },
+    { name: "status", summary: "Check the routes of a remote host" },
+    { name: "use", summary: "Choose the default remote host" },
+    { name: "token", summary: "Store an Access Token for a remote host" },
+    { name: "remove", summary: "Forget a remote host and its credentials" },
+    { name: "route", summary: "Add, remove or reorder routes" },
+  ],
   config: [
     { name: "show", summary: "Show CLI settings" },
     { name: "get", summary: "Read a CLI setting" },
@@ -117,6 +127,7 @@ export const completionGlobalFlags = [
   "--format",
   "--profile",
   "--credential-profile",
+  "--remote",
   "--db",
   "--no-color",
   "--help-human-flag",
@@ -169,7 +180,7 @@ _todo_completions() {
   local i=1
   while [ "\${i}" -lt "\${COMP_CWORD}" ]; do
     case "\${COMP_WORDS[\${i}]}" in
-      --db|--format|--profile|--credential-profile)
+      --db|--format|--profile|--credential-profile|--remote)
         i=$((i + 2))
         continue
         ;;
@@ -227,6 +238,7 @@ ${commandEntries}
     '--format[Output format]:format:(md json table)'
     '--profile[Target profile name]:profile:'
     '--credential-profile[Saved credential profile]:profile:'
+    '--remote[Remote host, or local for this computer]:remote:'
     '--db[Database path]:path:_files'
     '--no-color[Disable color output]'
     '--help-human-flag[Print human onboarding text]'
@@ -284,6 +296,7 @@ function fishScript() {
     "complete -c todo -f -l format -x -a 'md json table' -d 'Output format'",
     "complete -c todo -f -l profile -r -d 'Target profile name'",
     "complete -c todo -f -l credential-profile -r -d 'Saved credential profile'",
+    "complete -c todo -f -l remote -r -d 'Remote host, or local for this computer'",
     "complete -c todo -l db -r -d 'Database path'",
     "complete -c todo -l no-color -d 'Disable color output'",
     "complete -c todo -l help-human-flag -d 'Print human onboarding text'",

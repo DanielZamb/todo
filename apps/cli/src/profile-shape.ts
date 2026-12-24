@@ -116,15 +116,19 @@ export const profileListOutput = (
 export const lookupOutput = (
   matches: readonly (typeof LookupMatch15.Type)[],
   format: Format,
-  credentialProfile: string,
+  /** Undefined when the credential is a token of the whole remote host. */
+  credentialProfile: string | undefined,
+  remote?: string,
 ) => {
   if (!matches.length) return "No matches\n";
   const rows = matches.map((match) => {
     const credentialFlag =
-      credentialProfile === match.profile.id
+      credentialProfile === undefined || credentialProfile === match.profile.id
         ? ""
         : ` ${shellFlag("--credential-profile", credentialProfile)}`;
-    const flags = `${shellFlag("--profile", match.profile.id)}${credentialFlag}`;
+    const remoteFlag =
+      remote === undefined ? "" : ` ${shellFlag("--remote", remote)}`;
+    const flags = `${shellFlag("--profile", match.profile.id)}${credentialFlag}${remoteFlag}`;
     const command = match.task_id.startsWith("-")
       ? `todo show ${flags} -- ${shellQuote(match.task_id)}`
       : `todo show ${shellQuote(match.task_id)} ${flags}`;

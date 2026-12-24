@@ -93,6 +93,8 @@ export function sessionFile(database: string, selection: CredentialSelection) {
     privateDirectory() &&
     lstatSync(path, { throwIfNoEntry: false }) !== undefined;
   return {
+    /** The credential Profile a recovery command names, or undefined for a token of the whole host. */
+    credentialProfile: (): string | undefined => name,
     read,
     exists,
     save(token: string) {
@@ -116,3 +118,32 @@ export function sessionFile(database: string, selection: CredentialSelection) {
     },
   };
 }
+
+/**
+ * The credential for a remote host. An Access Token stored for the whole host serves every Profile that has no
+ * credential of its own, unless a command names a credential Profile. The empty name is free: no Profile can have it.
+ */
+export function remoteSessionFile(
+  database: string,
+  selection: CredentialSelection,
+): ReturnType<typeof sessionFile> {
+  const own = sessionFile(database, selection);
+  const shared = remoteToken(database);
+  const file = () =>
+    selection.credentialProfile === undefined &&
+    !own.exists() &&
+    shared.exists()
+      ? shared
+      : own;
+  return {
+    credentialProfile: () =>
+      file() === shared ? undefined : own.credentialProfile(),
+    read: () => file().read(),
+    exists: () => file().exists(),
+    save: own.save,
+    remove: (token) => file().remove(token),
+  };
+}
+
+export const remoteToken = (database: string) =>
+  sessionFile(database, { profile: "" });
