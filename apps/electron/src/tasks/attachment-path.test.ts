@@ -3,9 +3,9 @@ import { validateElectronFilePath } from "./attachment-validation.ts";
 
 it("accepts an absolute path of either platform, and refuses what Windows runs when it is opened", () => {
   for (const path of [
-    "/Users/owner/plan.md",
-    "C:\\Users\\owner\\plan.md",
-    "c:/Users/owner/plan.md",
+    "/srv/owner/plan.md",
+    "C:\\work\\owner\\plan.md",
+    "c:/work/owner/plan.md",
   ])
     expect(validateElectronFilePath(path).ok, path).toBe(true);
   for (const path of [

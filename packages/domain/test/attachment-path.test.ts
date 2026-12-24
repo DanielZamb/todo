@@ -7,10 +7,10 @@ const saved = Schema.decodeUnknownExit(Attachment);
 
 describe("an Attachment path", () => {
   it.each([
-    "/Users/owner/plan.md",
+    "/srv/owner/plan.md",
     "/",
-    "C:\\Users\\owner\\plan.md",
-    "c:/Users/owner/plan.md",
+    "C:\\work\\owner\\plan.md",
+    "c:/work/owner/plan.md",
     "D:\\a folder\\ñandú.png",
   ])("is absolute on the machine that wrote it: %s", (path) => {
     expect(absoluteFilePath.test(path)).toBe(true);
