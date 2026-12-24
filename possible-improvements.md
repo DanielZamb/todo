@@ -217,7 +217,7 @@ At 18:03 -05, `todo list --text harness --all` returned the same exit 2 during t
 
 ## 2026-12-24, M9 tasks and the Windows audit (`t3/m9-windows-parity-audit`)
 
-Answered by this branch: **2** and **15** (`todo profile create`, and a second `todo init` names `todo login` and `todo profile create`), **3**, **4** and **5** (`todo graph` for the whole Profile, `--depth`, `--critical`), **9** (`snapshot_id` in the import report), **19** (`--close-missing-project`, `--close-missing-prefix`), **21** (`--depends-on add`), **48** (`todo diagnostics rejections`).
+Answered by this branch: **2** and **15** (`todo profile create`, and a second `todo init` names `todo login` and `todo profile create`), **3**, **4** and **5** (`todo graph` for the whole Profile, `--depth`, `--critical`), **9** (`snapshot_id` in the import report), **19** (`--close-missing-project`, `--close-missing-prefix`), **21** (`--add-dependencies`), **48** (`todo diagnostics rejections`).
 
 95. **`todo add --recurrence FREQ=DAILY` answers with a parser's own words.** Exit 2, `invalid_args`, "SyntaxError: JSON Parse error: Unexpected identifier". The flag takes JSON, and neither the message nor its first line says so. Fix: name the flag, say that it takes a JSON rule, and show one example.
 96. **Agent mistake: `todo token create reader`.** Exit 2, `invalid_args`; the command is `todo token issue <name>`. Every other group makes a thing with `create`. Fix, if the owner wants it: accept `token create` as another name for `token issue`.
