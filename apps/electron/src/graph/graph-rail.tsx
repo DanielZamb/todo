@@ -23,6 +23,7 @@ import {
   sectionFlowCue,
 } from "./graph-presentation.ts";
 import { GraphFlowStoryCard } from "./graph-story.tsx";
+import { MoreList } from "./more-list.tsx";
 import "./graph-story.css";
 import {
   evaluateGraphSearch,
@@ -42,6 +43,9 @@ import type {
 } from "./graph-stage-types.ts";
 
 type Id = Task["id"];
+
+/** Rows a section starts with. A search shows more of them: its matches are what the person asked for. */
+const firstRows = (searching: boolean) => (searching ? 50 : 5);
 type Report = DependencyGraph["report"];
 
 const taskOf = (report: Report, id: Id) =>
@@ -168,8 +172,13 @@ function List({
           {emptyMessage}
         </p>
       ) : (
-        <ul>
-          {list.ids.map((id) => (
+        <MoreList
+          key={searchActive ? "search" : "all"}
+          items={list.ids}
+          first={firstRows(searchActive)}
+          name={list.title}
+        >
+          {(id) => (
             <RelationRow
               key={id}
               id={id}
@@ -179,8 +188,8 @@ function List({
               diagram={diagram}
               matches={matchesByTask(id)}
             />
-          ))}
-        </ul>
+          )}
+        </MoreList>
       )}
     </section>
   );
@@ -388,8 +397,14 @@ export function Rail({
         >
           <h3>{summary.heading}</h3>
           <p className="graph-caption">{summary.caption}</p>
-          <ol>
-            {chain.map((id, index) => {
+          <MoreList
+            key={state.root}
+            items={chain}
+            first={firstRows(false)}
+            name="Longest chain"
+            ordered
+          >
+            {(id, index) => {
               const entry = taskOf(report, id);
               return (
                 <li key={id} data-root={id === state.root || undefined}>
@@ -415,8 +430,8 @@ export function Rail({
                   </Button>
                 </li>
               );
-            })}
-          </ol>
+            }}
+          </MoreList>
         </section>
       )}
       {showSearch && (
@@ -533,8 +548,14 @@ export function Rail({
               {visibleEmpty}
             </p>
           ) : (
-            <ul className="graph-shown">
-              {filteredVisible.map((id) => (
+            <MoreList
+              key={searchActive ? "search" : "all"}
+              items={filteredVisible}
+              first={firstRows(searchActive)}
+              name="Tasks in diagram"
+              className="graph-shown"
+            >
+              {(id) => (
                 <RelationRow
                   key={id}
                   id={id}
@@ -544,8 +565,8 @@ export function Rail({
                   diagram={diagram}
                   matches={matchesByTask(id)}
                 />
-              ))}
-            </ul>
+              )}
+            </MoreList>
           )}
         </CollapsiblePanel>
       </Collapsible>

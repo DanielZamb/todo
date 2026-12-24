@@ -280,6 +280,35 @@ function largeGraph() {
   return graphOf(tasks, waits, "hub");
 }
 
+it("starts long rail sections with five rows and shows every match of a search", () => {
+  const graph = largeGraph();
+  const state = openStage(id("hub"));
+  const section = (html: string, name: string) =>
+    html
+      .slice(html.indexOf('data-testid="dependency-graph-details"'))
+      .match(new RegExp(`data-section="${name}".*?</section>`, "u"))?.[0] ?? "";
+  const rows = (html: string) => html.match(/class="graph-row"/gu)?.length ?? 0;
+  const draw = (searchQuery: string) =>
+    section(
+      drawGraph(graph, state, {
+        visible: visibleIds(state, graph.report),
+        searchQuery,
+        rootTitle: "Hub root",
+      }),
+      "depends-on",
+    );
+
+  const quiet = draw("");
+  expect(quiet).toContain("Depends on <span>· 10</span>");
+  expect(rows(quiet)).toBe(5);
+  expect(quiet).toContain('aria-label="Show all 10: Depends on"');
+  expect(quiet).toContain('aria-expanded="false"');
+
+  const searched = draw("Blocker task");
+  expect(rows(searched)).toBe(8);
+  expect(searched).not.toContain("more-list-toggle");
+});
+
 it("draws 'Search these Tasks' strictly above 10 Tasks, filters all lists with highlights, and renders 'No matching Tasks'", () => {
   const graph = largeGraph();
   const baseState = openStage(id("hub"));
