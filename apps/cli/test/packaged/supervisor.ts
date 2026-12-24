@@ -521,10 +521,10 @@ const root = await withScratch("m41", async (root, env) => {
     assert.equal("operation_position" in JSON.parse(ordered.stdout), false);
     const owner = await probe(
       orderingDb,
-      ["profiles", longName],
-      "scratch passphrase survives Profile refusal",
+      ["no-owner"],
+      "scratch passphrase does not commit on Profile refusal",
     );
-    assert.deepEqual(owner[1], { signIn: 200, profiles: [404] });
+    assert.deepEqual(owner[1], { signIn: 401 });
     await stopOwned(orderingDb, orderedGroup);
     owned.splice(
       owned.findIndex(({ pid }) => pid === orderedGroup),
@@ -560,7 +560,7 @@ const root = await withScratch("m41", async (root, env) => {
     );
     console.log(
       JSON.stringify({
-        ownerBeforeProfile: true,
+        atomicOwnerAndProfile: true,
         legacySelector: 8193,
         legacyFixture: digest(legacyFixture),
       }),

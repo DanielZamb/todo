@@ -1,6 +1,6 @@
 # 0031. What "private" means on Windows
 
-Status: proposed, 2026-12-24
+Status: accepted, 2026-12-24
 
 ## Context
 
