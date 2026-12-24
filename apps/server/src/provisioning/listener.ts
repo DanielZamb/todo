@@ -187,6 +187,7 @@ export async function listenForProvisioning(
   const decoding = new Set<Socket>();
   let operation: Promise<void> | undefined;
   let published: Identity | undefined;
+  let pipePublished = false;
   let closing: Promise<void> | undefined;
   const server = createServer({ allowHalfOpen: !onWindows }, (socket) => {
     sockets.add(socket);
@@ -236,7 +237,7 @@ export async function listenForProvisioning(
     closing ??= (async () => {
       try {
         if (published && sameInode(stat(path), published)) unlinkSync(path);
-        if (onWindows) withdrawPipe(path, stagedSocket);
+        if (pipePublished) withdrawPipe(path, stagedSocket);
       } finally {
         for (const socket of sockets) socket.destroy();
         try {
@@ -263,8 +264,10 @@ export async function listenForProvisioning(
         resolve();
       });
     });
-    if (onWindows) publishPipe(path, stagedSocket);
-    else {
+    if (onWindows) {
+      publishPipe(path, stagedSocket);
+      pipePublished = true;
+    } else {
       const inode = stat(stagedSocket);
       if (!inode?.isSocket() || inode.uid !== uid)
         throw new Error("Expected an owned provisioning socket");

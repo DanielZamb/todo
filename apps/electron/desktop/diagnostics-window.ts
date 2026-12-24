@@ -3,12 +3,12 @@ import {
   closeSync,
   openSync,
   readFileSync,
-  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { replaceFile } from "@todo/private-files/replace";
 import type { BrowserWindowConstructorOptions } from "electron";
 import { channels, type DesktopAppearance } from "./bridge.ts";
 import { loadDesktopWindow } from "./window-load.ts";
@@ -140,7 +140,7 @@ export function saveDiagnosticsBounds(
     } finally {
       closeSync(fd);
     }
-    renameSync(temporary, filePath);
+    replaceFile(temporary, filePath);
   } catch {
     rmSync(temporary, { force: true });
   }

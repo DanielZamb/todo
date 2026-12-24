@@ -66,6 +66,9 @@ importers:
       '@todo/contract':
         specifier: workspace:*
         version: link:../../packages/contract
+      '@todo/private-files':
+        specifier: workspace:*
+        version: link:../../packages/private-files
       '@todo/profiler':
         specifier: workspace:*
         version: link:../../packages/profiler

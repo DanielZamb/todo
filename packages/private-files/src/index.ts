@@ -5,7 +5,6 @@ import {
   lstatSync,
   mkdirSync,
   openSync,
-  renameSync,
 } from "node:fs";
 import { dirname, resolve } from "node:path";
 import {
@@ -17,6 +16,7 @@ import {
 // The one place that says what "private" means (ADR-0031). On macOS and Linux it is the uid and the mode bits, as
 // before. On Windows both are constants (0 and 0666), so it is the access list.
 
+export { replaceFile } from "./replace.ts";
 export { tryLock } from "./windows.ts";
 
 export const onWindows = process.platform === "win32";
@@ -105,28 +105,5 @@ export function syncFile(path: string) {
     fsyncSync(fd);
   } finally {
     closeSync(fd);
-  }
-}
-
-const pause = new Int32Array(new SharedArrayBuffer(4));
-
-/**
- * `rename` over an existing file. On Windows it is refused while any process has the target open without sharing, as a
- * virus scanner or indexer does for a moment after a write, so it is tried again for up to about half a second.
- */
-export function replaceFile(from: string, to: string) {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      renameSync(from, to);
-      return;
-    } catch (error) {
-      if (
-        !onWindows ||
-        attempt >= 9 ||
-        !hasCode(error, "EPERM", "EACCES", "EBUSY")
-      )
-        throw error;
-      Atomics.wait(pause, 0, 0, 10 * (attempt + 1));
-    }
   }
 }
