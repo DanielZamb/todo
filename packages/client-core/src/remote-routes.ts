@@ -98,6 +98,7 @@ export function createRouteLadder({
       schedule();
     },
     landed(flight) {
+      clearTimeout(flight.leaving);
       flights.delete(flight);
       schedule();
     },
@@ -141,6 +142,12 @@ export function createRouteLadder({
       if (flight.rung !== rung) continue;
       flight.lost = true;
       if (flight.end) flight.end();
+      // Its own connection is about to say whether it arrived. Ended now, nobody would ever know.
+      else if (flight.write)
+        flight.leaving ??= setTimeout(
+          () => flight.controller.abort(),
+          timing.graceMs,
+        );
       else flight.controller.abort();
     }
     changed();

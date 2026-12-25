@@ -26,7 +26,7 @@ export const timings = {
   retryMs: 5,
 };
 
-const refused = () =>
+export const refused = () =>
   Object.assign(new TypeError("connect refused"), { code: "ECONNREFUSED" });
 export const cut = () =>
   Object.assign(new TypeError("socket closed"), { code: "ECONNRESET" });

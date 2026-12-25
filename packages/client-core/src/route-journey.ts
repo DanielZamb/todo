@@ -213,9 +213,11 @@ export function createJourneys({
         rung,
         startedAt: performance.now(),
         controller: new AbortController(),
+        write,
         waiting: true,
         lost: false,
         expired: false,
+        leaving: undefined,
         end: undefined,
       };
       const cancel = () => flight.controller.abort();

@@ -14,12 +14,15 @@ export type Flight = {
   readonly rung: Rung;
   readonly startedAt: number;
   readonly controller: AbortController;
+  readonly write: boolean;
   /** Still waiting for the answer to begin, or for the first event of a stream. */
   waiting: boolean;
   /** Ended because its route was given up, which is no failure of this request. */
   lost: boolean;
   /** Ended because this request ran out of time. */
   expired: boolean;
+  /** Ends a write soon whose route was given up. */
+  leaving: ReturnType<typeof setTimeout> | undefined;
   /** Moves an open Patch stream, which resumes from its Cursor on the new route. */
   end: (() => void) | undefined;
 };

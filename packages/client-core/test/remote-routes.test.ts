@@ -15,6 +15,7 @@ import {
   ladderOver,
   lan,
   network,
+  refused,
   secret,
   tailnet,
   timings,
@@ -335,6 +336,37 @@ describe("a write", () => {
     });
     expect(net.seen).toHaveLength(1);
   });
+
+  it.each([
+    ["that it never arrived", "refused", [lan, tailnet]],
+    ["that it was done", "answered", [lan]],
+  ])(
+    "may still learn %s when its route is given up first",
+    async (_what, end, routes) => {
+      const net = network();
+      const ladder = ladderOver(net);
+      await ladder.connect();
+      net.answers((_request, route) => {
+        if (route !== lan) return json({ ok: true });
+        // The check finds the route gone while the write is still on its way.
+        net.set(lan, "refused");
+        return new Promise((resolve, reject) => {
+          const leave = ladder.subscribe(() => {
+            if (ladder.diagnostics().active === lan) return;
+            leave();
+            if (end === "answered") resolve(json({ ok: true }));
+            else reject(refused());
+          });
+        });
+      });
+      const sent = new Request(`${remoteOrigin}/profiles/work/tasks`, {
+        method: "POST",
+        body: "{}",
+      });
+      expect((await ladder.http(sent)).status).toBe(200);
+      expect(net.seen.map(({ route }) => route)).toEqual(routes);
+    },
+  );
 
   it("is refused before it is sent when no route answers", async () => {
     const net = network({ [lan]: "refused", [tailnet]: "refused" });

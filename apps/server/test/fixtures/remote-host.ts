@@ -70,6 +70,11 @@ export const transportTo =
         headers,
         signal: request.signal,
         redirect: "error",
+        // As the client does it: on a connection that is open already, a write that finds it closed may have arrived.
+        ...(request.method !== "GET" && {
+          keepalive: false,
+          protocol: "http1.1",
+        }),
         ...(body.byteLength > 0 && { body }),
       },
     );
