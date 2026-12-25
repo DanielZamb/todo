@@ -86,6 +86,8 @@ Run these in PowerShell on the host.
 
    The network must be set to Private in Windows. The port proxy needs the IP Helper service, which runs by default.
 
+   The port proxy copies bytes and does not say where a request came from. A computer on the LAN that sends `Host: localhost` therefore looks to `todo-server` like a program on this computer. That is why the profiler is off while `TODO_ALLOWED_HOSTS` is set. Everything else except `/health` needs a credential or the Owner passphrase, on the LAN as on this computer. If you clear `TODO_ALLOWED_HOSTS`, remove the port proxy too, as described under [Undo](#undo).
+
 6. **Issue an Access Token for the Mac.** It is shown once. It ends after 90 days unless you pass `--expires-at`, and `todo token revoke` ends it at any time without touching other computers.
 
    ```powershell
@@ -201,7 +203,8 @@ If a command says that the list of remote hosts is damaged or cannot be read, it
 
 - **Offline:** without a route there are no Tasks. The Mac keeps no copy of them.
 - **Existing Tasks:** Tasks already on the Mac stay in the Mac's own database.
-- **Only on the host:** `todo init`, `todo profile create`, `todo reset-passphrase`, `todo server …`, `todo profiler …` and the recording commands of `todo diagnostics` refuse a remote host.
+- **Only on the host:** `todo init`, `todo profile create`, `todo reset-passphrase`, `todo profiler …` and the recording commands of `todo diagnostics` refuse a remote host. The `todo server …` commands always act on this computer.
+- **Profiler:** it is off while `TODO_ALLOWED_HOSTS` is set, also for commands on the host itself, which then get a 403 with the reason. Start `todo-server` without the variable to use it.
 - **Files:** the path of an Attachment or a Snapshot is a path on the host. The desktop app does not open it from another computer.
 - **Mac as the host:** `todo server install` does not pass on `TODO_ALLOWED_HOSTS`, so start `todo-server` yourself with the variable set.
 - **Cloudflare Tunnel** is not supported yet.

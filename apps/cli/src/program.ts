@@ -21,7 +21,7 @@ import {
   shouldEmitDesktopDraftHint,
 } from "./desktop-draft-hint.ts";
 import { diagnosticsCommands } from "./diagnostics-commands.ts";
-import { renderFailure } from "./failure-output.ts";
+import { parserMessage, renderFailure } from "./failure-output.ts";
 import { firstRun } from "./first-run.ts";
 import {
   asCliFailure,
@@ -476,12 +476,7 @@ export async function runCli(
   } catch (error) {
     const selection = parseCredentialSelectionFromArgv(effectiveArgs);
     const failure = CliError.isCliError(error)
-      ? invalidArgs(
-          error._tag === "ShowHelp"
-            ? error.errors.map(({ message }) => message).join("; ") ||
-                "a subcommand is required; run todo --help"
-            : String(error),
-        )
+      ? invalidArgs(parserMessage(error, command))
       : attachAuthRecovery(asCliFailure(error), selection);
     result =
       failure.exitCode === 4

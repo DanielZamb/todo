@@ -1,5 +1,5 @@
 import type { WebContents } from "electron";
-import { channels, type HttpExchange } from "./bridge.ts";
+import { channels, type HttpExchange, type HttpReply } from "./bridge.ts";
 import {
   type ClipboardImagePayload,
   validateMermaidCopy,
@@ -164,8 +164,8 @@ export function installDiagnosticsAndNativeBridge({
     );
   }
 
-  if (native?.stateStore) {
-    // Each host has a store of its own, so the one in use is asked for at every call.
+  if (native && "stateStore" in native) {
+    // Each host has a store of its own, so the one in use is asked for at every call, and not before: it can be refused.
     const state = () => native.stateStore as DesktopStateStore;
     handle(channels.stateGetInitialSnapshot, (profileId) => {
       const validId = validateNativeProfileId(profileId);
@@ -324,12 +324,21 @@ export function installDiagnosticsAndNativeBridge({
 export function installHttpBridge({
   pipe,
   handle,
+  outdated,
 }: {
   pipe: ReturnType<typeof desktopTransport>["http"];
   handle: (channel: string, operation: (value: unknown) => unknown) => void;
+  /** Whether the window still holds the credential of a host that is no longer in use. */
+  outdated: () => boolean;
 }): () => void {
   const ownedExchanges = new Map<string, HttpExchange>();
   handle(channels.httpOpen, async (value) => {
+    if (outdated())
+      return {
+        kind: "refused",
+        message:
+          "Todo uses another host now, so this window sent nothing. Close the window and open it again.",
+      } satisfies HttpReply;
     const exchange =
       typeof value === "object" &&
       value !== null &&

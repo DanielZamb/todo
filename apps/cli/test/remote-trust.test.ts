@@ -141,6 +141,35 @@ describe("who the host is", () => {
     expect(home.files()).toEqual(before);
   });
 
+  it("may change during a sign-in, which then belongs to the new one", async () => {
+    const home = scratchHome();
+    await addDesk(home, lan, tailnet);
+    const { state, transport } = network();
+    await command(home, transport);
+    // The database of the host was made anew, and the name of the host still leads to it over HTTPS.
+    state.host_id = "9d2c1a55-6e7f-4a8b-9c0d-1e2f3a4b5c6d";
+    const server = remoteServer({
+      directory: home.directory,
+      name: "desk",
+      options: {},
+      transport,
+    });
+    cleanups.push(() => server.close());
+    await server.connect();
+    const saved: string[] = [];
+    server.saveCredential(() => saved.push("own"));
+    expect(stored(home)).toMatchObject({ confirmed_host_id: state.host_id });
+    changeRemotes(home.directory, (hosts) => {
+      const [remote] = hosts.remotes;
+      if (!remote) throw new Error("No host");
+      return replaceRemoteHost(hosts, { ...remote, confirmed_host_id: desk });
+    });
+    expect(() => server.saveCredential(() => saved.push("other"))).toThrow(
+      "its credential was not stored",
+    );
+    expect(saved).toEqual(["own"]);
+  });
+
   it("is never replaced by nothing", async () => {
     const home = scratchHome();
     await addDesk(home, lan, tailnet);

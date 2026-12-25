@@ -3,6 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { DesktopBridge } from "../../desktop/bridge.ts";
 import { wideWindowWidth } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
+import { useHostSelection } from "../session/use-host-selection.ts";
 import {
   initSystemAppearance,
   syncSystemAppearance,
@@ -69,6 +70,7 @@ export function DiagnosticsWindowApp({
     };
   }, [bridge]);
 
+  useHostSelection(bridge, session);
   useEffect(() => {
     void session.restore();
     return () => session.close();

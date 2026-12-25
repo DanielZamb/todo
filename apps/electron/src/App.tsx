@@ -22,6 +22,7 @@ import {
 } from "./session/recovery-interactions.ts";
 import { createDesktopSession } from "./session/session.ts";
 import type { ProfileId } from "./session/session-profiles.ts";
+import { useHostSelection } from "./session/use-host-selection.ts";
 import { hostSummary, useRemoteHosts } from "./settings/remote-hosts.ts";
 import { syncSystemAppearance } from "./shell/appearance-init.ts";
 import {
@@ -76,6 +77,7 @@ export function DesktopApp({
   const discoveryShow = useCrossProfileDiscoveryShow(profiler, state, root);
   const remotes = useRemoteHosts(bridge, state.kind !== "profile");
   const host = hostSummary(remotes);
+  useHostSelection(bridge, session);
   useEffect(() => {
     void session.restore();
     return session.close;
@@ -484,13 +486,11 @@ export default function App() {
   useEffect(() => {
     const { remote } = window.todo;
     if (!remote) return;
-    const unlisten = remote.onSelectionChanged(() => void session.switchHost());
     const unfollow = followRoutes(remote, session);
     const unwatch = remote.onStatusChanged(({ remotes }) =>
       session.keepDraftsOf(remotes.map(({ name }) => name)),
     );
     return () => {
-      unlisten();
       unwatch();
       unfollow();
     };

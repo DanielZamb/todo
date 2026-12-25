@@ -1,4 +1,4 @@
-import { RequestNotSent } from "@todo/client-core";
+import { ordinaryBody, RequestNotSent, readWithin } from "@todo/client-core";
 import {
   type DesktopEndpoint,
   type HttpReply,
@@ -44,6 +44,7 @@ function canInlineResponse(response: Response): boolean {
 async function tryReadInlineResponse(
   response: Response,
   exchange: Exchange,
+  silenceMs: number,
 ): Promise<InlineReadResult> {
   const reader = response.body?.getReader();
   if (!reader) return { kind: "inline", body: new Uint8Array(0) };
@@ -51,7 +52,12 @@ async function tryReadInlineResponse(
   const chunks: Uint8Array[] = [];
   let total = 0;
   for (;;) {
-    const { done, value } = await reader.read();
+    // The window cannot watch this answer, because it sees nothing of it until it is whole.
+    const { done, value } = await readWithin(
+      reader.read(),
+      silenceMs,
+      exchange.controller.signal,
+    );
     if (exchange.controller.signal.aborted) {
       void reader.cancel().catch(() => {});
       return { kind: "aborted" };
@@ -76,6 +82,7 @@ async function tryReadInlineResponse(
 export function desktopHttpPipe(
   current: () => DesktopEndpoint | undefined,
   send = sendDesktopHttp,
+  silenceMs = ordinaryBody.silenceMs,
 ) {
   const active = new Map<string, Exchange>();
 
@@ -127,7 +134,11 @@ export function desktopHttpPipe(
           };
         }
         if (inline && canInlineResponse(response)) {
-          const read = await tryReadInlineResponse(response, exchange);
+          const read = await tryReadInlineResponse(
+            response,
+            exchange,
+            silenceMs,
+          );
           if (read.kind === "aborted") {
             finish(id, exchange);
             return { kind: "failed" };

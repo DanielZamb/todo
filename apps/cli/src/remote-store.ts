@@ -93,7 +93,7 @@ const sameRoutes = (left: RemoteHost, right: RemoteHost) =>
 
 /**
  * Stores a credential for `host`, the entry that the command started from. A prompt can stay open for long, and by then
- * the name may be gone or stand for another computer.
+ * the name may be gone or stand for another computer, also one behind the same routes.
  */
 export function saveRemoteCredential(
   directory: string,
@@ -104,13 +104,18 @@ export function saveRemoteCredential(
     readRemotes(directory).remotes.find(({ name }) => name === host.name);
   const isSame = () => {
     const now = stored();
-    return now !== undefined && sameRoutes(now, host);
+    return (
+      now !== undefined &&
+      sameRoutes(now, host) &&
+      (host.confirmed_host_id === null ||
+        now.confirmed_host_id === host.confirmed_host_id)
+    );
   };
   const refuse = () =>
     new CliFailure(
       1,
       "runtime_error",
-      `${host.name} was removed or got other routes while this command was running, so its credential was not stored. Check todo remote list and run the command again.`,
+      `${host.name} was removed or got other routes or another host id while this command was running, so its credential was not stored. Check todo remote list and run the command again.`,
     );
   if (!isSame()) throw refuse();
   withRemotesLock(directory, () => {

@@ -10,6 +10,7 @@ import {
 import type { DesktopAppearance, DesktopBridge } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import type { ProfileId } from "../session/session-types.ts";
+import { useHostSelection } from "../session/use-host-selection.ts";
 import {
   browserSettingsStorage,
   DEFAULT_PROFILE_STORAGE_KEY,
@@ -468,6 +469,7 @@ export function TrayComposerApp({
     else if (typeof window !== "undefined") window.close();
   }, [onClose, trayBridge]);
 
+  useHostSelection(bridge, session);
   useEffect(() => {
     void session.restore();
     return () => session.close();

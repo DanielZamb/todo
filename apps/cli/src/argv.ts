@@ -86,6 +86,9 @@ const valueFlags = new Set([
   "--cursor",
   "--before",
   "--after",
+  // The parser's own, which every command takes.
+  "--log-level",
+  "--completions",
 ]);
 
 /**
@@ -110,15 +113,24 @@ const remoteAliases = new Map([
 ]);
 
 /**
- * The flags that decide which command the trace names (`rm --force` is `purge`, `diagnostics --follow` is `diagnostics.follow`) are read
- * the way the program's own parse reads a Boolean flag, so the traced name is the command that runs. Effect's parser (`cli/internal/
+ * The flags that decide which command the trace names (`rm --force` is `purge`, `diagnostics --follow` is `diagnostics.follow`), and those
+ * that may stand before the command (`--no-color true add`), are read the way the program's own parse reads a Boolean flag, so the traced name is the command that runs. Effect's parser (`cli/internal/
  * parser.ts`, `Primitive.Boolean`): a bare flag is true; `--flag=<word>` or `--flag <word>` (the next argument, when it is one of the
  * words, is consumed as the value) is the word's value; `--no-flag` is false; any other word, a repeated flag or `--no-flag=<word>` is a
  * refusal before anything runs. The words are `Schema.TrueLiterals` and `Schema.FalseLiterals`.
  */
 const trueWords = new Set(["true", "yes", "on", "1", "y"]);
 const falseWords = new Set(["false", "no", "off", "0", "n"]);
-const booleanValueFlags = new Set(["--force", "--follow", "--wizard"]);
+/** With each Boolean flag that may stand before the command, whose word would else be taken for the command. */
+const booleanValueFlags = new Set([
+  "--force",
+  "--follow",
+  "--wizard",
+  "--no-color",
+  "--help-human-flag",
+  "--direct",
+  "--require-server",
+]);
 
 export function prepareArgv(input: readonly string[]) {
   const args = input[0] === "help" ? [...input.slice(1), "--help"] : [...input];

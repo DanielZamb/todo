@@ -242,7 +242,13 @@ export function installBridge({
       throw new Error("Todo bridge received an invalid window mode.");
     setCompact(value);
   });
-  cancelOwnedExchanges = installHttpBridge({ pipe, handle });
+  cancelOwnedExchanges = installHttpBridge({
+    pipe,
+    handle,
+    // An endpoint is easy to ask for again, and the credential of the old host must not follow it to the new one. A
+    // window that knows of the change reads the credential of the new host first.
+    outdated: () => credentialOf !== undefined && credentialOf !== hostInUse(),
+  });
   handle(channels.serverStatus, () =>
     managedServer ? managedServer.status() : unavailableServer,
   );

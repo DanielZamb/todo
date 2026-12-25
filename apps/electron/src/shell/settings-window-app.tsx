@@ -30,6 +30,7 @@ import {
 } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import type { ProfileId } from "../session/session-types.ts";
+import { useHostSelection } from "../session/use-host-selection.ts";
 import { ManagedServerSection } from "../settings/managed-server-section.tsx";
 import {
   profileDisplayLabel,
@@ -158,6 +159,7 @@ export function SettingsWindowApp({
     else if (typeof window !== "undefined") window.close();
   }, [onClose, settingsBridge]);
 
+  useHostSelection(bridge, session);
   useEffect(() => {
     void session.restore();
     return () => session.close();

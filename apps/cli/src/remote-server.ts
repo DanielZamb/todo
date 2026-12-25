@@ -120,8 +120,9 @@ export function remoteServer({
     client,
     /** Whether this command changed something on the host. */
     saved: () => saved,
+    // This command itself may have learned who the host is, and stored that.
     saveCredential: (save: () => void) =>
-      saveRemoteCredential(directory, found, save),
+      saveRemoteCredential(directory, stored ?? found, save),
     async connect(): Promise<{
       readonly client: typeof client;
       readonly health: Health;

@@ -9,7 +9,12 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { addRemoteHost, emptyRemoteHosts } from "@todo/client-core";
+import {
+  addRemoteHost,
+  emptyRemoteHosts,
+  findRemoteHost,
+  replaceRemoteHost,
+} from "@todo/client-core";
 import {
   canLinkFiles,
   linkFolder,
@@ -150,6 +155,37 @@ describe("a host and its credentials", () => {
     changeRemotes(directory, () => emptyRemoteHosts);
     expect(late).toThrow("desk was removed or got other routes");
     expect(saved).toEqual(["first"]);
+  });
+
+  it("does not store a credential for another host behind the same routes", () => {
+    const known = "0b0f4b7e-3c1d-4e5f-8a6b-7c8d9e0f1a2b";
+    const other = "9d2c1a55-6e7f-4a8b-9c0d-1e2f3a4b5c6d";
+    const { directory } = scratchHome();
+    const become = (confirmed_host_id: string) =>
+      changeRemotes(directory, (hosts) =>
+        replaceRemoteHost(hosts, {
+          ...findRemoteHost(hosts, "desk"),
+          confirmed_host_id,
+        }),
+      );
+    changeRemotes(directory, (hosts) =>
+      addRemoteHost(hosts, "desk", [lan, tailnet]),
+    );
+    const desk = () => findRemoteHost(readRemotes(directory), "desk");
+    const saved: string[] = [];
+    const unconfirmed = desk();
+    become(known);
+    // Nobody had said who the host is, so nothing contradicts what another command learned meanwhile.
+    saveRemoteCredential(directory, unconfirmed, () => saved.push("first"));
+    const confirmed = desk();
+    saveRemoteCredential(directory, confirmed, () => saved.push("second"));
+    become(other);
+    expect(() =>
+      saveRemoteCredential(directory, confirmed, () => saved.push("late")),
+    ).toThrow(
+      "desk was removed or got other routes or another host id while this command was running, so its credential was not stored.",
+    );
+    expect(saved).toEqual(["first", "second"]);
   });
 
   it("keeps a sign-in out of a host that was replaced while the command ran", async () => {
