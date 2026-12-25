@@ -227,18 +227,51 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(3_292_882);
+  expect(Buffer.byteLength(generated)).toBe(3_293_421);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "eb1e831f2aa43721a38f88e6c134694beb311ddda09f111f571492662c803f71",
+    "5c89596d51cad33f7fda89cfed032a845e3cf16d69185898dd59950f81d5edb5",
   );
   expect(CONTRACT_ID).toBe(
-    "cdd168cb7de63184300c9db9ced5e8c8b170b28529244ee1c8fb03d6601ad4ed",
+    "8fda1eff323c48d757d5ae7a9defe7e612ce104f60b3d715406f2c22299929f4",
+  );
+});
+
+// Remote hosts added the optional host_id to Health, and the optional heartbeat header and its sentence to the Patches
+// stream, and moved nothing else.
+function beforeRemoteHosts() {
+  const previous = structuredClone(document);
+  Reflect.deleteProperty(
+    previous.paths["/health"].get.responses["200"].content["application/json"]
+      .schema.properties,
+    "host_id",
+  );
+  const patches = previous.paths["/profiles/{profile}/patches"].get;
+  Reflect.deleteProperty(
+    patches.responses["200"].headers,
+    "x-todo-stream-heartbeat-seconds",
+  );
+  Reflect.set(
+    patches,
+    "description",
+    patches.description.replace(
+      / X-Todo-Stream-Heartbeat-Seconds, when present, .*? when nothing else is due\./u,
+      "",
+    ),
+  );
+  return previous;
+}
+
+it("preserves every previous OpenAPI byte after removing the host id and the stream heartbeat", () => {
+  const previous = `${JSON.stringify(beforeRemoteHosts(), null, 2)}\n`;
+  expect(Buffer.byteLength(previous)).toBe(3_292_882);
+  expect(createHash("sha256").update(previous).digest("hex")).toBe(
+    "eb1e831f2aa43721a38f88e6c134694beb311ddda09f111f571492662c803f71",
   );
 });
 
 // The refused access attempts added one path and nothing else but what `beforeAuthRejections` takes away.
 function beforeAuthRejections() {
-  const previous = structuredClone(document);
+  const previous = beforeRemoteHosts();
   Reflect.deleteProperty(previous.paths, "/diagnostics/auth-rejections");
   Reflect.deleteProperty(previous.components.schemas, "AuthRejection");
   return previous;

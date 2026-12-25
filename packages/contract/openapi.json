@@ -38,6 +38,10 @@
                       "enum": [
                         1
                       ]
+                    },
+                    "host_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{8,64}$"
                     }
                   },
                   "required": [
@@ -31614,6 +31618,13 @@
                 },
                 "required": true
               },
+              "x-todo-stream-heartbeat-seconds": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,3}$"
+                },
+                "required": false
+              },
               "X-Todo-Contract-Major": {
                 "required": true,
                 "description": "Major version of the Todo HTTP contract",
@@ -31766,7 +31777,7 @@
             }
           }
         },
-        "description": "The data event set is closed within this major: bootstrap, patch, and reset. Comments are ignorable. Omit Last-Event-ID for a Bootstrap, or send its exact opaque Cursor to resume. Bootstrap and Patch ids equal the Cursor. Reset has no id and ends the stream."
+        "description": "The data event set is closed within this major: bootstrap, patch, and reset. Comments are ignorable. X-Todo-Stream-Heartbeat-Seconds, when present, is the longest the server leaves the stream without a byte: it sends a comment when nothing else is due. Omit Last-Event-ID for a Bootstrap, or send its exact opaque Cursor to resume. Bootstrap and Patch ids equal the Cursor. Reset has no id and ends the stream."
       }
     },
     "/snapshots": {

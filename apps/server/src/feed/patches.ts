@@ -17,7 +17,7 @@ import {
 import type { CoveredCut, ReplayCoverage } from "./coverage.ts";
 import type { createCursorCodec } from "./cursor.ts";
 import type { StreamDeliveryHandle } from "./delivery.ts";
-import { patchFrame, resumeComment } from "./wire.ts";
+import { comment, patchFrame } from "./wire.ts";
 
 const viewSchema = 2;
 
@@ -134,7 +134,7 @@ export async function* patchPublications(
         if (yield reset(fence, decision.reason)) return;
         continue;
       }
-      if (!(yield { fence, bytes: resumeComment() })) continue;
+      if (!(yield { fence, bytes: comment() })) continue;
       state = prior;
     }
   }

@@ -52,6 +52,7 @@ describe("privatePath fault classification", () => {
         join(scratch.path, "todo.db-journal"),
         join(scratch.path, "todo.db.owner"),
         join(scratch.path, "todo.db.cursor-key"),
+        join(scratch.path, "todo.db.host-id"),
         join(scratch.path, "todo.db.credentials"),
       ]) {
         const error = captureError(() => privatePath(bad)) as Error & {

@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { request as nodeRequest } from "node:http";
-import { CONTRACT_ID, IssuedCredential, TaskWrite } from "@todo/contract";
+import {
+  CONTRACT_ID,
+  Health,
+  IssuedCredential,
+  TaskWrite,
+} from "@todo/contract";
 import { Schema } from "effect";
 
 const decodeTask = Schema.decodeUnknownSync(TaskWrite);
@@ -98,7 +103,9 @@ export function caller(port: number) {
     write,
     async health(build: string) {
       const { body, headers } = await call("GET", "/health", 200);
-      assert.deepEqual(body, {
+      const { host_id, ...rest } = Schema.decodeUnknownSync(Health)(body);
+      assert.match(host_id ?? "", /^[0-9a-f-]{36}$/u);
+      assert.deepEqual(rest, {
         service: "todo-server",
         contract: CONTRACT_ID,
         contract_major: 1,

@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { CONTRACT_MAJOR, CONTRACT_MAJOR_HEADER } from "@todo/contract";
+import {
+  answerSeconds,
+  CONTRACT_MAJOR,
+  CONTRACT_MAJOR_HEADER,
+} from "@todo/contract";
 import type { ProvisioningEndpoint } from "@todo/contract/provisioning";
 import { traceHeaders } from "@todo/profiler";
 import {
@@ -24,6 +28,7 @@ import { createCursorCodec } from "./feed/cursor.ts";
 import { StreamDeliveryTracker } from "./feed/delivery.ts";
 import { loadCursorKey } from "./feed/key.ts";
 import { viewClock } from "./feed/view-clock.ts";
+import { loadHostId } from "./host-id.ts";
 import { webHandler } from "./http/router.ts";
 import { currentRequestId, httpSpans, traceRequest } from "./http/tracing.ts";
 import type { initializeEngine } from "./initialize-engine.ts";
@@ -83,6 +88,7 @@ export function serveTodo(
       const codec = yield* Effect.try(() =>
         createCursorCodec(loadCursorKey(store.databasePath)),
       );
+      const hostId = yield* Effect.try(() => loadHostId(store.databasePath));
       const recording = config.recordingEnabled
         ? yield* Effect.acquireRelease(
             Effect.sync(() =>
@@ -141,6 +147,7 @@ export function serveTodo(
         store,
         spans,
         build,
+        hostId,
         allowedHosts: config.allowedHosts,
         feeds: {
           signal: feeds.signal,
@@ -192,6 +199,12 @@ export function serveTodo(
               maxRequestBodySize: nativeBodyBackstop,
               fetch(request, listener) {
                 const started = performance.now();
+                // Bun closes a request after 10 s without a byte. The client waits longer than that.
+                listener.timeout(
+                  request,
+                  answerSeconds(request.method, new URL(request.url).pathname) +
+                    5,
+                );
                 const reply = traceRequest(request, () =>
                   handle(request).then(
                     (response) => {

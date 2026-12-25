@@ -26,7 +26,7 @@ import { hasPrivateMode, makePrivateDirectory } from "@todo/private-files";
 import { MigrationRefusal } from "./types.ts";
 
 const reservedSuffix =
-  /(?:-wal|-shm|-journal|\.owner|\.cursor-key|\.credentials)$/iu;
+  /(?:-wal|-shm|-journal|\.owner|\.cursor-key|\.host-id|\.credentials)$/iu;
 
 export interface ResolvedPaths {
   readonly sourcePath: string;
@@ -318,6 +318,7 @@ export function assertTargetEmpty(
     `${targetPath}-journal`,
     `${targetPath}.owner`,
     `${targetPath}.cursor-key`,
+    `${targetPath}.host-id`,
     `${targetPath}.credentials`,
   ];
   for (const path of forbiddenFiles) {

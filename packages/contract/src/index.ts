@@ -70,6 +70,11 @@ export {
 } from "./history/change-events.ts";
 export { OperationPosition } from "./history/position.ts";
 export {
+  answerSeconds,
+  ordinaryAnswerSeconds,
+  slowAnswerSeconds,
+} from "./http/answer-time.ts";
+export {
   CredentialInfo,
   IssuedCredential,
   Passphrase,
@@ -109,7 +114,7 @@ export {
   Unauthorized,
 } from "./http/errors.ts";
 export { exitStatus } from "./http/exit-status.ts";
-export { ChangeStreamError } from "./http/feeds.ts";
+export { ChangeStreamError, STREAM_HEARTBEAT_HEADER } from "./http/feeds.ts";
 export {
   CONTRACT_MAJOR,
   CONTRACT_MAJOR_HEADER,
@@ -124,7 +129,7 @@ export {
   ValidationHistory,
 } from "./http/middleware.ts";
 export { ProfileList, ProfileSummary } from "./http/profiles.ts";
-export { Health } from "./http/system.ts";
+export { Health, HostId } from "./http/system.ts";
 export { type ReservedPort, reservedPorts } from "./ports.ts";
 export {
   DeleteProfile,

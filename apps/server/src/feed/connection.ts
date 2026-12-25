@@ -1,4 +1,7 @@
-import type { ChangeStreamError } from "@todo/contract";
+import {
+  type ChangeStreamError,
+  STREAM_HEARTBEAT_HEADER,
+} from "@todo/contract";
 import type {
   Authority,
   FeedDelivery,
@@ -8,7 +11,7 @@ import type {
 import { Effect } from "effect";
 import { HttpServerResponse } from "effect/http";
 import { accessError, storageFailure } from "../http/errors.ts";
-import { failureFrame } from "./wire.ts";
+import { comment, failureFrame } from "./wire.ts";
 
 export type OpenFeed = Extract<
   ReturnType<Authority["feed"]["open"]>,
@@ -38,22 +41,29 @@ export type Publications = AsyncGenerator<
   boolean
 >;
 
+/** Longer than any proxy's idle limit would be wasted; a client gives up after two of these without a byte. */
+const heartbeatSeconds = 15;
+
 export function feedResponse({
   open,
   lifetime,
   read,
   request,
   mode,
+  heartbeatMs = heartbeatSeconds * 1000,
 }: {
   readonly open: OpenFeed;
   readonly lifetime: AbortController;
   readonly request: AbortSignal;
   readonly read: Publications;
   readonly mode: "legacy" | "patch";
+  readonly heartbeatMs?: number;
 }) {
   let accepted = false;
   let cancelled = false;
+  let heartbeat: ReturnType<typeof setInterval> | undefined;
   function release() {
+    clearInterval(heartbeat);
     lifetime.abort();
     open.close();
     request.removeEventListener("abort", release);
@@ -63,6 +73,15 @@ export function feedResponse({
 
   const stream = new ReadableStream<Uint8Array>(
     {
+      start(controller) {
+        if (mode !== "patch" || lifetime.signal.aborted) return;
+        // Only into an empty queue: a client that stopped reading gets no more of them.
+        heartbeat = setInterval(() => {
+          if (!lifetime.signal.aborted && controller.desiredSize === 0)
+            controller.enqueue(comment());
+        }, heartbeatMs);
+        heartbeat.unref();
+      },
       async pull(controller) {
         function finish(error?: typeof ChangeStreamError.Type) {
           if (error && mode === "legacy" && !lifetime.signal.aborted)
@@ -112,6 +131,9 @@ export function feedResponse({
     headers: {
       "content-type": "text/event-stream",
       "cache-control": "no-store",
+      ...(mode === "patch" && {
+        [STREAM_HEARTBEAT_HEADER]: String(heartbeatSeconds),
+      }),
     },
   });
 }

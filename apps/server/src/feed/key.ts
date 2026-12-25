@@ -1,47 +1,17 @@
 import { createSecretKey, randomBytes } from "node:crypto";
-import {
-  closeSync,
-  constants,
-  fstatSync,
-  fsyncSync,
-  openSync,
-  readFileSync,
-  unlinkSync,
-  writeFileSync,
-} from "node:fs";
-import { hasPrivateMode, replaceFile } from "@todo/private-files";
+import { closeSync, fstatSync, readFileSync } from "node:fs";
+import { hasPrivateMode } from "@todo/private-files";
+import { openSidecar, writeSidecar } from "../sidecar.ts";
 
 const keyBytes = 32;
 
 /** The caller holds the exact database's owner lock for its whole lifetime. */
 export function loadCursorKey(database: string) {
   const path = `${database}.cursor-key`;
-  let fd: number;
-  try {
-    fd = openSync(
-      path,
-      constants.O_RDONLY |
-        (constants.O_NOFOLLOW ?? 0) |
-        (constants.O_NONBLOCK ?? 0),
-    );
-  } catch (error) {
-    if (!(error instanceof Error && "code" in error && error.code === "ENOENT"))
-      throw error;
+  const fd = openSidecar(path);
+  if (fd === null) {
     const key = randomBytes(keyBytes);
-    const staged = `${path}.${randomBytes(12).toString("hex")}`;
-    const output = openSync(staged, "wx", 0o600);
-    try {
-      try {
-        writeFileSync(output, key);
-        fsyncSync(output);
-      } finally {
-        closeSync(output);
-      }
-      replaceFile(staged, path);
-    } catch (error) {
-      unlinkSync(staged);
-      throw error;
-    }
+    writeSidecar(path, key);
     return createSecretKey(key);
   }
   try {

@@ -69,6 +69,7 @@ packaged("packaged recording startup", { timeout }, () => {
         "diagnostic-recordings",
         "todo.db",
         "todo.db.cursor-key",
+        "todo.db.host-id",
         "todo.db.owner",
       ]);
       expect(lstatSync(recording).mode & 0o777).toBe(0o700);

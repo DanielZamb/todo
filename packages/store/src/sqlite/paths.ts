@@ -35,7 +35,9 @@ export function privatePath(path: string, createDirectory = false) {
   if (
     !path ||
     path === ":memory:" ||
-    /(?:-wal|-shm|-journal|\.owner|\.cursor-key|\.credentials)$/i.test(name)
+    /(?:-wal|-shm|-journal|\.owner|\.cursor-key|\.host-id|\.credentials)$/i.test(
+      name,
+    )
   ) {
     throw new Error("Expected a regular database or Snapshot path");
   }

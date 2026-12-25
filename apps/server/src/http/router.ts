@@ -56,6 +56,7 @@ export function todoRoutes({
   store,
   spans,
   build,
+  hostId,
   feeds,
   diagnostics,
   profilerRecorder,
@@ -64,6 +65,8 @@ export function todoRoutes({
   readonly store: Store;
   readonly spans: HttpSpans;
   readonly build: string;
+  /** What `/health` names this server's database; left out when absent. */
+  readonly hostId?: string;
   readonly feeds: FeedRoutes;
   /** What Diagnostics reads beside the store; a fresh collector and no wake when absent. */
   readonly diagnostics?: DiagnosticsSources;
@@ -77,6 +80,7 @@ export function todoRoutes({
         contract: CONTRACT_ID,
         build,
         contract_major: CONTRACT_MAJOR,
+        ...(hostId !== undefined && { host_id: hostId }),
       } satisfies Health).pipe(spans.encode(Health)),
     ),
   );
