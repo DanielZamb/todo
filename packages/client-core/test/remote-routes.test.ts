@@ -1,166 +1,26 @@
-import { afterEach, describe, expect, it } from "@effect/vitest";
-import { ProfileId, TaskId, Version } from "@todo/domain";
+import { describe, expect, it } from "@effect/vitest";
 import {
   type ConnectionState,
   createClient,
-  createRouteLadder,
-  type RouteLadderOptions,
   type RouteMemory,
   remoteOrigin,
 } from "../src/index.ts";
-import { bootstrap, event, patch, patchProfile } from "./patch-wires.ts";
-
-const lan = "http://192.168.1.20:4311";
-const tailnet = "https://host.example-tailnet.ts.net";
-const buildA = "a".repeat(40);
-const buildB = "b".repeat(40);
-const secret = "tok_never-shown";
-
-const timings = {
-  directTimeoutMs: 60,
-  tunnelTimeoutMs: 60,
-  graceMs: 25,
-  rememberedGraceMs: 10,
-  readFreshMs: 40,
-  writeFreshMs: 0,
-  watchMs: 20,
-  stallMs: 20,
-  retryMs: 5,
-};
-
-const refused = () =>
-  Object.assign(new TypeError("connect refused"), { code: "ECONNREFUSED" });
-const cut = () =>
-  Object.assign(new TypeError("socket closed"), { code: "ECONNRESET" });
-
-type Behavior =
-  | "up"
-  | "refused"
-  | "silent"
-  | "gateway"
-  | "forbidden"
-  | "portal";
-type Seen = {
-  readonly route: string;
-  readonly method: string;
-  readonly path: string;
-  readonly headers: Record<string, string>;
-  readonly body: string;
-};
-
-/** One Todo server behind two addresses, each of which can fail on its own. */
-function network(initial: Record<string, Behavior> = {}) {
-  const state = new Map<string, Behavior>(Object.entries(initial));
-  const builds = new Map<string, string>();
-  const delays = new Map<string, number>();
-  const seen: Seen[] = [];
-  const probes: Array<{ route: string; authorized: boolean }> = [];
-  let answer: (
-    request: Request,
-    route: string,
-  ) => Promise<Response> | Response = () => json({ ok: true });
-  const http = async (request: Request): Promise<Response> => {
-    const { origin, pathname } = new URL(request.url);
-    const probing = pathname === "/health";
-    if (probing)
-      probes.push({
-        route: origin,
-        authorized: request.headers.has("authorization"),
-      });
-    const wait = delays.get(origin);
-    if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
-    switch (state.get(origin) ?? "up") {
-      case "refused":
-        throw refused();
-      case "silent":
-        return new Promise((_, reject) =>
-          request.signal.addEventListener("abort", () => reject(cut())),
-        );
-      case "gateway":
-        return new Response("bad gateway", { status: 502 });
-      case "forbidden":
-        return json({ code: "forbidden_host", message: "no" }, 403);
-      case "portal":
-        return new Response("<html>Sign in</html>", {
-          headers: { "content-type": "text/html" },
-        });
-    }
-    if (probing)
-      return json({
-        service: "todo-server",
-        contract: "0",
-        build: builds.get(origin) ?? buildA,
-        contract_major: 1,
-      });
-    seen.push({
-      route: origin,
-      method: request.method,
-      path: pathname,
-      headers: Object.fromEntries(request.headers),
-      body: await request.clone().text(),
-    });
-    return answer(request, origin);
-  };
-  return {
-    http,
-    seen,
-    probes,
-    delays,
-    builds,
-    set: (route: string, behavior: Behavior) => state.set(route, behavior),
-    answers(next: typeof answer) {
-      answer = next;
-    },
-  };
-}
-
-function json(body: unknown, status = 200, major = "1") {
-  return Response.json(body, {
-    status,
-    headers: { "X-Todo-Contract-Major": major },
-  });
-}
-
-const open: Array<() => void> = [];
-afterEach(() => {
-  for (const close of open.splice(0)) close();
-});
-
-function ladderOver(
-  net: ReturnType<typeof network>,
-  options: Partial<RouteLadderOptions> = {},
-) {
-  const ladder = createRouteLadder({
-    routes: [lan, tailnet],
-    transport: net.http,
-    timings,
-    ...options,
-  });
-  open.push(ladder.close);
-  return ladder;
-}
-
-const write = (ladder: ReturnType<typeof ladderOver>) => {
-  const client = createClient({ baseUrl: remoteOrigin, http: ladder.http });
-  const scope = client.setScope({
-    credential: secret,
-    profile: ProfileId.make("work"),
-  });
-  return scope.request((api, profile) =>
-    api.tasks.transition({
-      params: { profile, task: TaskId.make("task-1") },
-      payload: { action: "complete", from_version: Version.make(7) },
-    }),
-  );
-};
-
-async function until(condition: () => boolean, what: string) {
-  for (let turn = 0; turn < 400; turn++) {
-    if (condition()) return;
-    await new Promise((resolve) => setTimeout(resolve, 5));
-  }
-  throw new Error(`Timed out waiting until ${what}`);
-}
+import { event, patch, patchProfile } from "./patch-wires.ts";
+import {
+  buildA,
+  buildB,
+  cut,
+  feeds,
+  json,
+  ladderOver,
+  lan,
+  network,
+  secret,
+  tailnet,
+  timings,
+  until,
+  write,
+} from "./route-network.ts";
 
 describe("choosing a route", () => {
   it("prefers the first route when both answer, whichever is faster", async () => {
@@ -219,7 +79,11 @@ describe("choosing a route", () => {
     const started = performance.now();
     await ladderOver(net, {
       timings: slow,
-      memory: { last_route: tailnet, confirmed_build: buildA },
+      memory: {
+        last_route: tailnet,
+        confirmed_host_id: null,
+        confirmed_build: buildA,
+      },
     }).connect();
     expect(performance.now() - started).toBeLessThan(1_000);
   });
@@ -278,7 +142,11 @@ describe("choosing a route", () => {
 });
 
 describe("telling the host from a stranger with the same LAN address", () => {
-  const memory: RouteMemory = { last_route: lan, confirmed_build: buildA };
+  const memory: RouteMemory = {
+    last_route: lan,
+    confirmed_host_id: null,
+    confirmed_build: buildA,
+  };
 
   it("does not use a LAN address that reports another build than the HTTPS route", async () => {
     const net = network();
@@ -320,6 +188,7 @@ describe("telling the host from a stranger with the same LAN address", () => {
     });
     expect(ladder.memory()).toEqual({
       last_route: lan,
+      confirmed_host_id: null,
       confirmed_build: buildB,
     });
     expect(kept.at(-1)).toEqual(ladder.memory());
@@ -330,7 +199,11 @@ describe("telling the host from a stranger with the same LAN address", () => {
     await expect(
       ladderOver(net, {
         routes: [lan],
-        memory: { last_route: null, confirmed_build: buildB },
+        memory: {
+          last_route: null,
+          confirmed_host_id: null,
+          confirmed_build: buildB,
+        },
       }).connect(),
     ).resolves.toMatchObject({ route: { url: lan } });
   });
@@ -358,9 +231,10 @@ describe("the Owner passphrase", () => {
   });
 
   it("is not sent at all while no HTTPS route answers", async () => {
-    const net = network({ [tailnet]: "refused" });
+    const net = network();
     const ladder = ladderOver(net);
-    await ladder.connect();
+    await ladder.connect({ complete: true });
+    net.set(tailnet, "refused");
     await expect(signIn(ladder)).rejects.toMatchObject({
       code: "server_required",
       message: expect.stringContaining("proves which host answers"),
@@ -551,49 +425,6 @@ describe("diagnostics", () => {
 });
 
 describe("a synced Profile", () => {
-  /** Serves the Patch feed as the server does: a Bootstrap, or a comment when the Cursor is known. */
-  function feeds(net: ReturnType<typeof network>) {
-    const streams: Array<{
-      readonly route: string;
-      readonly cursor: string | null;
-      send: (text: string) => void;
-      ended: boolean;
-    }> = [];
-    net.answers((request, route) => {
-      const cursor = request.headers.get("last-event-id");
-      const stream = {
-        route,
-        cursor,
-        send: (_text: string) => {},
-        ended: false,
-      };
-      streams.push(stream);
-      const encoder = new TextEncoder();
-      return new Response(
-        new ReadableStream<Uint8Array>({
-          start(controller) {
-            stream.send = (text) => controller.enqueue(encoder.encode(text));
-            stream.send(
-              cursor === null
-                ? event("bootstrap", bootstrap, "cut.a+/=")
-                : ":\n\n",
-            );
-          },
-          cancel() {
-            stream.ended = true;
-          },
-        }),
-        {
-          headers: {
-            "content-type": "text/event-stream",
-            "X-Todo-Contract-Major": "1",
-          },
-        },
-      );
-    });
-    return streams;
-  }
-
   it("moves to the second route and back with its Cursor, and misses no Patch", async () => {
     const net = network();
     const streams = feeds(net);

@@ -115,7 +115,7 @@ const published: Readonly<Record<string, string>> = {
   "remote route reorder":
     "ca6073245805f6dcb43a5e3f0489da4756edbca223f504c43611ea52f54ab319",
   "remote status":
-    "59693a96381c447be267baa7c6181ef424d91a3a7fd26aa27cc5a736394bd8ff",
+    "24a155597b1ca3b1eff3f95dc7f6294951243cf97a5f7fd6acaacdee40a50496",
   "remote token":
     "ca6073245805f6dcb43a5e3f0489da4756edbca223f504c43611ea52f54ab319",
   "remote use":

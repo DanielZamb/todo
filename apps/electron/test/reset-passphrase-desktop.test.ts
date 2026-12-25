@@ -21,7 +21,8 @@ import {
   desktopTransport,
   mapResetPassphraseFailure,
 } from "../desktop/endpoint.ts";
-import { installBridge, validateResetPassphraseInput } from "../desktop/ipc.ts";
+import { installBridge } from "../desktop/ipc.ts";
+import { validateResetPassphraseInput } from "../desktop/ipc-inputs.ts";
 import {
   MAX_ACCOUNT_PASSWORD_BYTES,
   makeVerifyMacPassword,

@@ -3,14 +3,24 @@ import {
   createRouteLadder,
   findRemoteHost,
   isWriteMethod,
+  parseRemoteRoute,
+  type RemoteHost,
   type RequestOptions,
   type RouteTransport,
   remoteOrigin,
+  routeProvesHost,
   type SpanObserver,
 } from "@todo/client-core";
 import type { Health } from "@todo/contract";
 import { CliFailure } from "./output.ts";
-import { readRemotes, rememberRoute, remoteDatabase } from "./remote-store.ts";
+import {
+  readRemotes,
+  readRests,
+  rememberRoute,
+  remoteDatabase,
+  saveRests,
+} from "./remote-store.ts";
+import { remoteWaiting } from "./remote-waiting.ts";
 
 /** The passphrase and the list of Profiles are set through a socket that never leaves its computer. */
 const onHostOnly = (command: string, name: string) =>
@@ -38,31 +48,48 @@ export function remoteServer({
   readonly observe?: SpanObserver | undefined;
   readonly transport?: RouteTransport | undefined;
 }) {
-  const { name, routes, ...memory } = findRemoteHost(
-    readRemotes(directory),
-    requested,
+  const found = findRemoteHost(readRemotes(directory), requested);
+  const { name, routes } = found;
+  let stored: RemoteHost | undefined = found;
+  const unproven = routes.some(
+    (url) => !routeProvesHost(parseRemoteRoute(url)),
   );
-  // Only a command that changes something may also change the stored list.
+  // A command that only reads writes nothing, with one exception: a route that proves nothing is refused until the
+  // host is confirmed, so a confirmation is kept for it, whichever command got it.
   let writes = false;
   const remember = () => {
-    if (writes) rememberRoute(directory, name, ladder.memory());
+    const learned = ladder.memory();
+    if (!stored) return;
+    if (writes) stored = rememberRoute(directory, stored, learned);
+    else if (
+      unproven &&
+      (learned.confirmed_host_id !== stored.confirmed_host_id ||
+        learned.confirmed_build !== stored.confirmed_build)
+    )
+      stored = rememberRoute(directory, stored, {
+        ...learned,
+        last_route: stored.last_route,
+      });
   };
   const ladder = createRouteLadder({
     routes,
-    memory,
+    memory: found,
     remember,
+    rests: readRests(directory, name),
+    rested: (rests) => saveRests(directory, name, rests),
     ...(transport && { transport }),
   });
+  const waiting = remoteWaiting(name);
   const client = createClient({
     baseUrl: remoteOrigin,
-    http: async (request) => {
+    http: waiting.http(async (request) => {
       const response = await ladder.http(request);
       if (isWriteMethod(request.method) && !writes) {
         writes = true;
         remember();
       }
       return response;
-    },
+    }),
     ...(observe && { observe }),
   });
   return {
@@ -74,9 +101,12 @@ export function remoteServer({
       readonly client: typeof client;
       readonly health: Health;
     }> {
-      const { health } = await ladder.connect(options);
+      const { health } = await waiting.during(ladder.connect(options));
       return { client, health };
     },
+    /** Asks every route, for a report about them. */
+    check: () => waiting.during(ladder.connect({ complete: true })),
+    close: ladder.finish,
     initialize: () => Promise.reject(onHostOnly("todo init", name)),
     resetPassphrase: () =>
       Promise.reject(onHostOnly("todo reset-passphrase", name)),

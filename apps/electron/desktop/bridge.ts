@@ -7,6 +7,7 @@ export const channels = {
   readCredential: "todo:credential:read",
   storeCredential: "todo:credential:store",
   clearCredential: "todo:credential:clear",
+  rejectCredential: "todo:credential:reject",
   copyText: "todo:clipboard:copy",
   setCompact: "todo:window:compact",
   httpOpen: "todo:http:open",
@@ -476,7 +477,10 @@ export interface DesktopBridge {
   credential: {
     read(): Promise<string | null>;
     store(value: string): Promise<void>;
+    /** Signs this computer out: the credential, the saved Tasks and the drafts go. */
     clear(): Promise<void>;
+    /** Forgets a credential that the host refused, and keeps the drafts. */
+    reject?(): Promise<void>;
   };
   copyText(value: string): Promise<void>;
   setCompact(compact: boolean): Promise<void>;

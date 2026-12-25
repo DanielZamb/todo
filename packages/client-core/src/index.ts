@@ -40,7 +40,7 @@ export type {
   ScopeIdentity,
   TodoHttpApi,
 } from "./http.ts";
-export { isWriteMethod } from "./http.ts";
+export { answeredInTime, isWriteMethod, isWriteRequest } from "./http.ts";
 export type {
   BulkReport,
   IntentOptions,
@@ -154,15 +154,7 @@ export {
 } from "./remote-hosts.ts";
 export {
   createRouteLadder,
-  type RemoteAuthState,
-  type RouteChange,
-  type RouteDiagnostics,
   type RouteLadder,
-  type RouteLadderOptions,
-  type RouteMemory,
-  type RouteReport,
-  type RouteState,
-  type RouteTimings,
   remoteOrigin,
 } from "./remote-routes.ts";
 export { requestOutcome } from "./request-events.ts";
@@ -173,6 +165,18 @@ export {
 } from "./response-body.ts";
 export { knownRoutes, routeOperation } from "./route-operation.ts";
 export type { RouteFailureCode, RouteTransport } from "./route-probe.ts";
+export type { RouteRest, RouteRests } from "./route-rests.ts";
+export {
+  emptyRouteMemory,
+  type RemoteAuthState,
+  type RouteChange,
+  type RouteDiagnostics,
+  type RouteLadderOptions,
+  type RouteMemory,
+  type RouteReport,
+  type RouteState,
+  type RouteTimings,
+} from "./route-types.ts";
 export {
   calendarDateOf,
   defaultRuleDraft,

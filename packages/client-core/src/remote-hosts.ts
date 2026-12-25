@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { invalidArgs, runtimeFailure } from "./failures.ts";
-import { parseRemoteRoute } from "./remote-address.ts";
-import type { RouteMemory } from "./remote-routes.ts";
+import { parseRemoteRoute, routeProvesHost } from "./remote-address.ts";
+import { emptyRouteMemory, type RouteMemory } from "./route-types.ts";
 
 /** A named remote host and its routes, first is highest. It never holds a credential. */
 export type RemoteHost = RouteMemory & {
@@ -33,6 +33,8 @@ const decode = Schema.decodeUnknownSync(
           name: Schema.String,
           routes: Schema.Array(Schema.String),
           last_route: Schema.NullOr(Schema.String),
+          // Absent from a list that was stored before hosts had an id.
+          confirmed_host_id: Schema.optionalKey(Schema.NullOr(Schema.String)),
           confirmed_build: Schema.NullOr(Schema.String),
         }),
       ),
@@ -45,11 +47,15 @@ export function parseRemoteHosts(text: string): RemoteHosts {
   try {
     const { selected, remotes } = decode(text);
     const hosts = remotes.reduce<RemoteHosts>(
-      (read, { name, routes, last_route, confirmed_build }) =>
+      (
+        read,
+        { name, routes, last_route, confirmed_host_id = null, confirmed_build },
+      ) =>
         replaceRemoteHost(addRemoteHost(read, name, routes), {
           name,
           routes: readRoutes(routes),
           last_route,
+          confirmed_host_id,
           confirmed_build,
         }),
       emptyRemoteHosts,
@@ -117,12 +123,7 @@ export function addRemoteHost(
     ...hosts,
     remotes: [
       ...hosts.remotes,
-      {
-        name,
-        routes: readRoutes(routes),
-        last_route: null,
-        confirmed_build: null,
-      },
+      { name, routes: readRoutes(routes), ...emptyRouteMemory },
     ],
   };
 }
@@ -149,7 +150,12 @@ export const replaceRemoteHost = (
   ),
 });
 
-/** Stores new routes. What was learned about a route that is gone is forgotten with it. */
+const proves = (url: string) => routeProvesHost(parseRemoteRoute(url));
+
+/**
+ * Stores new routes. What was learned about a route that is gone is forgotten with it, and so is who the host is when
+ * none of the routes that could say so remains: the new ones may lead to another host.
+ */
 export function setRemoteRoutes(
   hosts: RemoteHosts,
   name: string,
@@ -157,8 +163,12 @@ export function setRemoteRoutes(
 ): RemoteHosts {
   const remote = findRemoteHost(hosts, name);
   const urls = readRoutes(routes);
+  const confirmed = remote.routes.some(
+    (url) => proves(url) && urls.includes(url),
+  );
   return replaceRemoteHost(hosts, {
     ...remote,
+    ...(!confirmed && { confirmed_host_id: null, confirmed_build: null }),
     routes: urls,
     last_route:
       remote.last_route !== null && urls.includes(remote.last_route)

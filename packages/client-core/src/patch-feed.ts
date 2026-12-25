@@ -3,12 +3,13 @@ import {
   Forbidden,
   InternalError,
   ProfileNotFound,
+  STREAM_HEARTBEAT_HEADER,
   SyncEnvelope,
   Unauthorized,
 } from "@todo/contract";
 import type { ProfileId } from "@todo/domain";
 import { Schema } from "effect";
-import { operationLifetime, untilAbort } from "./cancellation.ts";
+import { operationLifetime } from "./cancellation.ts";
 import {
   authRequired,
   HttpRefusal,
@@ -21,7 +22,13 @@ import {
 } from "./failures.ts";
 import type { createHttp, ScopeIdentity } from "./http.ts";
 import { type RequestOptions, startSpan } from "./observation.ts";
-import { discardBody, readBody } from "./response-body.ts";
+import {
+  discardBody,
+  ordinaryBody,
+  readBody,
+  readWithin,
+  SilentBody,
+} from "./response-body.ts";
 import { sseFrames } from "./sse-frames.ts";
 
 export type PatchFeedOptions = RequestOptions & {
@@ -29,7 +36,20 @@ export type PatchFeedOptions = RequestOptions & {
   readonly requireBootstrap?: boolean;
   /** The server took the credential and the Cursor, and has nothing to send yet. */
   readonly onIdle?: () => void;
+  /** Fails when nothing at all comes for this long. For a caller that waits for a Bootstrap, not for changes. */
+  readonly silenceMs?: number;
 };
+
+/**
+ * The longest silence on a stream whose server promised a heartbeat. Twice its interval, so that one late heartbeat
+ * does not count. A server that promises nothing may stay silent for as long as nothing changes.
+ */
+function heartbeatLimit(response: Response) {
+  const seconds = Number(response.headers.get(STREAM_HEARTBEAT_HEADER));
+  return Number.isInteger(seconds) && seconds > 0 && seconds <= 3_600
+    ? seconds * 2_000
+    : undefined;
+}
 
 const decodeEnvelope = Schema.decodeUnknownSync(SyncEnvelope);
 const decodeRefusal = {
@@ -49,7 +69,9 @@ export async function refuseHandshake(
   let body: unknown;
   try {
     body = decodeRefusal[status](
-      new TextDecoder().decode((await readBody(response, signal)) ?? undefined),
+      new TextDecoder().decode(
+        (await readBody(response, signal, ordinaryBody)) ?? undefined,
+      ),
     );
   } catch {
     throw invalidResponse(
@@ -115,29 +137,43 @@ export async function* readPatchFeed(
     reader = activeReader;
     const utf8 = new TextDecoder("utf-8", { fatal: true });
     const feed = sseFrames();
+    const heartbeatMs = heartbeatLimit(response);
     let first = true;
     let idle = false;
+    let heard = false;
     for (;;) {
       lifetime.assertCurrent();
       let chunk: Awaited<ReturnType<typeof activeReader.read>>;
       try {
-        chunk = await untilAbort(activeReader.read(), lifetime.signal);
-      } catch {
-        throw serverRequired("The Todo Patch connection was interrupted.");
+        chunk = await readWithin(
+          activeReader.read(),
+          options.silenceMs ?? heartbeatMs,
+          lifetime.signal,
+        );
+      } catch (error) {
+        if (!(error instanceof SilentBody))
+          throw serverRequired("The Todo Patch connection was interrupted.");
+        // Nobody is at the other end any more. The caller opens a new stream from its Cursor.
+        if (heard && options.silenceMs === undefined) return;
+        throw serverRequired(
+          `The Todo server sent nothing for ${error.waitedMs / 1000} s.`,
+        );
       }
       lifetime.assertCurrent();
-      let text: string;
-      try {
-        text = utf8.decode(chunk.value, { stream: !chunk.done });
-      } catch {
-        throw invalidResponse("The Todo Patch response is not valid UTF-8.");
-      }
       if (chunk.done) {
         if (first && cursor === undefined && options.requireBootstrap)
           throw invalidResponse(
             "The Todo server did not return a Profile Bootstrap.",
           );
+        // It may end inside a character when it moves to another route. An unfinished event was never handed on.
         return;
+      }
+      heard = true;
+      let text: string;
+      try {
+        text = utf8.decode(chunk.value, { stream: true });
+      } catch {
+        throw invalidResponse("The Todo Patch response is not valid UTF-8.");
       }
       for (const frame of feed(text)) {
         lifetime.assertCurrent();

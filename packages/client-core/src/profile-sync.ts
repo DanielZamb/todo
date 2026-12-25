@@ -39,6 +39,11 @@ export type ProfileSyncOptions = {
   readonly trace?: RequestTrace;
   readonly reconnectDelayMs?: number;
   readonly initialSnapshot?: ProfileSnapshot;
+  /**
+   * For a caller that waits for the Profile once: it fails, instead of trying for ever, when the first Bootstrap does
+   * not come or stops for this long.
+   */
+  readonly openingSilenceMs?: number;
 };
 
 export type ConnectionState = "connected" | "reconnecting" | "offline";
@@ -57,6 +62,11 @@ export type ProfileSync = {
   stop(): void;
   readonly done: Promise<void>;
 };
+
+/** A stream that was open for this long was no failure, although nothing changed meanwhile. */
+const lastingMs = 5_000;
+/** The delay between two attempts doubles up to this many times the first one. */
+const longestDelay = 20;
 
 export function startProfileSync({
   profile,
@@ -147,7 +157,7 @@ export function startProfileSync({
     let openingTrace = options.trace;
     let reconnect = false;
     let scopeChanged = false;
-    let backoff = false;
+    let failures = 0;
 
     const initial = options.initialSnapshot;
     if (!signal.aborted && initial && initial.profile_id === profile) {
@@ -173,7 +183,10 @@ export function startProfileSync({
       reconnect = true;
       let probing = scopeChanged;
       const cursor = store.getSnapshot()?.cursor;
+      const { openingSilenceMs } = options;
+      const once = openingSilenceMs !== undefined && cursor === undefined;
       let resumed = false;
+      const openedAt = performance.now();
       try {
         for await (const envelope of scope.patches({
           // A resumed stream says nothing until the next Patch, so the connection is back before one comes.
@@ -187,9 +200,10 @@ export function startProfileSync({
                 },
               }),
           ...(openingTrace === undefined ? {} : { trace: openingTrace }),
+          ...(once && { silenceMs: openingSilenceMs }),
         })) {
           if (signal.aborted) return;
-          backoff = false;
+          failures = 0;
           switch (envelope.kind) {
             case "bootstrap": {
               const trace = openingTrace;
@@ -275,7 +289,7 @@ export function startProfileSync({
         if (
           !signal.aborted &&
           store.getSnapshot() !== null &&
-          (resumed || !backoff)
+          (resumed || failures === 0)
         )
           setConnectionState("reconnecting");
       } catch (error) {
@@ -312,6 +326,7 @@ export function startProfileSync({
           continue;
         }
         if (
+          once ||
           !(error instanceof ClientFailure) ||
           error.code !== "server_required"
         )
@@ -319,9 +334,14 @@ export function startProfileSync({
         if (store.getSnapshot() !== null) setConnectionState("offline");
       }
 
-      if (backoff && !signal.aborted)
-        await waitToReconnect(options.reconnectDelayMs ?? 250, signal);
-      backoff = true;
+      if (performance.now() - openedAt >= lastingMs) failures = 0;
+      if (failures > 0 && !signal.aborted)
+        await waitToReconnect(
+          (options.reconnectDelayMs ?? 250) *
+            Math.min(2 ** (failures - 1), longestDelay),
+          signal,
+        );
+      failures += 1;
     }
   }
 }

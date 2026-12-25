@@ -47,25 +47,85 @@ export function discardBody(response: Response) {
     void response.body.cancel().catch(() => {});
 }
 
-export async function readBody(response: Response, signal: AbortSignal) {
+export type BodyLimits = {
+  /** The longest wait for the next bytes. */
+  readonly silenceMs?: number;
+  readonly maxBytes?: number;
+};
+
+/** What ordinary answers may hold. Patch frames have no limit, because a Bootstrap is as large as its Profile. */
+export const ordinaryBody: Required<BodyLimits> = {
+  silenceMs: 15_000,
+  maxBytes: 64 * 1024 * 1024,
+};
+
+export class SilentBody extends Error {
+  constructor(readonly waitedMs: number) {
+    super("The answer stopped before its end.");
+  }
+}
+
+export class OversizedBody extends Error {
+  constructor(readonly maxBytes: number) {
+    super("The answer is larger than expected.");
+  }
+}
+
+/** The next part of a body, or a failure when nothing comes for `silenceMs`. */
+export async function readWithin<A>(
+  reading: Promise<A>,
+  silenceMs: number | undefined,
+  signal: AbortSignal,
+): Promise<A> {
+  if (silenceMs === undefined) return untilAbort(reading, signal);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      untilAbort(reading, signal),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new SilentBody(silenceMs)), silenceMs);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function joinBytes(
+  chunks: readonly Uint8Array[],
+  size = chunks.reduce((total, { byteLength }) => total + byteLength, 0),
+) {
+  const joined = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    joined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return joined;
+}
+
+export async function readBody(
+  response: Response,
+  signal: AbortSignal,
+  { silenceMs, maxBytes = Number.POSITIVE_INFINITY }: BodyLimits = {},
+) {
   if (response.body === null) return null;
   const reader = response.body.getReader();
   try {
     const chunks: Uint8Array[] = [];
     let size = 0;
     for (;;) {
-      const { done, value } = await untilAbort(reader.read(), signal);
+      const { done, value } = await readWithin(
+        reader.read(),
+        silenceMs,
+        signal,
+      );
       if (done) break;
-      chunks.push(value);
       size += value.byteLength;
+      if (size > maxBytes) throw new OversizedBody(maxBytes);
+      chunks.push(value);
     }
-    const body = new Uint8Array(size);
-    let offset = 0;
-    for (const chunk of chunks) {
-      body.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    return body;
+    return joinBytes(chunks, size);
   } finally {
     void reader.cancel().catch(() => {});
     reader.releaseLock();

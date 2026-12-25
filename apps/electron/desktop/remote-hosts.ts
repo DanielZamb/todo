@@ -32,7 +32,7 @@ import type {
 } from "./bridge.ts";
 import type { DesktopTransport } from "./endpoint.ts";
 import { desktopHttpPipe } from "./http-pipe.ts";
-import { sendDesktopHttp } from "./http-send.ts";
+import { holdRequest, sendDesktopHttp } from "./http-send.ts";
 
 export type RemoteHostStorage = {
   read(): RemoteHosts;
@@ -102,15 +102,17 @@ export function desktopHosts({
   readonly send?: typeof sendDesktopHttp;
   readonly timings?: Partial<RouteTimings>;
 }) {
-  const transport: RouteTransport = async (request) =>
-    send(new URL(request.url), {
-      method: request.method,
-      headers: new Headers(request.headers),
-      body:
-        takeRequestBytes(request)?.slice().buffer ??
-        (request.body ? await request.arrayBuffer() : null),
-      signal: request.signal,
-    });
+  const transport: RouteTransport = (request) =>
+    holdRequest(request, async () =>
+      send(new URL(request.url), {
+        method: request.method,
+        headers: new Headers(request.headers),
+        body:
+          takeRequestBytes(request)?.slice().buffer ??
+          (request.body ? await request.arrayBuffer() : null),
+        signal: request.signal,
+      }),
+    );
 
   const statusListeners = new Set<(status: RemoteHostsStatus) => void>();
   const selectionListeners = new Set<() => void>();
@@ -132,13 +134,11 @@ export function desktopHosts({
     };
     let ladder = climb();
     function climb() {
-      const { routes, last_route, confirmed_build } = findRemoteHost(
-        hosts,
-        name,
-      );
+      const { routes, last_route, confirmed_host_id, confirmed_build } =
+        findRemoteHost(hosts, name);
       const next = createRouteLadder({
         routes,
-        memory: { last_route, confirmed_build },
+        memory: { last_route, confirmed_host_id, confirmed_build },
         transport,
         remember(memory) {
           if (next !== ladder) return;
@@ -156,7 +156,10 @@ export function desktopHosts({
     }
     const http = desktopHttpPipe(
       () => endpoint,
-      (url, options) => ladder.http(new Request(url, options)),
+      (url, options) => {
+        const request = new Request(url, options);
+        return holdRequest(request, () => ladder.http(request));
+      },
     );
     return {
       name,

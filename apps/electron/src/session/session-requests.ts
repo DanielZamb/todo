@@ -108,6 +108,12 @@ export async function runFencedProfileRequest<T>(
   try {
     value = (await before.scope.request(call, options)) as T;
   } catch (error) {
+    // A change that was sent may be saved, whatever happened to this window in the meantime.
+    if (
+      error instanceof ClientFailure &&
+      error.code === "write_outcome_unknown"
+    )
+      return { kind: "failed", message: error.message };
     if (
       options?.signal?.aborted ||
       (error instanceof ClientFailure && error.code === "cancelled") ||

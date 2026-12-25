@@ -679,6 +679,10 @@
       "id": "server-packaged-reminders",
       "mode": "outer"
     },
+    "apps/server/test/packaged-remote-hardening.test.ts": {
+      "id": "server-packaged-remote-hardening",
+      "mode": "outer"
+    },
     "apps/server/test/packaged-remote-routes.test.ts": {
       "id": "server-packaged-remote-routes",
       "mode": "outer"
@@ -874,6 +878,7 @@
     "files": [
       "apps/cli/test/help-tty-ansi.test.ts",
       "apps/cli/test/managed-server-ports.test.ts",
+      "apps/cli/test/remote-trust.test.ts",
       "apps/cli/test/server-commands.test.ts",
       "apps/cli/test/session-windows.test.ts",
       "apps/cli/test/sibling-server.test.ts",

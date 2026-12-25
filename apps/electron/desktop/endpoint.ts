@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { stat } from "node:fs/promises";
 import {
+  answeredInTime,
   ClientFailure,
   createLocalClient,
   type SocketExchange,
@@ -13,6 +14,7 @@ import type {
   ProvisioningResetResult,
 } from "./bridge.ts";
 import { desktopHttpPipe } from "./http-pipe.ts";
+import { sendDesktopHttp } from "./http-send.ts";
 import {
   MAX_ACCOUNT_PASSWORD_BYTES,
   type MacPasswordVerifier,
@@ -130,7 +132,16 @@ export function desktopTransport(
   let endpoint: DesktopEndpoint | undefined;
   let fileIdentity: string | undefined;
   let previous = Promise.resolve();
-  const http = desktopHttpPipe(() => endpoint);
+  // A server that accepts a request and never answers would keep one of the few places for requests.
+  const http = desktopHttpPipe(
+    () => endpoint,
+    (url, options) =>
+      answeredInTime(
+        { method: options.method, url: url.href, signal: options.signal },
+        options.body?.byteLength ?? 0,
+        (signal) => sendDesktopHttp(url, { ...options, signal }),
+      ),
+  );
   async function databaseFileIdentity() {
     const metadata = await stat(databasePath, { bigint: true }).catch(
       () => undefined,

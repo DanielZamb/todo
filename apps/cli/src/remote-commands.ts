@@ -91,13 +91,21 @@ function tokenFromInput() {
 }
 
 function warnPlain(addresses: readonly string[]) {
-  for (const address of addresses) {
+  for (const address of new Set(addresses)) {
     const route = parseRemoteRoute(address);
     if (!routeProvesHost(route) && route.kind === "lan")
       process.stderr.write(
-        `warning: ${routeLabel(route)} ${route.url} is not encrypted, so others on that network can read the Tasks and the credential sent over it\n`,
+        `warning: ${routeLabel(route)} ${route.url} is not encrypted, so others on that network can read the Tasks and the credential sent over it. Nothing on it stops somebody there who pretends to be the host either. Prefer an Access Token over todo login: it can do less, and todo token revoke ends it.\n`,
       );
   }
+}
+
+/** Every route gets the credential of the host, so an address of another computer would get it too. */
+function warnAdded(name: string, address: string) {
+  const route = parseRemoteRoute(address);
+  process.stderr.write(
+    `warning: the credential stored for ${name} is sent over this route too, so it must lead to the same Todo server as the others${routeProvesHost(route) ? ". Commands take the server that answers at this https:// address for the host" : ""}\n`,
+  );
 }
 
 /** `todo remote`: named hosts, their routes and their credentials. None of it changes a server. */
@@ -148,6 +156,7 @@ export function remoteCommand(host: CommandHost, directory: string) {
       const remotes = hosts.remotes.map(({ name }) =>
         view(directory, hosts, name),
       );
+      warnPlain(hosts.remotes.flatMap(({ routes }) => routes));
       yield* host.write(
         format === "json"
           ? printJson(RemoteListResponse, {
@@ -187,6 +196,10 @@ export function remoteCommand(host: CommandHost, directory: string) {
               "The credential is rejected.",
             ),
           );
+        if (report.problem !== null)
+          return yield* Effect.fail(
+            new PrintedFailure(1, "runtime_error", report.problem),
+          );
       }),
   ).pipe(withGuide("remote status"));
 
@@ -215,23 +228,37 @@ export function remoteCommand(host: CommandHost, directory: string) {
       ...cfg,
       remote: Option.some(remote),
     });
-    const stored = session.exists() ? session.read() : null;
-    const auth = await (async () => {
+    let stored: string | null = null;
+    let problem: string | null = null;
+    let reached = false;
+    try {
+      // A credential that cannot be read must not hide what is known about the routes.
       try {
-        await ladder.connect({ complete: true });
-        if (stored === null) return "none" as const;
+        stored = session.exists() ? session.read() : null;
+      } catch (error) {
+        problem = asCliFailure(error).message;
+      }
+      await server.check();
+      reached = true;
+      if (stored !== null)
         await server.client
           .setScope({ credential: stored, profile: null })
           .request((api) => api.credentials.whoami(), host.trace.request());
-        return ladder.diagnostics().auth;
-      } catch {
-        // The report itself says which route failed and whether the credential was refused.
-        return stored === null ? ("none" as const) : ladder.diagnostics().auth;
-      }
-    })();
-    const report = remoteStatus(generatedAt(), remote, ladder.diagnostics());
-    ladder.close();
-    return { ...report, auth: auth === "none" && stored ? "unknown" : auth };
+    } catch (error) {
+      // Without a route the report says why, route by route.
+      if (reached) problem = asCliFailure(error).message;
+    }
+    // Asked last, so that it names the route which that request used.
+    const diagnostics = ladder.diagnostics();
+    await server.close();
+    return {
+      ...remoteStatus(generatedAt(), remote, diagnostics),
+      auth:
+        diagnostics.auth === "none" && stored !== null
+          ? ("unknown" as const)
+          : diagnostics.auth,
+      problem: diagnostics.auth === "rejected" ? null : problem,
+    };
   }
 
   const use = Command.make(
@@ -338,7 +365,17 @@ export function remoteCommand(host: CommandHost, directory: string) {
     ({ name, address, position }) =>
       changeRoutes(name, (hosts) =>
         addRemoteRoute(hosts, name, address, Option.getOrUndefined(position)),
-      ).pipe(Effect.tap(() => Effect.sync(() => warnPlain([address])))),
+      ).pipe(
+        Effect.tap(() =>
+          attempt(() => {
+            warnPlain([address]);
+            warnAdded(
+              findRemoteHost(readRemotes(directory), name).name,
+              address,
+            );
+          }),
+        ),
+      ),
   ).pipe(withGuide("remote route add"));
 
   const routeRemove = Command.make(

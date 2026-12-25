@@ -1,42 +1,33 @@
 import type { ProfileSync, TaskQuery } from "@todo/client-core";
 import type { CommandHost } from "./command-context.ts";
 import { CliFailure } from "./output.ts";
-import { scopedTask, type TaskSettings, type taskScope } from "./task-scope.ts";
+import {
+  bootstrapSilenceMs,
+  scopedTask,
+  type TaskSettings,
+  type taskScope,
+} from "./task-scope.ts";
 
 function waitForCut(sync: ProfileSync) {
   return new Promise<NonNullable<ReturnType<ProfileSync["getSnapshot"]>>>(
     (resolve, reject) => {
-      const timeout = setTimeout(() => {
-        cleanup();
-        reject(
-          new CliFailure(
-            1,
-            "server_required",
-            "Timed out waiting for the Todo Profile.",
-          ),
-        );
-      }, 5000);
       const unsubscribe = sync.subscribe(publish);
-      function cleanup() {
-        clearTimeout(timeout);
-        unsubscribe();
-      }
       function publish() {
         const cut = sync.getSnapshot();
         if (cut) {
-          cleanup();
+          unsubscribe();
           resolve(cut);
         }
       }
       void sync.done.then(
         () => {
-          cleanup();
+          unsubscribe();
           reject(
             new CliFailure(1, "server_required", "The Todo Profile closed."),
           );
         },
         (error) => {
-          cleanup();
+          unsubscribe();
           reject(error);
         },
       );
@@ -55,7 +46,7 @@ export async function queryTasksIn(
 ) {
   const sync = client.syncProfile(
     { profile: scope.profile, credential },
-    host.trace.request(),
+    { ...host.trace.request(), openingSilenceMs: bootstrapSilenceMs },
   );
   try {
     const cut = await waitForCut(sync);
@@ -73,7 +64,7 @@ export async function queryTasksIn(
     return { profile, cut, tasks: result.tasks };
   } finally {
     sync.stop();
-    await sync.done;
+    await sync.done.catch(() => {});
   }
 }
 

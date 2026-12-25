@@ -320,6 +320,14 @@ export function createDraftStoreMethods<TCursor>(ctx: {
         matchesLast ? undefined : state.lastProfileId,
       );
     },
+    clearSnapshots(): void {
+      const { profiles, lastProfileId } = ctx.getState();
+      const kept = Object.entries(profiles).flatMap(([profileId, entry]) => {
+        const drafts = mergeProfileState(entry, { cursorState: undefined });
+        return drafts ? [[profileId, drafts] as const] : [];
+      });
+      ctx.updateState(Object.fromEntries(kept), lastProfileId);
+    },
     clearAll(): void {
       const state = ctx.getState();
       if (

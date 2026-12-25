@@ -87,14 +87,18 @@ export async function taskScope(host: CommandHost, cfg: TaskSettings) {
   return { client, scope, credential, profile };
 }
 
+/** How long a Bootstrap may stop. A large one over a slow link may take longer than that as a whole. */
+export const bootstrapSilenceMs = 15_000;
+
 export async function bootstrap(
   host: CommandHost,
   scope: ProfileScope,
-  request: RequestOptions = host.trace.request(AbortSignal.timeout(5_000)),
+  request: RequestOptions = host.trace.request(),
 ) {
   const feed = scope.patches({
     ...request,
     requireBootstrap: true,
+    silenceMs: bootstrapSilenceMs,
   });
   try {
     const { value } = await feed.next();

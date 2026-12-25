@@ -3,8 +3,10 @@ import { Schema } from "effect";
 import { assertHealthIdentity, assertMajor } from "./compatibility.ts";
 import { ClientFailure } from "./failures.ts";
 import type { RemoteRoute } from "./remote-address.ts";
-import { discardBody, readBody } from "./response-body.ts";
+import { discardBody, OversizedBody, readBody } from "./response-body.ts";
 
+/** A health answer has a few hundred bytes. Anything can answer at an address, and must not fill the memory. */
+const healthLimits = { maxBytes: 64 * 1024 };
 const healthPath = TodoApi.groups.system.endpoints.health.path;
 
 export type RouteFailureCode =
@@ -15,7 +17,8 @@ export type RouteFailureCode =
   | "host_not_allowed"
   | "not_todo"
   | "incompatible_contract"
-  | "different_server";
+  | "different_server"
+  | "unconfirmed";
 
 /** Its text is ours alone: a transport's own message never reaches a caller, a log or a screen. */
 export type RouteFailure = {
@@ -114,6 +117,11 @@ const readRefusal = Schema.decodeUnknownOption(
 );
 const readHealth = Schema.decodeUnknownOption(Health);
 
+const notHealth: RouteFailure = {
+  code: "not_todo",
+  message: "Something answered, but it is not a Todo server.",
+};
+
 async function readProbe(
   response: Response,
   route: RemoteRoute,
@@ -137,7 +145,7 @@ async function readProbe(
     return notTodo;
   }
   const text = new TextDecoder().decode(
-    (await readBody(response, signal)) ?? undefined,
+    (await readBody(response, signal, healthLimits)) ?? undefined,
   );
   if (status === 403) {
     const refusal = readRefusal(text);
@@ -154,7 +162,12 @@ async function readProbe(
   } catch {
     return notTodo;
   }
-  if (typeof body !== "object" || body === null || !("service" in body))
+  if (
+    typeof body !== "object" ||
+    body === null ||
+    !("service" in body) ||
+    body.service !== "todo-server"
+  )
     return notTodo;
   try {
     assertMajor(response.headers.get(CONTRACT_MAJOR_HEADER));
@@ -216,7 +229,11 @@ export async function probeRoute(
           }
         : { state: "failed", failure: read };
     } catch (error) {
-      return { state: "failed", failure: connectionFailure(error) };
+      return {
+        state: "failed",
+        failure:
+          error instanceof OversizedBody ? notHealth : connectionFailure(error),
+      };
     }
   })();
   try {

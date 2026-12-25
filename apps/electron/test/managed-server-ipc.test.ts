@@ -9,10 +9,8 @@ import { assetPolicy } from "../desktop/asset-policy.ts";
 import { channels, type ManagedServerBridgeResult } from "../desktop/bridge.ts";
 import { memoryCredentials } from "../desktop/credentials.ts";
 import { desktopTransport } from "../desktop/endpoint.ts";
-import {
-  installBridge,
-  validateManagedServerInstallInput,
-} from "../desktop/ipc.ts";
+import { installBridge } from "../desktop/ipc.ts";
+import { validateManagedServerInstallInput } from "../desktop/ipc-inputs.ts";
 import {
   createDesktopManagedServer,
   mapManagedServerError,

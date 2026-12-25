@@ -139,6 +139,7 @@ describe("stored remote hosts", () => {
       name: "Desk",
       routes: [lan, tailnet],
       last_route: null,
+      confirmed_host_id: null,
       confirmed_build: null,
     });
     expect(selectRemoteHost(hosts, "DESK").selected).toBe("Desk");

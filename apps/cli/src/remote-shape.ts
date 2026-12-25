@@ -50,6 +50,7 @@ export const RemoteStatusResponse = Schema.Struct({
   name: Schema.String,
   active: Schema.NullOr(Schema.String),
   auth: Schema.Literals(["none", "unknown", "accepted", "rejected"]),
+  problem: Schema.NullOr(Schema.String),
   routes: Schema.Array(
     Schema.Struct({
       ...RouteAddress,
@@ -59,6 +60,7 @@ export const RemoteStatusResponse = Schema.Struct({
       build: Schema.NullOr(Schema.String),
       code: Schema.NullOr(Schema.String),
       message: Schema.NullOr(Schema.String),
+      avoided_until: Schema.NullOr(Schema.String),
     }),
   ),
 });
@@ -82,18 +84,19 @@ export const remoteStatus = (
   generated_at: string,
   name: string,
   { active, auth, routes }: RouteDiagnostics,
-): RemoteStatus => ({
+): Omit<RemoteStatus, "problem"> => ({
   generated_at,
   name,
   active,
   auth,
-  routes: routes.map(({ check, ...route }) => ({
+  routes: routes.map(({ check, avoided_until = null, ...route }) => ({
     ...route,
     state: check.state,
     latency_ms: check.state === "reachable" ? check.latency_ms : null,
     build: check.state === "reachable" ? check.build : null,
     code: check.state === "failed" ? check.code : null,
     message: check.state === "failed" ? check.message : null,
+    avoided_until,
   })),
 });
 
@@ -121,18 +124,34 @@ const authText = {
   rejected: "rejected; sign in again or store a new Access Token",
 } as const;
 
-export const remoteStatusOutput = ({ name, auth, routes }: RemoteStatus) => {
+export const remoteStatusOutput = ({
+  name,
+  auth,
+  problem,
+  routes,
+}: RemoteStatus) => {
   const active = routes.find((route) => route.active);
   return `${name}: ${active ? `connected over ${active.label}` : "not reachable"}\n${routes
     .map(
-      ({ position, label, url, state, latency_ms, message, active: used }) =>
+      ({
+        position,
+        label,
+        url,
+        state,
+        latency_ms,
+        message,
+        avoided_until,
+        active: used,
+      }) =>
         `${position}. ${label} ${url} - ${
           state === "reachable"
             ? `reachable in ${latency_ms} ms${used ? ", in use" : ""}`
             : (message ?? "not tried")
-        }`,
+        }${avoided_until === null ? "" : `; used last until ${avoided_until}, because it passed its check and failed requests`}`,
     )
-    .join("\n")}\ncredential: ${authText[auth]}\n`;
+    .join(
+      "\n",
+    )}\ncredential: ${authText[auth]}\n${problem === null ? "" : `problem: ${problem}\n`}`;
 };
 
 const guide = (
@@ -181,10 +200,10 @@ export const remoteGuides = {
     ["todo remote list --format json"],
   ),
   "remote status": guide(
-    "Ask every route of a remote host whether it answers, and whether the host accepts the stored credential. Nothing is written.",
+    "Ask every route of a remote host whether it answers, and whether the host accepts the stored credential. Nothing is written, except who the host is when an https:// route confirms that for a plain http:// route.",
     "todo remote status [<name>]",
     [],
-    "json returns generated_at, name, active (address or null), auth (none, unknown, accepted or rejected) and routes with state, latency_ms, build, code and message. Exits 1 when no route answers and 3 when the credential is rejected.",
+    "json returns generated_at, name, active (the address that commands use, or null), auth (none, unknown, accepted or rejected), problem (text or null) and routes with state, latency_ms, build, code, message and avoided_until. Exits 1 when no route answers or the credential could not be checked, and 3 when it is rejected.",
     ["todo remote status desk", "todo remote status desk --format json"],
   ),
   "remote use": guide(

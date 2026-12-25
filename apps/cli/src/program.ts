@@ -488,5 +488,7 @@ export async function runCli(
     await Effect.runPromise(write(renderFailure(failure, format), stream));
     finishCommand(result);
     return failure.exitCode;
+  } finally {
+    await host.close?.();
   }
 }

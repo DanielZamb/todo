@@ -284,6 +284,8 @@ export function prepareArgv(input: readonly string[]) {
         if (flags.get(selector)?.includes(""))
           throw invalidArgs(`${selector} must name a Profile`);
       }
+      if (flags.get("--db")?.includes(""))
+        throw invalidArgs("--db must name a database file");
       const remotes = flags.get("--remote") ?? [];
       if (remotes.includes(""))
         throw invalidArgs("--remote must name a remote host");

@@ -80,6 +80,7 @@ const bridge: DesktopBridge = {
     read: () => ipcRenderer.invoke(channels.readCredential),
     store: (value) => ipcRenderer.invoke(channels.storeCredential, value),
     clear: () => ipcRenderer.invoke(channels.clearCredential),
+    reject: () => ipcRenderer.invoke(channels.rejectCredential),
   },
   copyText: (value) => ipcRenderer.invoke(channels.copyText, value),
   setCompact: (compact) => ipcRenderer.invoke(channels.setCompact, compact),

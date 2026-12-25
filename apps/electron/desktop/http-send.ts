@@ -8,6 +8,24 @@ const noBody = new Set([204, 205, 304]);
 const readAgent = new Agent({ keepAlive: true });
 const secureReadAgent = new SecureAgent({ keepAlive: true });
 
+const waiting = new Set<Request>();
+
+/**
+ * Keeps a Request until its answer begins. In Node its signal follows the one it was made with only while the Request
+ * itself lives, so a collected Request would leave its socket open after a time-out.
+ */
+export async function holdRequest<T>(
+  request: Request,
+  work: () => Promise<T>,
+): Promise<T> {
+  waiting.add(request);
+  try {
+    return await work();
+  } finally {
+    waiting.delete(request);
+  }
+}
+
 type Options = RequestInit & {
   readonly method: string;
   readonly headers: Headers;

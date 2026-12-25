@@ -201,7 +201,10 @@ export function createDesktopSession(
     retireConnection();
     publish({ kind: "signedOut", busy: "Signing out…" });
     try {
-      await bridge.credential.clear();
+      // Nobody signed out when the host refused the credential, so what was written and not sent stays.
+      if (error !== undefined && bridge.credential.reject)
+        await bridge.credential.reject();
+      else await bridge.credential.clear();
     } catch {
       publish(recoveryUi.clearLocalFailureView(), "failed");
       return false;

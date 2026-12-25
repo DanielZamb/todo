@@ -14,7 +14,9 @@ export type WireRequest = {
 };
 
 export async function transportPeer(
-  reply: (request: WireRequest) => object | "close" | { status: 421 },
+  reply: (
+    request: WireRequest,
+  ) => object | "close" | "silent" | { status: 421 },
 ) {
   const requests: WireRequest[] = [];
   const sockets = new Map<Socket, number>();
@@ -43,6 +45,7 @@ export async function transportPeer(
         transport.destroy();
         return;
       }
+      if (answer === "silent") return;
       const json = JSON.stringify(answer);
       response.writeHead(
         "status" in answer && answer.status === 421 ? 421 : 200,
@@ -50,6 +53,7 @@ export async function transportPeer(
           "Content-Type": "application/json",
           "Content-Length": Buffer.byteLength(json),
           "X-Todo-Contract-Major": "1",
+          "Cache-Control": "no-store",
         },
       );
       response.end(json);

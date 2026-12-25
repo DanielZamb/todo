@@ -15,7 +15,8 @@ import {
   memoryCredentials,
 } from "../desktop/credentials.ts";
 import { mapProvisioningFailure } from "../desktop/endpoint.ts";
-import { isTrustedAppFrame, validateInitializeInput } from "../desktop/ipc.ts";
+import { isTrustedAppFrame } from "../desktop/ipc.ts";
+import { validateInitializeInput } from "../desktop/ipc-inputs.ts";
 import { loadDesktopWindow } from "../desktop/window-load.ts";
 
 describe("desktop boundaries", () => {

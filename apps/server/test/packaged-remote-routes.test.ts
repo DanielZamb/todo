@@ -1,87 +1,26 @@
 // The compiled server behind two addresses, as a remote host is: a LAN address and Tailscale Serve. The real client
 // and the compiled CLI use it while the addresses fail and return, and no acknowledged change may be lost or doubled.
-import { spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import {
   createClient,
   createRouteLadder,
-  type RouteTransport,
   remoteOrigin,
 } from "@todo/client-core";
-import { ProfileId } from "@todo/domain";
-import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
 import { isPrivate } from "../../../scripts/test-files.ts";
-import { provision } from "./fixtures/discover-http.ts";
-import { launchServer } from "./fixtures/packaged-process.ts";
-import { routeForwarder } from "./fixtures/route-forwarder.ts";
-
-const serverBinary = process.env.TODO_HTTP_TEST_SERVER ?? "";
-const cliBinary = process.env.TODO_CLI_TEST_BINARY ?? "";
-const lan = "http://192.168.1.20:4311";
-const tailnet = "https://host.example-tailnet.ts.net";
-const work = ProfileId.make("work");
-
-const cleanups: Array<() => unknown> = [];
-afterEach(async () => {
-  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
-});
-
-async function remoteHost() {
-  const scratch = createScratchDirectory("m10-routes-");
-  cleanups.push(scratch.remove);
-  const server = launchServer(serverBinary, scratch.path, {
-    TODO_ALLOWED_HOSTS:
-      "192.168.1.20:4311, https://host.example-tailnet.ts.net",
-  });
-  cleanups.push(server.stop);
-  const { port } = await server.ready;
-  const passphrase = randomBytes(24).toString("base64url");
-  const socket = join(scratch.path, ".todo", "todo.db.sock");
-  expect(
-    await provision(socket, { kind: "init", profile: "work", passphrase }),
-  ).toMatchObject({ kind: "initialized" });
-  const direct = await routeForwarder(port);
-  const serve = await routeForwarder(port);
-  cleanups.push(direct.down, serve.down);
-  return { scratch, port, passphrase, direct, serve };
-}
-
-type Host = Awaited<ReturnType<typeof remoteHost>>;
-
-/** The two real names, sent to the two forwarders with the Host header that each of them would carry. */
-const transportTo =
-  ({ direct, serve }: Host): RouteTransport =>
-  async (request, route) => {
-    const url = new URL(request.url);
-    expect(url.origin).toBe(route.url);
-    const { port } = route.url === lan ? direct : serve;
-    const headers = new Headers(request.headers);
-    headers.set("host", url.host);
-    const body = await request.arrayBuffer();
-    return fetch(`http://127.0.0.1:${port}${url.pathname}${url.search}`, {
-      method: request.method,
-      headers,
-      signal: request.signal,
-      redirect: "error",
-      ...(body.byteLength > 0 && { body }),
-    });
-  };
-
-async function until(
-  what: string,
-  check: () => boolean,
-  detail: () => unknown = () => "",
-) {
-  const deadline = Date.now() + 10_000;
-  while (!check()) {
-    if (Date.now() > deadline)
-      throw new Error(`Never happened: ${what} ${JSON.stringify(detail())}`);
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-}
+import {
+  cleanups,
+  cliBinary,
+  cliIn,
+  lan,
+  remoteHost,
+  serverBinary,
+  tailnet,
+  transportTo,
+  until,
+  work,
+} from "./fixtures/remote-host.ts";
 
 describe.skipIf(!serverBinary)("a remote host behind two routes", () => {
   it("fails over, returns to the LAN and keeps every change", {
@@ -90,7 +29,7 @@ describe.skipIf(!serverBinary)("a remote host behind two routes", () => {
     const host = await remoteHost();
     const ladder = createRouteLadder({
       routes: [lan, tailnet],
-      transport: transportTo(host),
+      transport: transportTo({ [lan]: host.direct, [tailnet]: host.serve }),
       timings: {
         directTimeoutMs: 400,
         tunnelTimeoutMs: 1_000,
@@ -216,7 +155,7 @@ describe.skipIf(!serverBinary)("a remote host behind two routes", () => {
     const other = "http://192.168.1.21:4311";
     const ladder = createRouteLadder({
       routes: [other, tailnet],
-      transport: transportTo(host),
+      transport: transportTo({ [other]: host.serve, [tailnet]: host.serve }),
     });
     cleanups.push(ladder.close);
     const { route } = await ladder.connect({ complete: true });
@@ -235,42 +174,9 @@ describe.skipIf(!serverBinary || !cliBinary)(
       timeout: 120_000,
     }, async () => {
       const host = await remoteHost();
-      const home = join(host.scratch.path, "client");
-      const tmp = join(home, "tmp");
-      mkdirSync(tmp, { recursive: true, mode: 0o700 });
+      const { home, todo, secrets } = cliIn(host.scratch.path);
+      secrets.push(host.passphrase);
       const stored = join(home, ".todo");
-      const secrets = [host.passphrase];
-      const todo = async (args: readonly string[], input = "") => {
-        // Without this check a slip in the test could reach the server of whoever runs it.
-        if (args[0] !== "remote" && !args.includes("--remote"))
-          throw new Error("Name the remote host");
-        const child = spawn(cliBinary, [...args], {
-          cwd: home,
-          env: {
-            PATH: process.env.PATH,
-            HOME: home,
-            USERPROFILE: home,
-            TMPDIR: tmp,
-          },
-          stdio: "pipe",
-        });
-        let stdout = "";
-        let stderr = "";
-        child.stdout.on("data", (chunk) => {
-          stdout += chunk;
-        });
-        child.stderr.on("data", (chunk) => {
-          stderr += chunk;
-        });
-        child.stdin.end(input);
-        const status = await new Promise<number | null>((resolve, reject) => {
-          child.once("error", reject);
-          child.once("close", resolve);
-        });
-        for (const secret of secrets)
-          expect(stdout + stderr).not.toContain(secret);
-        return { status, stdout, stderr };
-      };
       const ok = async (args: readonly string[], input?: string) => {
         const { status, stdout, stderr } = await todo(
           [...args, "--format", "json"],

@@ -1,4 +1,4 @@
-import { TodoApi } from "@todo/contract";
+import { answerSeconds, TodoApi } from "@todo/contract";
 import type { ProfileId } from "@todo/domain";
 import { Cause, Context, Effect, Exit, Result, Schema } from "effect";
 import {
@@ -41,6 +41,7 @@ import {
   attachRequestBytes,
   discardBody,
   exactUint8Array,
+  ordinaryBody,
   readBody,
   takeRequestBytes,
   takeResponseBytes,
@@ -52,11 +53,56 @@ export function isWriteMethod(method: string) {
   return method !== "GET" && method !== "HEAD";
 }
 
-export function fetchHttp(request: Request, freshConnection: boolean) {
+const parsePath = /^\/profiles\/[^/]+\/quick-add\/parse$/u;
+
+/** Whether the request can change anything. Quick add's Parse is a POST that only reads. */
+export const isWriteRequest = (method: string, pathname: string) =>
+  isWriteMethod(method) && !parsePath.test(pathname);
+
+/** How much longer an answer may take to begin because of what must arrive first, at half a megabit per second. */
+export const uploadMs = (bytes: number) => Math.ceil(bytes / 64);
+
+export function fetchHttp(
+  request: Request,
+  freshConnection: boolean,
+  signal = request.signal,
+) {
   return fetch(request, {
     credentials: "omit",
+    signal,
+    // HTTP_PROXY would get the credential in clear text, for the LAN and even for this computer.
+    ...(request.url.startsWith("http:") && { proxy: false }),
     ...(freshConnection && { keepalive: false, protocol: "http1.1" }),
   });
+}
+
+/**
+ * Sends a request and gives up when its answer does not begin in time. The time grows with what is uploaded and for
+ * the few requests that work on the whole database.
+ */
+export async function answeredInTime(
+  { method, url, signal }: Pick<Request, "method" | "url" | "signal">,
+  bytes: number,
+  send: (signal: AbortSignal) => Promise<Response>,
+): Promise<Response> {
+  const ms = answerSeconds(method, new URL(url).pathname) * 1000;
+  const limit = new AbortController();
+  const timer = setTimeout(() => limit.abort(), ms + uploadMs(bytes));
+  const either = AbortSignal.any([signal, limit.signal]);
+  try {
+    return await untilAbort(send(either), either);
+  } catch (error) {
+    if (!limit.signal.aborted || signal.aborted) throw error;
+    const late = serverRequired(
+      `The Todo server did not answer within ${Math.round((ms + uploadMs(bytes)) / 1000)} s.`,
+    );
+    // A write that ran out of time may have been done all the same.
+    throw isWriteRequest(method, new URL(url).pathname)
+      ? late
+      : new RequestNotSent(late.message, late);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export type ClientOptions = {
@@ -166,7 +212,7 @@ export function createHttp({
         const { origin, pathname } = new URL(web.url);
         if (encoded.url !== `${origin}${pathname}`)
           throw invalidArgs("The Todo request path changed during encoding.");
-        const write = isWriteMethod(web.method);
+        const write = isWriteRequest(web.method, pathname);
         const response = await exchangeImpl(
           web,
           identity,
@@ -177,12 +223,15 @@ export function createHttp({
               throw invalidArgs("Run one Todo HTTP call per request.");
             execution.attempted = true;
             execution.pendingWrite = write;
+            execution.sent.write = write;
           },
           events,
         );
         const status = response.status;
         execution.status = status;
         seen.status = status;
+        // A refusal is an outcome, whatever happens to the scope afterwards.
+        if (status >= 400 && status < 500) execution.sent.write = false;
         const attached = takeResponseBytes(response);
         let body: Uint8Array<ArrayBuffer> | null = null;
         if (attached !== undefined) {
@@ -196,7 +245,7 @@ export function createHttp({
         } else if (response.body !== null) {
           try {
             body = await observeAsync(
-              () => readBody(response, lifetime.signal),
+              () => readBody(response, lifetime.signal, ordinaryBody),
               startSpan(
                 observe,
                 options.trace,
@@ -294,12 +343,17 @@ export function createHttp({
     if (identity.credential !== null)
       request.headers.set("authorization", `Bearer ${identity.credential}`);
     setTraceHeaders(request.headers, options.trace);
-    const write = isWriteMethod(request.method);
+    const write = isWriteRequest(request.method, url.pathname);
     const response = await observeAsync(
       () => {
         onDispatch?.();
         events?.started(request.method, url.pathname);
-        const pending = send(request, write, options.freshConnection);
+        const pending = send(
+          request,
+          write,
+          options.freshConnection,
+          attachedBytes?.byteLength ?? 0,
+        );
         // The host can deliver headers after cancellation. Release that body too.
         void pending.then(
           (res) => {
@@ -327,11 +381,18 @@ export function createHttp({
     request: Request,
     write: boolean,
     freshConnection: boolean | undefined,
+    bytes: number,
   ) {
     try {
       return await (http
         ? http(request)
-        : fetchHttp(request, write || freshConnection === true));
+        : answeredInTime(request, bytes, (signal) =>
+            fetchHttp(
+              request,
+              isWriteMethod(request.method) || freshConnection === true,
+              signal,
+            ),
+          ));
     } catch (error) {
       if (write && !(error instanceof RequestNotSent))
         throw unknownWriteOutcome();
@@ -371,12 +432,16 @@ function toWebRequestFast(
   return web;
 }
 
+/** Whether a write went out that the host did not refuse. Its sender can then no longer say that nothing happened. */
+export type SentWrite = { write: boolean };
+
 type RequestExecution = {
   readonly identity: ScopeIdentity;
   readonly lifetime: RequestLifetime;
   readonly options: RequestOptions;
   readonly events: RequestEvents | undefined;
   readonly seen: { status?: number };
+  readonly sent: SentWrite;
   attempted: boolean;
   pendingWrite: boolean;
   status: number | undefined;
@@ -396,6 +461,7 @@ export async function runRequest<P extends ProfileId | null, A, E>(
   lifetime: RequestLifetime,
   options: RequestOptions,
   call: (api: TodoHttpApi, profile: P) => Effect.Effect<A, E>,
+  sent: SentWrite,
 ): Promise<A> {
   const events = requestEvents(http.observeRequest, options.trace);
   const seen: { status?: number } = {};
@@ -408,6 +474,7 @@ export async function runRequest<P extends ProfileId | null, A, E>(
       call,
       events,
       seen,
+      sent,
     );
     events?.finished(requestOutcome({ status: seen.status }));
     return value;
@@ -431,6 +498,7 @@ async function performRequest<P extends ProfileId | null, A, E>(
   call: (api: TodoHttpApi, profile: P) => Effect.Effect<A, E>,
   events: RequestEvents | undefined,
   seen: { status?: number },
+  sent: SentWrite,
 ): Promise<A> {
   lifetime.assertCurrent();
   const execution: RequestExecution = {
@@ -439,6 +507,7 @@ async function performRequest<P extends ProfileId | null, A, E>(
     options,
     events,
     seen,
+    sent,
     attempted: false,
     pendingWrite: false,
     status: undefined,

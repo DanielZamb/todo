@@ -26,12 +26,12 @@ import {
   validateExternalLinkUrl,
 } from "../desktop/desktop-shell-paths.ts";
 import { desktopTransport } from "../desktop/endpoint.ts";
+import { installBridge } from "../desktop/ipc.ts";
 import {
-  installBridge,
   validateAttachmentOpenInput,
   validateAttachmentRevealInput,
   validateSnapshotRevealInput,
-} from "../desktop/ipc.ts";
+} from "../desktop/ipc-inputs.ts";
 import {
   isDeceptiveWindowsPath,
   REFUSED_EXECUTABLE_EXTENSIONS,

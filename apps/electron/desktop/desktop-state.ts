@@ -90,6 +90,8 @@ export interface DesktopStateStore {
     excludeProfileId?: string,
   ): readonly DesktopProfileDraftSummary[];
   clearProfile(profileId: string): void;
+  /** Removes the saved Tasks of every Profile and keeps the drafts. */
+  clearSnapshots(): void;
   clearAll(): void;
   readState(): DesktopStateData;
 }

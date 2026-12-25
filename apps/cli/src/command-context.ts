@@ -78,6 +78,8 @@ export type CommandHost = {
   local(cfg: ServerTarget): CliServer;
   readonly connectServer?: (baseUrl: string) => ReturnType<typeof createClient>;
   readonly managedServer?: (label?: string) => ManagedServerTarget;
+  /** Ends what a command left open, such as a request that nobody waits for any more. */
+  readonly close?: () => Promise<void>;
 };
 
 export function createManagedServerTarget(
@@ -110,6 +112,7 @@ export function commandHost(
   } = {},
 ): CommandHost {
   const hostHome = options.home ?? homedir();
+  const remotes: Array<ReturnType<typeof remoteServer>> = [];
   return {
     directory,
     trace,
@@ -122,12 +125,14 @@ export function commandHost(
           throw invalidArgs(
             "--db names a database on this computer; it cannot be combined with --remote.",
           );
-        return remoteServer({
+        const server = remoteServer({
           directory,
           name: remote,
           options: trace.request(),
           observe: trace.observe,
         });
+        remotes.push(server);
+        return server;
       }
       const database = resolveDatabase(
         Option.getOrUndefined(cfg.db),
@@ -142,6 +147,9 @@ export function commandHost(
         observe: trace.observe,
         startSpan: () => trace.start("server_start"),
       });
+    },
+    async close() {
+      await Promise.all(remotes.splice(0).map((server) => server.close()));
     },
     managedServer(label?: string): ManagedServerTarget {
       if (options.managedServer) return options.managedServer(label);

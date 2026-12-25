@@ -1,7 +1,11 @@
 import type { ProfileId } from "@todo/domain";
 import type { Effect } from "effect";
 import { operationLifetime } from "./cancellation.ts";
-import { invalidArgs, runtimeFailure } from "./failures.ts";
+import {
+  invalidArgs,
+  runtimeFailure,
+  unknownWriteOutcome,
+} from "./failures.ts";
 import {
   type ClientOptions,
   createHttp,
@@ -170,6 +174,7 @@ function scoped<P extends ProfileId | null>(
       options: RequestOptions = {},
     ): Promise<A> {
       const lifetime = operationLifetime(epoch, options.signal);
+      const sent = { write: false };
       try {
         const result = await runRequest(
           http,
@@ -177,10 +182,13 @@ function scoped<P extends ProfileId | null>(
           lifetime,
           options,
           call,
+          sent,
         );
         lifetime.assertCurrent();
         return result;
       } catch (error) {
+        // "The scope has changed" would sound as if nothing had been sent.
+        if (epoch.aborted && sent.write) throw unknownWriteOutcome();
         if (epoch.aborted) lifetime.assertCurrent();
         throw error;
       } finally {

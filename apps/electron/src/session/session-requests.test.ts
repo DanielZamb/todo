@@ -183,6 +183,30 @@ it("decodes 409 Conflicts and 422 refusals while fencing abort, accessVersion, s
     ),
   ).toEqual({ kind: "stale_scope" });
 
+  // A change that was sent may be saved, although the window shows something else by now.
+  commitOk = true;
+  expect(
+    await runFencedProfileRequest(
+      () =>
+        makeContext({
+          commitOk,
+          scope: {
+            profile: "work" as never,
+            commit: () => commitOk,
+            request: async () => {
+              commitOk = false;
+              throw new ClientFailure(
+                { code: "write_outcome_unknown", exitCode: 1 },
+                "Look for it first.",
+              );
+            },
+          } as never,
+        }),
+      "work" as never,
+      dummyCall,
+    ),
+  ).toEqual({ kind: "failed", message: "Look for it first." });
+
   let rejectedCalls = 0;
   const authConn = { id: 401 } as never;
   expect(

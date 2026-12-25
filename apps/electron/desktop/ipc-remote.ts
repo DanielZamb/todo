@@ -36,6 +36,7 @@ export function validateRemoteHostsChange(
 export const hostWrites: ReadonlySet<string> = new Set([
   channels.storeCredential,
   channels.clearCredential,
+  channels.rejectCredential,
   channels.stateSaveSnapshot,
   channels.stateSetQuickAddDraft,
   channels.stateClearProfile,
