@@ -47,8 +47,18 @@ async function recording(answer: Answer) {
   });
   const address = server.address();
   if (address === null || typeof address === "string") throw new Error();
-  return { seen, port: address.port };
+  return { seen, port: address.port, cut: () => server.closeAllConnections() };
 }
+
+async function signIn({ port, passphrase }: Host) {
+  const answer = await fetch(`http://127.0.0.1:${port}/auth/sessions`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ passphrase }),
+  });
+  return ((await answer.json()) as { credential: string }).credential;
+}
+type Host = Pick<Awaited<ReturnType<typeof remoteHost>>, "port" | "passphrase">;
 
 const health = async (port: number) =>
   (await (await fetch(`http://127.0.0.1:${port}/health`)).json()) as {
@@ -151,17 +161,59 @@ describe.skipIf(!serverBinary)("who a compiled server is", () => {
     expect(new Set(stranger.seen)).toEqual(new Set(["GET /health bare"]));
   });
 
+  it("must say so again after two seconds, and at once after a stream broke", {
+    timeout: 60_000,
+  }, async () => {
+    const host = await remoteHost();
+    const neighbour = await remoteHost();
+    const credential = await signIn(host);
+    const authorization = `Bearer ${credential}`;
+    const serve = await recording(forwardTo(host.port));
+    // The computer changes to a network where the same address belongs to the neighbour.
+    for (const leaves of ["quietly", "in the middle of a stream"]) {
+      let answers = forwardTo(host.port);
+      const address = await recording((request, response) =>
+        answers(request, response),
+      );
+      const ladder = createRouteLadder({
+        routes: [lan, tailnet],
+        transport: transportTo({ [lan]: address, [tailnet]: serve }),
+      });
+      cleanups.push(ladder.close);
+      const ask = (path: string) =>
+        ladder.http(
+          new Request(`${remoteOrigin}${path}`, { headers: { authorization } }),
+        );
+      await ladder.connect({ complete: true });
+      expect((await ask("/profiles")).status).toBe(200);
+      expect(address.seen).toContain("GET /profiles with a credential");
+
+      if (leaves === "quietly") {
+        answers = forwardTo(neighbour.port);
+        await new Promise((resolve) => setTimeout(resolve, 2_100));
+      } else {
+        const stream = (await ask(`/profiles/${work}/patches`)).body;
+        const reader = stream?.getReader();
+        if (!reader) throw new Error("The stream has no body");
+        await reader.read();
+        answers = forwardTo(neighbour.port);
+        address.cut();
+        const ended = async () => {
+          while (!(await reader.read()).done);
+        };
+        await ended().catch(() => {});
+      }
+      address.seen.length = 0;
+      expect((await ask("/profiles")).status, leaves).toBe(200);
+      expect(new Set(address.seen), leaves).toEqual(
+        new Set(["GET /health bare"]),
+      );
+    }
+  });
+
   it("says that a quiet stream is alive", { timeout: 60_000 }, async () => {
     const host = await remoteHost();
-    const signedIn = await fetch(
-      `http://127.0.0.1:${host.port}/auth/sessions`,
-      {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ passphrase: host.passphrase }),
-      },
-    );
-    const { credential } = (await signedIn.json()) as { credential: string };
+    const credential = await signIn(host);
     const stop = new AbortController();
     cleanups.push(() => stop.abort());
     const stream = await fetch(
