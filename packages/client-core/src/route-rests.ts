@@ -1,5 +1,5 @@
 /**
- * Routes that pass their checks and fail requests, such as a proxy that answers `/health` and swallows the rest.
+ * Routes that pass their checks and fail requests, such as a proxy that answers the health check and swallows the rest.
  *
  * The first failure is forgiven. After two in a short time, or one that ran out of time, the route comes last for a
  * while. A check that fails ends that at once: then the route is down, and must be used again as soon as it is back.
