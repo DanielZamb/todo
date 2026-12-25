@@ -53,11 +53,14 @@ export type BodyLimits = {
   readonly maxBytes?: number;
 };
 
-/** What ordinary answers may hold. Patch frames have no limit, because a Bootstrap is as large as its Profile. */
+/** What ordinary answers may hold. */
 export const ordinaryBody: Required<BodyLimits> = {
   silenceMs: 15_000,
   maxBytes: 64 * 1024 * 1024,
 };
+
+/** What one event of a stream may hold. A Bootstrap is as large as its Profile, and the stream has no limit itself. */
+export const maxEventBytes = 64 * 1024 * 1024;
 
 export class SilentBody extends Error {
   constructor(readonly waitedMs: number) {

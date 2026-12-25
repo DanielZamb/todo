@@ -115,6 +115,8 @@ export type RouteLadderOptions = {
   readonly memory?: RouteMemory;
   readonly transport?: RouteTransport;
   readonly timings?: Partial<RouteTimings>;
+  /** The most that one event of a Patch stream may hold. */
+  readonly maxEventBytes?: number;
   /** Told when the memory changes, so that the owner of the ladder can keep it. */
   readonly remember?: (memory: RouteMemory) => void;
   /** Routes that failed requests a moment ago, from an earlier ladder. */

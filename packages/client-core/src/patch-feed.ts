@@ -3,7 +3,6 @@ import {
   Forbidden,
   InternalError,
   ProfileNotFound,
-  STREAM_HEARTBEAT_HEADER,
   SyncEnvelope,
   Unauthorized,
 } from "@todo/contract";
@@ -24,12 +23,14 @@ import type { createHttp, ScopeIdentity } from "./http.ts";
 import { type RequestOptions, startSpan } from "./observation.ts";
 import {
   discardBody,
+  OversizedBody,
   ordinaryBody,
   readBody,
   readWithin,
   SilentBody,
 } from "./response-body.ts";
-import { sseFrames } from "./sse-frames.ts";
+import { oversizedEvent, sseFrames } from "./sse-frames.ts";
+import { heartbeatSilence } from "./stream-heartbeat.ts";
 
 export type PatchFeedOptions = RequestOptions & {
   readonly cursor?: Cursor;
@@ -38,18 +39,9 @@ export type PatchFeedOptions = RequestOptions & {
   readonly onIdle?: () => void;
   /** Fails when nothing at all comes for this long. For a caller that waits for a Bootstrap, not for changes. */
   readonly silenceMs?: number;
+  /** The most that one event may hold. */
+  readonly maxEventBytes?: number;
 };
-
-/**
- * The longest silence on a stream whose server promised a heartbeat. Twice its interval, so that one late heartbeat
- * does not count. A server that promises nothing may stay silent for as long as nothing changes.
- */
-function heartbeatLimit(response: Response) {
-  const seconds = Number(response.headers.get(STREAM_HEARTBEAT_HEADER));
-  return Number.isInteger(seconds) && seconds > 0 && seconds <= 3_600
-    ? seconds * 2_000
-    : undefined;
-}
 
 const decodeEnvelope = Schema.decodeUnknownSync(SyncEnvelope);
 const decodeRefusal = {
@@ -132,12 +124,16 @@ export async function* readPatchFeed(
       response.body === null
     )
       throw invalidResponse("The Todo Patch response is not an event stream.");
+    const heartbeatMs = heartbeatSilence(response);
+    if (heartbeatMs === "malformed")
+      throw serverRequired(
+        "The Todo Patch stream promised a heartbeat that cannot be read.",
+      );
 
     const activeReader = response.body.getReader();
     reader = activeReader;
     const utf8 = new TextDecoder("utf-8", { fatal: true });
-    const feed = sseFrames();
-    const heartbeatMs = heartbeatLimit(response);
+    const feed = sseFrames(options.maxEventBytes);
     let first = true;
     let idle = false;
     let heard = false;
@@ -151,6 +147,8 @@ export async function* readPatchFeed(
           lifetime.signal,
         );
       } catch (error) {
+        if (error instanceof OversizedBody)
+          throw oversizedEvent(error.maxBytes);
         if (!(error instanceof SilentBody))
           throw serverRequired("The Todo Patch connection was interrupted.");
         // Nobody is at the other end any more. The caller opens a new stream from its Cursor.

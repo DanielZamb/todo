@@ -19,8 +19,8 @@ import {
   write,
 } from "./route-network.ts";
 
-const desk = "0b0f4b7e-desk";
-const stranger = "9d2c1a55-stranger";
+const desk = "0b0f4b7e-3c1d-4e5f-8a6b-7c8d9e0f1a2b";
+const stranger = "9d2c1a55-6e7f-4a8b-9c0d-1e2f3a4b5c6d";
 const memory: RouteMemory = {
   last_route: lan,
   confirmed_host_id: desk,
@@ -262,6 +262,37 @@ describe("a LAN address that refuses the credential", () => {
     expect((await ladder.http(read())).status).toBe(401);
     expect(routesOf(net)).toEqual([lan, tailnet]);
     expect(ladder.diagnostics().auth).toBe("rejected");
+  });
+
+  it("shows the credential to no other host that has a certificate too", async () => {
+    // The first name led to the host once, and now leads to another one.
+    const moved = "https://moved.example-tailnet.ts.net";
+    const net = hosts({ [moved]: "refused" });
+    net.answers(refusal);
+    const ladder = ladderOver(net, {
+      memory,
+      routes: [lan, moved, tailnet],
+    });
+    await ladder.connect({ complete: true });
+    net.ids.set(moved, stranger);
+    net.set(moved, "up");
+    expect((await ladder.http(read())).status).toBe(401);
+    expect(net.probes.filter(({ route }) => route === moved)).not.toEqual([]);
+    expect(net.probes.some(({ authorized }) => authorized)).toBe(false);
+    expect(routesOf(net)).toEqual([lan, tailnet]);
+  });
+
+  it("asks an HTTPS route who is there before it asks about the credential", async () => {
+    const net = hosts({ [tailnet]: "refused" });
+    net.answers(refusal);
+    const ladder = ladderOver(net, { memory });
+    await ladder.connect({ complete: true });
+    net.ids.set(tailnet, stranger);
+    net.set(tailnet, "up");
+    await expect(ladder.http(read())).rejects.toMatchObject({
+      message: expect.stringContaining("no HTTPS route answers to confirm"),
+    });
+    expect(routesOf(net)).toEqual([lan]);
   });
 
   it("signs nobody out when no HTTPS route can say so", async () => {

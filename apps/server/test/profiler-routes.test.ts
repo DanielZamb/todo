@@ -364,7 +364,7 @@ function harness(options?: {
     revokeSession() {
       ownerActive = false;
     },
-    async buildWebHandler(allowedHosts = new Set(["alias.example"])) {
+    async buildWebHandler(allowedHosts = new Set<string>()) {
       const runtime = await Effect.runPromise(
         Effect.scoped(
           Effect.gen(function* () {
@@ -384,7 +384,7 @@ function harness(options?: {
       return (request: Request) =>
         traceRequest(request, () => runtime(request));
     },
-    async buildDirectRouterHandler() {
+    async buildDirectRouterHandler(allowedHosts = new Set<string>()) {
       const context = await Effect.runPromise(
         Effect.scoped(
           Layer.build(
@@ -395,6 +395,7 @@ function harness(options?: {
               build: buildId,
               feeds,
               profilerRecorder,
+              allowedHosts,
             }).pipe(Layer.provideMerge(HttpRouter.layer)),
           ),
         ),
@@ -597,7 +598,7 @@ describe("profiler HTTP routes", () => {
 
   it("enforces direct loopback, anti-proxy, defense-in-depth router guard, and 128 KiB ingest cap", async () => {
     const env = harness();
-    const call = await env.buildWebHandler(new Set(["alias.example"]));
+    const call = await env.buildWebHandler();
     const direct = await env.buildDirectRouterHandler();
 
     const remoteHost = await call(
@@ -645,6 +646,35 @@ describe("profiler HTTP routes", () => {
       }),
     );
     expect(oversized.status).toBe(413);
+  });
+
+  it("refuses a valid Owner on loopback while other hosts are allowed, at both guards", async () => {
+    const env = harness();
+    const request = (host: string) =>
+      loopbackRequest("/diagnostics/profiler/runs", {
+        credential: sessionCred,
+        headers: { host },
+      });
+    const allowed = new Set(["192.168.1.20"]);
+    for (const call of [
+      await env.buildWebHandler(allowed),
+      await env.buildDirectRouterHandler(allowed),
+    ])
+      for (const host of ["localhost", "127.0.0.1:4311", "192.168.1.20:4311"]) {
+        const reply = await call(request(host));
+        expect(reply.status, host).toBe(403);
+        expect(await reply.json()).toMatchObject({
+          _tag: "Forbidden",
+          message: expect.stringContaining(
+            "The profiler is off while TODO_ALLOWED_HOSTS is set",
+          ),
+        });
+      }
+    expect(env.authChecks).toEqual([]);
+    expect(env.recorderCalls).toEqual([]);
+
+    const local = await env.buildWebHandler();
+    expect((await local(request("localhost"))).status).toBe(200);
   });
 
   it("maps all typed refusals to 400 / 404 / 409 / 503 with typed reasons", async () => {

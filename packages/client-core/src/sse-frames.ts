@@ -1,9 +1,26 @@
-export function sseFrames() {
+import { invalidResponse } from "./failures.ts";
+import { maxEventBytes } from "./response-body.ts";
+
+export const oversizedEvent = (maxBytes: number) =>
+  invalidResponse(
+    `The Todo server sent an event larger than ${maxBytes / 1024 / 1024} MiB.`,
+  );
+
+const encoder = new TextEncoder();
+
+/** Splits a stream into its events. An event that never ends fails at `maxBytes`, before it fills the memory. */
+export function sseFrames(maxBytes = maxEventBytes) {
   let pending: string[] = [];
   let skipLF = false;
   let event = "";
   let id: string | undefined;
   let data: string[] = [];
+  let bytes = 0;
+
+  function count(part: string, lineEnd: number) {
+    bytes += encoder.encode(part).byteLength + lineEnd;
+    if (bytes > maxBytes) throw oversizedEvent(maxBytes);
+  }
 
   return function* feed(text: string) {
     if (text.length === 0) return;
@@ -24,8 +41,10 @@ export function sseFrames() {
         event = "";
         id = undefined;
         data = [];
+        bytes = 0;
         continue;
       }
+      count(part, 1);
       const colon = line.indexOf(":");
       const key = colon === -1 ? line : line.slice(0, colon);
       const value =
@@ -36,6 +55,9 @@ export function sseFrames() {
       if (key === "id") id = value;
       if (key === "data") data.push(value);
     }
-    if (tail !== "") pending.push(tail);
+    if (tail !== "") {
+      count(tail, 0);
+      pending.push(tail);
+    }
   };
 }

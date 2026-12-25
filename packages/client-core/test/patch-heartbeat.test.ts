@@ -113,25 +113,65 @@ describe("a stream whose server promised a heartbeat every 15 s", () => {
   });
 });
 
-it.each([undefined, "0", "-1", "1.5", "often", "99999"])(
-  "lets a stream stay silent whose server promised nothing it can keep: %s",
+it("lets the stream of an older server, which promises nothing, stay silent", async () => {
+  clock();
+  const { opened, scope } = streams();
+  let settled = false;
+  const next = scope.patches({ cursor }).next();
+  void next.then(
+    () => {
+      settled = true;
+    },
+    () => {
+      settled = true;
+    },
+  );
+  await vi.advanceTimersByTimeAsync(1);
+  opened[0]?.controller.enqueue(text.encode(":\n\n"));
+  await vi.advanceTimersByTimeAsync(3_600_000);
+  expect(settled).toBe(false);
+});
+
+it.each(["", "0", "-1", "NaN", "1.5", "15 s", "15, 15", "abc", "1e9", "99999"])(
+  "refuses a stream whose heartbeat cannot be read: %j",
   async (heartbeat) => {
     clock();
     const { opened, scope } = streams(heartbeat);
-    let settled = false;
-    const next = scope.patches({ cursor }).next();
-    void next.then(
-      () => {
-        settled = true;
-      },
-      () => {
-        settled = true;
-      },
-    );
+    for (const options of [{ cursor }, { silenceMs: 15_000 }])
+      await expect(scope.patches(options).next()).rejects.toMatchObject({
+        code: "server_required",
+        message:
+          "The Todo Patch stream promised a heartbeat that cannot be read.",
+      });
+    expect(opened).toMatchObject([{ ended: true }, { ended: true }]);
+  },
+);
+
+it.each([
+  ["1", 2_000],
+  ["5", 10_000],
+  ["15", 30_000],
+  ["16", 30_000],
+  ["3600", 30_000],
+  ["9999", 30_000],
+])(
+  "waits twice the heartbeat and never longer than 30 s: %s s",
+  async (heartbeat, limit) => {
+    clock();
+    const { opened, scope } = streams(heartbeat);
+    let result: unknown;
+    void scope
+      .patches({ cursor })
+      .next()
+      .then((next) => {
+        result = next;
+      });
     await vi.advanceTimersByTimeAsync(1);
     opened[0]?.controller.enqueue(text.encode(":\n\n"));
-    await vi.advanceTimersByTimeAsync(3_600_000);
-    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(limit - 100);
+    expect(result).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(result).toEqual({ done: true, value: undefined });
   },
 );
 

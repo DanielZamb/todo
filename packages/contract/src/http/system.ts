@@ -5,11 +5,10 @@ import { CONTRACT_MAJOR } from "./major.ts";
 
 /**
  * Names one server's database, so a client that reaches a host by several addresses can tell that it is the same one.
- * It is public, so it catches a wrong address and does not stop an attacker, who can repeat it.
+ * It is public, so it catches a wrong address and does not stop an attacker, who can repeat it. Only a random UUID
+ * will do, because two hosts that somebody named by hand could have one name.
  */
-export const HostId = Schema.String.check(
-  Schema.isPattern(/^[A-Za-z0-9_-]{8,64}$/u),
-);
+export const HostId = Schema.String.check(Schema.isUUID(4));
 
 export const Health = Schema.Struct({
   service: Schema.Literal("todo-server"),

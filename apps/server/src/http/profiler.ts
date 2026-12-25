@@ -27,7 +27,11 @@ import type { Authority } from "@todo/store";
 import { Effect, type Schema } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
-import { hasDirectLoopback } from "./admission.ts";
+import {
+  hasDirectLoopback,
+  profilerIsOff,
+  profilerOffMessage,
+} from "./admission.ts";
 import { accessError, storage } from "./errors.ts";
 import { type HttpSpans, noteTaskOperation } from "./tracing.ts";
 
@@ -80,9 +84,12 @@ const unavailableError = (
 function enterProfiler(
   authority: ProfilerAuthority,
   operation: ProfilerOperation,
+  allowedHosts: ReadonlySet<string>,
 ) {
   return Effect.gen(function* () {
     noteTaskOperation(operation);
+    if (profilerIsOff(allowedHosts))
+      return yield* Effect.fail(new Forbidden({ message: profilerOffMessage }));
     const request = yield* HttpServerRequest.HttpServerRequest;
     if (!hasDirectLoopback(request.headers)) {
       return yield* Effect.fail(
@@ -163,20 +170,25 @@ function encodeNoStore<
 }
 
 /**
- * The five persistent profiler routes (`/diagnostics/profiler/*`): strictly
- * direct-loopback, anti-proxy, Owner-Session audited, uncached (`no-store`),
- * and backed by the persistent worker recorder when available.
+ * The five persistent profiler routes (`/diagnostics/profiler/*`): off when
+ * other hosts are allowed, strictly direct-loopback, anti-proxy, Owner-Session
+ * audited, uncached (`no-store`), and backed by the persistent worker recorder
+ * when available.
  */
 export function profilerHandlers({
   authority,
   spans,
   recorder,
+  allowedHosts,
 }: {
   readonly authority: ProfilerAuthority;
   readonly spans: HttpSpans;
+  readonly allowedHosts: ReadonlySet<string>;
   readonly recorder?: ProfilerRecorderSource | undefined;
 }) {
   const owner = recorder?.owner(authority.ownerPermit);
+  const enter = (operation: ProfilerOperation) =>
+    enterProfiler(authority, operation, allowedHosts);
   const runRecorder = <A>(
     task: (client: OwnerProfilerRecorder) => Promise<A>,
   ) =>
@@ -190,10 +202,7 @@ export function profilerHandlers({
   return {
     ingest: HttpApiBuilder.handler(TodoApi, "profiler", "ingest", ({ query }) =>
       Effect.gen(function* () {
-        const { credential, request } = yield* enterProfiler(
-          authority,
-          "profiler.ingest",
-        );
+        const { credential, request } = yield* enter("profiler.ingest");
         if (!owner) return yield* Effect.fail(unavailableError("unavailable"));
         const rawText = yield* request.text.pipe(
           Effect.mapError(
@@ -242,7 +251,7 @@ export function profilerHandlers({
     ),
     runs: HttpApiBuilder.handler(TodoApi, "profiler", "runs", ({ query }) =>
       Effect.gen(function* () {
-        const { credential } = yield* enterProfiler(authority, "profiler.runs");
+        const { credential } = yield* enter("profiler.runs");
         const reply = yield* runRecorder((client) =>
           client.runs(credential, query.cursor ?? 0),
         );
@@ -264,7 +273,7 @@ export function profilerHandlers({
     ),
     show: HttpApiBuilder.handler(TodoApi, "profiler", "show", ({ params }) =>
       Effect.gen(function* () {
-        const { credential } = yield* enterProfiler(authority, "profiler.show");
+        const { credential } = yield* enter("profiler.show");
         const reply = yield* runRecorder((client) =>
           client.show(credential, params.run),
         );
@@ -298,10 +307,7 @@ export function profilerHandlers({
       "export",
       ({ params, query }) =>
         Effect.gen(function* () {
-          const { credential } = yield* enterProfiler(
-            authority,
-            "profiler.export",
-          );
+          const { credential } = yield* enter("profiler.export");
           const cursor = query.cursor ?? 0;
           const reply = yield* runRecorder((client) =>
             client.read(credential, params.run, cursor),
@@ -356,10 +362,7 @@ export function profilerHandlers({
       "compare",
       ({ query }) =>
         Effect.gen(function* () {
-          const { credential } = yield* enterProfiler(
-            authority,
-            "profiler.compare",
-          );
+          const { credential } = yield* enter("profiler.compare");
           const reply = yield* runRecorder((client) =>
             client.compare(credential, query.before, query.after),
           );

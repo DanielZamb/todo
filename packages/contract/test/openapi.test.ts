@@ -227,12 +227,12 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(3_293_421);
+  expect(Buffer.byteLength(generated)).toBe(3_293_528);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "5c89596d51cad33f7fda89cfed032a845e3cf16d69185898dd59950f81d5edb5",
+    "de7e65022a13ee0f26e2530b23abab4c1d6ad31603913cbce430133bcd3e2ab1",
   );
   expect(CONTRACT_ID).toBe(
-    "8fda1eff323c48d757d5ae7a9defe7e612ce104f60b3d715406f2c22299929f4",
+    "549acb02aa005de2f35339229d44d75470e6d1708186df4412bdbd0b036a2ae7",
   );
 });
 

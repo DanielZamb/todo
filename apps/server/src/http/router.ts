@@ -60,6 +60,7 @@ export function todoRoutes({
   feeds,
   diagnostics,
   profilerRecorder,
+  allowedHosts = new Set(),
 }: {
   readonly authority: Authority;
   readonly store: Store;
@@ -72,6 +73,8 @@ export function todoRoutes({
   readonly diagnostics?: DiagnosticsSources;
   /** Persistent worker-backed recorder used by `/diagnostics/profiler/*` when started. */
   readonly profilerRecorder?: ProfilerRecorderSource | undefined;
+  /** The other hosts that may reach this server. With any, the profiler is off. */
+  readonly allowedHosts?: ReadonlySet<string>;
 }) {
   const system = HttpApiBuilder.group(TodoApi, "system", (handlers) =>
     handlers.handle("health", () =>
@@ -147,7 +150,12 @@ export function todoRoutes({
   );
   const profilerGroup = HttpApiBuilder.group(TodoApi, "profiler", (handlers) =>
     handlers.handleAll(
-      profilerHandlers({ authority, spans, recorder: profilerRecorder }),
+      profilerHandlers({
+        authority,
+        spans,
+        recorder: profilerRecorder,
+        allowedHosts,
+      }),
     ),
   );
   const api = HttpApiBuilder.layer(TodoApi).pipe(

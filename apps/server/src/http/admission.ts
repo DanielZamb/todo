@@ -46,6 +46,17 @@ export function hasDirectLoopback(
     proxyHeaders.every((header) => headers[header] === undefined)
   );
 }
+
+/**
+ * A forwarder on the host, such as `netsh portproxy`, copies bytes: a caller from the LAN who writes `Host: localhost`
+ * arrives on the same loopback socket as a program on this computer, and nothing in the request tells them apart. So a
+ * server that others may reach has no profiler at all.
+ */
+export const profilerIsOff = (allowedHosts: ReadonlySet<string>) =>
+  allowedHosts.size > 0;
+export const profilerOffMessage =
+  "The profiler is off while TODO_ALLOWED_HOSTS is set: through a port forwarder, another computer looks like a loopback caller. Restart todo-server without TODO_ALLOWED_HOSTS to use the profiler.";
+
 function requestPathname(request: HttpServerRequest.HttpServerRequest) {
   return new URL(request.url, "http://127.0.0.1").pathname;
 }
@@ -62,9 +73,11 @@ function refusal(
   code: string,
   message: string,
   exit = true,
+  extra: { readonly _tag?: string } = {},
 ) {
   return HttpServerResponse.jsonUnsafe(
     {
+      ...extra,
       ...(exit ? exitStatus(status === 403 ? 3 : 2) : {}),
       generated_at: new Date().toISOString(),
       code,
@@ -80,6 +93,11 @@ function requestRefusal(
 ) {
   const { headers } = request;
   const profiler = isProfilerRoute(requestPathname(request));
+  if (profiler && profilerIsOff(allowedHosts))
+    // The client reads the message of a refusal by its tag.
+    return refusal(403, "profiler_disabled", profilerOffMessage, true, {
+      _tag: "Forbidden",
+    });
   const host = requestHost(headers.host);
   if (!loopbackHosts.has(host) && (profiler || !allowsHost(allowedHosts, host)))
     return refusal(

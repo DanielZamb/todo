@@ -186,13 +186,13 @@ describe("stored remote hosts", () => {
     const learned = replaceRemoteHost(hosts, {
       ...findRemoteHost(hosts, "desk"),
       last_route: tailnet,
-      confirmed_host_id: "0b0f4b7e-desk",
+      confirmed_host_id: "0b0f4b7e-3c1d-4e5f-8a6b-7c8d9e0f1a2b",
       confirmed_build: "dev",
     });
     expect(
       findRemoteHost(removeRemoteRoute(learned, "desk", lan), "desk"),
     ).toMatchObject({
-      confirmed_host_id: "0b0f4b7e-desk",
+      confirmed_host_id: "0b0f4b7e-3c1d-4e5f-8a6b-7c8d9e0f1a2b",
       confirmed_build: "dev",
     });
     // The host could be replaced from here on, and nothing would ever correct what is stored.
@@ -246,7 +246,10 @@ describe("stored remote hosts", () => {
     expect(parseRemoteHosts(text(before)).remotes).toEqual([
       { ...before, confirmed_host_id: null },
     ]);
-    const known = { ...before, confirmed_host_id: "0b0f4b7e-desk" };
+    const known = {
+      ...before,
+      confirmed_host_id: "0b0f4b7e-3c1d-4e5f-8a6b-7c8d9e0f1a2b",
+    };
     expect(parseRemoteHosts(text(known)).remotes).toEqual([known]);
     expect(
       parseRemoteHosts(formatRemoteHosts(parseRemoteHosts(text(known)))),

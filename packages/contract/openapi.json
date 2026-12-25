@@ -41,7 +41,8 @@
                     },
                     "host_id": {
                       "type": "string",
-                      "pattern": "^[A-Za-z0-9_-]{8,64}$"
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
                     }
                   },
                   "required": [

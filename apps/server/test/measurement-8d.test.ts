@@ -157,7 +157,7 @@ async function createMeasurementHarness() {
         spans,
         build: "test-build",
         feeds,
-        allowedHosts: new Set(["127.0.0.1"]),
+        allowedHosts: new Set(),
       }),
     ),
   );

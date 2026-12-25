@@ -46,6 +46,12 @@ describe("application HTTP admission", () => {
     );
     expect(await reply.text()).toBe("dispatched");
 
+    const loopbackOnly = HttpEffect.toWebHandler(
+      Effect.succeed(HttpServerResponse.text("dispatched")).pipe(
+        admitRequest(new Set()),
+      ),
+      withContractMajor,
+    );
     for (const headers of [
       { host: "ALIAS.EXAMPLE", "sec-fetch-site": "none" },
       { host: "localhost:49231", "x-forwarded-for": "127.0.0.1" },
@@ -53,7 +59,7 @@ describe("application HTTP admission", () => {
       { host: "localhost:49231", "x-forwarded-proto": "https" },
       { host: "localhost:49231", forwarded: "for=127.0.0.1" },
     ]) {
-      const blocked = await handler(
+      const blocked = await loopbackOnly(
         nativeRequest("/diagnostics/profiler/runs", headers),
       );
       expect(blocked.status).toBe(403);
@@ -66,11 +72,53 @@ describe("application HTTP admission", () => {
       });
     }
 
-    const profilerDirect = await handler(
+    const profilerDirect = await loopbackOnly(
       nativeRequest("/diagnostics/profiler/runs", { "sec-fetch-site": "none" }),
     );
     expect(profilerDirect.status).toBe(200);
     expect(await profilerDirect.text()).toBe("dispatched");
+  });
+
+  it("has no profiler while other hosts are allowed, whatever Host the caller writes", async () => {
+    // Behind netsh portproxy a LAN caller who writes Host: localhost sends exactly what a local program sends.
+    for (const allowed of [["192.168.1.20"], ["*.office.example"], ["::1"]]) {
+      const forwarded = HttpEffect.toWebHandler(
+        Effect.succeed(HttpServerResponse.text("dispatched")).pipe(
+          admitRequest(new Set(allowed)),
+        ),
+        withContractMajor,
+      );
+      for (const host of [
+        "localhost",
+        "localhost:4311",
+        "127.0.0.1:4311",
+        "[::1]:4311",
+        "192.168.1.20:4311",
+        "outside.example",
+      ])
+        for (const path of [
+          "/diagnostics/profiler",
+          "/diagnostics/profiler/runs",
+          "/diagnostics/profiler/ingest",
+          "/diagnostics/profiler/compare?before=a&after=b",
+        ]) {
+          const reply = await forwarded(nativeRequest(path, { host }));
+          expect(reply.status, `${host} ${path}`).toBe(403);
+          expect(await reply.json()).toEqual({
+            _tag: "Forbidden",
+            exit_code: 3,
+            exit_meaning: "not found or auth missing",
+            generated_at: expect.any(String),
+            code: "profiler_disabled",
+            message:
+              "The profiler is off while TODO_ALLOWED_HOSTS is set: through a port forwarder, another computer looks like a loopback caller. Restart todo-server without TODO_ALLOWED_HOSTS to use the profiler.",
+          });
+        }
+      const reply = await forwarded(
+        nativeRequest("/diagnostics", { host: "localhost" }),
+      );
+      expect(await reply.text()).toBe("dispatched");
+    }
   });
 
   it("matches the Host that a LAN client or Tailscale Serve sends", async () => {

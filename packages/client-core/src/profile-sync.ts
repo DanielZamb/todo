@@ -178,7 +178,7 @@ export function startProfileSync({
       publish(initial);
     }
 
-    connections: while (!signal.aborted) {
+    while (!signal.aborted) {
       const isReconnect = reconnect;
       reconnect = true;
       let probing = scopeChanged;
@@ -186,9 +186,10 @@ export function startProfileSync({
       const { openingSilenceMs } = options;
       const once = openingSilenceMs !== undefined && cursor === undefined;
       let resumed = false;
+      let answered = false;
       const openedAt = performance.now();
       try {
-        for await (const envelope of scope.patches({
+        stream: for await (const envelope of scope.patches({
           // A resumed stream says nothing until the next Patch, so the connection is back before one comes.
           ...(cursor === undefined
             ? {}
@@ -203,7 +204,7 @@ export function startProfileSync({
           ...(once && { silenceMs: openingSilenceMs }),
         })) {
           if (signal.aborted) return;
-          failures = 0;
+          answered = true;
           switch (envelope.kind) {
             case "bootstrap": {
               const trace = openingTrace;
@@ -244,7 +245,7 @@ export function startProfileSync({
               const next = applyPatch(before, envelope);
               if (next === null) {
                 finish("failed");
-                continue connections;
+                break stream;
               }
               queries.suspend();
               await queries.prepare(
@@ -278,7 +279,8 @@ export function startProfileSync({
               publish(null);
               finish("completed", { reset_reason: envelope.reason });
               scopeChanged = envelope.reason === "scope_changed";
-              continue connections;
+              probing = false;
+              break stream;
             }
           }
         }
@@ -289,7 +291,7 @@ export function startProfileSync({
         if (
           !signal.aborted &&
           store.getSnapshot() !== null &&
-          (resumed || failures === 0)
+          (resumed || answered || failures === 0)
         )
           setConnectionState("reconnecting");
       } catch (error) {
@@ -334,6 +336,7 @@ export function startProfileSync({
         if (store.getSnapshot() !== null) setConnectionState("offline");
       }
 
+      // Only time counts here. A server can send a Bootstrap and a Reset hundreds of times a second.
       if (performance.now() - openedAt >= lastingMs) failures = 0;
       if (failures > 0 && !signal.aborted)
         await waitToReconnect(

@@ -372,7 +372,7 @@ describe("M6-8e objective proof & bounded diagnostics", () => {
               } as unknown as Store,
               spans,
               build: "test-build",
-              allowedHosts: new Set(["127.0.0.1"]),
+              allowedHosts: new Set(),
               feeds: {
                 signal: feedsController.signal,
                 wake,
@@ -803,7 +803,7 @@ describe("M6-8e objective proof & bounded diagnostics", () => {
             } as unknown as Store,
             spans,
             build: "test-build",
-            allowedHosts: new Set(["127.0.0.1"]),
+            allowedHosts: new Set(),
             feeds: {
               signal: new AbortController().signal,
               wake: new FeedWake(),

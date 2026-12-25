@@ -15,6 +15,7 @@ import { type HttpHost, isWriteRequest, uploadMs } from "./http.ts";
 import { routeLabel } from "./remote-address.ts";
 import {
   discardBody,
+  maxEventBytes as eventLimit,
   OversizedBody,
   ordinaryBody,
   SilentBody,
@@ -39,6 +40,7 @@ import {
 import { strikesToRest } from "./route-rests.ts";
 import { never, type Rungs } from "./route-rungs.ts";
 import type { RemoteAuthState, RouteTimings, Rung } from "./route-types.ts";
+import { heartbeatSilence } from "./stream-heartbeat.ts";
 
 const maxAttempts = 3;
 const signInPath = TodoApi.groups.signIn.endpoints.signIn.path;
@@ -64,6 +66,7 @@ export function createJourneys({
   rungs,
   transport,
   timing,
+  maxEventBytes = eventLimit,
   lifetime,
   choose,
   took,
@@ -76,6 +79,7 @@ export function createJourneys({
   readonly rungs: Rungs;
   readonly transport: RouteTransport;
   readonly timing: RouteTimings;
+  readonly maxEventBytes?: number | undefined;
   readonly lifetime: AbortSignal;
   /** The route for the next attempt. */
   readonly choose: (journey: Journey) => Promise<Rung>;
@@ -117,11 +121,19 @@ export function createJourneys({
 
   /**
    * Whether the host refuses the credential, as an address that proves nothing said. A stranger refuses it too, and
-   * the person would be signed out for that.
+   * the person would be signed out for that. The certificate of a route names its address and not the database behind
+   * it, so once the host is known by its id, only a route that gives this id now may see the credential.
    */
   async function confirmRefusal(request: Request) {
     const credential = request.headers.get("authorization") ?? "";
-    for (const { route } of rungs.ranked().filter(({ proves }) => proves)) {
+    const { confirmed_host_id } = rungs.memory();
+    for (const rung of rungs.ranked().filter(({ proves }) => proves)) {
+      if (confirmed_host_id !== null) {
+        if (!rungs.isFresh(rung, false))
+          await untilAbort(rungs.ask(rung), request.signal);
+        if (rung.health?.host_id !== confirmed_host_id) continue;
+      }
+      const { route } = rung;
       const limit = AbortSignal.any([
         request.signal,
         lifetime,
@@ -281,7 +293,14 @@ export function createJourneys({
       clearTimeout(deadline);
     }
     const major = response.headers.get(CONTRACT_MAJOR_HEADER);
-    const foreign = foreignAnswer(response.status, major, write);
+    const patches =
+      isEventStream(response) &&
+      new URL(request.url).pathname.endsWith("/patches");
+    const foreign =
+      foreignAnswer(response.status, major, write) ??
+      (patches && heartbeatSilence(response) === "malformed"
+        ? malformedHeartbeat
+        : undefined);
     if (foreign) {
       discardBody(response);
       throw new ForeignAnswer(foreign);
@@ -313,7 +332,7 @@ export function createJourneys({
     const broke = () => {
       rung.broken = true;
     };
-    if (!new URL(request.url).pathname.endsWith("/patches")) {
+    if (!patches) {
       arrived(journey, rung);
       return carryStream(response, flight, { landed: land, broke });
     }
@@ -325,12 +344,15 @@ export function createJourneys({
       broke,
       resumes: request.headers.has("last-event-id"),
       silenceMs: alone ? timing.silenceMs : timing.openingMs,
+      maxEventBytes,
       opened() {
         arrived(journey, rung);
         opened(flight);
       },
       replace(error) {
         request.signal.throwIfAborted();
+        // No other route is left, so the reader hears what is wrong instead of that no route answers.
+        if (alone && error instanceof OversizedBody) throw error;
         missed(journey, flight, error);
         return travel(journey);
       },
@@ -361,6 +383,12 @@ class ForeignAnswer extends Error {
     super(failure.message);
   }
 }
+
+const malformedHeartbeat: RouteFailure = {
+  code: "not_todo",
+  message:
+    "The Patch stream at this address promised a heartbeat that cannot be read, as no Todo server does.",
+};
 
 /** Todo always sends its major, so an answer without one is a proxy's. Only a proxy limits the size of a request. */
 function foreignAnswer(

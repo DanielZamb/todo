@@ -138,7 +138,7 @@ describe("TODO_DIAGNOSTICS_RECORDING=0 kill switch", () => {
           spans,
           build: "test-build",
           feeds,
-          allowedHosts: new Set(["127.0.0.1"]),
+          allowedHosts: new Set(),
           diagnostics: {
             collector,
             nextWakeAt: () => null,

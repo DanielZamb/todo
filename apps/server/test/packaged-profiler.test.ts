@@ -984,9 +984,33 @@ describe.skipIf(!binary)(
           mode: 0o600,
         });
 
-        const server = launchServer(binary, home.path, {
+        const open = launchServer(binary, home.path, {
           TODO_ALLOWED_HOSTS: "alias.example",
         });
+        try {
+          const { port } = await open.ready;
+          const health = await rawLoopbackRequest(port, "GET", "/health", {
+            host: "alias.example",
+          });
+          expect(health.status).toBe(200);
+          for (const host of ["alias.example", "localhost", "127.0.0.1"]) {
+            const off = await rawLoopbackRequest(
+              port,
+              "GET",
+              "/diagnostics/profiler/runs",
+              { host },
+            );
+            expect(off.status, host).toBe(403);
+            expect(off.json).toMatchObject({
+              _tag: "Forbidden",
+              code: "profiler_disabled",
+            });
+          }
+        } finally {
+          await open.stop();
+        }
+
+        const server = launchServer(binary, home.path);
         try {
           const ready = await server.ready;
           const database = join(home.path, ".todo", "todo.db");
@@ -1000,14 +1024,6 @@ describe.skipIf(!binary)(
           ).toMatchObject({ kind: "initialized" });
           const client = caller(ready.port);
           const session = await client.login(passphrase);
-
-          const healthAlias = await rawLoopbackRequest(
-            ready.port,
-            "GET",
-            "/health",
-            { host: "alias.example" },
-          );
-          expect(healthAlias.status).toBe(200);
 
           const aliasBlocked = await rawLoopbackRequest(
             ready.port,

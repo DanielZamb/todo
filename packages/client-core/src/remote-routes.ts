@@ -43,6 +43,7 @@ export function createRouteLadder({
   memory,
   transport = (request) => fetchHttp(request, isWriteMethod(request.method)),
   timings,
+  maxEventBytes,
   remember,
   rests,
   rested,
@@ -80,6 +81,7 @@ export function createRouteLadder({
     rungs,
     transport,
     timing,
+    maxEventBytes,
     lifetime: lifetime.signal,
     choose: (journey) => (journey.secret ? proven(journey) : current(journey)),
     took(rung) {

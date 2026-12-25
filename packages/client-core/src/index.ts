@@ -162,6 +162,8 @@ export { requestOutcome } from "./request-events.ts";
 export {
   attachRequestBytes,
   attachResponseBytes,
+  ordinaryBody,
+  readWithin,
   takeRequestBytes,
 } from "./response-body.ts";
 export { knownRoutes, routeOperation } from "./route-operation.ts";

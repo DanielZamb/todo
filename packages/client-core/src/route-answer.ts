@@ -3,6 +3,7 @@ import {
   attachRequestBytes,
   attachResponseBytes,
   type BodyLimits,
+  OversizedBody,
   readBody,
   readWithin,
   takeResponseBytes,
@@ -76,6 +77,9 @@ export async function wholeAnswer(
   return whole;
 }
 
+/** The most parts that an event may come in, because each costs memory of its own, however short it is. */
+const maxEventParts = 256 * 1024;
+
 const newline = 0x0a;
 const carriageReturn = 0x0d;
 const colon = 0x3a;
@@ -133,6 +137,8 @@ export function carryPatches(
   hooks: StreamHooks & {
     readonly resumes: boolean;
     readonly silenceMs: number;
+    /** The most that may come before the first event is whole. */
+    readonly maxEventBytes: number;
     readonly opened: () => void;
     /** Another stream for the same request, or a failure when there is no route left to try. */
     readonly replace: (error: unknown) => Promise<Response>;
@@ -167,6 +173,7 @@ function carry(
   async function open(hooks: NonNullable<typeof opening>) {
     const whole = firstEvent(hooks.resumes);
     const chunks: Uint8Array[] = [];
+    let size = 0;
     for (;;) {
       const { done, value } = await readWithin(
         reader.read(),
@@ -176,6 +183,9 @@ function carry(
       if (done) throw new Error("The stream ended before its first event.");
       chunks.push(value);
       if (whole(value)) return chunks;
+      size += value.byteLength;
+      if (size > hooks.maxEventBytes || chunks.length >= maxEventParts)
+        throw new OversizedBody(hooks.maxEventBytes);
     }
   }
 

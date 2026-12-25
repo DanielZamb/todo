@@ -38,7 +38,7 @@ import {
 } from "./remote-home.ts";
 import { transportPeer } from "./transport-peer.ts";
 
-const desk = "0b0f4b7e-desk";
+const desk = "0b0f4b7e-3c1d-4e5f-8a6b-7c8d9e0f1a2b";
 const old = "a".repeat(40);
 const next = "b".repeat(40);
 
@@ -175,7 +175,7 @@ describe("who the host is", () => {
           if (!remote) throw new Error("No host");
           return replaceRemoteHost(hosts, {
             ...remote,
-            confirmed_host_id: "another-host",
+            confirmed_host_id: "9d2c1a55-6e7f-4a8b-9c0d-1e2f3a4b5c6d",
           });
         }),
     ],
