@@ -747,6 +747,10 @@
       "id": "server-packaged-transfer",
       "mode": "outer"
     },
+    "apps/server/test/packaged-untrusted-folder.test.ts": {
+      "id": "server-packaged-untrusted-folder",
+      "mode": "outer"
+    },
     "apps/server/test/patch-property.test.ts": {
       "id": "server-patch-property",
       "mode": "outer"

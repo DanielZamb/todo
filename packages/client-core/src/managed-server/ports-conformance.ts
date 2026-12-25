@@ -227,6 +227,20 @@ export function conformanceCases(
       },
     },
     {
+      name: "run starts the program in the program's own folder, not in the caller's",
+      async run() {
+        const { host } = tools();
+        const result = await host.run({
+          executable: "/bin/pwd",
+          args: [],
+          env: {},
+          timeoutMs: 5000,
+          signal: new AbortController().signal,
+        });
+        check.equal(result.stdout, "/bin\n", "the working folder");
+      },
+    },
+    {
       name: "run rejects for a program that does not exist",
       async run() {
         const { host, path } = tools();

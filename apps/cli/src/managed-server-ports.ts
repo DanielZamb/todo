@@ -11,6 +11,7 @@ import {
 } from "node:fs/promises";
 import { connect } from "node:net";
 import { userInfo } from "node:os";
+import { dirname } from "node:path";
 import {
   ensureBinInPath,
   type ManagedServerFiles,
@@ -56,6 +57,8 @@ export function nodeRun(call: RunCall): Promise<RunResult> {
       return;
     }
     const child = spawn(call.executable, [...call.args], {
+      // Its own folder, never the caller's, which may hold files that others wrote.
+      cwd: dirname(call.executable),
       env: { ...call.env },
       stdio: ["ignore", "pipe", "pipe"],
     });

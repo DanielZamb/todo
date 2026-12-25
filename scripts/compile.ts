@@ -5,6 +5,15 @@ import { dirname, join, resolve } from "node:path";
 /** Valid build stamp embedded as TODO_BUILD_ID: 8-64 lowercase hex chars or "dev". */
 export const BUILD_ID_PATTERN = /^(?:[0-9a-f]{8,64}|dev)$/u;
 
+/**
+ * A compiled Bun program reads `bunfig.toml` and `.env` from the folder it is started in unless its build turns that
+ * off. `todo` runs in folders that others wrote, where a `preload` is their code and `HTTPS_PROXY` their proxy.
+ */
+export const isolationFlags = [
+  "--no-compile-autoload-bunfig",
+  "--no-compile-autoload-dotenv",
+] as const;
+
 /** Returns true when `value` matches the allowed TODO_BUILD_ID format. */
 export function isValidBuildId(value: string): boolean {
   return BUILD_ID_PATTERN.test(value);
@@ -93,6 +102,7 @@ if (import.meta.main) {
       [
         "build",
         "--compile",
+        ...isolationFlags,
         resolve(source),
         "--define",
         `TODO_BUILD_ID=${JSON.stringify(build)}`,

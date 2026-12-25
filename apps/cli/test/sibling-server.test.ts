@@ -93,7 +93,7 @@ describe("CLI sibling todo-server resolution across symlinks", () => {
       writeFileSync(realCli, "#!/bin/sh\nexit 0\n", { mode: 0o755 });
       writeFileSync(
         realServer,
-        `#!/bin/sh\nprintf '%s' "$0" > ${JSON.stringify(marker)}\nexit 42\n`,
+        `#!/bin/sh\nprintf '%s\\n' "$0" "$PWD" > ${JSON.stringify(marker)}\nexit 42\n`,
         { mode: 0o755 },
       );
       chmodSync(realServer, 0o755);
@@ -121,8 +121,10 @@ describe("CLI sibling todo-server resolution across symlinks", () => {
       expect(released).toBe(true);
       expect(failure.code).toBe("server_required");
       const recorded = spawnSync("/bin/cat", [marker], { encoding: "utf8" });
+      // It runs in its own folder, whatever folder the command runs in.
+      const folder = realpathSync(bundleBin);
       expect(recorded.stdout).toBe(
-        join(realpathSync(bundleBin), "todo-server"),
+        `${join(folder, "todo-server")}\n${folder}\n`,
       );
     },
   );
@@ -147,6 +149,7 @@ describe("CLI sibling todo-server resolution across symlinks", () => {
         `#!/bin/sh
 case "\${1:-}" in
   --version)
+    [ "$PWD" = "$(cd "$(dirname "$0")" && pwd)" ] || exit 9
     echo "todo-server build=deadbeef contract=c-symlink"
     exit 0
     ;;

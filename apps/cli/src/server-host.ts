@@ -56,7 +56,10 @@ export function siblingServer(
 ): StartServer {
   return async (signal) => {
     signal.throwIfAborted();
-    const child = spawn(resolveSiblingServer(executable), [], {
+    const server = resolveSiblingServer(executable);
+    const child = spawn(server, [], {
+      // Its own folder: the caller's may hold files that others wrote, or be deleted while the server runs.
+      cwd: dirname(server),
       detached: true,
       windowsHide: true,
       env: {
