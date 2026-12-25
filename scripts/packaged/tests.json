@@ -887,6 +887,7 @@
       "apps/electron/test/managed-server-ports.test.ts",
       "apps/electron/test/package-electron-codesign.test.ts",
       "apps/electron/test/package-electron.test.ts",
+      "apps/electron/test/remote-host-list.test.ts",
       "apps/server/test/fake-launchctl.test.ts",
       "apps/server/test/host-id.test.ts",
       "apps/server/test/lifecycle-run.test.ts",

@@ -161,6 +161,15 @@
   flex: none;
 }
 
+.remote-host-warning {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-well);
+  font-size: 12px;
+  line-height: 18px;
+}
+
 .route-badge[data-tone="bad"] .route-badge-kind,
 .route-list [data-tone="bad"] .route-state {
   color: var(--destructive);

@@ -21,6 +21,7 @@ import { OtherProfileDraftBanner } from "../shell/other-profile-draft-banner.tsx
 import { Shell } from "../shell/shell.tsx";
 import { useBatchEditSession } from "./batch-edit-selection.tsx";
 import type { Task } from "./commands.ts";
+import { compactNow, subscribeToLayout } from "./compact-layout.ts";
 import { dependencyLists, type RelationRow } from "./dependency-lists.ts";
 import { historyPlacement } from "./history-view.tsx";
 import { viewDate } from "./list-signals.ts";
@@ -29,6 +30,7 @@ import {
   useInspectorOpenReceipt,
 } from "./quick-add-interactions.ts";
 import { useTaskReceipt } from "./receipt.ts";
+import { useRestoredWorkspace } from "./restored-drafts.ts";
 import { type EditorDraft, TaskEditor } from "./task-editor.tsx";
 import { parkedAfterClose } from "./task-editor-state.ts";
 import { TaskList } from "./task-list.tsx";
@@ -45,11 +47,9 @@ import {
   buildEditorHistory,
   buildWorkspaceConnection,
   buildWorkspaceHistoryContext,
-  compactNow,
   findTaskOpener,
   keyboard,
   type ProfileModalKind,
-  subscribeToLayout,
   type TaskOpener,
   WorkspaceDialogs,
   WorkspaceMoreMenu,
@@ -123,22 +123,20 @@ const WorkspaceMain = memo(function WorkspaceMain(
     workspaceRef,
   } = props;
   const { snapshot, profiles } = state;
-  const [selected, setSelected] = useState<Task["id"]>();
+  const restored = useRestoredWorkspace(session, snapshot, initialSelected);
+  const { parked, setParked, selected, setSelected } = restored;
+  const { quickOpen, setQuickOpen } = restored;
   const [profileModal, setProfileModal] = useState<ProfileModalKind>(undefined);
   const [deleteProfileTarget, setDeleteProfileTarget] = useState<{
     readonly id: Task["profile_id"];
     readonly name: string;
   }>();
   const [searchSlot] = useState(createSearchSlot);
-  const [quickOpen, setQuickOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   // The Conflict resolution view takes the Shell's work area (Wide keeps the sidebar). The editor draws it
   // through a portal into the element the Shell renders for it and keeps its own state while it is open.
   const [conflictHost, setConflictHost] = useState<HTMLElement | null>(null);
   const [conflictOpen, setConflictOpen] = useState(false);
-  const [parked, setParked] = useState<ReadonlyMap<Task["id"], EditorDraft>>(
-    () => new Map(),
-  );
   const [deleted, setDeleted] = useState(false);
   const [deletedHistoryTask, setDeletedHistoryTask] = useState<Task["id"]>();
   const [announcement, setAnnouncement] = useState("");
@@ -216,9 +214,7 @@ const WorkspaceMain = memo(function WorkspaceMain(
     profiles,
     canWrite,
     profiler,
-    quickOpen,
-    parked,
-    setParked,
+    ...restored,
     signOutError: state.signOutError,
     signingOut: Boolean(state.signingOut),
     onOpenModal: setProfileModal,
@@ -401,6 +397,7 @@ const WorkspaceMain = memo(function WorkspaceMain(
     snapshot,
     canWrite,
     pendingRoot: pending.has(undefined),
+    kept: restored.kept,
     addButton,
     onSelectLocalTask: selectLocalTask,
   };

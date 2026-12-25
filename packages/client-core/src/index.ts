@@ -32,6 +32,7 @@ export {
   HttpRefusal,
   httpFailureStatus,
   RequestNotSent,
+  runtimeFailure,
   serverRequired,
 } from "./failures.ts";
 export type {

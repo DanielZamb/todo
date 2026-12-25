@@ -8,6 +8,7 @@ import type {
   RemoteHostsStatus,
 } from "../../desktop/bridge.ts";
 import { Icon } from "../shell/icons.tsx";
+import { PlainLanWarning, RemoveHostDialog } from "./remote-host-warnings.tsx";
 import { promoteRoute, routeState, useRemoteHosts } from "./remote-hosts.ts";
 import "./reachability-settings.css";
 import "./remote-hosts.css";
@@ -36,6 +37,7 @@ export function RemoteHosts({
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(initialAdding);
+  const [removing, setRemoving] = useState<string>();
 
   async function run(work: () => Promise<string | undefined>) {
     setBusy(true);
@@ -77,7 +79,7 @@ export function RemoteHosts({
       >
         <HostChoice
           name="This computer"
-          checked={status.selected === null}
+          checked={status.selected === null && !status.stopped}
           disabled={busy}
           choose={() => void change({ kind: "select", name: null })}
         />
@@ -94,7 +96,7 @@ export function RemoteHosts({
               routes={routes}
               disabled={busy}
               change={(next) => change({ kind: "routes", name, routes: next })}
-              remove={() => void change({ kind: "remove", name })}
+              remove={() => setRemoving(name)}
               check={
                 status.selected === name
                   ? () =>
@@ -112,6 +114,16 @@ export function RemoteHosts({
         <p className="reachability-error" role="alert">
           {problem}
         </p>
+      )}
+      {removing !== undefined && (
+        <RemoveHostDialog
+          name={removing}
+          cancel={() => setRemoving(undefined)}
+          remove={() => {
+            setRemoving(undefined);
+            void change({ kind: "remove", name: removing });
+          }}
+        />
       )}
       {adding ? (
         <AddHost
@@ -135,6 +147,17 @@ export function RemoteHosts({
           >
             Add a remote host
           </Button>
+          {status.problem !== undefined && (
+            <Button
+              type="button"
+              data-variant="outline"
+              data-testid="remote-hosts-reload"
+              disabled={busy}
+              onClick={() => void change({ kind: "reload" })}
+            >
+              Try again
+            </Button>
+          )}
         </div>
       )}
     </section>
@@ -222,6 +245,13 @@ function Routes({
           </>
         )}
       />
+      <PlainLanWarning addresses={[...urls, address]} />
+      {address.trim() !== "" && (
+        <p className="reachability-hint" data-testid="route-add-warning">
+          The sign-in saved for {host} is sent over this route too, so the
+          address must lead to the same Todo server as the others.
+        </p>
+      )}
       <form className="reachability-controls" onSubmit={addRoute}>
         <input
           type="text"
@@ -354,6 +384,7 @@ function AddHost({
         tailscale,
         setTailscale,
       )}
+      <PlainLanWarning addresses={routes} />
       <div className="reachability-controls">
         <Button
           type="submit"

@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./read": "./src/read.ts",
     "./replace": "./src/replace.ts"
   },
   "scripts": {

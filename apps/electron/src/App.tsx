@@ -14,6 +14,8 @@ import {
   wideWindowWidth,
 } from "../desktop/bridge.ts";
 import { AccessPane, SignIn } from "./session/access.tsx";
+import { followRoutes } from "./session/follow-routes.ts";
+import { ChooseHostPage, HostAccess } from "./session/host-access.tsx";
 import {
   recoveryInteraction,
   useRecoveryEdgeInteraction,
@@ -21,8 +23,6 @@ import {
 import { createDesktopSession } from "./session/session.ts";
 import type { ProfileId } from "./session/session-profiles.ts";
 import { hostSummary, useRemoteHosts } from "./settings/remote-hosts.ts";
-import { RouteList } from "./settings/remote-hosts-settings.tsx";
-import { RouteBadge } from "./settings/route-badge.tsx";
 import { syncSystemAppearance } from "./shell/appearance-init.ts";
 import {
   DiagnosticsWindowApp,
@@ -74,7 +74,8 @@ export function DesktopApp({
     state.kind === "choosing",
   );
   const discoveryShow = useCrossProfileDiscoveryShow(profiler, state, root);
-  const host = hostSummary(useRemoteHosts(bridge, state.kind !== "profile"));
+  const remotes = useRemoteHosts(bridge, state.kind !== "profile");
+  const host = hostSummary(remotes);
   useEffect(() => {
     void session.restore();
     return session.close;
@@ -259,29 +260,24 @@ export function DesktopApp({
     </Button>
   );
 
-  const hostAccess = host && (
-    <div className="access-host">
-      <RouteBadge host={host} />
-      {host.tone === "bad" && (
-        <RouteList host={host.name} routes={host.routes} />
-      )}
-      {bridge.settings && (
-        <Button
-          className="access-method"
-          onClick={() => void bridge.settings?.openWindow()}
-        >
-          Change host…
-        </Button>
-      )}
-    </div>
-  );
+  const hostAccess = host && <HostAccess bridge={bridge} host={host} />;
 
   function page() {
+    if (bridge.remote && remotes?.stopped && state.kind !== "profile")
+      return (
+        <ChooseHostPage remote={bridge.remote} problem={remotes.problem} />
+      );
     switch (state.kind) {
       case "starting":
+        // A host that does not answer can take a while, and choosing another one must not wait for it.
         return (
           <AccessPane title="Todo">
-            <p role="status">Checking for a saved credential…</p>
+            <p role="status">
+              {host
+                ? `Connecting to ${host.name}…`
+                : "Checking for a saved credential…"}
+            </p>
+            {hostAccess}
           </AccessPane>
         );
       case "signedOut":
@@ -368,6 +364,7 @@ export function DesktopApp({
             }
           >
             {state.loading && <p role="status">Loading Profile…</p>}
+            {(state.loading || state.error) && hostAccess}
             {state.error && <p role="alert">{state.error}</p>}
             {state.error && !state.loading && (
               <Button
@@ -484,11 +481,20 @@ export default function App() {
     });
     return { session: createDesktopSession(window.todo, profiler), profiler };
   });
-  useEffect(
-    () =>
-      window.todo.remote?.onSelectionChanged(() => void session.switchHost()),
-    [session],
-  );
+  useEffect(() => {
+    const { remote } = window.todo;
+    if (!remote) return;
+    const unlisten = remote.onSelectionChanged(() => void session.switchHost());
+    const unfollow = followRoutes(remote, session);
+    const unwatch = remote.onStatusChanged(({ remotes }) =>
+      session.keepDraftsOf(remotes.map(({ name }) => name)),
+    );
+    return () => {
+      unlisten();
+      unwatch();
+      unfollow();
+    };
+  }, [session]);
   if (isDiagnosticsWindowLocation()) {
     return (
       <DiagnosticsWindowApp

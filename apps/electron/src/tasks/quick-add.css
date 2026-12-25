@@ -371,6 +371,10 @@
   color: var(--destructive);
 }
 
+.quick-notices .quick-wait {
+  color: var(--muted-foreground);
+}
+
 .quick-parse-error {
   display: flex;
   flex-wrap: wrap;

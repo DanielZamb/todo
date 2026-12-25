@@ -37,7 +37,7 @@ import {
   removeQuickAddChip,
 } from "./quick-add-state.ts";
 import type { TaskEditorHost } from "./task-editor.tsx";
-import { taskInteraction, useTaskWrite } from "./task-write.ts";
+import { isUncertain, taskInteraction, useTaskWrite } from "./task-write.ts";
 import {
   trayCompactInput as compactInput,
   TrayHeader,
@@ -154,8 +154,7 @@ function TrayQuickAddForm({
 
   const write = useTaskWrite(session, profile, profiler);
   const busy = write.state.kind === "pending";
-  const unknown =
-    write.state.kind === "unknown" || write.state.kind === "stale_scope";
+  const unknown = isUncertain(write.state);
   const effectiveCanWrite = view.canWrite && !reconnecting && !signingOut;
 
   const cancelParse = useCallback(() => {
@@ -262,13 +261,21 @@ function TrayQuickAddForm({
     requestParse,
   ]);
 
-  function submit(event: Event, editAfter = false) {
+  function clearLine() {
+    lastAutoText.current = undefined;
+    setTitle("");
+    setParsed(undefined);
+    resetMessages();
+  }
+
+  function submit(event: Event, editAfter = false, again = false) {
     const plan = quickAddSubmitPlan({
       rawText: title,
       draft: parsed?.draft,
       draftSource: parsed?.source,
     });
-    if (!effectiveCanWrite || busy || unknown || !plan) return;
+    if (!effectiveCanWrite || busy || (unknown && !again) || !plan) return;
+    if (again) write.reset();
     cancelParse();
     resetMessages();
     const category = quickAddSubmitCategory(plan.kind, editAfter, {
@@ -287,10 +294,7 @@ function TrayQuickAddForm({
       category,
       event,
       ({ created }) => {
-        lastAutoText.current = undefined;
-        setTitle("");
-        setParsed(undefined);
-        resetMessages();
+        clearLine();
         if (editAfter && created !== undefined) {
           void onHandoffToMain(created, profile).catch(() =>
             setHandoffError("Created the Task, but could not open Todo."),
@@ -419,6 +423,12 @@ function TrayQuickAddForm({
             writeState={write.state}
             onReconnect={(ev) => void session.reconnect(compactInput(ev))}
             onRetryParse={() => requestParse(title)}
+            onStopWaiting={write.stopWaiting}
+            onInList={() => {
+              write.reset();
+              clearLine();
+            }}
+            onAddAgain={(event) => submit(event, false, true)}
           />
         </form>
       </div>

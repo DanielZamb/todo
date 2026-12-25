@@ -9,11 +9,13 @@ import type { ShellInteraction, ShellProfiler } from "../shell/interaction.ts";
 import {
   connectDesktop,
   endDesktopSession,
+  issueCredential,
   profilesCall,
   readHistory,
   rejectedCredential,
   sessionError,
 } from "./connection.ts";
+import { createDraftKeeper } from "./kept-drafts.ts";
 import * as recoveryUi from "./recovery-interactions.ts";
 import {
   buildSyncOptions,
@@ -60,6 +62,7 @@ export function createDesktopSession(
   let recovery: RetainedRecovery | undefined;
   let selectSeq = 0;
   const persistence = createSessionStatePersistence(bridge);
+  const drafts = createDraftKeeper(bridge);
 
   function publish(next: View, outcome?: "completed" | "failed") {
     view = next;
@@ -209,6 +212,7 @@ export function createDesktopSession(
       publish(recoveryUi.clearLocalFailureView(), "failed");
       return false;
     }
+    if (error === undefined) drafts.signedOut();
     publish(
       { kind: "signedOut", ...(error === undefined ? {} : { error }) },
       error ? "failed" : "completed",
@@ -249,19 +253,11 @@ export function createDesktopSession(
       retireConnection();
       const current = connectDesktop(bridge, endpoint, profiler?.observeSpan);
       connection = current;
+      drafts.connected(endpoint.host);
       const reqOpts = observation?.request(signal) ?? { signal };
       let value = input?.value ?? session?.value;
-      if (input?.method === "passphrase") {
-        const publicScope = current.authority.setScope({
-          credential: null,
-          profile: null,
-        });
-        const issued = await publicScope.request(
-          (api) => api.signIn.signIn({ payload: { passphrase: input.value } }),
-          reqOpts,
-        );
-        value = issued.credential;
-      }
+      if (input?.method === "passphrase")
+        value = await issueCredential(current, input.value, reqOpts);
       if (value === undefined) return;
       const directory = current.authority.setScope({
         credential: value,
@@ -299,7 +295,7 @@ export function createDesktopSession(
     }
   }
 
-  function handleExternalSignOut() {
+  function leaveHost() {
     const hasState = Boolean(
       session || connection || active || profiles.length,
     );
@@ -355,10 +351,14 @@ export function createDesktopSession(
         begin({ inventory_id: "I01", subtype: "restoreSession" }),
       );
     },
-    handleExternalSignOut,
+    handleExternalSignOut() {
+      leaveHost();
+      void drafts.credentialGone();
+    },
     /** The app uses another host now: nothing of the old Session may reach it. */
     switchHost() {
-      handleExternalSignOut();
+      leaveHost();
+      drafts.hostChanged();
       const signal = begin({ inventory_id: "I01", subtype: "restoreSession" });
       publish({ kind: "starting" });
       return authorize(signal);
@@ -428,15 +428,12 @@ export function createDesktopSession(
       const stillCurrent = () =>
         !signal.aborted && session === saved && accessVersion === version;
       try {
-        const requestSignal = AbortSignal.any([
-          signal,
-          AbortSignal.timeout(5000),
-        ]);
+        const limit = AbortSignal.any([signal, AbortSignal.timeout(5000)]);
         await endDesktopSession(
           bridge,
           endpoint,
           saved.value,
-          { ...observation?.request(requestSignal), signal: requestSignal },
+          { ...observation?.request(limit), signal: limit },
           profiler?.observeSpan,
         );
       } catch (error) {
@@ -566,6 +563,7 @@ export function createDesktopSession(
         result,
       );
     },
+    ...drafts.forWindow,
     ...createSessionBridges({
       adminScope,
       getState: () => ({
@@ -589,7 +587,10 @@ export function createDesktopSession(
         selection = undefined;
       },
       publishView: publish,
-      onProfileDeleted: (profileId) => persistence.clearProfile(profileId),
+      onProfileDeleted: (profileId) => {
+        persistence.clearProfile(profileId);
+        drafts.forgetProfile(profileId);
+      },
       onCredentialRejected: clearRejected,
       onSessionExpired: expireSession,
     }),

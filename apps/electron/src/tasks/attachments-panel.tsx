@@ -78,6 +78,7 @@ export function AttachmentsPanel({
     editing.session,
     editing.snapshot.profile_id,
     editing.profiler,
+    { version: editing.task.version },
   );
   const desktop = useAttachmentDesktop({
     desktop: editing.desktop,

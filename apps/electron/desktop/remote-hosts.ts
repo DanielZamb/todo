@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   addRemoteHost,
@@ -11,16 +11,19 @@ import {
   parseRemoteHosts,
   parseRemoteRoute,
   type RemoteHosts,
+  type RouteMemory,
   type RouteTimings,
   type RouteTransport,
   remoteOrigin,
   removeRemoteHost,
   replaceRemoteHost,
   routeLabel,
+  runtimeFailure,
   selectRemoteHost,
   setRemoteRoutes,
   takeRequestBytes,
 } from "@todo/client-core";
+import { readFileIfPresent } from "@todo/private-files/read";
 import { replaceFile } from "@todo/private-files/replace";
 import type {
   DesktopEndpoint,
@@ -43,19 +46,17 @@ export type RemoteHostStorage = {
 export function remoteHostFile(path: string): RemoteHostStorage {
   return {
     read() {
-      let text: string;
       try {
-        text = readFileSync(path, "utf8");
+        const text = readFileIfPresent(path);
+        return text === undefined ? emptyRemoteHosts : parseRemoteHosts(text);
       } catch (error) {
-        if (
-          error instanceof Error &&
-          "code" in error &&
-          error.code === "ENOENT"
-        )
-          return emptyRemoteHosts;
-        throw error;
+        throw runtimeFailure(
+          "runtime",
+          error instanceof ClientFailure
+            ? `${error.message} It is ${path}.`
+            : `The stored list of remote hosts is damaged: ${error instanceof Error ? error.message : path}`,
+        );
       }
-      return parseRemoteHosts(text);
     },
     write(hosts) {
       const temporary = `${path}.${randomUUID()}`;
@@ -79,8 +80,25 @@ export const remoteHostKey = (name: string) => name.toLowerCase();
 export const remoteHostFolder = (userData: string, key: string) =>
   join(userData, `remote-${key}`);
 
+/** Where the windows are connected while the app does not know which host it should use. */
+const nowhere = {
+  current: () => undefined,
+  http: {
+    open: async () => ({ kind: "refused" }),
+    read: async () => null,
+    cancel: () => {},
+    close: () => {},
+  },
+  discover: async () => {
+    throw new Error("Todo does not know which host to use.");
+  },
+} satisfies Pick<DesktopTransport, "current" | "http" | "discover">;
+
 /**
  * Which host the app talks to: the server on this computer, or a remote host over the best of its routes.
+ *
+ * When the stored list cannot be read, the app stops instead of guessing: a Task written to the database of this
+ * computer would be missing on the host that the user had chosen.
  *
  * Every window keeps one endpoint per host, so a change of route needs no new sign-in and loses no pending
  * change. Only the choice of another host gives a new endpoint, and then each window starts its Session again.
@@ -117,17 +135,22 @@ export function desktopHosts({
   const statusListeners = new Set<(status: RemoteHostsStatus) => void>();
   const selectionListeners = new Set<() => void>();
   let hosts = emptyRemoteHosts;
+  /** Why the stored list cannot be used. */
   let problem: string | undefined;
+  /** Nobody has said yet which host to use in place of the one in the damaged list. */
+  let stopped = false;
   try {
     hosts = storage.read();
   } catch (error) {
     problem = reason(error);
+    stopped = useStored;
   }
   let remote =
     useStored && hosts.selected !== null ? open(hosts.selected) : undefined;
 
   function open(name: string) {
     const endpoint: DesktopEndpoint = {
+      host: name,
       origin: remoteOrigin,
       pin: randomUUID(),
       databaseIdentity: randomUUID(),
@@ -141,13 +164,7 @@ export function desktopHosts({
         memory: { last_route, confirmed_host_id, confirmed_build },
         transport,
         remember(memory) {
-          if (next !== ladder) return;
-          save(
-            replaceRemoteHost(hosts, {
-              ...findRemoteHost(hosts, name),
-              ...memory,
-            }),
-          );
+          if (next === ladder) learn(name, memory);
         },
         ...(timings && { timings }),
       });
@@ -163,7 +180,7 @@ export function desktopHosts({
     );
     return {
       name,
-      endpoint,
+      current: () => endpoint,
       http,
       diagnostics: () => ladder.diagnostics(),
       check: () => ladder.check(),
@@ -185,13 +202,35 @@ export function desktopHosts({
     };
   }
 
-  function save(next: RemoteHosts) {
-    hosts = next;
+  const stored = (list: RemoteHosts, name: string) =>
+    list.remotes.find((entry) => entry.name === name);
+
+  /** Keeps what the routes of `name` told. Losing it only costs a search, so a failure is dropped. */
+  function learn(name: string, memory: RouteMemory) {
+    const before = findRemoteHost(hosts, name);
+    hosts = replaceRemoteHost(hosts, { ...before, ...memory });
     try {
-      storage.write(next);
-    } catch {
-      // Only what was learned about the routes is lost, and that costs a search.
-    }
+      const list = storage.read();
+      const entry = stored(list, name);
+      // By now the same name can stand for another computer there.
+      if (
+        entry &&
+        entry.routes.join() === before.routes.join() &&
+        entry.confirmed_host_id === before.confirmed_host_id &&
+        entry.confirmed_build === before.confirmed_build
+      )
+        storage.write(replaceRemoteHost(list, { ...entry, ...memory }));
+    } catch {}
+  }
+
+  /** Another copy of the app may have changed the list since. A change starts from what it says now. */
+  function adopt(list: RemoteHosts) {
+    const before = remote && findRemoteHost(hosts, remote.name).routes.join();
+    hosts = list;
+    if (!remote) return;
+    const entry = stored(list, remote.name);
+    if (!entry) use(null);
+    else if (entry.routes.join() !== before) remote.reroute();
   }
 
   function publish() {
@@ -203,6 +242,7 @@ export function desktopHosts({
     return {
       selected: remote?.name ?? null,
       ...(problem !== undefined && { problem }),
+      ...(stopped && { stopped }),
       remotes: hosts.remotes.map(({ name, routes }) => ({
         name,
         routes:
@@ -224,15 +264,31 @@ export function desktopHosts({
   }
 
   function use(name: string | null) {
-    if (name === (remote?.name ?? null)) return;
-    const before = remote;
+    if (!stopped && name === (remote?.name ?? null)) return;
+    const before = target();
+    stopped = false;
     remote = name === null ? undefined : open(name);
-    if (before) before.close();
-    else local.http.close();
+    if ("close" in before) before.close();
+    else before.http.close();
     for (const listener of selectionListeners) listener();
   }
 
   function apply(change: RemoteHostsChange) {
+    if (change.kind === "reload") {
+      const list = storage.read();
+      problem = undefined;
+      adopt(list);
+      if (useStored) use(list.selected);
+      return;
+    }
+    if (problem !== undefined) {
+      // A list that cannot be read may still be repaired by hand, so it is never overwritten.
+      if (change.kind !== "select" || change.name !== null)
+        throw runtimeFailure("runtime", problem);
+      use(null);
+      return;
+    }
+    adopt(storage.read());
     switch (change.kind) {
       case "add":
         storeOrThrow(addRemoteHost(hosts, change.name, change.routes));
@@ -266,17 +322,25 @@ export function desktopHosts({
     hosts = next;
   }
 
-  const hostOnly = () => ({
-    ok: false as const,
-    code: "failed" as const,
-    message: `This works only on the computer that runs the server. Use Todo on ${remote?.name}, or choose this computer in Settings.`,
-  });
-  const target = () => remote ?? local;
+  /** Why something that only the computer with the server can do is refused, or undefined when this is that computer. */
+  const refusal = () =>
+    remote || stopped
+      ? {
+          ok: false as const,
+          code: "failed" as const,
+          message: remote
+            ? `This works only on the computer that runs the server. Use Todo on ${remote.name}, or choose this computer in Settings.`
+            : "Choose which host to use first.",
+        }
+      : undefined;
+  function target() {
+    return remote ?? (stopped ? nowhere : local);
+  }
 
   return {
     /** The same operations as the transport to this computer, sent to the host in use. */
     transport: {
-      current: () => (remote ? remote.endpoint : local.current()),
+      current: () => target().current(),
       http: {
         open: (value) => target().http.open(value),
         read: (value) => target().http.read(value),
@@ -285,24 +349,27 @@ export function desktopHosts({
       },
       discover: (signal) => target().discover(signal),
       initialize: async (input, signal) =>
-        remote ? hostOnly() : local.initialize(input, signal),
+        refusal() ?? local.initialize(input, signal),
       resetPassphrase: async (input, signal) =>
-        remote ? hostOnly() : local.resetPassphrase(input, signal),
+        refusal() ?? local.resetPassphrase(input, signal),
     } satisfies DesktopTransport as DesktopTransport,
     /** The key of the remote host in use, or null for this computer. */
     key: () => (remote ? remoteHostKey(remote.name) : null),
     name: () => remote?.name,
+    /** True while the app waits for a choice, because it cannot read which host was chosen. */
+    stopped: () => stopped,
     status,
     change(change: RemoteHostsChange): RemoteHostsResult {
+      let result: RemoteHostsResult | undefined;
       try {
-        // A list that cannot be read may still be repaired by hand, so it is never overwritten.
-        if (problem !== undefined) return { ok: false, message: problem };
         apply(change);
       } catch (error) {
-        return { ok: false, message: reason(error) };
+        const message = reason(error);
+        if (problem !== undefined) problem = message;
+        result = { ok: false, message };
       }
       publish();
-      return { ok: true, status: status() };
+      return result ?? { ok: true, status: status() };
     },
     /** Asks every route now, for a button or after the computer woke up. */
     async check(): Promise<RemoteHostsStatus> {

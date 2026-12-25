@@ -80,6 +80,8 @@ export const wideWindowWidth = 680;
 export type HeaderPair = [name: string, value: string];
 
 export type DesktopEndpoint = {
+  /** The remote host behind the endpoint. Absent for the server on this computer. */
+  readonly host?: string;
   readonly origin: string;
   readonly pin: string;
   readonly databaseIdentity?: string;
@@ -427,6 +429,8 @@ export type RemoteHostsStatus = {
   readonly selected: string | null;
   /** Why the stored list cannot be used. */
   readonly problem?: string;
+  /** The list names the host to use and cannot be read, so the app is connected to none until somebody decides. */
+  readonly stopped?: true;
   readonly remotes: readonly {
     readonly name: string;
     /** First is preferred. Only the host in use has its routes checked. */
@@ -441,7 +445,9 @@ export type RemoteHostsChange =
       readonly routes: readonly string[];
     }
   | { readonly kind: "remove"; readonly name: string }
-  | { readonly kind: "select"; readonly name: string | null };
+  | { readonly kind: "select"; readonly name: string | null }
+  /** Reads the stored list again, after somebody repaired it. */
+  | { readonly kind: "reload" };
 
 export type RemoteHostsResult =
   | { readonly ok: true; readonly status: RemoteHostsStatus }

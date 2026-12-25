@@ -7,7 +7,9 @@ import type {
   RemoteHostsStatus,
 } from "../../desktop/bridge.ts";
 import { SignIn } from "../session/access.tsx";
+import { ChooseHostPage, HostAccess } from "../session/host-access.tsx";
 import { createDesktopSession } from "../session/session.ts";
+import { isPlainLan, RemoveHostDialog } from "./remote-host-warnings.tsx";
 import { hostSummary, promoteRoute, routeState } from "./remote-hosts.ts";
 import { RemoteHosts } from "./remote-hosts-settings.tsx";
 import { RouteBadge, ShellHost } from "./route-badge.tsx";
@@ -162,22 +164,85 @@ describe("the remote hosts in Settings", () => {
     expect(html).not.toContain("Check now");
   });
 
-  it("offers no change while the stored list is damaged", () => {
-    const html = settings({
+  it("offers to read a damaged list again, and no other change", () => {
+    const damaged = {
       selected: null,
       remotes: [],
       problem: "The stored list of remote hosts is damaged.",
-    });
+    };
+    const html = settings(damaged);
     expect(html).toContain('role="alert"');
     expect(html).toMatch(
       /<button[^>]*data-testid="remote-host-add-open"[^>]*disabled=""/u,
     );
+    expect(html).toContain('data-testid="remote-hosts-reload"');
+    expect(html).toContain('checked=""');
+    // No host is in use until somebody chooses one.
+    expect(settings({ ...damaged, stopped: true })).not.toContain('checked=""');
+    expect(settings({ selected: null, remotes: [] })).not.toContain(
+      "remote-hosts-reload",
+    );
+  });
+
+  it("says what a plain LAN address does not protect, and prefers an Access Token", () => {
+    const html = settings(status([route(1, reachable(2), true)]));
+    expect(html).toContain("not encrypted");
+    expect(html).toContain("pretends to be the host");
+    expect(html).toContain("Access Token");
+    expect(settings(status([route(2, reachable(38), true)]))).not.toContain(
+      "not encrypted",
+    );
+    expect(isPlainLan("http://192.168.1.20:4311")).toBe(true);
+    for (const address of [
+      "https://192.168.1.20",
+      "http://127.0.0.1:4311",
+      "192.168.1.20",
+      "",
+    ])
+      expect(isPlainLan(address)).toBe(false);
+  });
+
+  it("names what goes with a host before it removes it", () => {
+    const html = renderToStaticMarkup(
+      <RemoveHostDialog name="desk" cancel={() => {}} remove={() => {}} />,
+    );
+    expect(html).toContain("Remove desk?");
+    expect(html).toContain("saved sign-in for desk");
+    expect(html).toContain("every draft that was not sent");
+    expect(html).toContain("Cancel");
   });
 
   it("asks for a name, a LAN address and a Tailscale address", () => {
     const html = settings({ selected: null, remotes: [] }, true);
     for (const label of ["Name", "LAN address", "Tailscale Serve address"])
       expect(html).toContain(`>${label}</label>`);
+  });
+});
+
+describe("the way to another host", () => {
+  it("is there while a host does not answer", () => {
+    const host = hostSummary(status([route(1, failed)]));
+    if (!host) throw new Error();
+    const bridge = {
+      settings: { openWindow: async () => {} },
+    } as unknown as DesktopBridge;
+    const html = renderToStaticMarkup(
+      <HostAccess bridge={bridge} host={host} />,
+    );
+    expect(html).toContain("Change host…");
+    expect(html).toContain("No answer within 1500 ms.");
+  });
+
+  it("is a choice when the stored list cannot be read", () => {
+    const html = renderToStaticMarkup(
+      <ChooseHostPage
+        remote={remote}
+        problem="The list is damaged. It is /a/remotes.json."
+      />,
+    );
+    expect(html).toMatch(/role="alert">The list is damaged. It is/u);
+    expect(html).toContain("Use this computer</button>");
+    expect(html).toContain("Try again</button>");
   });
 });
 

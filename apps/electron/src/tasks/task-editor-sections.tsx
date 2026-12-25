@@ -193,7 +193,8 @@ export function buildAttachmentEditing({
     reason: sectionWriteBlockReason("attachments", gate),
     profiler,
     desktop: bridge.desktop,
-    fileChooser: bridge.fileChooser,
+    // A path that is chosen here names no file on another computer.
+    fileChooser: session.onThisComputer() ? bridge.fileChooser : undefined,
     clipboard: bridge.clipboard,
     copyText: bridge.copyText,
   };

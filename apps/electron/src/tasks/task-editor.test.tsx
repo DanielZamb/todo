@@ -48,7 +48,7 @@ function render({
   return renderToStaticMarkup(
     <TaskEditor
       task={forTask}
-      session={{} as never}
+      session={{ onThisComputer: () => true } as never}
       bridge={{ copyText: async () => {} } as never}
       pending={false}
       canWrite={canWrite}
@@ -615,7 +615,7 @@ it("decouples dirty draft guidance per section from genuine offline read-only st
   ] as const) {
     const attEdit = buildAttachmentEditing({
       snapshot: editorSnapshot,
-      session: {} as never,
+      session: { onThisComputer: () => true } as never,
       task,
       ...flags,
       busy: false,
@@ -625,4 +625,22 @@ it("decouples dirty draft guidance per section from genuine offline read-only st
     expect(attEdit?.writeBlock, block).toBe(block);
     expect(attEdit?.reason, block).toBe(expectedReason);
   }
+});
+
+it("offers the file chooser only when the server can read the files of this computer", () => {
+  const fileChooser = { chooseFiles: async () => [] };
+  const offered = (here: boolean) =>
+    buildAttachmentEditing({
+      snapshot: editorSnapshot,
+      session: { onThisComputer: () => here } as never,
+      task,
+      canWrite: true,
+      dirty: false,
+      hasConflict: false,
+      unknown: false,
+      busy: false,
+      bridge: { copyText: async () => {}, fileChooser } as never,
+    })?.fileChooser;
+  expect(offered(true)).toBe(fileChooser);
+  expect(offered(false)).toBeUndefined();
 });

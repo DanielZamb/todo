@@ -7,10 +7,10 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { wideWindowWidth } from "../../desktop/bridge.ts";
 import { recordDisabledWriteIntent } from "../session/recovery-interactions.ts";
 import { TaskIdRecord, useCopyTaskId } from "../shell/task-id.tsx";
 import type { Transition } from "./commands.ts";
+import { compactNow, subscribeToLayout } from "./compact-layout.ts";
 import {
   conflictLatest,
   conflictPanelShown,
@@ -71,24 +71,16 @@ import {
 } from "./task-editor-state.ts";
 import { copyFeedbackPlacement } from "./task-row-actions.tsx";
 import { localToday } from "./task-time.ts";
-import { taskInteraction, useTaskWrite } from "./task-write.ts";
+import { isUncertain, taskInteraction, useTaskWrite } from "./task-write.ts";
 import { useTaskEditorActions } from "./use-task-editor-actions.ts";
+import { useVersionSettles } from "./use-version-settles.ts";
 import "./task-editor.css";
 
 export { WriteFeedback } from "./task-editor-footer.tsx";
 export type { EditorDraft, TaskEditorHost };
 
 const formId = "task-editor-form";
-const compactQuery = `(width < ${wideWindowWidth}px)`;
 const noDependencyCandidates: readonly InitialDependencyCandidate[] = [];
-
-const compactNow = () => matchMedia(compactQuery).matches;
-
-function subscribeToLayout(listener: () => void) {
-  const media = matchMedia(compactQuery);
-  media.addEventListener("change", listener);
-  return () => media.removeEventListener("change", listener);
-}
 
 export function TaskEditor({
   task,
@@ -127,7 +119,9 @@ export function TaskEditor({
   // What the last settled resolution kept, said in the Task details until dismissed or the next edit.
   const [resolved, setResolved] = useState<Resolution>();
   const body = useRef<HTMLDivElement>(null);
-  const write = useTaskWrite(session, task.profile_id, profiler);
+  const write = useTaskWrite(session, task.profile_id, profiler, {
+    version: task.version,
+  });
   const startDependencyOpen = useDependencyOpenReceipt(profiler, write.surface);
   const form = useRef<HTMLFormElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -175,8 +169,7 @@ export function TaskEditor({
   });
 
   const busy = pending || write.state.kind === "pending";
-  const unknown =
-    write.state.kind === "unknown" || write.state.kind === "stale_scope";
+  const unknown = isUncertain(write.state);
   const refusal = write.state.kind === "refused" ? write.state : undefined;
   const { latest: conflict } = conflictLatest(
     refusal?.current ?? undefined,
@@ -314,6 +307,17 @@ export function TaskEditor({
     return () => dirtyDraftCallback.current?.(undefined);
   }, [dirty, draft]);
 
+  useVersionSettles({
+    state: write.state,
+    task,
+    fields,
+    dispatch,
+    forgetAttempt() {
+      setAttemptedTransition(undefined);
+      setAttemptedDetach(false);
+      setSeriesWriting(false);
+    },
+  });
   const editorActions = useTaskEditorActions({
     task,
     draft,

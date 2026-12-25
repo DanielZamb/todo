@@ -24,7 +24,11 @@ import {
   installHttpBridge,
   type NativeBridgeHost,
 } from "./ipc-native.ts";
-import { hostWrites, installRemoteBridge } from "./ipc-remote.ts";
+import {
+  credentialWrites,
+  hostWrites,
+  installRemoteBridge,
+} from "./ipc-remote.ts";
 import {
   type NotificationController,
   validateClearGenerationInput,
@@ -135,7 +139,20 @@ export function installBridge({
   let disposeHosts: (() => void) | undefined;
   /** The host whose endpoint this window has. After another choice it is out of date until the window asks again. */
   let connectedTo: string | null | undefined;
-  const hostInUse = () => hosts?.key() ?? null;
+  /** The host whose credential this window read last. */
+  let credentialOf: string | null | undefined;
+  /** The key of the host, null for this computer, or undefined while the app waits to be told. */
+  const hostInUse = () =>
+    hosts?.stopped() ? undefined : (hosts?.key() ?? null);
+  /** Whether what a window stores was meant for a host that is no longer in use. */
+  function late(channel: string) {
+    const credential = credentialWrites.has(channel);
+    if (!credential && !hostWrites.has(channel)) return false;
+    const now = hostInUse();
+    const meant =
+      credential && credentialOf !== undefined ? credentialOf : connectedTo;
+    return now === undefined || (meant !== undefined && meant !== now);
+  }
 
   contents.on("did-start-navigation", ({ isMainFrame, isSameDocument }) => {
     if (!isMainFrame || isSameDocument) return;
@@ -161,12 +178,7 @@ export function installBridge({
       )
         throw new Error("Todo bridge refused an untrusted frame.");
       // The credential or a draft of one host must never be stored for another.
-      if (
-        hostWrites.has(channel) &&
-        connectedTo !== undefined &&
-        connectedTo !== hostInUse()
-      )
-        return undefined;
+      if (late(channel)) return undefined;
       try {
         return await operation(value);
       } catch {
@@ -185,23 +197,38 @@ export function installBridge({
   handle(channels.initialize, async (value) => {
     const validated = validateInitializeInput(value);
     if (!validated.ok) return validated;
-    return transport.initialize(validated.input, frame.signal);
+    const host = hostInUse();
+    const result = await transport.initialize(validated.input, frame.signal);
+    // The window signs in next, and the new passphrase must not go to another host.
+    if (result.ok && host !== hostInUse())
+      return {
+        ok: false,
+        code: "failed",
+        message:
+          "The passphrase is set on this computer, but Todo uses another host now. Choose this computer in Settings to sign in.",
+      };
+    return result;
   });
   handle(channels.resetPassphrase, async (value) => {
     const validated = validateResetPassphraseInput(value);
     if (!validated.ok) return validated;
+    const host = hostInUse();
     const result = await transport.resetPassphrase(
       validated.input,
       frame.signal,
     );
-    if (result.ok) {
+    // Another host chosen in the meantime keeps its credential and its drafts.
+    if (result.ok && host === hostInUse()) {
       try {
         clearCredentialsAndNotify();
       } catch {}
     }
     return result;
   });
-  handle(channels.readCredential, () => credentials.read());
+  handle(channels.readCredential, () => {
+    credentialOf = hostInUse();
+    return credentialOf === undefined ? null : credentials.read();
+  });
   handle(channels.storeCredential, (value) =>
     credentials.store(textInput(value, 16 * 1024, false)),
   );
@@ -279,6 +306,8 @@ export function installBridge({
     canSend,
     diagnostics,
     native,
+    // A path here would name nothing, or another file, on the computer with the server.
+    localFiles: () => hostInUse() === null,
   });
   handle(channels.openAttachment, (value) => {
     const validated = validateAttachmentOpenInput(value);

@@ -17,6 +17,7 @@ export function validateRemoteHostsChange(
   } as const;
   if (typeof value !== "object" || value === null) return refused;
   const { kind, name, routes } = value as Record<string, unknown>;
+  if (kind === "reload") return { ok: true, change: { kind } };
   if (kind === "select" && name === null)
     return { ok: true, change: { kind, name } };
   if (typeof name !== "string" || name.length > 200) return refused;
@@ -32,11 +33,15 @@ export function validateRemoteHostsChange(
   return refused;
 }
 
-/** What a window stores for the host it is connected to. */
-export const hostWrites: ReadonlySet<string> = new Set([
+/** What a window stores for the host whose credential it read. It can sign out of a host that does not answer. */
+export const credentialWrites: ReadonlySet<string> = new Set([
   channels.storeCredential,
   channels.clearCredential,
   channels.rejectCredential,
+]);
+
+/** What a window stores for the host it is connected to. */
+export const hostWrites: ReadonlySet<string> = new Set([
   channels.stateSaveSnapshot,
   channels.stateSetQuickAddDraft,
   channels.stateClearProfile,

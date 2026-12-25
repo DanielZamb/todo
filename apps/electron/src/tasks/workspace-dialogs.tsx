@@ -7,9 +7,10 @@ import {
   MenuTrigger,
 } from "@ui-sdk/react/menu";
 import { type RefObject, useMemo, useRef } from "react";
-import { type DesktopBridge, wideWindowWidth } from "../../desktop/bridge.ts";
+import type { DesktopBridge } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import { ProfileGraphDialog } from "../graph/profile-graph-dialog.tsx";
+import type { KeptDrafts } from "../session/kept-drafts.ts";
 import {
   recoveryInteraction,
   useRecoveryEdgeInteraction,
@@ -38,8 +39,6 @@ import type { useTaskHistory } from "./use-task-history.ts";
 import type { useTaskLifecycle } from "./use-task-lifecycle.ts";
 import { WorkspaceLifecycleDialogs } from "./workspace-lifecycle.tsx";
 
-const compactQuery = `(width < ${wideWindowWidth}px)`;
-export const compactNow = () => matchMedia(compactQuery).matches;
 export const keyboard = (event: Event | undefined, compact: boolean) => ({
   input: inputKind(event),
   compact,
@@ -123,12 +122,6 @@ export function buildWorkspaceProfile({
       select: () => onRequestDeleteProfile({ id: snapshot.profile_id, name }),
     },
   };
-}
-
-export function subscribeToLayout(listener: () => void) {
-  const media = matchMedia(compactQuery);
-  media.addEventListener("change", listener);
-  return () => media.removeEventListener("change", listener);
 }
 
 export type TaskOpener = {
@@ -380,6 +373,7 @@ export function WorkspaceQuickAdd({
   pendingRoot,
   open,
   addButton,
+  kept,
   onClose,
   onSelectLocalTask,
 }: {
@@ -391,6 +385,7 @@ export function WorkspaceQuickAdd({
   readonly pendingRoot: boolean;
   readonly open: boolean;
   readonly addButton: RefObject<HTMLButtonElement | null>;
+  readonly kept?: KeptDrafts;
   readonly onClose: () => void;
   readonly onSelectLocalTask: (taskId: Task["id"], event?: Event) => void;
 }) {
@@ -427,6 +422,7 @@ export function WorkspaceQuickAdd({
       tags={tags}
       projects={projects}
       dependencyCandidates={candidates}
+      kept={kept}
     />
   );
 }

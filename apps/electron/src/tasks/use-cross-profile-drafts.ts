@@ -7,6 +7,7 @@ import type {
 import type { Profile, ProfileId } from "../session/session-types.ts";
 import { selectOtherProfileDrafts } from "../shell/other-profile-draft-banner.tsx";
 import type { Task } from "./commands.ts";
+import type { KeptEditorDrafts } from "./restored-drafts.ts";
 import { type EditorDraft, editorDirty } from "./task-editor-state.ts";
 
 /** Builds serializable draft metadata for a dirty Task-editor draft. */
@@ -70,6 +71,9 @@ export function useCrossProfileDrafts({
   profiles,
   quickOpen,
   parked,
+  selected,
+  kept,
+  onSettled,
   debounceMs = 180,
 }: {
   readonly bridge: Pick<DesktopBridge, "state">;
@@ -77,6 +81,12 @@ export function useCrossProfileDrafts({
   readonly profiles: readonly Pick<Profile, "id" | "name">[];
   readonly quickOpen: boolean;
   readonly parked: ReadonlyMap<Task["id"], EditorDraft>;
+  /** The Task whose editor is open: what was parked for it is older than what the editor holds. */
+  readonly selected?: Task["id"] | undefined;
+  /** Where the whole drafts outlive the workspace. The desktop state holds only their titles. */
+  readonly kept?: KeptEditorDrafts;
+  /** The draft for a Task was written or thrown away. */
+  readonly onSettled?: (taskId: Task["id"]) => void;
   readonly debounceMs?: number;
 }) {
   const stateBridge = bridge.state;
@@ -87,6 +97,10 @@ export function useCrossProfileDrafts({
   const refreshSeqRef = useRef(0);
   const parkedRef = useRef(parked);
   parkedRef.current = parked;
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
+  const settledRef = useRef(onSettled);
+  settledRef.current = onSettled;
   const latestDraftRef = useRef<EditorDraft | undefined>(undefined);
   const activeTaskIdRef = useRef<Task["id"] | undefined>(undefined);
   const lastPersistedRef = useRef<
@@ -164,6 +178,9 @@ export function useCrossProfileDrafts({
 
   const clearEditorDraft = useCallback(
     (taskId: Task["id"]) => {
+      kept?.editors.delete(taskId);
+      if (kept?.opened === taskId) kept.opened = undefined;
+      settledRef.current?.(taskId);
       if (pendingWriteRef.current?.taskId === taskId) {
         pendingWriteRef.current = undefined;
         if (writeTimerRef.current !== undefined) {
@@ -180,13 +197,15 @@ export function useCrossProfileDrafts({
         .then(() => refreshSummaries())
         .catch(() => {});
     },
-    [stateBridge, profileId, refreshSummaries],
+    [stateBridge, profileId, refreshSummaries, kept],
   );
 
   const reportDirtyDraft = useCallback(
     (draft: EditorDraft | undefined) => {
       latestDraftRef.current = draft;
       if (draft && editorDirty(draft)) {
+        kept?.editors.set(draft.base.id, draft);
+        if (kept) kept.opened = draft.base.id;
         const meta = editorDraftMetadata(draft);
         const sameTask = lastPersistedRef.current?.taskId === draft.base.id;
         activeTaskIdRef.current = draft.base.id;
@@ -217,11 +236,17 @@ export function useCrossProfileDrafts({
       if (!previousTaskId) return;
       queueMicrotask(() => {
         if (!mountedRef.current || latestDraftRef.current !== undefined) return;
-        if (parkedRef.current.has(previousTaskId)) return;
+        if (
+          parkedRef.current.has(previousTaskId) &&
+          selectedRef.current !== previousTaskId
+        ) {
+          if (kept?.opened === previousTaskId) kept.opened = undefined;
+          return;
+        }
         clearEditorDraft(previousTaskId);
       });
     },
-    [clearEditorDraft, debounceMs, flushWrite],
+    [clearEditorDraft, debounceMs, flushWrite, kept],
   );
 
   const bindDirtyDraft = useCallback(

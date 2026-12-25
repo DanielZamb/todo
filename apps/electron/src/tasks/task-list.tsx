@@ -150,6 +150,8 @@ export const TaskList = memo(function TaskList({
     profiler,
   });
   const writes = useTaskListWrites(session, profiler, listSurface);
+  const writeStateFor = (id: Task["id"]) =>
+    writes.stateFor(id, (byId.get(id) ?? snapshot.tasks.get(id))?.version);
   const writeBlockedRef = useRef(writeBlocked);
   writeBlockedRef.current = writeBlocked;
   const submitGuard = (
@@ -167,7 +169,7 @@ export const TaskList = memo(function TaskList({
     byId,
     canWrite,
     pending,
-    writeStateFor: writes.stateFor,
+    writeStateFor,
     profiler,
     submitWrite: submitGuard,
     listSurface,
@@ -227,7 +229,7 @@ export const TaskList = memo(function TaskList({
     selected,
     pending,
     canWrite,
-    writeStateFor: writes.stateFor,
+    writeStateFor,
     menuTaskId,
     copyTaskId: copy.activeId,
     copyMessageFor: copy.messageFor,
@@ -257,7 +259,7 @@ export const TaskList = memo(function TaskList({
   const menuActions: RowMenuActions = {
     canWrite,
     busy: (task) =>
-      pending.has(task.id) || writes.stateFor(task.id).kind === "pending",
+      pending.has(task.id) || writeStateFor(task.id).kind === "pending",
     onTransition: (task, action, event) => {
       writes.submit(
         task,

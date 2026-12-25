@@ -40,6 +40,8 @@
 
 .access-host {
   display: grid;
+  /* Without the minimum of 0 a long address is wider than the page. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--near);
   justify-items: start;
 }

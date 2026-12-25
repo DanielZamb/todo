@@ -141,6 +141,11 @@ it("passes rowsSnapshot rather than the incoming snapshot into TaskList so signa
             queryTasks: () => undefined,
             clearHistory: () => {},
             openHistory: async () => {},
+            draftsFor: () => ({
+              editors: new Map(),
+              opened: undefined,
+              quickAdd: undefined,
+            }),
           } as never
         }
         state={{

@@ -8,14 +8,10 @@ import {
   type FileChooserDialogAdapter,
   readClipboardImageFromSource,
 } from "./clipboard-native.ts";
-import {
-  createDesktopStateStore,
-  type DesktopStateStore,
-} from "./desktop-state.ts";
 import type { DiagnosticsWindowBridgeHost } from "./diagnostics-window.ts";
+import { hostStates } from "./host-storage.ts";
 import type { NativeBridgeHost } from "./ipc-native.ts";
 import type { NotificationController } from "./notifications.ts";
-import { remoteHostFolder } from "./remote-hosts.ts";
 import {
   createSettingsWindowController,
   type SettingsBrowserWindow,
@@ -102,18 +98,7 @@ export function createDesktopNativeRuntime<
   notifications,
   observe,
 }: DesktopNativeRuntimeDeps<W>) {
-  // Two hosts can have a Profile with the same id, so their drafts and Cursors never share a file.
-  const stateStores = new Map<string | null, DesktopStateStore>();
-  function stateStoreOf(key: string | null) {
-    const stored = stateStores.get(key);
-    if (stored) return stored;
-    const store = createDesktopStateStore({
-      userData: key === null ? userData : remoteHostFolder(userData, key),
-      scratch,
-    });
-    stateStores.set(key, store);
-    return store;
-  }
+  const states = hostStates({ userData, scratch, hostKey });
   const clipboardHandler = createClipboardCopyHandler({ writeText });
   const effectiveClipboard: ClipboardImageSource = scratch
     ? {
@@ -289,7 +274,7 @@ export function createDesktopNativeRuntime<
 
   const native: NativeBridgeHost = {
     get stateStore() {
-      return stateStoreOf(hostKey());
+      return states.current();
     },
     clipboard: clipboardHandler,
     readClipboardImage: readImage,
@@ -309,10 +294,7 @@ export function createDesktopNativeRuntime<
       appMenu.setCompact(next);
     },
     showMainWindow: () => lifecycle.showMainWindow(),
-    /** Drops what is held in memory for a remote host whose folder was removed. */
-    forgetHost: (key: string) => {
-      stateStores.delete(key);
-    },
+    forgetHost: states.forget,
     dispose,
   };
 }

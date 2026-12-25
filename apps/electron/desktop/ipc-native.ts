@@ -127,6 +127,7 @@ export function installDiagnosticsAndNativeBridge({
   canSend,
   diagnostics,
   native,
+  localFiles = () => true,
 }: {
   contents: Pick<WebContents, "id" | "send">;
   handle: <T>(
@@ -136,6 +137,8 @@ export function installDiagnosticsAndNativeBridge({
   canSend: () => boolean;
   diagnostics?: DiagnosticsWindowBridgeHost | undefined;
   native?: NativeBridgeHost | undefined;
+  /** Whether the paths on this computer are also those of the server in use. */
+  localFiles?: () => boolean;
 }): () => void {
   const cleanups: Array<() => void> = [];
 
@@ -250,9 +253,11 @@ export function installDiagnosticsAndNativeBridge({
 
   const fileChooser = native?.fileChooser;
   if (fileChooser) {
-    handle(channels.fileChooserChooseFiles, (options) =>
-      fileChooser.chooseFiles(validateFileChooserOptions(options)),
-    );
+    handle(channels.fileChooserChooseFiles, (options) => {
+      if (!localFiles())
+        throw new Error("Todo attaches paths of the server's computer only.");
+      return fileChooser.chooseFiles(validateFileChooserOptions(options));
+    });
   }
 
   const settings = native?.settingsWindow;

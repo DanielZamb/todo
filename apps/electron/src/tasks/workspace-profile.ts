@@ -1,19 +1,17 @@
 import type { ProfileSnapshot } from "@todo/client-core";
-import type { Dispatch, SetStateAction } from "react";
+import { type Dispatch, type SetStateAction, useEffect } from "react";
 import type { DesktopBridge } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import type { Profile } from "../session/session-types.ts";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import type { ProfileNavigation } from "../shell/navigation.tsx";
 import type { Task } from "./commands.ts";
+import { compactNow } from "./compact-layout.ts";
+import type { KeptEditorDrafts } from "./restored-drafts.ts";
 import { type EditorDraft, parkedAfterClose } from "./task-editor-state.ts";
 import { useCrossProfileDrafts } from "./use-cross-profile-drafts.ts";
 import { useDraftProtection } from "./use-draft-protection.ts";
-import {
-  buildWorkspaceProfile,
-  compactNow,
-  keyboard,
-} from "./workspace-dialogs.tsx";
+import { buildWorkspaceProfile, keyboard } from "./workspace-dialogs.tsx";
 
 export function buildWorkspaceProfileWithDrafts({
   snapshot,
@@ -94,6 +92,9 @@ export function useWorkspaceProfileDrafts({
   quickOpen,
   parked,
   setParked,
+  selected,
+  kept,
+  saved,
   signOutError,
   signingOut,
   onOpenModal,
@@ -113,6 +114,10 @@ export function useWorkspaceProfileDrafts({
   readonly setParked: Dispatch<
     SetStateAction<ReadonlyMap<Task["id"], EditorDraft>>
   >;
+  readonly selected: Task["id"] | undefined;
+  readonly kept: KeptEditorDrafts;
+  /** Kept drafts that turned out to be written. */
+  readonly saved: readonly Task["id"][];
   readonly signOutError?: string;
   readonly signingOut: boolean;
   readonly onOpenModal: (
@@ -129,16 +134,21 @@ export function useWorkspaceProfileDrafts({
     profiles,
     quickOpen,
     parked,
+    selected,
+    kept,
+    onSettled: (taskId) =>
+      setParked((previous) => parkedAfterClose(previous, taskId, undefined)),
   });
+  const { clearEditorDraft } = crossProfileDrafts;
+  useEffect(() => {
+    for (const taskId of saved) clearEditorDraft(taskId);
+  }, [saved, clearEditorDraft]);
   const draftGuard = useDraftProtection({
     session,
     profileId: snapshot.profile_id,
     canWrite,
     profiler,
-    onClearParked: (taskId) => {
-      setParked((previous) => parkedAfterClose(previous, taskId, undefined));
-      crossProfileDrafts.clearEditorDraft(taskId);
-    },
+    onClearParked: clearEditorDraft,
   });
   const selectProfile = (id: Task["profile_id"], name: string, ev?: Event) =>
     draftGuard.guardNavigation(

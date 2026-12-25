@@ -135,6 +135,11 @@ const stubSession = {
   queryTasks: async () => searchResult,
   clearHistory: () => {},
   openHistory: async () => {},
+  draftsFor: () => ({
+    editors: new Map(),
+    opened: undefined,
+    quickAdd: undefined,
+  }),
   submitTaskIntent: () => undefined,
 } as unknown as DesktopSession;
 

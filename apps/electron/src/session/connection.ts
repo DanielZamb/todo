@@ -43,6 +43,18 @@ export function connectDesktop(
 
 export type DesktopConnection = ReturnType<typeof connectDesktop>;
 
+/** Signs in with the Owner passphrase and returns the credential of the new Session. */
+export async function issueCredential(
+  { authority }: DesktopConnection,
+  passphrase: string,
+  options: RequestOptions,
+) {
+  const issued = await authority
+    .setScope({ credential: null, profile: null })
+    .request((api) => api.signIn.signIn({ payload: { passphrase } }), options);
+  return issued.credential;
+}
+
 export const profilesCall = (api: TodoHttpApi) =>
   api.reads.profiles({ query: {} });
 

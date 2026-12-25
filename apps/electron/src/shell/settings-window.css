@@ -314,6 +314,8 @@
   }
 
   .settings-window-rail {
+    /* A wrapped tab bar keeps its height, so the panel scrolls below it and not under it. */
+    flex: none;
     gap: 12px;
     padding: 14px 14px 10px;
     border-inline-end: 0;

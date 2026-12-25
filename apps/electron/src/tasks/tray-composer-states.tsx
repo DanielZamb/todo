@@ -14,6 +14,7 @@ import type { Profile, ProfileId } from "../session/session-types.ts";
 import { profileDisplayLabel } from "../settings/reachability-settings.tsx";
 import { Icon } from "../shell/icons.tsx";
 import { inputKind } from "../shell/interaction.ts";
+import { LostAddNotice, SlowAnswerNotice } from "./quick-add-recovery.tsx";
 import { WriteFeedback } from "./task-editor.tsx";
 import type { useTaskWrite } from "./task-write.ts";
 
@@ -114,6 +115,9 @@ export function TrayQuickAddNotices(props: {
   readonly writeState: ReturnType<typeof useTaskWrite>["state"];
   readonly onReconnect: (event: Event) => void;
   readonly onRetryParse: () => void;
+  readonly onStopWaiting: () => void;
+  readonly onInList: () => void;
+  readonly onAddAgain: (event: Event) => void;
 }) {
   return (
     <>
@@ -165,13 +169,16 @@ export function TrayQuickAddNotices(props: {
             </div>
           )}
           {props.handoffError && <p role="alert">{props.handoffError}</p>}
-          {props.writeState.kind !== "settled" && (
+          {props.writeState.kind !== "settled" && !props.unknown && (
             <WriteFeedback state={props.writeState} pending={props.busy} />
           )}
+          {props.busy && <SlowAnswerNotice stop={props.onStopWaiting} />}
           {props.unknown && (
-            <p>
-              Open Todo to inspect History for this Task before trying again.
-            </p>
+            <LostAddNotice
+              disabled={!props.effectiveCanWrite}
+              onInList={props.onInList}
+              onAddAgain={props.onAddAgain}
+            />
           )}
         </div>
       )}

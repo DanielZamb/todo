@@ -460,6 +460,7 @@ it("keeps refused executable/bundle sets synced with host desktop-shell-paths an
           state: { kind: "idle" },
           submit: () => false,
           reset: () => {},
+          stopWaiting: () => {},
           surface: { current: null },
           receipt: { current: null },
         }}

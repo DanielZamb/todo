@@ -383,6 +383,7 @@ it("renders AttachManyDialogBody with SegmentedControl, seedItem, offline notice
           state: { kind: "idle" },
           submit: () => false,
           reset: () => {},
+          stopWaiting: () => {},
           surface: { current: null },
           receipt: { current: null },
         }}
@@ -639,6 +640,7 @@ it("distinguishes unsaved draft, conflict, and unknown write blocks from offline
             state: { kind: "idle" },
             submit: () => false,
             reset: () => {},
+            stopWaiting: () => {},
             surface: { current: null },
             receipt: { current: null },
           }}

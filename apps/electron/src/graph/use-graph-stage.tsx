@@ -12,6 +12,7 @@ import type { View } from "../session/session-types.ts";
 import type { ShellInteraction, ShellProfiler } from "../shell/interaction.ts";
 import { commitLayout } from "../shell/interaction.ts";
 import type { Task } from "../tasks/commands.ts";
+import { compactNow, subscribeToLayout } from "../tasks/compact-layout.ts";
 import {
   focusAfterGraph,
   type GraphLaunch,
@@ -19,7 +20,6 @@ import {
   leaveGraph,
 } from "../tasks/graph-opening.ts";
 import type { EditorDraft } from "../tasks/task-editor.tsx";
-import { compactNow, subscribeToLayout } from "../tasks/workspace-dialogs.tsx";
 import { dirtyDraftTaskIds, pendingTaskIds } from "./graph-dependency-edit.ts";
 import {
   createObservationSlot,

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -18,11 +18,7 @@ import {
   Tray,
 } from "electron";
 import { assetPolicy } from "./asset-policy.ts";
-import {
-  type Credentials,
-  encryptedCredentials,
-  memoryCredentials,
-} from "./credentials.ts";
+import { type Credentials, memoryCredentials } from "./credentials.ts";
 import { createMacLaunchServicesOpener } from "./desktop-shell-opener.ts";
 import {
   createDesktopShellActions,
@@ -30,6 +26,7 @@ import {
 } from "./desktop-shell-paths.ts";
 import { createDiagnosticsWindowController } from "./diagnostics-window.ts";
 import { desktopTransport } from "./endpoint.ts";
+import { forgetHostFolder, hostCredentials } from "./host-storage.ts";
 import { installBridge } from "./ipc.ts";
 import {
   createDesktopManagedServer,
@@ -41,12 +38,7 @@ import {
   createNotificationController,
   createScratchNotificationAdapter,
 } from "./notifications.ts";
-import {
-  desktopHosts,
-  remoteHostFile,
-  remoteHostFolder,
-  shellForHost,
-} from "./remote-hosts.ts";
+import { desktopHosts, remoteHostFile, shellForHost } from "./remote-hosts.ts";
 import { configureScratch, scratchRecord } from "./scratch.ts";
 import { createTrayIconImage } from "./tray-icon.ts";
 import { loadDesktopWindow } from "./window-load.ts";
@@ -167,30 +159,21 @@ async function main() {
         storage: remoteHostFile(join(userData, "remotes.json")),
         useStored: process.env.TODO_DB === undefined,
         forget(key) {
-          rmSync(remoteHostFolder(userData, key), {
-            recursive: true,
-            force: true,
-          });
+          forgetHostFolder(userData, key);
           nativeRuntime?.forgetHost(key);
         },
       });
   const transport = hosts?.transport ?? localTransport;
   const policy = assetPolicy(entry, () => localTransport.current()?.origin);
-  const credentialFile = () => {
-    const key = hosts?.key() ?? null;
-    if (key === null) return join(userData, `credential-${databaseKey}`);
-    const folder = remoteHostFolder(userData, key);
-    mkdirSync(folder, { recursive: true, mode: 0o700 });
-    return join(folder, "credential");
-  };
-  const stored = () => encryptedCredentials(credentialFile(), safeStorage);
+  const hostKey = () => hosts?.key() ?? null;
   const credentials: Credentials = scratch
     ? memoryCredentials()
-    : {
-        read: () => stored().read(),
-        store: (value) => stored().store(value),
-        clear: () => stored().clear(),
-      };
+    : hostCredentials({
+        userData,
+        local: join(userData, `credential-${databaseKey}`),
+        hostKey,
+        storage: safeStorage,
+      });
   // Routes that failed while the computer slept are asked again at once.
   powerMonitor.on("resume", () => void hosts?.check());
   // The scratch clipboard is write-only to callers, as the native clipboard is here.
@@ -348,7 +331,7 @@ async function main() {
     preload: preloadPath,
     userData,
     scratch: Boolean(scratch),
-    hostKey: () => hosts?.key() ?? null,
+    hostKey,
     writeText: copyText,
     mainWindow: window,
     setMainCompact: windowMode(window),
