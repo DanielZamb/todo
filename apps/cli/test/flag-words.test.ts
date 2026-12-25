@@ -61,15 +61,21 @@ describe("the word after a Boolean flag", () => {
   });
 
   it.each([
-    ["--no-color", "true", "--wizard"],
-    ["--direct", "yes", "--wizard"],
-    ["--require-server", "on", "--wizard"],
-    ["--wizard", "--no-color", "1"],
-    ["--log-level", "debug", "--wizard"],
-    ["--completions", "zsh", "--wizard"],
+    [["--no-color", "true", "--wizard"]],
+    [["--no-color", "TRUE", "--wizard"]],
+    [["--no-color=true", "--wizard"]],
+    [["--no-color", "x", "--wizard"]],
+    [["--direct", "yes", "--wizard"]],
+    [["--require-server", "on", "--wizard"]],
+    [["--wizard", "--no-color", "1"]],
+    [["--log-level", "debug", "--wizard"]],
+    [["--completions", "zsh", "--wizard"]],
+    [["bogus", "--wizard"]],
+    [["true", "--wizard"]],
+    [["profile", "bogus", "--wizard"]],
   ])(
-    "does not let the wizard write to this computer: %s %s %s",
-    async (...argv) => {
+    "does not let the wizard write to this computer: %j",
+    async (argv) => {
       const { home, server } = await withDefaultDesk();
       // Bun keeps its own cache in the home of the child.
       const files = () =>

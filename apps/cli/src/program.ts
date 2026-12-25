@@ -14,6 +14,7 @@ import {
   remoteName,
   cliRoot as root,
 } from "./command-context.ts";
+import { commandNames } from "./command-names.ts";
 import { completionScript, parseCompletionShell } from "./completion.ts";
 import { configKey, readConfig, writeConfig } from "./config.ts";
 import {
@@ -21,6 +22,7 @@ import {
   shouldEmitDesktopDraftHint,
 } from "./desktop-draft-hint.ts";
 import { diagnosticsCommands } from "./diagnostics-commands.ts";
+import { extraCommandNames } from "./extra-command-names.ts";
 import { parserMessage, renderFailure } from "./failure-output.ts";
 import { firstRun } from "./first-run.ts";
 import {
@@ -256,6 +258,7 @@ const BARE_GROUP_COMMANDS = new Set([
 /** Commands that never talk to a server of the user's choice. */
 const LOCAL_COMMANDS =
   /^(?:schema|man|completion|config|server|remote|profile\.use)(?:\.|$)/u;
+const KNOWN_COMMANDS = new Set([...commandNames, ...extraCommandNames]);
 
 function withDefaultArgv(
   args: readonly string[],
@@ -379,11 +382,13 @@ export async function runCli(
   const asksForDefaultRemote =
     !namesServer && process.env.TODO_DB === undefined && !help && !humanHelp;
   const isWhole = command !== undefined && !BARE_GROUP_COMMANDS.has(command);
+  const isKnown = command !== undefined && KNOWN_COMMANDS.has(command);
   const isLocal = command !== undefined && LOCAL_COMMANDS.test(command);
   const mayUseDefaultRemote = asksForDefaultRemote && isWhole && !isLocal;
   // The wizard asks for the command later, too late to send it to the default host.
+  // An unrecognized word before --wizard also lands on the root wizard before Effect reports the unknown command.
   const wizardChoosesCommand =
-    asksForDefaultRemote && wizard && !isWhole && !isLocal;
+    asksForDefaultRemote && wizard && (!isWhole || !isKnown) && !isLocal;
 
   try {
     validate();
