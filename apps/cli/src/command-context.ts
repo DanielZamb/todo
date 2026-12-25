@@ -11,7 +11,12 @@ import { Command } from "effect/cli";
 import { sharedFlags } from "./argv.ts";
 import { readConfig } from "./config.ts";
 import { nodeManagedServerPorts } from "./managed-server-ports.ts";
-import { type CliFailure, invalidArgs } from "./output.ts";
+import {
+  type CliFailure,
+  type Format,
+  invalidArgs,
+  withHost,
+} from "./output.ts";
 import { withGuide } from "./reference.ts";
 import { remoteServer } from "./remote-server.ts";
 import {
@@ -61,6 +66,8 @@ export type CliServer = Pick<
 > & {
   /** The stored name of the remote host. */
   readonly remote?: string;
+  /** Stores a credential for the remote host, unless its name stands for another one by now. */
+  saveCredential?(save: () => void): void;
   connect(): Promise<
     Pick<
       Awaited<ReturnType<ReturnType<typeof localServer>["connect"]>>,
@@ -78,6 +85,8 @@ export type CommandHost = {
   local(cfg: ServerTarget): CliServer;
   readonly connectServer?: (baseUrl: string) => ReturnType<typeof createClient>;
   readonly managedServer?: (label?: string) => ManagedServerTarget;
+  /** The remote host that this command changed something on. */
+  readonly savedOn?: () => string | undefined;
   /** Ends what a command left open, such as a request that nobody waits for any more. */
   readonly close?: () => Promise<void>;
 };
@@ -108,15 +117,28 @@ export function commandHost(
   graphMermaid = false,
   options: {
     readonly home?: string;
+    readonly format?: Format;
     readonly managedServer?: (label?: string) => ManagedServerTarget;
   } = {},
 ): CommandHost {
   const hostHome = options.home ?? homedir();
   const remotes: Array<ReturnType<typeof remoteServer>> = [];
+  const savedOn = () => remotes.find((server) => server.saved())?.remote;
   return {
     directory,
     trace,
-    write,
+    write(text, stream, final) {
+      const saved =
+        options.format === "json" && stream !== process.stderr
+          ? savedOn()
+          : undefined;
+      return write(
+        saved === undefined ? text : withHost(text, saved),
+        stream,
+        final,
+      );
+    },
+    savedOn,
     graphMermaid,
     local(cfg: ServerTarget) {
       const remote = remoteName(cfg);

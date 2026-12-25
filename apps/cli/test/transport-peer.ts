@@ -13,6 +13,19 @@ export type WireRequest = {
   request: string | string[] | undefined;
 };
 
+/** An answer that is no success. */
+export class PeerRefusal {
+  constructor(
+    readonly status: number,
+    readonly body: object,
+  ) {}
+}
+
+/** A Patch stream that sends these events and then stays open. */
+export class PeerStream {
+  constructor(readonly events: string) {}
+}
+
 export async function transportPeer(
   reply: (
     request: WireRequest,
@@ -46,9 +59,20 @@ export async function transportPeer(
         return;
       }
       if (answer === "silent") return;
-      const json = JSON.stringify(answer);
+      if (answer instanceof PeerStream) {
+        response.writeHead(200, {
+          "Content-Type": "text/event-stream",
+          "X-Todo-Contract-Major": "1",
+          "Cache-Control": "no-store",
+        });
+        response.write(answer.events);
+        return;
+      }
+      const refusal = answer instanceof PeerRefusal ? answer : undefined;
+      const json = JSON.stringify(refusal ? refusal.body : answer);
       response.writeHead(
-        "status" in answer && answer.status === 421 ? 421 : 200,
+        refusal?.status ??
+          ("status" in answer && answer.status === 421 ? 421 : 200),
         {
           "Content-Type": "application/json",
           "Content-Length": Buffer.byteLength(json),

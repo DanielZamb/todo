@@ -10,6 +10,12 @@ import {
 } from "@todo/contract";
 import { Option, Schema } from "effect";
 import {
+  type AuthSelection,
+  ownerLogin,
+  selectedRemote,
+  selectionFromConfig,
+} from "./auth-recovery.ts";
+import {
   type CommandHost,
   remoteName,
   selectedSession,
@@ -25,6 +31,7 @@ import {
 export function diagnosticsFailure(
   error: unknown,
   serverUrl?: string,
+  selection?: AuthSelection,
 ): CliFailureType {
   if (error instanceof ClientFailure && error.code === "server_required") {
     return new CliFailure(
@@ -61,7 +68,7 @@ export function diagnosticsFailure(
           return new CliFailure(
             3,
             "forbidden",
-            "Owner Session required for diagnostics and profiler; sign in with todo login",
+            `Owner Session required for diagnostics and profiler; sign in with ${ownerLogin(selection)}`,
           );
         }
         if (forbidden.value.message === "direct_loopback_required") {
@@ -115,7 +122,12 @@ export function diagnosticsFailure(
       }
     }
   }
-  return asCliFailure(error);
+  return asCliFailure(
+    error,
+    selection && selectedRemote(selection) !== undefined
+      ? { ...selection, ownerOnly: true }
+      : undefined,
+  );
 }
 
 export type DiagnosticsSettings = Parameters<CommandHost["local"]>[0] &
@@ -169,7 +181,7 @@ export async function scopedDiagnosticsOwner<A>(
         }
       }
     }
-    throw diagnosticsFailure(error, serverUrl);
+    throw diagnosticsFailure(error, serverUrl, selectionFromConfig(cfg));
   } finally {
     client.signOut();
   }

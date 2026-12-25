@@ -6,6 +6,7 @@ import {
   routeLabel,
 } from "@todo/client-core";
 import { Schema } from "effect";
+import { formatLoginRecoveryCommand } from "./auth-recovery.ts";
 
 const RouteAddress = {
   position: Schema.Int,
@@ -110,7 +111,7 @@ export const remoteOutput = ({
     .map(({ position, label, url }) => `${position}. ${label} ${url}`)
     .join(
       "\n",
-    )}\n\n${credential_stored ? "A credential is stored." : `No credential is stored. Run todo login --remote ${name} or todo remote token ${name}.`}\n`;
+    )}\n\n${credential_stored ? "A credential is stored." : `No credential is stored. Run todo login --remote ${name} --profile <a Profile on ${name}> or todo remote token ${name}.`}\n`;
 
 export const remoteListOutput = (remotes: readonly RemoteView[]) =>
   remotes.length === 0
@@ -118,18 +119,15 @@ export const remoteListOutput = (remotes: readonly RemoteView[]) =>
     : remotes.map(remoteOutput).join("\n");
 
 const authText = {
-  none: "no credential is stored for this Profile",
   unknown: "not checked",
   accepted: "accepted",
   rejected: "rejected; sign in again or store a new Access Token",
 } as const;
 
-export const remoteStatusOutput = ({
-  name,
-  auth,
-  problem,
-  routes,
-}: RemoteStatus) => {
+export const remoteStatusOutput = (
+  { name, auth, problem, routes }: RemoteStatus,
+  profile: string,
+) => {
   const active = routes.find((route) => route.active);
   return `${name}: ${active ? `connected over ${active.label}` : "not reachable"}\n${routes
     .map(
@@ -149,9 +147,11 @@ export const remoteStatusOutput = ({
             : (message ?? "not tried")
         }${avoided_until === null ? "" : `; used last until ${avoided_until}, because it passed its check and failed requests`}`,
     )
-    .join(
-      "\n",
-    )}\ncredential: ${authText[auth]}\n${problem === null ? "" : `problem: ${problem}\n`}`;
+    .join("\n")}\ncredential: ${
+    auth === "none"
+      ? `none is stored for Profile ${profile}; run ${formatLoginRecoveryCommand({ profile, remote: name })} or todo remote token ${name}`
+      : authText[auth]
+  }\n${problem === null ? "" : `problem: ${problem}\n`}`;
 };
 
 const guide = (
@@ -172,7 +172,7 @@ export const remoteGuides = {
     "Use a Todo server on another computer over a LAN address, Tailscale Serve or both.",
     "todo remote <add|list|status|use|token|remove|route>",
     [],
-    "Any command that reads or changes Tasks takes --remote <name>. Routes are tried in order: the first one that answers is used, and a later command returns to a higher one that answers again.",
+    "Any command that reads or changes Tasks takes --remote <name>. Routes are tried in order: the first one that answers is used, and a later command returns to a higher one that answers again. A command that changed something says Saved on <name> on stderr, and with --format json its report has host, the name of the remote host.",
     [
       `todo remote add desk ${lan} ${tailnet}`,
       "todo remote status desk",
@@ -219,7 +219,7 @@ export const remoteGuides = {
     "Store an Access Token that the host issued. It serves every Profile it covers and replaces the stored one.",
     "todo remote token <name>",
     [],
-    `${remoteJson} The token is read from a hidden prompt, or from the first line of stdin. Issue one on the host with todo token issue; todo logout --remote <name> forgets it here.`,
+    `${remoteJson} The token is read from a hidden prompt, or from the first line of stdin. Issue one on the host with todo token issue <name> --scope read-write, because a token only reads unless it is issued to write; todo logout --remote <name> forgets it here.`,
     [`printf '%s\\n' "$TODO_TOKEN" | todo remote token desk`],
   ),
   "remote remove": guide(

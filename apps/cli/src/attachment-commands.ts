@@ -21,7 +21,7 @@ import {
   parseAttachManyText,
   renderAttachMany,
 } from "./attachment-shape.ts";
-import { type CommandHost, cliRoot } from "./command-context.ts";
+import { type CommandHost, cliRoot, remoteName } from "./command-context.ts";
 import {
   asCliFailure,
   CliFailure,
@@ -32,6 +32,7 @@ import {
 import { withGuide } from "./reference.ts";
 import { dueDay, receiptView, renderTask } from "./task-output.ts";
 import {
+  ownFiles,
   scopedTask,
   type TaskSettings,
   taskNotFound,
@@ -151,7 +152,7 @@ export function attachmentCommands(
           try: () =>
             scopedTask(host, cfg, async ({ scope }) => {
               const taskId = decodeArg(Task.fields.id, input.id);
-              const location = attachmentLocation(input.value);
+              const location = attachmentLocation(input.value, remoteName(cfg));
               const label = Option.isSome(input.label)
                 ? decodeArg(AttachTask.fields.label.schema, input.label.value)
                 : undefined;
@@ -189,10 +190,10 @@ export function attachmentCommands(
           cfg.format === "json"
             ? printJson(
                 AttachmentCommandResponse15,
-                attachmentCommandResponse(result.task, false),
+                attachmentCommandResponse(result.task, false, remoteName(cfg)),
               )
             : renderTask(
-                receiptView(result.task, result.cut, "inspect"),
+                receiptView(result.task, result.cut, ownFiles(cfg)),
                 cfg.format,
                 dueDay(result.task.due_at),
               ),
@@ -290,10 +291,14 @@ export function attachmentCommands(
           cfg.format === "json"
             ? printJson(
                 AttachmentCommandResponse15,
-                attachmentCommandResponse(result.task, input.dryRun),
+                attachmentCommandResponse(
+                  result.task,
+                  input.dryRun,
+                  remoteName(cfg),
+                ),
               )
             : `${input.dryRun ? "Dry run\n\n" : ""}${renderTask(
-                receiptView(result.task, result.cut, "inspect"),
+                receiptView(result.task, result.cut, ownFiles(cfg)),
                 cfg.format,
                 dueDay(result.task.due_at),
               )}`,
@@ -347,7 +352,7 @@ export function attachmentCommands(
           cfg.format === "json"
             ? printJson(
                 AttachmentCommandResponse15,
-                attachmentCommandResponse(task, false),
+                attachmentCommandResponse(task, false, remoteName(cfg)),
               )
             : "Attachment label updated",
         );

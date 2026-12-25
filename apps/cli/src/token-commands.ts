@@ -2,7 +2,11 @@ import { HttpRefusal } from "@todo/client-core";
 import { Forbidden, QueryRejected, Unauthorized } from "@todo/contract";
 import { Effect, Option, Schema } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
-import { type AuthSelection, selectionFromConfig } from "./auth-recovery.ts";
+import {
+  type AuthSelection,
+  ownerLogin,
+  selectionFromConfig,
+} from "./auth-recovery.ts";
 import {
   type CommandHost,
   cliRoot,
@@ -54,7 +58,7 @@ function tokenFailure(
         return new CliFailure(
           3,
           "forbidden",
-          "Owner Session required to manage Access Tokens; sign in with todo login",
+          `Owner Session required to manage Access Tokens; sign in with ${ownerLogin(selection)}`,
         );
     }
     if (error.status === 404 && operation === "revoke")
@@ -89,7 +93,10 @@ async function scopedOwner<A>(
   try {
     return await run(scope);
   } catch (error) {
-    throw tokenFailure(error, operation, selectionFromConfig(cfg));
+    throw tokenFailure(error, operation, {
+      ...selectionFromConfig(cfg),
+      ownerOnly: true,
+    });
   } finally {
     client.signOut();
   }

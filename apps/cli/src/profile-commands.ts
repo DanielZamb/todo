@@ -11,6 +11,7 @@ import {
   remoteName,
   selectedSession,
 } from "./command-context.ts";
+import { withWorkingCredential } from "./credential-use.ts";
 import {
   asCliFailure,
   CliFailure,
@@ -31,13 +32,32 @@ import {
   profileUseOutput,
 } from "./profile-shape.ts";
 import { withGuide } from "./reference.ts";
-import type { TaskSettings } from "./task-scope.ts";
+import type { DiscoveryScope, TaskSettings } from "./task-scope.ts";
 
 async function openDiscoveryScope(host: CommandHost, cfg: TaskSettings) {
   const local = host.local(cfg);
   const credential = selectedSession(local.database, cfg).read();
   const { client } = await local.connect();
   return client.setScope({ credential, profile: null });
+}
+
+/** Reads what a credential can see. An Access Token may do that too. */
+async function discover<A>(
+  host: CommandHost,
+  cfg: TaskSettings,
+  read: (scope: DiscoveryScope) => Promise<A>,
+) {
+  const local = host.local(cfg);
+  const session = selectedSession(local.database, cfg);
+  const stored = session.read();
+  const { client } = await local.connect();
+  const { value } = await withWorkingCredential(
+    session,
+    stored,
+    selectionFromConfig(cfg),
+    (credential) => read(client.setScope({ credential, profile: null })),
+  );
+  return value;
 }
 
 export function profileDeleteFailure(
@@ -67,16 +87,16 @@ export function profileCommands(host: CommandHost, directory?: string) {
         const cfg = yield* cliRoot;
         const selection = selectionFromConfig(cfg);
         const profiles = yield* Effect.tryPromise({
-          try: async () => {
-            const scope = await openDiscoveryScope(host, cfg);
-            return scope.request(
-              (api) =>
-                api.reads.profiles({
-                  query: projects ? { include_projects: "true" } : {},
-                }),
-              host.trace.request(),
-            );
-          },
+          try: () =>
+            discover(host, cfg, (scope) =>
+              scope.request(
+                (api) =>
+                  api.reads.profiles({
+                    query: projects ? { include_projects: "true" } : {},
+                  }),
+                host.trace.request(),
+              ),
+            ),
           catch: (error) => asCliFailure(error, selection),
         });
         yield* host.write(
@@ -224,13 +244,13 @@ export function profileCommands(host: CommandHost, directory?: string) {
             invalidArgs("--prefix must contain 1 to 36 hex digits or hyphens"),
           );
         const matches = yield* Effect.tryPromise({
-          try: async () => {
-            const scope = await openDiscoveryScope(host, cfg);
-            return scope.request(
-              (api) => api.reads.lookup({ query: query.value }),
-              host.trace.request(),
-            );
-          },
+          try: () =>
+            discover(host, cfg, (scope) =>
+              scope.request(
+                (api) => api.reads.lookup({ query: query.value }),
+                host.trace.request(),
+              ),
+            ),
           catch: (error) => asCliFailure(error, selectionFromConfig(cfg)),
         });
         yield* host.write(

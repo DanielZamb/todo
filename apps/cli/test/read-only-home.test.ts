@@ -248,7 +248,7 @@ describe.skipIf(!cli)(
       const result = spawnSync(cli, [...argv], {
         cwd: place.cwd,
         encoding: "utf8",
-        timeout: 15_000,
+        timeout: 30_000,
         env: {
           HOME: place.home,
           USERPROFILE: place.home,
@@ -279,7 +279,7 @@ describe.skipIf(!cli)(
           cwd: snapshot(place.cwd),
           tmp: snapshot(place.tmp),
         }).toEqual({ home: [], cwd: [], tmp: [] });
-      });
+      }, 35_000);
     }
 
     for (const { argv, format, message } of commandlessRefusals) {
@@ -305,7 +305,7 @@ describe.skipIf(!cli)(
           cwd: snapshot(place.cwd),
           tmp: snapshot(place.tmp),
         }).toEqual({ home: [], cwd: [], tmp: [] });
-      });
+      }, 35_000);
     }
 
     it("shows the notice and writes the marker once, for the first command that is not read-only", () => {

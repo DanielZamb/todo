@@ -182,6 +182,31 @@ describe("stored remote hosts", () => {
     ).toMatchObject({ last_route: lan });
   });
 
+  it("forgets who the host is once no route is left that can prove it", () => {
+    const learned = replaceRemoteHost(hosts, {
+      ...findRemoteHost(hosts, "desk"),
+      last_route: tailnet,
+      confirmed_host_id: "0b0f4b7e-desk",
+      confirmed_build: "dev",
+    });
+    expect(
+      findRemoteHost(removeRemoteRoute(learned, "desk", lan), "desk"),
+    ).toMatchObject({
+      confirmed_host_id: "0b0f4b7e-desk",
+      confirmed_build: "dev",
+    });
+    // The host could be replaced from here on, and nothing would ever correct what is stored.
+    expect(
+      findRemoteHost(removeRemoteRoute(learned, "desk", tailnet), "desk"),
+    ).toEqual({
+      name: "Desk",
+      routes: [lan],
+      last_route: null,
+      confirmed_host_id: null,
+      confirmed_build: null,
+    });
+  });
+
   it("refuses names and routes that would be ambiguous", () => {
     for (const name of [
       "",
@@ -212,6 +237,20 @@ describe("stored remote hosts", () => {
   it("clears the selection when the selected host is removed", () => {
     const selected = selectRemoteHost(hosts, "Desk");
     expect(removeRemoteHost(selected, "desk")).toEqual(emptyRemoteHosts);
+  });
+
+  it("reads a list from before hosts had an id, and keeps an id that it has", () => {
+    const { confirmed_host_id: _, ...before } = findRemoteHost(hosts, "desk");
+    const text = (remote: object) =>
+      JSON.stringify({ version: 1, selected: null, remotes: [remote] });
+    expect(parseRemoteHosts(text(before)).remotes).toEqual([
+      { ...before, confirmed_host_id: null },
+    ]);
+    const known = { ...before, confirmed_host_id: "0b0f4b7e-desk" };
+    expect(parseRemoteHosts(text(known)).remotes).toEqual([known]);
+    expect(
+      parseRemoteHosts(formatRemoteHosts(parseRemoteHosts(text(known)))),
+    ).toEqual(parseRemoteHosts(text(known)));
   });
 
   it("reads back what it wrote, and refuses a damaged file", () => {

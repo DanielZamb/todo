@@ -1,7 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+  readFileSync,
+  realpathSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import {
+  ClientFailure,
   emptyRemoteHosts,
   findRemoteHost,
   formatRemoteHosts,
@@ -13,48 +20,102 @@ import {
   replaceRemoteHost,
 } from "@todo/client-core";
 import { makePrivateDirectory, replaceFile } from "@todo/private-files";
+import { readFileIfPresent } from "@todo/private-files/read";
 import { Schema } from "effect";
+import { CliFailure } from "./output.ts";
 import { withSessionFileLock } from "./session-file-lock.ts";
 
 export const REMOTES_FILE = "remotes.json";
 
-/** Reads the stored remote hosts. It creates nothing. */
-export function readRemotes(directory: string): RemoteHosts {
-  let text: string;
-  try {
-    text = readFileSync(join(directory, REMOTES_FILE), "utf8");
-  } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT")
-      return emptyRemoteHosts;
-    throw error;
-  }
-  return parseRemoteHosts(text);
+/**
+ * A list that cannot be read stops the command. Without it, the host that commands use by default is unknown, and a new
+ * Task would land on this computer.
+ */
+function unreadableList(path: string, error: unknown) {
+  if (!(error instanceof Error)) return error;
+  return new CliFailure(
+    1,
+    "runtime_error",
+    `${error instanceof ClientFailure ? error.message : `The list of remote hosts cannot be read: ${error.message}`} The file is ${path}. If you cannot repair it, move it away and add each host again with todo remote add. Commands then use this computer until you choose the default again with todo remote use <name>. Meanwhile --remote local still works.`,
+  );
 }
 
-/** Reads, changes and replaces the list under one lock, so that two commands cannot undo each other. */
+/** Reads the stored remote hosts. It creates nothing. */
+export function readRemotes(directory: string): RemoteHosts {
+  const path = join(directory, REMOTES_FILE);
+  try {
+    const text = readFileIfPresent(path);
+    return text === undefined ? emptyRemoteHosts : parseRemoteHosts(text);
+  } catch (error) {
+    throw unreadableList(path, error);
+  }
+}
+
+/** Runs `use` while no other command changes the list. The folder may be a link, but a lock needs the folder itself. */
+const withRemotesLock = <A>(directory: string, use: () => A) =>
+  withSessionFileLock(realpathSync(directory), use);
+
+/**
+ * Reads, changes and replaces the list under one lock, so that two commands cannot undo each other. `then` runs under
+ * the same lock once the list is stored.
+ */
 export function changeRemotes(
   directory: string,
   change: (hosts: RemoteHosts) => RemoteHosts,
+  then?: (hosts: RemoteHosts) => void,
 ): RemoteHosts {
   // A change that is refused, such as an unknown name, creates no folder either.
   change(readRemotes(directory));
   makePrivateDirectory(directory, { recursive: true });
-  return withSessionFileLock(directory, () => {
+  return withRemotesLock(directory, () => {
     const before = readRemotes(directory);
     const after = change(before);
-    if (formatRemoteHosts(after) === formatRemoteHosts(before)) return after;
-    const temporary = join(directory, `remotes-${randomUUID()}.tmp`);
-    writeFileSync(temporary, formatRemoteHosts(after), {
-      flag: "wx",
-      mode: 0o600,
-    });
-    try {
-      replaceFile(temporary, join(directory, REMOTES_FILE));
-    } catch (error) {
-      unlinkSync(temporary);
-      throw error;
+    if (formatRemoteHosts(after) !== formatRemoteHosts(before)) {
+      const temporary = join(directory, `remotes-${randomUUID()}.tmp`);
+      writeFileSync(temporary, formatRemoteHosts(after), {
+        flag: "wx",
+        mode: 0o600,
+      });
+      try {
+        replaceFile(temporary, join(directory, REMOTES_FILE));
+      } catch (error) {
+        unlinkSync(temporary);
+        throw error;
+      }
     }
+    then?.(after);
     return after;
+  });
+}
+
+const sameRoutes = (left: RemoteHost, right: RemoteHost) =>
+  left.routes.join() === right.routes.join();
+
+/**
+ * Stores a credential for `host`, the entry that the command started from. A prompt can stay open for long, and by then
+ * the name may be gone or stand for another computer.
+ */
+export function saveRemoteCredential(
+  directory: string,
+  host: RemoteHost,
+  save: () => void,
+) {
+  const stored = () =>
+    readRemotes(directory).remotes.find(({ name }) => name === host.name);
+  const isSame = () => {
+    const now = stored();
+    return now !== undefined && sameRoutes(now, host);
+  };
+  const refuse = () =>
+    new CliFailure(
+      1,
+      "runtime_error",
+      `${host.name} was removed or got other routes while this command was running, so its credential was not stored. Check todo remote list and run the command again.`,
+    );
+  if (!isSame()) throw refuse();
+  withRemotesLock(directory, () => {
+    if (!isSame()) throw refuse();
+    save();
   });
 }
 
@@ -73,7 +134,7 @@ export function rememberRoute(
       const stored = findRemoteHost(hosts, host.name);
       // The same name can stand for another computer by now.
       replaced =
-        stored.routes.join() !== host.routes.join() ||
+        !sameRoutes(stored, host) ||
         stored.confirmed_host_id !== host.confirmed_host_id ||
         stored.confirmed_build !== host.confirmed_build;
       if (replaced) return hosts;

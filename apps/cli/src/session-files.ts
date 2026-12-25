@@ -51,7 +51,7 @@ export function sessionFile(database: string, selection: CredentialSelection) {
       throw new CliFailure(
         1,
         "runtime_error",
-        "The Session directory must be private.",
+        `The Session directory must be private, so that only you can open it: ${directory}`,
       );
     return stat !== undefined;
   }
@@ -116,6 +116,8 @@ export function sessionFile(database: string, selection: CredentialSelection) {
         if (exists() && read() === token) unlinkSync(path);
       });
     },
+    /** What a command may use when the server no longer accepts `refused`. This computer keeps no Access Tokens. */
+    standIn: (_refused: string): string | undefined => undefined,
   };
 }
 
@@ -142,6 +144,14 @@ export function remoteSessionFile(
     exists: () => file().exists(),
     save: own.save,
     remove: (token) => file().remove(token),
+    // A Session ends after a week, and it must not hide the token that was stored for the time after it.
+    standIn: (refused) =>
+      file() === own &&
+      selection.credentialProfile === undefined &&
+      refused.startsWith("ses_") &&
+      shared.exists()
+        ? shared.read()
+        : undefined,
   };
 }
 

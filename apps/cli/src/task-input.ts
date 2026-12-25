@@ -1,7 +1,8 @@
-import { extname, resolve } from "node:path";
+import { extname } from "node:path";
 import { CreateTask, EditTask } from "@todo/contract";
 import { DateTime, Option, Schema } from "effect";
 import { Flag } from "effect/cli";
+import { attachedPath } from "./attachment-path.ts";
 import { CliFailure, invalidArgs } from "./output.ts";
 
 export const optionalString = (name: string) =>
@@ -197,11 +198,12 @@ export function attachments(
   files: readonly string[],
   links: readonly string[],
   label: Option.Option<string>,
+  remote?: string,
 ) {
   const labelled = Option.isSome(label) ? { label: label.value } : {};
   const attachments = files.map((value) => ({
     kind: imageExtensions.has(extname(value).toLowerCase()) ? "image" : "file",
-    path: resolve(value),
+    path: attachedPath(value, remote),
     ...labelled,
   }));
   return Schema.decodeUnknownSync(CreateTask.fields.attachments.schema)([

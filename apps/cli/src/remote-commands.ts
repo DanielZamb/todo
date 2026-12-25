@@ -15,12 +15,14 @@ import {
 import { Effect, Option, Redacted } from "effect";
 import { Argument, Command, Flag, Prompt } from "effect/cli";
 import { booleanFlag } from "./argv.ts";
+import { selectionFromConfig } from "./auth-recovery.ts";
 import {
   type CommandHost,
   cliRoot,
   remoteName,
   selectedSession,
 } from "./command-context.ts";
+import { withWorkingCredential } from "./credential-use.ts";
 import {
   asCliFailure,
   type Format,
@@ -49,6 +51,7 @@ import {
   forgetRemoteCredentials,
   readRemotes,
   remoteDatabase,
+  saveRemoteCredential,
 } from "./remote-store.ts";
 import { remoteToken } from "./session-files.ts";
 
@@ -75,7 +78,7 @@ function parseToken(text: string) {
   const token = text.trim();
   if (!/^tok_[0-9a-f]{64}$/u.test(token))
     throw invalidArgs(
-      "That is not an Access Token. Issue one on the host with todo token issue <name>, and pass it on the first line of stdin.",
+      "That is not an Access Token. Issue one on the host with todo token issue <name> --scope read-write, and pass it on the first line of stdin.",
     );
   return token;
 }
@@ -137,11 +140,12 @@ export function remoteCommand(host: CommandHost, directory: string) {
           };
           change(readRemotes(directory));
           const token = tokenStdin ? tokenFromInput() : undefined;
-          const changed = changeRemotes(directory, change);
-          // A folder left by an earlier host of this name must not reach the new one.
-          forgetRemoteCredentials(directory, name);
-          if (token !== undefined)
-            remoteToken(remoteDatabase(directory, name)).save(token);
+          const changed = changeRemotes(directory, change, () => {
+            // A folder left by an earlier host of this name must not reach the new one.
+            forgetRemoteCredentials(directory, name);
+            if (token !== undefined)
+              remoteToken(remoteDatabase(directory, name)).save(token);
+          });
           warnPlain(findRemoteHost(changed, name).routes);
           return changed;
         });
@@ -182,7 +186,7 @@ export function remoteCommand(host: CommandHost, directory: string) {
         yield* host.write(
           cfg.format === "json"
             ? printJson(RemoteStatusResponse, report)
-            : remoteStatusOutput(report),
+            : remoteStatusOutput(report, cfg.profile),
         );
         if (report.active === null)
           return yield* Effect.fail(
@@ -224,10 +228,8 @@ export function remoteCommand(host: CommandHost, directory: string) {
       observe: host.trace.observe,
     });
     const { ladder, database, remote } = server;
-    const session = selectedSession(database, {
-      ...cfg,
-      remote: Option.some(remote),
-    });
+    const target = { ...cfg, remote: Option.some(remote) };
+    const session = selectedSession(database, target);
     let stored: string | null = null;
     let problem: string | null = null;
     let reached = false;
@@ -241,9 +243,15 @@ export function remoteCommand(host: CommandHost, directory: string) {
       await server.check();
       reached = true;
       if (stored !== null)
-        await server.client
-          .setScope({ credential: stored, profile: null })
-          .request((api) => api.credentials.whoami(), host.trace.request());
+        await withWorkingCredential(
+          session,
+          stored,
+          selectionFromConfig(target),
+          (credential) =>
+            server.client
+              .setScope({ credential, profile: null })
+              .request((api) => api.credentials.whoami(), host.trace.request()),
+        );
     } catch (error) {
       // Without a route the report says why, route by route.
       if (reached) problem = asCliFailure(error).message;
@@ -312,11 +320,13 @@ export function remoteCommand(host: CommandHost, directory: string) {
                 yield* Prompt.Password({ message: "Access Token" }),
               )
             : undefined;
-        yield* attempt(() =>
-          remoteToken(remoteDatabase(directory, remote.name)).save(
-            value === undefined ? tokenFromInput() : parseToken(value),
-          ),
-        );
+        yield* attempt(() => {
+          const token =
+            value === undefined ? tokenFromInput() : parseToken(value);
+          saveRemoteCredential(directory, remote, () =>
+            remoteToken(remoteDatabase(directory, remote.name)).save(token),
+          );
+        });
         yield* print(format, remote.name, hosts);
       }),
   ).pipe(withGuide("remote token"));
@@ -327,12 +337,24 @@ export function remoteCommand(host: CommandHost, directory: string) {
     ({ name }) =>
       Effect.gen(function* () {
         const { format } = yield* cliRoot;
-        const stored = yield* attempt(() => {
-          const remote = findRemoteHost(readRemotes(directory), name).name;
-          forgetRemoteCredentials(directory, remote);
-          changeRemotes(directory, (hosts) => removeRemoteHost(hosts, remote));
-          return remote;
+        const { stored, wasDefault } = yield* attempt(() => {
+          let stored = name;
+          let wasDefault = false;
+          changeRemotes(
+            directory,
+            (hosts) => {
+              stored = findRemoteHost(hosts, name).name;
+              wasDefault = hosts.selected === stored;
+              return removeRemoteHost(hosts, stored);
+            },
+            () => forgetRemoteCredentials(directory, stored),
+          );
+          return { stored, wasDefault };
         });
+        const now = wasDefault
+          ? "Commands that name no host use this computer now\n"
+          : "";
+        if (format === "json") process.stderr.write(now);
         yield* host.write(
           format === "json"
             ? printJson(RemoteRemoveResponse, {
@@ -340,7 +362,7 @@ export function remoteCommand(host: CommandHost, directory: string) {
                 status: "removed",
                 name: stored,
               })
-            : `Removed remote host ${stored} and its stored credentials\n`,
+            : `Removed remote host ${stored} and its stored credentials\n${now}`,
         );
       }),
   ).pipe(withGuide("remote remove"), Command.withAlias("unlink"));

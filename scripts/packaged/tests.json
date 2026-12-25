@@ -878,6 +878,7 @@
     "files": [
       "apps/cli/test/help-tty-ansi.test.ts",
       "apps/cli/test/managed-server-ports.test.ts",
+      "apps/cli/test/remote-list-file.test.ts",
       "apps/cli/test/remote-trust.test.ts",
       "apps/cli/test/server-commands.test.ts",
       "apps/cli/test/session-windows.test.ts",

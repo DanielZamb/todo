@@ -17,7 +17,7 @@ import {
   taskOutputRows,
   taskView,
 } from "./task-output.ts";
-import { scopedTask, taskCut } from "./task-scope.ts";
+import { ownFiles, scopedTask, taskCut } from "./task-scope.ts";
 import { requireShowInput, resolvePrefixInCut } from "./task-show-prefix.ts";
 
 export function taskReads(host: CommandHost) {
@@ -66,7 +66,7 @@ export function taskReads(host: CommandHost) {
                 );
                 const cut = prefetchedCut ?? (await taskCut(host, scope));
                 return renderTask(
-                  taskView(result, cut, "inspect"),
+                  taskView(result, cut, ownFiles(cfg)),
                   cfg.format,
                   dueDay(result.due_at),
                   undefined,

@@ -24,6 +24,7 @@ import {
   remoteName,
   selectedSession,
 } from "./command-context.ts";
+import { withWorkingCredential } from "./credential-use.ts";
 import { asCliFailure, CliFailure, profileNotFound } from "./output.ts";
 import { dueDay, renderTask, taskView } from "./task-output.ts";
 
@@ -60,21 +61,22 @@ export async function resolveVisibleProfile(
 export async function taskScope(host: CommandHost, cfg: TaskSettings) {
   const local = host.local(cfg);
   const selection = selectionFromConfig(cfg);
-  const credential = selectedSession(local.database, cfg).read();
+  const session = selectedSession(local.database, cfg);
+  const stored = session.read();
   const { client } = await local.connect();
-  const unscoped = client.setScope({ credential, profile: null });
-  let resolved: Awaited<ReturnType<typeof resolveVisibleProfile>>;
-  try {
-    resolved = await resolveVisibleProfile(
-      unscoped,
+  const {
+    credential,
+    value: { requested, found },
+  } = await withWorkingCredential(session, stored, selection, (credential) =>
+    resolveVisibleProfile(
+      client.setScope({ credential, profile: null }),
       cfg.profile,
       host.trace.request(),
-    );
-  } catch (error) {
+    ),
+  ).catch((error) => {
     client.signOut();
     throw asCliFailure(error, selection);
-  }
-  const { requested, found } = resolved;
+  });
   // The list turns a name into an id, and nothing more. A Profile the credential cannot list is
   // not refused here: the user's real operation goes to it as named, and the server decides (a
   // Token of another Profile gets 403 `profile_scope`, an absent Profile 404), and records the
@@ -86,6 +88,10 @@ export async function taskScope(host: CommandHost, cfg: TaskSettings) {
   const scope = client.setScope({ credential, profile: profile.id });
   return { client, scope, credential, profile };
 }
+
+/** Looks for the attached files only when they are on this computer. */
+export const ownFiles = (cfg: Pick<TaskSettings, "remote">) =>
+  remoteName(cfg) === undefined ? "inspect" : "record";
 
 /** How long a Bootstrap may stop. A large one over a slow link may take longer than that as a whole. */
 export const bootstrapSilenceMs = 15_000;

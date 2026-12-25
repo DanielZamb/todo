@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { extname } from "node:path";
 import {
   AttachmentImage,
@@ -8,6 +7,7 @@ import {
   UploadAttachment,
 } from "@todo/contract";
 import { Schema } from "effect";
+import { attachmentStatus } from "./attachment-shape.ts";
 import {
   CliFailure,
   type Format,
@@ -206,28 +206,19 @@ export function prepareUploadInput(options: {
   };
 }
 
-/** Project Attachment existence flags for Task attachment responses. */
-export function attachmentStatus(
-  items: NonNullable<TaskRead["attachments"]>,
-): (typeof UploadAttachmentResponse15.Type)["task"]["attachments"] {
-  return items.map((value) => ({
-    ...value,
-    exists: value.kind === "link" ? null : existsSync(value.path),
-  }));
-}
-
 /** Project a `TaskWrite` receipt into candidate 15's frozen Task attachment response shape. */
 export function uploadAttachmentResponse(
   task: TaskRead & {
     readonly operation_position?: TaskWrite["operation_position"];
   },
+  remote?: string,
 ): typeof UploadAttachmentResponse15.Type {
   return {
     generated_at: generatedAt(),
     task: {
       id: task.id,
       version: task.version,
-      attachments: attachmentStatus(task.attachments ?? []),
+      attachments: attachmentStatus(task.attachments ?? [], remote),
     },
     ...(task.operation_position && {
       operation_position: task.operation_position,

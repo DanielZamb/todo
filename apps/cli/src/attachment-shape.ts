@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { extname, resolve } from "node:path";
+import { extname } from "node:path";
 import {
   AttachManyItem,
   AttachManyReport,
@@ -9,6 +9,7 @@ import {
   type TaskWrite,
 } from "@todo/contract";
 import { Schema } from "effect";
+import { attachedPath, isDrivePath } from "./attachment-path.ts";
 import { detailKeys } from "./error-shape.ts";
 import { freezeShape } from "./freeze-shape.ts";
 import { type Format, generatedAt, invalidArgs, printJson } from "./output.ts";
@@ -60,12 +61,17 @@ const decodeAttachMany = Schema.decodeUnknownSync(AttachManyRequest, {
 const decodeLocation = Schema.decodeUnknownSync(AttachTask.fields.location);
 const imageExtensions = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp"]);
 
+/** `remote` is the host that the files belong to. Whether they exist cannot be seen from this computer. */
 export function attachmentStatus(
   items: NonNullable<TaskRead["attachments"]>,
+  remote?: string,
 ): (typeof AttachmentCommandResponse15.Type)["task"]["attachments"] {
   return items.map((value) => ({
     ...value,
-    exists: value.kind === "link" ? null : existsSync(value.path),
+    exists:
+      value.kind === "link" || remote !== undefined
+        ? null
+        : existsSync(value.path),
   }));
 }
 
@@ -74,6 +80,7 @@ export function attachmentCommandResponse(
     readonly operation_position?: TaskWrite["operation_position"];
   },
   dryRun: boolean,
+  remote?: string,
 ): typeof AttachmentCommandResponse15.Type {
   return {
     generated_at: generatedAt(),
@@ -81,7 +88,7 @@ export function attachmentCommandResponse(
     task: {
       id: task.id,
       version: task.version,
-      attachments: attachmentStatus(task.attachments ?? []),
+      attachments: attachmentStatus(task.attachments ?? [], remote),
     },
     ...(!dryRun &&
       task.operation_position && {
@@ -90,9 +97,9 @@ export function attachmentCommandResponse(
   };
 }
 
-export function attachmentLocation(value: string) {
+export function attachmentLocation(value: string, remote?: string) {
   let location: (typeof AttachTask.fields.location)["Type"];
-  if (/^[a-z][a-z\d+.-]*:/iu.test(value)) {
+  if (!isDrivePath(value) && /^[a-z][a-z\d+.-]*:/iu.test(value)) {
     const hasControl = Array.from(value).some((character) => {
       const code = character.charCodeAt(0);
       return code <= 32 || code === 127;
@@ -116,7 +123,7 @@ export function attachmentLocation(value: string) {
       kind: imageExtensions.has(extname(value).toLowerCase())
         ? "image"
         : "file",
-      path: resolve(value),
+      path: attachedPath(value, remote),
     };
   }
   try {

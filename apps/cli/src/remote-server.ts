@@ -18,6 +18,7 @@ import {
   readRests,
   rememberRoute,
   remoteDatabase,
+  saveRemoteCredential,
   saveRests,
 } from "./remote-store.ts";
 import { remoteWaiting } from "./remote-waiting.ts";
@@ -32,6 +33,22 @@ const onHostOnly = (command: string, name: string) =>
 
 export function refuseRemote(command: string, name: string | undefined) {
   if (name !== undefined) throw onHostOnly(command, name);
+}
+
+/** Whether the host stored a change. A preview and a change that was there already have no position in its log. */
+async function storedChange(response: Response) {
+  if (!response.ok) return false;
+  try {
+    const reply: unknown = await response.clone().json();
+    return (
+      typeof reply === "object" &&
+      reply !== null &&
+      "operation_position" in reply
+    );
+  } catch {
+    // Whoever reads the answer reports what is wrong with it.
+    return false;
+  }
 }
 
 /** What a command needs from a server. The server on this computer and a remote host both give it. */
@@ -80,13 +97,17 @@ export function remoteServer({
     ...(transport && { transport }),
   });
   const waiting = remoteWaiting(name);
+  let saved = false;
   const client = createClient({
     baseUrl: remoteOrigin,
     http: waiting.http(async (request) => {
       const response = await ladder.http(request);
-      if (isWriteMethod(request.method) && !writes) {
-        writes = true;
-        remember();
+      if (isWriteMethod(request.method)) {
+        if (!writes) {
+          writes = true;
+          remember();
+        }
+        saved ||= await storedChange(response);
       }
       return response;
     }),
@@ -97,6 +118,10 @@ export function remoteServer({
     remote: name,
     ladder,
     client,
+    /** Whether this command changed something on the host. */
+    saved: () => saved,
+    saveCredential: (save: () => void) =>
+      saveRemoteCredential(directory, found, save),
     async connect(): Promise<{
       readonly client: typeof client;
       readonly health: Health;

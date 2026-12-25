@@ -5,6 +5,8 @@ export type AuthSelection = {
   readonly credentialProfile?: string;
   /** The remote host the command named, which a recovery command has to name again. */
   readonly remote?: string;
+  /** Only the Owner may run the command, so an Access Token is no way back. */
+  readonly ownerOnly?: true;
 };
 
 export const EXPIRE_SOON_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -46,23 +48,51 @@ export function formatLoginRecoveryCommand(selection: AuthSelection): string {
   return parts.join(" ");
 }
 
+/** The remote host of a selection, or undefined for the server on this computer. */
+export const selectedRemote = ({ remote }: AuthSelection) =>
+  remote?.toLowerCase() === "local" ? undefined : remote;
+
+/** The sign-in that an Owner-only command asks for. On this computer the plain command is enough. */
+export const ownerLogin = (selection?: AuthSelection) =>
+  selection && selectedRemote(selection) !== undefined
+    ? formatLoginRecoveryCommand(selection)
+    : "todo login";
+
+const storeToken = (remote: string) =>
+  `todo remote token ${formatShellArg(remote)}`;
+
 /**
  * Formats expired/invalid Session refusal text while keeping the `"invalid or expired session"`
  * prefix required by server-refusal matching (`harness/src/oracle-refusal.ts`).
  */
 export function expiredSessionMessage(selection: AuthSelection): string {
-  return `invalid or expired session; run ${formatLoginRecoveryCommand(selection)}`;
+  const remote = selectedRemote(selection);
+  return `invalid or expired session; run ${formatLoginRecoveryCommand(selection)}${remote === undefined || selection.ownerOnly || selection.credentialProfile !== undefined ? "" : `, or store a new Access Token of the host with ${storeToken(remote)}`}`;
+}
+
+/** Why a remote host knows the credential and still refuses the command. */
+export function forbiddenMessage(
+  remote: string,
+  selection: AuthSelection,
+  reason: string | undefined,
+): string {
+  const login = formatLoginRecoveryCommand(selection);
+  switch (reason) {
+    case "write_scope":
+      return `The Access Token stored for ${remote} only reads. Issue one on the host with todo token issue <name> --scope read-write and store it with ${storeToken(remote)}, or run ${login}.`;
+    case "owner_required":
+      return `Only the Owner of ${remote} may do this, and an Access Token is stored for it. Run ${login}.`;
+    default:
+      return `${remote} does not let the stored credential do this. Run ${login}, or store another Access Token with ${storeToken(remote)}.`;
+  }
 }
 
 /** Formats missing local credential refusal text with the exact `todo login` flags. */
 export function missingCredentialMessage(selection: AuthSelection): string {
   const command = formatLoginRecoveryCommand(selection);
-  if (
-    selection.remote !== undefined &&
-    selection.remote.toLowerCase() !== "local" &&
-    selection.credentialProfile === undefined
-  )
-    return `run ${command}, or store an Access Token of the host with todo remote token ${formatShellArg(selection.remote)}`;
+  const remote = selectedRemote(selection);
+  if (remote !== undefined && selection.credentialProfile === undefined)
+    return `run ${command}, or store an Access Token of the host with ${storeToken(remote)}`;
   return selection.credentialProfile === undefined
     ? `run ${command}`
     : `No stored credential for credential Profile ${JSON.stringify(selection.credentialProfile)}. Run ${command}.`;

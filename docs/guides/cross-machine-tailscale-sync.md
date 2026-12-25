@@ -2,10 +2,11 @@
 
 One computer, the host, runs `todo-server` and holds the database. The others are clients: their CLI and desktop app reach the host over an ordered list of routes and take the first one that answers. Nothing is copied or merged between databases ([ADR-0032](../adr/0032-remote-hosts-by-ordered-routes.md)).
 
-This guide sets up `desk` (Windows) as the host and a Mac as the client. The names are examples except where a command needs yours:
+This guide sets up `desk`, a Windows computer, as the host and a Mac as the client. The names are examples, so put yours in their place:
 
 | In this guide | Yours |
 | --- | --- |
+| `desk` | the name of the host, here and in `--remote` |
 | `desk.example-tailnet.ts.net` | the host's full MagicDNS name, from `tailscale status` |
 | `192.168.1.20` | the host's LAN address, fixed with a DHCP reservation in the router |
 | `work` | a Profile that exists on the host |
@@ -25,11 +26,19 @@ flowchart LR
 
 Tailscale Serve alone is enough, and it is the safer choice. It is encrypted, its certificate proves which computer answered, and two computers on one LAN usually reach each other directly through Tailscale too.
 
-Add the LAN route when the Mac should still reach the host while Tailscale is off or signed out. It is plain HTTP, so anyone who can read that network can read the Tasks and the Access Token. Use it only on a network you trust: any device there can also reach the sign-in, and 10 wrong passphrases lock sign-in for an hour. Access Tokens keep working during that hour.
+Add the LAN route when the Mac should still reach the host while Tailscale is off or signed out. Use it only on a network you trust:
+
+- **It is not encrypted.** Anyone who can read that network can read the Tasks and the credential sent over it.
+- **Nothing on it stops an attacker who pretends to be the host.** The server keeps a random id beside its database and names it in `/health`. A client learns that id over `https://` and then gives a LAN address nothing until it repeats the id. This stops accidents, such as another computer that has the address on another network. It does not stop somebody on the LAN who copies `/health` to collect your credential.
+- **Any device there can reach the sign-in,** and 10 wrong passphrases lock sign-in for an hour. Access Tokens keep working during that hour.
+
+So use an Access Token on the clients, not an Owner Session from `todo login`. A token can do less, and `todo token revoke` ends it. Both work over the LAN route, and the CLI and the desktop app warn about it.
+
+With both routes stored, the first connection needs the `https://` one, because only that one can confirm the host. After that the LAN route works alone, also after the host was updated.
 
 ## 1. Set up the host, desk
 
-Run these in PowerShell on desk.
+Run these in PowerShell on the host.
 
 1. **Install Tailscale and sign in.** In the Tailscale admin console, under DNS, turn on MagicDNS and HTTPS Certificates. Then read the host's full name:
 
@@ -81,10 +90,12 @@ Run these in PowerShell on desk.
 
    ```powershell
    todo login --profile work
-   todo token issue macbook --scope read-write
+   todo token issue macbook --scope read-write --profile work
    ```
 
-   On a new database, set the Owner passphrase first: use the desktop app's first-run setup, or in PowerShell 7 `Read-Host -MaskInput "Owner passphrase" | todo init --password-stdin --profile work`. Add `--target-profile <id>` to the second command to limit the token to one Profile. `todo profile list` shows the ids.
+   `--profile work` names the sign-in to use, so every later command here needs it too. `todo profile use work` makes it the default. A token without `--scope read-write` can only read.
+
+   On a new database, set the Owner passphrase first: use the desktop app's first-run setup, or in PowerShell 7 `Read-Host -MaskInput "Owner passphrase" | todo init --password-stdin --profile work`. Add `--target-profile <id>` to the second command to limit the token to one Profile. `todo profile list --profile work` shows the ids.
 
 ## 2. Set up the Mac
 
@@ -114,18 +125,19 @@ Run these in PowerShell on desk.
    todo list --remote desk --profile work
    ```
 
-5. Make the host the default, if you like. `--remote local` still means the server on the Mac.
+5. Make the host the default, if you like. `--remote local` still means the server on the Mac, which has its own database and needs its own `todo login`.
 
    ```sh
    todo remote use desk
    todo list --profile work
-   todo list --profile work --remote local
    todo remote use --clear
    ```
 
+   A command that changed something on the host says `Saved on desk`. With `--format json` its report has `"host": "desk"` instead.
+
 **The desktop app** has its own list and its own sign-in. Open Settings (⌘,), choose Server, then Remote hosts, then Add a remote host, and enter the same two addresses. Choose the host, then sign in with "Use an Access Token". Issue a second token for it, so that each can be revoked alone. The sidebar shows the host with `Direct LAN` or `Tailscale Serve`, and Settings shows every route with its latency or its problem. macOS asks once whether Todo may find devices on your local network. The LAN route needs that permission.
 
-**Commands for the Owner**, such as `todo token issue` or `todo snapshot restore`, need an Owner Session instead of a token: `todo login --remote desk --profile work`. When the host has an `https://` route the passphrase is sent only over that one.
+**Commands for the Owner**, such as `todo token issue` or `todo snapshot restore`, need an Owner Session instead of a token: `todo login --remote desk --profile work`. When the host has an `https://` route the passphrase is sent only over that one. The Session it returns ends after a week. If an Access Token is stored too, commands that a token may run then use the token and say so, and `todo logout --remote desk --profile work` forgets the old Session.
 
 ## 3. Check that failover works
 
@@ -133,7 +145,7 @@ Do this once, at home, with both routes stored.
 
 1. **Both routes answer.** `todo remote status desk` prints `connected over Direct LAN`, and both routes are `reachable`.
 
-2. **Take the LAN route away.** On desk, as Administrator:
+2. **Take the LAN route away.** On the host, as Administrator:
 
    ```powershell
    netsh interface portproxy delete v4tov4 listenaddress=192.168.1.20 listenport=4311
@@ -148,7 +160,7 @@ Do this once, at home, with both routes stored.
    todo remote status desk
    ```
 
-   In the desktop app the badge changes to `Tailscale Serve` within about 15 seconds, sooner if you change something.
+   In the desktop app the badge changes to `Tailscale Serve` within about 15 seconds, sooner if you change something. The other way round, away from a tunnel that went silent, takes about 20 seconds.
 
 4. **Bring the LAN route back** with the `add` command from step 1.5. The next CLI command uses it again. The desktop app moves back by itself within about 15 seconds, and `Check now` in Settings does it at once.
 
@@ -161,7 +173,8 @@ Do this once, at home, with both routes stored.
 ## What a change of route does to a write
 
 - A write that never left the Mac is sent again over the next route. The connection was refused, so the host cannot have seen it.
-- A write whose answer was lost is never sent again by itself. The host may have applied it. The CLI ends with `write_outcome_unknown`, and the desktop app shows the same. Look at the Task before you repeat it. For `todo add`, look for the Task first.
+- A write whose answer was lost is never sent again by itself. The host may have applied it. The CLI ends with `write_outcome_unknown`, and the desktop app shows the same. Look at the Task before you repeat it. For `todo add`, look for the Task first. After each such failure the CLI prints how to check that command.
+- A route that answers `/health` and then fails requests comes last for a minute, so a half-dead route costs you one wait and not one for every command. `todo remote status` shows until when.
 - Each edit names the Version it was made from, on every route. If someone changed the Task in the meantime, the host refuses the edit with a Conflict and changes nothing.
 
 ## When a route does not answer
@@ -176,10 +189,13 @@ Do this once, at home, with both routes stored.
 | `gateway` | Tailscale Serve answers, `todo-server` does not | Start `todo-server` on the host. |
 | `tls` | The certificate was not accepted | Turn on HTTPS Certificates in the admin console, and use the full `.ts.net` name. |
 | `not_todo` | Something else answers there | Check the address and the port. |
-| `different_server` | A plain HTTP address answers with another build than the host's | Another computer may have that address now, or the host was updated. One connection over `https://` confirms the new build. |
+| `different_server` | A plain HTTP address answers, and it is not the confirmed host | Another computer may have that address now, or the host has a new database. One connection over `https://` confirms the host again. |
+| `unconfirmed` | No `https://` route has confirmed the host yet, so this plain HTTP address got nothing | Reach the host once over its `https://` route. |
 | `incompatible_contract` | The host runs another major version | Update both computers to the same release. |
 
 `credential: rejected` means the token was revoked or has ended. Issue a new one and run `todo remote token desk` again.
+
+If a command says that the list of remote hosts is damaged or cannot be read, it names the file. Repair it, or move it away and add the host again with `todo remote add`, then `todo remote token` and `todo remote use`. The desktop app asks whether to use this computer or to try again.
 
 ## Limits
 
@@ -192,11 +208,28 @@ Do this once, at home, with both routes stored.
 
 ## Undo
 
-On the Mac, `todo remote remove desk` forgets the host, its routes and its credentials. On desk:
+On the Mac, `todo remote remove desk` forgets the host, its routes and its credentials. If it was the default, commands use the Mac again. In the desktop app, Remove host does the same for the app's own list.
+
+On the host, in PowerShell. The Session from step 1.6 has ended by now, so log in first:
 
 ```powershell
-todo token revoke macbook
+todo login --profile work
+todo token list --profile work
+todo token revoke macbook --profile work
 tailscale serve --https=443 off
+[Environment]::SetEnvironmentVariable("TODO_ALLOWED_HOSTS", $null, "User")
+```
+
+Revoke the token of the desktop app the same way. If the host should no longer run the server by itself, remove the scheduled task and stop the server, which also makes it forget the allowed names:
+
+```powershell
+Unregister-ScheduledTask -TaskName "todo-server" -Confirm:$false
+Stop-Process -Name todo-server
+```
+
+As Administrator, if you added the LAN route:
+
+```powershell
 netsh interface portproxy delete v4tov4 listenaddress=192.168.1.20 listenport=4311
 Remove-NetFirewallRule -DisplayName "Todo on the LAN"
 ```

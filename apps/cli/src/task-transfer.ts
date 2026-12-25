@@ -9,6 +9,7 @@ import {
 import { Effect, Option, Schema } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { booleanFlag } from "./argv.ts";
+import { selectionFromConfig } from "./auth-recovery.ts";
 import { type CommandHost, cliRoot } from "./command-context.ts";
 import { type ConflictDetails, RowDetails } from "./error-shape.ts";
 import { listInput } from "./list-input.ts";
@@ -76,7 +77,7 @@ export const sentVersion = (expected: number | undefined, cut: number) =>
   expected ?? cut;
 
 const done = new Set(["moved", "copied", "dry-run"]);
-const exitFor = (results: readonly TransferResult[]): 2 | 3 | 4 =>
+const exitFor = (results: readonly TransferResult[]): 1 | 2 | 3 | 4 =>
   results.some(({ outcome }) => outcome === "conflict")
     ? 4
     : results.some(({ outcome }) => outcome === "not-found")
@@ -90,12 +91,12 @@ const exitFor = (results: readonly TransferResult[]): 2 | 3 | 4 =>
 export function transferText(
   results: readonly TransferResult[],
   failed: boolean,
+  exit = exitFor(results),
 ) {
   const lines = results.map(
     (r) =>
       `${r.source_id}: ${r.outcome}${r.message ? `: ${r.message}` : ""}${r.target_id ? ` -> ${r.target_id}` : ""}${r.occurrence_as_plain_task ? " (Occurrence becomes a plain Task)" : ""}${r.current_version ? ` (current Version ${r.current_version})` : ""}${r.managed_image_count === undefined ? "" : ` (${r.managed_image_count} managed images, ${r.managed_image_bytes} bytes)`}${r.removed_dependencies?.map((edge) => `\n${edge.dependent_id} depended on ${edge.blocker_id}`).join("") ?? ""}`,
   );
-  const exit = exitFor(results);
   return `${lines.join("\n")}\n${failed ? `error ${exit} - ${exitStatus(exit).exit_meaning}\n` : ""}`;
 }
 
@@ -107,7 +108,11 @@ export const renderTransfer = (
 ) =>
   format === "json"
     ? printJson(TransferPrint, report)
-    : transferText(report.results, failed);
+    : transferText(
+        report.results,
+        failed,
+        "exit_code" in report ? report.exit_code : undefined,
+      );
 
 /** The batch report: candidate 15's fields, with the failure fields only when a Task failed. */
 export function transferReport(
@@ -115,31 +120,38 @@ export function transferReport(
   dryRun: boolean,
   conflict: typeof ConflictDetails.Type | undefined,
   position?: Position,
+  /** What ended the batch before every Task had its turn. */
+  stopped?: CliFailure,
 ) {
   const results = rows;
   const failed = results.some(({ outcome }) => !done.has(outcome));
-  const exit = exitFor(results);
+  const exit = stopped?.exitCode || exitFor(results);
   const rejection = results.find((result) => result.details)?.details;
   const notFound = results.some(({ outcome }) => outcome === "not-found");
   const hasConflict = results.some(({ outcome }) => outcome === "conflict");
   return {
     failed,
     exit,
+    stopped,
     report: {
       generated_at: generatedAt(),
       dry_run: dryRun,
       results,
       ...(failed && {
         ...exitStatus(exit),
-        code: hasConflict
-          ? "occ_conflict"
-          : notFound
-            ? "not_found"
-            : "invalid_args",
-        message: hasConflict
-          ? "A Task changed. Retry with its current Version."
-          : (results.find((result) => result.message)?.message ??
-            "Some Tasks could not be transferred. Check their outcomes."),
+        code:
+          stopped?.code ??
+          (hasConflict
+            ? "occ_conflict"
+            : notFound
+              ? "not_found"
+              : "invalid_args"),
+        message:
+          stopped?.message ??
+          (hasConflict
+            ? "A Task changed. Retry with its current Version."
+            : (results.find((result) => result.message)?.message ??
+              "Some Tasks could not be transferred. Check their outcomes.")),
         ...(conflict
           ? { details: conflict }
           : rejection
@@ -255,6 +267,26 @@ export function transferredRow(
   };
 }
 
+/** The rows of a batch that ended early: the Task whose request failed, and the ones that had no turn. */
+export function stoppedRows(
+  ids: readonly string[],
+  failure: Pick<CliFailure, "code" | "message">,
+  answered: boolean,
+): TransferResult[] {
+  const failed = answered
+    ? "refused"
+    : failure.code === "write_outcome_unknown"
+      ? "unknown"
+      : "not-sent";
+  return ids.map((source_id, index) => ({
+    source_id,
+    target_id: null,
+    outcome: index === 0 ? failed : "not-sent",
+    occurrence_as_plain_task: false,
+    ...(index === 0 && { message: failure.message }),
+  }));
+}
+
 const decodeStatus = Schema.is(Task.fields.status);
 
 /**
@@ -351,7 +383,7 @@ function transfer(host: CommandHost, kind: Kind) {
             }).query,
           catch: asCliFailure,
         });
-        const { report, failed, exit } = yield* Effect.tryPromise({
+        const { report, failed, exit, stopped } = yield* Effect.tryPromise({
           try: () =>
             run(host, cfg, kind, to, input.ids, query, expected, input.dryRun),
           catch: asCliFailure,
@@ -363,7 +395,13 @@ function transfer(host: CommandHost, kind: Kind) {
         );
         if (failed)
           return yield* Effect.fail(
-            new PrintedFailure(exit, "transfer_failed", "Transfer failed."),
+            new PrintedFailure(
+              exit,
+              stopped?.code === "write_outcome_unknown"
+                ? stopped.code
+                : "transfer_failed",
+              "Transfer failed.",
+            ),
           );
       }),
   ).pipe(withGuide(kind));
@@ -416,7 +454,8 @@ async function run(
     const results: TransferResult[] = [];
     let conflict: typeof ConflictDetails.Type | undefined;
     let position: Position | undefined;
-    for (const id of chosen) {
+    let stopped: CliFailure | undefined;
+    for (const [turn, id] of chosen.entries()) {
       const task = tasks.find((row) => row.id === id);
       const lookup = () => taskNotFound(cfg, profile, id);
       if (!task) {
@@ -456,7 +495,19 @@ async function run(
           error instanceof HttpRefusal
             ? refusedResult(error, id, occurrence, lookup, from_version)
             : undefined;
-        if (!refused) throw error;
+        if (!refused) {
+          // One Task has no other to report. Of several, those before this one are done and must not be sent again.
+          if (chosen.length === 1) throw error;
+          stopped = asCliFailure(error, selectionFromConfig(cfg));
+          results.push(
+            ...stoppedRows(
+              chosen.slice(turn),
+              stopped,
+              error instanceof HttpRefusal,
+            ),
+          );
+          break;
+        }
         results.push(refused);
         const latest =
           error instanceof HttpRefusal
@@ -468,7 +519,7 @@ async function run(
           conflict = conflictDetails(latest, await taskCut(host, scope));
       }
     }
-    return transferReport(results, dryRun, conflict, position);
+    return transferReport(results, dryRun, conflict, position, stopped);
   });
 }
 

@@ -102,7 +102,10 @@ async function withOwnerSnapshot<A>(
     const scope = client.setScope({ credential, profile: null });
     return await run(scope);
   } catch (error) {
-    throw snapshotFailure(error, selectionFromConfig(cfg));
+    throw snapshotFailure(error, {
+      ...selectionFromConfig(cfg),
+      ownerOnly: true,
+    });
   } finally {
     client.signOut();
   }

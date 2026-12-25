@@ -16,6 +16,7 @@ import {
   remoteName,
   selectedSession,
 } from "./command-context.ts";
+import { isRejected, withWorkingCredential } from "./credential-use.ts";
 import { verifyMacPassword } from "./macos-password.ts";
 import {
   asCliFailure,
@@ -117,9 +118,6 @@ async function requireRemoteProfile(
   );
   if (profiles.some(({ id, name }) => id === profile || name === profile))
     return;
-  await scope
-    .request((api) => api.credentials.signOut(), host.trace.request())
-    .catch(() => {});
   throw new CliFailure(
     3,
     "not_found",
@@ -164,22 +162,39 @@ export function sessionCommands(
               (api) => api.signIn.signIn({ payload: { passphrase } }),
               host.trace.request(),
             );
-            if (local.remote === undefined)
+            const save = () =>
+              selectedSession(local.database, cfg).save(issued.credential);
+            if (local.remote === undefined) {
               await local.initialize(
                 { profile: cfg.profile },
                 host.trace.request(),
               );
-            else
-              await requireRemoteProfile(
-                client.setScope({
-                  credential: issued.credential,
-                  profile: null,
-                }),
-                cfg.profile,
-                local.remote,
-                host,
-              );
-            selectedSession(local.database, cfg).save(issued.credential);
+              save();
+            } else {
+              const signedIn = client.setScope({
+                credential: issued.credential,
+                profile: null,
+              });
+              try {
+                await requireRemoteProfile(
+                  signedIn,
+                  cfg.profile,
+                  local.remote,
+                  host,
+                );
+                if (local.saveCredential) local.saveCredential(save);
+                else save();
+              } catch (error) {
+                // Nothing keeps this Session, so the host should not either.
+                await signedIn
+                  .request(
+                    (api) => api.credentials.signOut(),
+                    host.trace.request(),
+                  )
+                  .catch(() => {});
+                throw error;
+              }
+            }
             return iso(issued.expires_at);
           },
           catch: signInFailure,
@@ -213,10 +228,12 @@ export function sessionCommands(
           }
           const { client } = await local.connect();
           const scope = client.setScope({ credential, profile: null });
-          await scope.request(
-            (api) => api.credentials.signOut(),
-            host.trace.request(),
-          );
+          await scope
+            .request((api) => api.credentials.signOut(), host.trace.request())
+            .catch((error: unknown) => {
+              // The host ended this Session already, and all that is left of it is the file here.
+              if (local.remote === undefined || !isRejected(error)) throw error;
+            });
           file.remove(credential);
         },
         catch: (error) => asCliFailure(error, selectionFromConfig(cfg)),
@@ -239,13 +256,24 @@ export function sessionCommands(
       const identity = yield* Effect.tryPromise({
         try: async () => {
           const local = host.local(cfg);
-          const credential = selectedSession(local.database, cfg).read();
+          const session = selectedSession(local.database, cfg);
+          const stored = session.read();
           const { client } = await local.connect();
-          const scope = client.setScope({ credential, profile: null });
           try {
-            const { body: info } = await scope.request(
-              (api) => api.credentials.whoami(),
-              host.trace.request(),
+            const {
+              value: { scope, info },
+            } = await withWorkingCredential(
+              session,
+              stored,
+              selection,
+              async (credential) => {
+                const scope = client.setScope({ credential, profile: null });
+                const { body } = await scope.request(
+                  (api) => api.credentials.whoami(),
+                  host.trace.request(),
+                );
+                return { scope, info: body };
+              },
             );
             const { found } = await resolveVisibleProfile(
               scope,

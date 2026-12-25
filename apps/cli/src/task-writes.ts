@@ -23,7 +23,7 @@ import {
 import { Effect, Option, Schema, Struct } from "effect";
 import { Argument, Command, Flag, Prompt } from "effect/cli";
 import { booleanFlag } from "./argv.ts";
-import { type CommandHost, cliRoot } from "./command-context.ts";
+import { type CommandHost, cliRoot, remoteName } from "./command-context.ts";
 import {
   resolveAppendedDescription,
   validateAppendDesc,
@@ -49,6 +49,7 @@ import {
 import { purgeVersion, renderPurge } from "./task-purge.ts";
 import {
   bootstrap,
+  ownFiles,
   scopedTask,
   taskCut,
   withCurrent,
@@ -235,7 +236,12 @@ export function taskWrites(host: CommandHost) {
               throw invalidArgs(
                 "--depends-on requires distinct nonempty Task ids, at most 13 and at most 200 characters each. Choose visible Tasks in this Profile and retry.",
               );
-            const attached = attachments(input.attach, input.link, input.label);
+            const attached = attachments(
+              input.attach,
+              input.link,
+              input.label,
+              remoteName(cfg),
+            );
             const recurrence = recurrenceFlag(
               input.recurrence,
               decodeCreateRule,
@@ -294,7 +300,11 @@ export function taskWrites(host: CommandHost) {
                 host.trace.request(),
               );
               return renderTask(
-                taskView(result, await writeReceiptCut(host, scope), "inspect"),
+                taskView(
+                  result,
+                  await writeReceiptCut(host, scope),
+                  ownFiles(cfg),
+                ),
                 cfg.format,
                 dueDay(result.due_at),
                 result,

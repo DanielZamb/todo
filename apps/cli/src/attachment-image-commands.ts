@@ -18,11 +18,11 @@ import {
   UploadAttachmentResponse15,
   uploadAttachmentResponse,
 } from "./attachment-image-shape.ts";
-import { type CommandHost, cliRoot } from "./command-context.ts";
+import { type CommandHost, cliRoot, remoteName } from "./command-context.ts";
 import { asCliFailure, CliFailure, invalidArgs, printJson } from "./output.ts";
 import { withGuide } from "./reference.ts";
 import { dueDay, receiptView, renderTask } from "./task-output.ts";
-import { scopedTask, writeReceiptCut } from "./task-scope.ts";
+import { ownFiles, scopedTask, writeReceiptCut } from "./task-scope.ts";
 
 /** Injectable filesystem interface for `upload-attachment` and `attachment-image`. */
 export type AttachmentImageIo = {
@@ -166,10 +166,10 @@ export function attachmentImageCommands(
           cfg.format === "json"
             ? printJson(
                 UploadAttachmentResponse15,
-                uploadAttachmentResponse(result.task),
+                uploadAttachmentResponse(result.task, remoteName(cfg)),
               )
             : renderTask(
-                receiptView(result.task, result.cut, "inspect"),
+                receiptView(result.task, result.cut, ownFiles(cfg)),
                 cfg.format,
                 dueDay(result.task.due_at),
               ),

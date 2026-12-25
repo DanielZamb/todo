@@ -57,6 +57,7 @@ import { snapshotCommands } from "./snapshot-commands.ts";
 import { taskCommands } from "./task-commands.ts";
 import { tokenCommand } from "./token-commands.ts";
 import { cliTrace } from "./trace.ts";
+import { unknownWriteHint } from "./unknown-write.ts";
 
 const passwordNotice =
   "warning: --password is visible in shell history and process lists; prefer --password-stdin\n";
@@ -284,6 +285,7 @@ export async function runCli(
     humanHelp,
     noColor,
     readOnly,
+    wizard,
     validate,
   } = prepareArgv(input);
   const trace = cliTrace(
@@ -346,7 +348,14 @@ export async function runCli(
 
   const host = commandHost(directory, trace, write, graphMermaid, {
     home: resolvedHome,
+    format,
   });
+  /** Says where a change went. A JSON report has it as a field. */
+  const sayWhereSaved = () => {
+    const saved = host.savedOn?.();
+    if (saved !== undefined && format !== "json")
+      process.stderr.write(`Saved on ${saved}\n`);
+  };
 
   const { textResponse } = responders(write);
 
@@ -367,19 +376,23 @@ export async function runCli(
       ? args
       : withDefaultArgv(args, "--profile", defaultProfile);
   })();
-  const mayUseDefaultRemote =
-    !namesServer &&
-    process.env.TODO_DB === undefined &&
-    !help &&
-    !humanHelp &&
-    command !== undefined &&
-    !BARE_GROUP_COMMANDS.has(command) &&
-    !LOCAL_COMMANDS.test(command);
+  const asksForDefaultRemote =
+    !namesServer && process.env.TODO_DB === undefined && !help && !humanHelp;
+  const isWhole = command !== undefined && !BARE_GROUP_COMMANDS.has(command);
+  const isLocal = command !== undefined && LOCAL_COMMANDS.test(command);
+  const mayUseDefaultRemote = asksForDefaultRemote && isWhole && !isLocal;
+  // The wizard asks for the command later, too late to send it to the default host.
+  const wizardChoosesCommand =
+    asksForDefaultRemote && wizard && !isWhole && !isLocal;
 
   try {
     validate();
-    if (mayUseDefaultRemote) {
+    if (mayUseDefaultRemote || wizardChoosesCommand) {
       const { selected } = readRemotes(directory);
+      if (selected !== null && wizardChoosesCommand)
+        throw invalidArgs(
+          `The wizard would use this computer, and your commands use ${selected}. Name the command, such as todo add --wizard, or add --remote local for this computer.`,
+        );
       if (selected !== null)
         effectiveArgs = withDefaultArgv(effectiveArgs, "--remote", selected);
     }
@@ -457,9 +470,11 @@ export async function runCli(
         }
       }
     }
+    sayWhereSaved();
     finishCommand("completed");
     return 0;
   } catch (error) {
+    const selection = parseCredentialSelectionFromArgv(effectiveArgs);
     const failure = CliError.isCliError(error)
       ? invalidArgs(
           error._tag === "ShowHelp"
@@ -467,10 +482,7 @@ export async function runCli(
                 "a subcommand is required; run todo --help"
             : String(error),
         )
-      : attachAuthRecovery(
-          asCliFailure(error),
-          parseCredentialSelectionFromArgv(effectiveArgs),
-        );
+      : attachAuthRecovery(asCliFailure(error), selection);
     result =
       failure.exitCode === 4
         ? "conflicted"
@@ -486,6 +498,12 @@ export async function runCli(
             ? process.stdout
             : process.stderr;
     await Effect.runPromise(write(renderFailure(failure, format), stream));
+    const hint =
+      failure.code === "write_outcome_unknown"
+        ? unknownWriteHint(command, selection)
+        : undefined;
+    if (hint) process.stderr.write(`hint: ${terminalSafe(hint)}\n`);
+    sayWhereSaved();
     finishCommand(result);
     return failure.exitCode;
   } finally {

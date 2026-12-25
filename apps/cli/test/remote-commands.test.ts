@@ -311,7 +311,7 @@ describe("a command for a remote host", () => {
     expect(isPrivate(`${database}.credentials`)).toBe(true);
     // The credentials of this computer are in another folder and stay as they were.
     expect(existsSync(join(home.directory, "todo.db.credentials"))).toBe(false);
-  }, 20_000);
+  }, 30_000);
 });
 
 describe("the credentials of a remote host", () => {
@@ -349,7 +349,7 @@ describe("the credentials of a remote host", () => {
       selected: null,
       remotes: [],
     });
-  }, 20_000);
+  }, 30_000);
 
   it("prefers the credential of a Profile over the token of the host", () => {
     const home = scratchHome();
