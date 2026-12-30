@@ -148,6 +148,7 @@
 }
 
 .task-editor-description {
+  position: relative;
   margin-block-start: 10px;
 }
 
@@ -157,6 +158,58 @@
   color: color-mix(in oklch, var(--foreground) 78%, var(--muted-foreground));
   font-size: 15px;
   line-height: 24px;
+}
+
+.task-description-preview {
+  position: relative;
+  width: calc(100% + 16px);
+  margin-inline: -8px;
+  padding: 6px var(--near);
+  border-radius: var(--radius);
+  cursor: text;
+}
+
+.task-description-preview[data-locked] {
+  cursor: default;
+}
+
+.task-description-preview:not([data-locked]):hover {
+  background: var(--muted);
+}
+
+.task-description-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: 4px;
+}
+
+.task-description-mode[data-slot="button"] {
+  height: 24px;
+  padding-inline: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.task-description-mode[data-slot="button"]:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.task-description-preview > .task-description-mode {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 6px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.task-description-preview:hover > .task-description-mode,
+.task-description-preview:focus-within > .task-description-mode {
+  opacity: 1;
 }
 
 .task-editor-title textarea:hover,

@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   app,
   BrowserWindow,
+  type BrowserWindowConstructorOptions,
   clipboard,
   dialog,
   Menu,
@@ -41,6 +42,10 @@ import {
 import { desktopHosts, remoteHostFile, shellForHost } from "./remote-hosts.ts";
 import { configureScratch, scratchRecord } from "./scratch.ts";
 import { createTrayIconImage } from "./tray-icon.ts";
+import {
+  configureWindowsAppIdentity,
+  resolveWindowIconPath,
+} from "./window-icon.ts";
 import { loadDesktopWindow } from "./window-load.ts";
 import { windowMode } from "./window-mode.ts";
 
@@ -127,6 +132,7 @@ async function main() {
   )
     throw new Error("Chromium launch flags do not match Todo's launch mode.");
   const scratch = scratchMode ? configureScratch(app) : undefined;
+  configureWindowsAppIdentity(app, process.platform, Boolean(scratch));
   configureDesktopUserData(app, {
     scratch: Boolean(scratch),
     argv: process.argv,
@@ -181,7 +187,18 @@ async function main() {
   startupPhase = "create-window";
   if (scratch) Menu.setApplicationMenu(null);
 
-  const window = new BrowserWindow({
+  const windowIcon = resolveWindowIconPath({
+    platform: process.platform,
+    appPath: app.getAppPath(),
+    ...(process.resourcesPath ? { resourcesPath: process.resourcesPath } : {}),
+  });
+  const createDesktopWindow = (options: BrowserWindowConstructorOptions) =>
+    new BrowserWindow({
+      ...(windowIcon ? { icon: windowIcon } : {}),
+      ...options,
+    });
+
+  const window = createDesktopWindow({
     width: 1100,
     height: 750,
     minWidth: 320,
@@ -271,7 +288,7 @@ async function main() {
     preload: preloadPath,
     userData,
     scratch: Boolean(scratch),
-    createWindow: (options) => new BrowserWindow(options),
+    createWindow: createDesktopWindow,
     onWindowCreated(childWindow) {
       installBridge({
         contents: childWindow.webContents,
@@ -335,8 +352,11 @@ async function main() {
     writeText: copyText,
     mainWindow: window,
     setMainCompact: windowMode(window),
-    createWindow: (options) => new BrowserWindow(options),
-    createTray: () => new Tray(createTrayIconImage(nativeImage)),
+    createWindow: createDesktopWindow,
+    createTray: () =>
+      process.platform === "win32" && windowIcon
+        ? new Tray(windowIcon)
+        : new Tray(createTrayIconImage(nativeImage)),
     getWorkArea: () => screen.getPrimaryDisplay().workArea,
     onChildWindowCreated: installChildBridge,
     diagnosticsWindow,

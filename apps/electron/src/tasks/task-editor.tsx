@@ -468,6 +468,16 @@ export function TaskEditor({
                 locked={backgroundLocked}
                 active={activeField}
                 onChange={editorActions.change}
+                onOpenLink={
+                  bridge.desktop
+                    ? (url) => {
+                        void bridge.desktop?.openAttachment({
+                          kind: "link",
+                          url,
+                        });
+                      }
+                    : undefined
+                }
               />
             </div>
             <TaskDetails

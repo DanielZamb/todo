@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && bun build desktop/main.ts desktop/preload.ts --target=node --format=cjs --external=electron --outdir=dist/desktop --entry-naming=[name].cjs",
+    "build": "tsc -b && vite build && bun build desktop/main.ts desktop/preload.ts --target=node --format=cjs --external=electron --outdir=dist/desktop --entry-naming=[name].cjs && bun desktop/copy-icon.ts",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "start:scratch": "bun test/run-scratch.ts",
